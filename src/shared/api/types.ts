@@ -331,7 +331,7 @@ export interface ReviewAssetPage {
   readonly offset: number
 }
 
-/** A game switched on in the language, with the version of each part. */
+/** A game of the language that is live, as it was published: its title and the version of each part. */
 export interface ReviewGame {
   readonly appKey: string
   readonly title: string

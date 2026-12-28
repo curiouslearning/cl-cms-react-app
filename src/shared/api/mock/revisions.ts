@@ -53,7 +53,7 @@ function nextPublish(db: MockDb, now: string): { apps: MockRevisionApp[]; itemId
     const manifest = db.gameManifests.find((m) => m.purpose === 'language' && m.langCode === language.code)
     if (manifest === undefined || manifest.state === 'development') continue
     for (const game of shippingGames(db, manifest)) {
-      apps.push({ langCode: language.code, appId: game.appId, title: game.title })
+      apps.push({ langCode: language.code, appId: game.appId, title: game.title, itemIds: game.itemIds })
       for (const id of game.itemIds) itemIds.add(id)
     }
   }

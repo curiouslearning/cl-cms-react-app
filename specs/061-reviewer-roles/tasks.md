@@ -48,3 +48,14 @@ tests and its `[X]` here.
 - [X] T021 PRD: R-59.
 - [X] T022 DEVSPEC: the session's permission, the Users page, the review page and the mock.
 - [X] T023 TESTSPEC, `test-plan.md`, `spec.md` and `CHANGELOG.md`.
+
+## Phase 4: Findings of the second security review (28 Dec 2026)
+
+- [X] T024 M1 The mock's games for a game reviewer are those of the live revision, not of today's manifest. Test: mock
+  `review.spec.ts`.
+- [ ] T025 L4 A change of role or languages sends the role the page showed; the list loads again when it fails. Tests:
+  `UsersPage.reviewers.spec.tsx`, `http/users.spec.ts`, mock `curation.spec.ts`.
+- [ ] T026 L5 The mock lets some of a reviewer's languages be taken away while reviewers are switched off. Test: mock
+  `curation.spec.ts`.
+- [ ] T027 The contract snapshot, from the API branch after these fixes. Test: `contractFixtures.spec.ts`.
+- [ ] T028 UISPEC S29 and S39, PRD R-59, DEVSPEC, TESTSPEC, `test-plan.md` and `spec.md`.

@@ -281,6 +281,8 @@ export interface MockRevisionApp {
   readonly langCode: string
   readonly appId: string
   readonly title: string
+  /** The content items of its packs, engine first (Git Issue 61: what a game reviewer is shown). */
+  readonly itemIds: readonly string[]
 }
 
 /** The v2 publish state (spec 021): every attempt, oldest first; the running publish; an injected refusal. */

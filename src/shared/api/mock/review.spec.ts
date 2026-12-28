@@ -1,7 +1,6 @@
 import { REVIEWER_ROLES, type CmsApi, type ReviewerRole } from '@/shared/api'
 
-import { createMockApi, type MockControls } from './createMockApi'
-import { buildLanguageApps } from './languageApps'
+import { createMockApi } from './createMockApi'
 
 /** Signs in a reviewer an admin has added with these languages. */
 async function reviewer(role: ReviewerRole, reviewLanguages: readonly string[]) {
@@ -9,11 +8,6 @@ async function reviewer(role: ReviewerRole, reviewLanguages: readonly string[]) 
   await mock.api.users.add({ email: 'juma@partner.org', note: '', role, reviewLanguages })
   mock.controls.signInAs(role)
   return mock
-}
-/** Puts the language's manifest in a state. */
-function publish(controls: MockControls, code: string, state: 'development' | 'qa' | 'production') {
-  buildLanguageApps(controls.db, code, '2026-12-28T10:00:00.000Z') // makes the manifest when the language has none yet
-  controls.db.gameManifests = controls.db.gameManifests.map((m) => (m.purpose === 'language' && m.langCode === code ? { ...m, state } : m))
 }
 const letters = { language: 'en', type: 'grapheme', limit: 2, offset: 0 } as const
 
@@ -52,23 +46,41 @@ describe('mock API: review (Git Issue 61)', () => {
     expect(page.items.map((i) => i.text)).toEqual(['o', 'O', 'ö', 'z'])
   })
 
-  it('lists the published games of the language: not one switched off or with a problem', async () => {
+  it('lists the games of the live revision with their versions, not one switched on or renamed since', async () => {
     const { api, controls } = await reviewer('game-reviewer', ['en'])
-    publish(controls, 'en', 'production')
-    const { apps } = buildLanguageApps(controls.db, 'en', '2026-12-28T10:00:00.000Z')
-    expect(apps.some((app) => app.state === 'on' && !app.visible)).toBe(true)
-    const games = await api.review.games('en')
-    expect(games.map((g) => g.appKey)).toEqual(apps.filter((app) => app.visible).map((app) => app.appKey))
-    expect(games[0]).toEqual({ appKey: expect.any(String), title: expect.any(String), packs: expect.any(Array) })
+    const live = [
+      { appKey: 'feed-the-monster', title: 'Feed The Monster', packs: [{ kind: 'engine', version: 1 }, { kind: 'lang', version: 1 }] },
+      { appKey: 'word-garden:the-fox', title: 'The Fox', packs: [{ kind: 'engine', version: 1 }, { kind: 'core', version: 1 }, { kind: 'lang', version: 1 }] },
+    ]
+    await expect(api.review.games('en')).resolves.toEqual(live)
+    controls.signInAs('admin')
+    const manifest = (await api.gameManifests.list()).find((m) => m.purpose === 'language' && m.langCode === 'en')
+    if (!manifest) throw new Error('the mock has no English manifest')
+    await api.gameManifests.changeEntry(manifest.id, 'feed-the-monster', { title: 'Monster' }, manifest.version)
+    controls.signInAs('game-reviewer')
+    await expect(api.review.games('en')).resolves.toEqual(live)
+    controls.signInAs('admin')
+    await api.revisions.publish()
+    controls.signInAs('game-reviewer')
+    const published = await api.review.games('en')
+    expect(published.map((g) => g.title)).toContain('Monster')
+    expect(published.length).toBeGreaterThan(live.length)
+    controls.signInAs('admin')
+    await api.revisions.rollback(3)
+    controls.signInAs('game-reviewer')
+    await expect(api.review.games('en')).resolves.toEqual(live)
   })
 
-  it('lists no game while the manifest is in development or the language is not active', async () => {
-    const { api, controls } = await reviewer('game-reviewer', ['en'])
-    publish(controls, 'en', 'development')
+  it('lists no game when nothing is live or the language is no longer Active, and leaves out one whose part is gone', async () => {
+    const { api, controls } = await reviewer('game-reviewer', ['en', 'hi'])
+    await expect(api.review.games('hi')).resolves.toEqual([])
+    const engine = controls.db.revisions.files['3']?.[0]?.itemIds[0]
+    controls.db.items = controls.db.items.filter((item) => item.id !== engine)
+    expect((await api.review.games('en')).map((g) => g.appKey)).toEqual(['word-garden:the-fox'])
+    controls.db.languages = controls.db.languages.map((l) => (l.code === 'en' ? { ...l, status: 'retired' } : l))
     await expect(api.review.games('en')).resolves.toEqual([])
-    publish(controls, 'en', 'qa')
-    expect((await api.review.games('en')).length).toBeGreaterThan(0)
-    controls.db.languages = controls.db.languages.map((l) => (l.code === 'en' ? { ...l, status: 'draft' } : l))
+    controls.db.languages = controls.db.languages.map((l) => (l.code === 'en' ? { ...l, status: 'active' } : l))
+    controls.db.revisions.list = []
     await expect(api.review.games('en')).resolves.toEqual([])
   })
 

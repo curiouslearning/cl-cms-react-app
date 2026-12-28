@@ -509,12 +509,12 @@ export function defaultSeed(): MockDb {
       ],
       // Spec 025: what revisions 1 and 3 made live; the current data adds apps to it, so the preview shows changes.
       files: {
-        '1': [{ langCode: 'en', appId: 'feed-the-monster::en', title: 'Feed The Monster' }],
+        '1': [{ langCode: 'en', appId: 'feed-the-monster::en', title: 'Feed The Monster', itemIds: [itemId(0), itemId(2)] }],
         '3': [
-          { langCode: 'en', appId: 'feed-the-monster::en', title: 'Feed The Monster' },
+          { langCode: 'en', appId: 'feed-the-monster::en', title: 'Feed The Monster', itemIds: [itemId(0), itemId(2)] },
           // A book game's app id names its book, as the API's (Git Issue 148: the mock now publishes those ids).
-          { langCode: 'en', appId: 'word-garden:the-fox::en', title: 'The Fox' },
-          { langCode: 'sw', appId: 'feed-the-monster::sw', title: 'Feed The Monster' },
+          { langCode: 'en', appId: 'word-garden:the-fox::en', title: 'The Fox', itemIds: [itemId(7), itemId(8), itemId(10)] },
+          { langCode: 'sw', appId: 'feed-the-monster::sw', title: 'Feed The Monster', itemIds: [itemId(0), itemId(4)] },
         ],
       },
       // T021: the versions they used (revision 1: Feed The Monster's engine v1 and English v1).

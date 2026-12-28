@@ -2,8 +2,8 @@ import type { ReviewApi } from '../CmsApi'
 import { ApiError } from '../errors'
 import type { ReviewAsset, ReviewAssetType, ReviewRecording } from '../types'
 import type { MockDb, StoredFile } from './db'
-import { buildLanguageApps } from './languageApps'
 import { soundsOf } from './lexicon'
+import { liveOf } from './revisions'
 import type { MockRuntime } from './runtime'
 
 /** The API's one text order (its `src/shared/data/collation.ts`): the same on every machine, whatever its language. */
@@ -63,13 +63,17 @@ export function mockReview(rt: MockRuntime): ReviewApi {
     games: (language) =>
       rt.call('game-reviewer', () => {
         requireLanguage(language)
-        const { apps, manifest } = buildLanguageApps(rt.db, language, rt.nowIso())
-        // Published games only, by the API's publish rule: what the public address serves.
+        // As the API: what the last Publish or rollback made live, never today's manifest, and nothing of a language
+        // that is no longer Active. A game with a part the CMS no longer has is left out whole.
+        const live = liveOf(rt.db)
         const active = rt.db.languages.find((l) => l.code === language)?.status === 'active'
-        if (!active || !manifest || manifest.state === 'development') return []
-        return apps
-          .filter((app) => app.visible)
-          .map((app) => ({ appKey: app.appKey, title: app.title, packs: app.packs.map(({ kind, version }) => ({ kind, version })) }))
+        if (!active || !live) return []
+        return (rt.db.revisions.files[String(live.number)] ?? [])
+          .filter((app) => app.langCode === language)
+          .flatMap((app) => {
+            const packs = app.itemIds.flatMap((id) => rt.db.items.filter((item) => item.id === id).map(({ kind, version }) => ({ kind, version })))
+            return packs.length === app.itemIds.length ? [{ appKey: app.appId.split('::')[0] ?? '', title: app.title, packs }] : []
+          })
       }),
   }
 }
