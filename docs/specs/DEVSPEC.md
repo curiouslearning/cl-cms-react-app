@@ -441,8 +441,8 @@ set aside; refreshed again for Git Issue #123 from the API at `820e29a`, which a
 Git Issue #122 from the API's pull request #156 at `23677c4`, not yet on its `develop`, which adds `GameManifestState`,
 `state` on manifests and the drop reason `manifest-in-development`: the two parts are released together; refreshed for
 Git Issue #172 from the API's branch `172-release-cleanup` at `72cbfde9`, with the audit log's change entries and the
-descriptions that YAML cut at a comma made whole; and for Git Issue #61 from the API's branch at `4d197633` (after #171), which adds
-the review schemas, the two roles, `reviewLanguages`, `expectedRole` and the session's `canAddReviewers`). Its
+descriptions that YAML cut at a comma made whole; and for Git Issue #61 from the API's branch at `beb35397` (after #171), which adds
+the review schemas, the two roles, `reviewLanguages`, `expectedRole`, `expectedReviewLanguages` and the session's `canAddReviewers`). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
