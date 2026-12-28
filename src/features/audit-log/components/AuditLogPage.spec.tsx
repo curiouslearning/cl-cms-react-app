@@ -378,6 +378,22 @@ describe('AuditLogPage: an open entry (Git Issue 171, US3)', () => {
     })
   })
 
+  it('says the panel is loading, not that the entry is missing, while the page of the entry loads', async () => {
+    const { api, router } = open('/audit-log', { beforeRender: (c) => (c.db.auditEntries = many(51)) })
+    await rows()
+    const first = await api.auditLog.list({ limit: 50, offset: 0 })
+    await userEvent.click(screen.getByRole('button', { name: 'Change PATCH /api/n/1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    await waitFor(async () => expect(await rows()).toHaveLength(1))
+    let answer: () => void = () => undefined
+    jest.spyOn(api.auditLog, 'list').mockReturnValueOnce(new Promise((resolve) => (answer = () => resolve(first))))
+    await act(() => router.navigate(-1))
+    expect((await panel()).getByRole('status')).toHaveTextContent('Loading…')
+    expect((await panel()).queryByText(/not on this page/)).not.toBeInTheDocument()
+    answer()
+    expect(await (await panel()).findByRole('heading', { name: 'Change' })).toBeInTheDocument()
+  })
+
   it('says when the entry in the address is not on the page, and lets it go', async () => {
     const { router } = open('/audit-log?entry=gone')
     expect(await (await panel()).findByText('This entry is not on this page of the log.')).toBeInTheDocument()

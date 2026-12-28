@@ -112,7 +112,7 @@ export function AuditLogPage() {
             </SectionCard>
           }
           detail={
-            view.entry !== null && list.status === 'loading' && result === null ? (
+            view.entry !== null && list.status === 'loading' && entry === undefined ? (
               <LoadState />
             ) : (
               <AuditEntryDetail
