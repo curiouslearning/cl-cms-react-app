@@ -35,7 +35,7 @@ tests and its `[X]` here.
   `UsersPage.reviewers.spec.tsx`.
 - [X] T011 Low 1 A page past the end goes back to the last one. Test: `ReviewPage.spec.tsx`.
 - [X] T012 Low 2 An asset's text and a game's name are their row's header. Test: `ReviewPage.spec.tsx`.
-- [ ] T013 Low 3 Players of one letter with the same label are numbered. Test: `ReviewPage.spec.tsx`.
+- [X] T013 Low 3 Players of one letter with the same label are numbered. Test: `ReviewPage.spec.tsx`.
 - [ ] T014 Low 4 The page's range is announced politely. Test: `ReviewPage.spec.tsx`.
 - [ ] T015 Low 5 `CmsApi.ts` keeps its import order; only the review types are added.
 - [ ] T016 Low 6 The mock orders review assets by the API's collation and changes roles as the API does. Tests: mock

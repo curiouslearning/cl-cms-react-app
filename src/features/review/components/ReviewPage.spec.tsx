@@ -40,6 +40,18 @@ describe('ReviewPage, asset reviewer (Git Issue 61, US2)', () => {
     expect(screen.queryByRole('navigation', { name: 'Pages' })).not.toBeInTheDocument()
   })
 
+  it('numbers the players of a letter that has one label twice', async () => {
+    const mock = await reviewerMock('asset-reviewer', ['sw'])
+    const recording = (label: string, file: string) => ({ label, audioUrl: `https://cms.example.org/${file}.mp3` })
+    const letter: ReviewAsset = { type: 'grapheme', id: 'g1', text: 'c', imageUrl: null, recordings: [recording('/k/', 'one'), recording('/s/', 'two'), recording('/k/', 'three')] }
+    jest.spyOn(mock.api.review, 'assets').mockResolvedValue({ items: [letter], total: 1, limit: 50, offset: 0 })
+    show(mock)
+    const letters = await table('Letters in Swahili')
+    expect(letters.getByLabelText('Recording of c, /k/ (1)')).toHaveAttribute('src', 'https://cms.example.org/one.mp3')
+    expect(letters.getByLabelText('Recording of c, /s/')).toBeInTheDocument()
+    expect(letters.getByLabelText('Recording of c, /k/ (2)')).toHaveAttribute('src', 'https://cms.example.org/three.mp3')
+  })
+
   it('shows another kind, and keeps it for another of their languages', async () => {
     show(await reviewerMock('asset-reviewer', ['en', 'sw']))
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Kind of asset' }), 'Words')

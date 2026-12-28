@@ -107,6 +107,15 @@ function AssetList({ language, type }: { readonly language: ReviewLanguage; read
   )
 }
 
+/** The player's name; a letter may carry one label twice, and then each is numbered. */
+function playerName({ text, recordings }: ReviewAsset, index: number): string {
+  const label = recordings[index]?.label ?? null
+  if (label === null) return `Recording of ${text}`
+  const same = recordings.filter((r) => r.label === label).length > 1
+  const nth = recordings.slice(0, index + 1).filter((r) => r.label === label).length
+  return `Recording of ${text}, ${label}${same ? ` (${String(nth)})` : ''}`
+}
+
 function AssetRow({ asset, lang }: { readonly asset: ReviewAsset; readonly lang: string }) {
   return (
     <TableRow>
@@ -135,7 +144,7 @@ function AssetRow({ asset, lang }: { readonly asset: ReviewAsset; readonly lang:
                   controls
                   preload="none"
                   src={recording.audioUrl}
-                  aria-label={`Recording of ${asset.text}${recording.label === null ? '' : `, ${recording.label}`}`}
+                  aria-label={playerName(asset, index)}
                   sx={{ width: '100%', maxWidth: 280, height: 40 }}
                 />
               ) : (
