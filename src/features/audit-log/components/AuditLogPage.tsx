@@ -2,7 +2,7 @@ import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import { useTheme } from '@mui/material/styles'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { errorMessage, useApi, type AuditEntry, type Page } from '@/shared/api'
@@ -38,10 +38,18 @@ export function AuditLogPage() {
   const stacked = useMediaQuery(useTheme().breakpoints.down('lg'), { noSsr: true })
   const result = reversed || list.status === 'error' ? null : list.status === 'ready' ? list.data : latest
 
+  // "First page", "Clear filters" and "Clear selection" go away once pressed: focus moves to the filters, not to the body.
+  const filters = useRef<HTMLDivElement>(null)
+  const showFromFilters = (next: AuditView) => {
+    filters.current?.focus()
+    show(next)
+  }
+
   return (
     <>
       <PageHeader title="Audit log" description="Every change made in the CMS: who made it, when and to which records. Entries are never edited or removed." />
       <AuditFilterBar
+        groupRef={filters}
         view={view}
         people={people.status === 'ready' ? people.data : []}
         onChange={(change) => show({ ...view, ...change, page: 1, entry: null }, true)}
@@ -65,7 +73,7 @@ export function AuditLogPage() {
                 <Stack sx={{ py: 1.5, gap: 1, alignItems: 'flex-start' }}>
                   <LoadFailure message={`Couldn't load the audit log: ${errorMessage(list.error)}`} onRetry={list.reload} />
                   {isFiltered(view) ? (
-                    <Button variant="outline" size="sm" onClick={() => show(DEFAULT_VIEW)}>
+                    <Button variant="outline" size="sm" onClick={() => showFromFilters(DEFAULT_VIEW)}>
                       Clear filters
                     </Button>
                   ) : null}
@@ -76,7 +84,8 @@ export function AuditLogPage() {
                   page={page}
                   onPage={(next) => show({ ...view, page: next, entry: null })}
                   filtered={isFiltered(view)}
-                  onClearFilters={() => show(DEFAULT_VIEW)}
+                  onFirstPage={() => showFromFilters({ ...view, page: 1, entry: null })}
+                  onClearFilters={() => showFromFilters(DEFAULT_VIEW)}
                   selectedId={view.entry}
                   onSelect={(id, byKeyboard) => {
                     setOpened({ id, focus: byKeyboard, scroll: stacked })
@@ -97,7 +106,7 @@ export function AuditLogPage() {
               entryId={result === null ? null : view.entry}
               entry={result?.items.find((e) => e.id === view.entry)}
               opened={opened}
-              onClear={() => show({ ...view, entry: null })}
+              onClear={() => showFromFilters({ ...view, entry: null })}
             />
           )
         }

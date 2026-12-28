@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
-import { useId, useState } from 'react'
+import { useId, useState, type Ref } from 'react'
 
 import type { AllowedUser } from '@/shared/api'
 import { FilterBar } from '@/shared/ui/filter-bar'
@@ -13,6 +13,8 @@ import { RECORD_TYPES } from '../model/entryText'
 export type AuditFilterChange = Partial<Pick<AuditView, 'person' | 'record' | 'from' | 'to'>>
 
 export interface AuditFilterBarProps {
+  /** The filter group, which takes focus when a button that changed the view goes away. */
+  readonly groupRef: Ref<HTMLDivElement>
   readonly view: AuditView
   /** Everyone, deactivated people included: what they did stays in the log. */
   readonly people: readonly AllowedUser[]
@@ -22,9 +24,9 @@ export interface AuditFilterBarProps {
 }
 
 /** The filters above the entries (Git Issue 171): person, kind of record, first and last day. */
-export function AuditFilterBar({ view, people, onChange, summary }: AuditFilterBarProps) {
+export function AuditFilterBar({ groupRef, view, people, onChange, summary }: AuditFilterBarProps) {
   return (
-    <FilterBar summary={summary === null ? null : <span role="status">{summary}</span>}>
+    <FilterBar groupRef={groupRef} summary={summary === null ? null : <span role="status">{summary}</span>}>
       <NativeSelect compact aria-label="Person" value={view.person ?? ''} onChange={(e) => onChange({ person: e.target.value || null })}>
         <option value="">Anyone</option>
         {people.map((user) => (

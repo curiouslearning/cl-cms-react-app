@@ -5,6 +5,7 @@ import { renderApp, type RenderAppOptions } from '@/app/test/renderApp'
 import type { AuditEntry } from '@/shared/api'
 
 const open = (url = '/audit-log', options: RenderAppOptions = {}) => renderApp({ url, signedInAs: 'admin', ...options })
+const filterGroup = () => screen.getByRole('group', { name: 'Filter' })
 const table = () => screen.findByRole('table')
 /** The rows' first cells, top to bottom. */
 const rows = async () => within(await table()).getAllByRole('row').slice(1)
@@ -60,6 +61,7 @@ describe('AuditLogPage: the list (Git Issue 171, US1)', () => {
     expect(await screen.findByText('There is no page 9')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'First page' }))
     expect(await rows()).toHaveLength(6)
+    expect(filterGroup()).toHaveFocus()
   })
 
   it('says when nothing is recorded yet', async () => {
@@ -147,6 +149,7 @@ describe('AuditLogPage: the filters (Git Issue 171, US2)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(await rows()).toHaveLength(6)
     expect(router.state.location.search).toBe('')
+    expect(filterGroup()).toHaveFocus()
   })
 
   it('offers Clear filters when a filtered log could not load, and not when nothing is filtered', async () => {
@@ -157,6 +160,7 @@ describe('AuditLogPage: the filters (Git Issue 171, US2)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load the audit log: Refused")
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Still refused'))
+    expect(filterGroup()).toHaveFocus()
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await rows()).toHaveLength(6)
@@ -292,5 +296,6 @@ describe('AuditLogPage: an open entry (Git Issue 171, US3)', () => {
     expect(await (await panel()).findByText('This entry is not on this page of the log.')).toBeInTheDocument()
     await userEvent.click((await panel()).getByRole('button', { name: 'Clear selection' }))
     expect(router.state.location.search).toBe('')
+    expect(filterGroup()).toHaveFocus()
   })
 })
