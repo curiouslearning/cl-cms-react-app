@@ -1,0 +1,48 @@
+import type { AuditLogApi } from '../CmsApi'
+import type { AuditChange, AuditEntry, AuditLogQuery, Page } from '../types'
+import { array, nullable, number, object, oneOf, string, type Decoder } from './decode'
+import type { Transport } from './transport'
+
+const change: Decoder<AuditChange> = object({
+  via: oneOf(['session', 'bearer', 'mcp']),
+  operation: string,
+  path: nullable(string),
+  records: array(string),
+  status: nullable(number),
+  tokenId: nullable(string),
+})
+
+/** `kind` and `recordType` are read as text: a newer API's value shows by its own name instead of failing the page. */
+const entry: Decoder<AuditEntry> = object({
+  id: string,
+  kind: string,
+  outcome: oneOf(['succeeded', 'failed', 'refused']),
+  at: string,
+  actor: object({ userId: string, email: string }),
+  revision: nullable(number),
+  rollbackOf: nullable(number),
+  languages: array(string),
+  manifests: array(object({ langCode: string, manifestId: string, version: number })),
+  reason: nullable(object({ code: string, message: string })),
+  change: nullable(change),
+  recordType: nullable(string),
+})
+
+const entryPage: Decoder<Page<AuditEntry>> = object({ items: array(entry), total: number, limit: number, offset: number })
+
+/** The query string of a page: unset filters are left out. */
+function toQuery({ limit, offset, actor, recordType, from, to }: AuditLogQuery): Record<string, string> {
+  return {
+    limit: String(limit),
+    offset: String(offset),
+    ...(actor === undefined ? {} : { actor }),
+    ...(recordType === undefined ? {} : { recordType }),
+    ...(from === undefined ? {} : { from }),
+    ...(to === undefined ? {} : { to }),
+  }
+}
+
+/** The audit log (the API's Git Issues 63, 118 and 171): one read, admins only. */
+export function httpAuditLog(transport: Transport): AuditLogApi {
+  return { list: (query) => transport.request('GET', '/api/audit-log', entryPage, { query: toQuery(query) }) }
+}

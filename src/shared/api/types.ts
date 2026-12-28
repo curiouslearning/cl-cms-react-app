@@ -2118,3 +2118,54 @@ export interface GameManifest extends GameManifestSummary {
   readonly entries: readonly GameManifestEntry[]
   readonly available: readonly AvailableGame[]
 }
+
+// ── Git Issue 171: the audit log (the API's Git Issues 63 and 118) ──
+
+/** How a change was made: signed in to the CMS, a token on REST, or an AI client's tool. */
+export type AuditVia = 'session' | 'bearer' | 'mcp'
+export type AuditOutcome = 'succeeded' | 'failed' | 'refused'
+
+/** What a `change` entry adds: which operation and which records, never what was sent. */
+export interface AuditChange {
+  readonly via: AuditVia
+  /** `PATCH /api/words/{id}`, or the MCP tool's name. */
+  readonly operation: string
+  /** The address of the request; null for MCP. */
+  readonly path: string | null
+  readonly records: readonly string[]
+  /** The HTTP status; null for MCP. */
+  readonly status: number | null
+  /** The token's id, never its value; null when signed in. */
+  readonly tokenId: string | null
+}
+
+export interface AuditEntry {
+  readonly id: string
+  /** `publish`, `rollback`, `promote`, `demote` or `change`; open, so a newer API's kind still shows. */
+  readonly kind: string
+  readonly outcome: AuditOutcome
+  readonly at: string
+  /** The email is the one they had then. */
+  readonly actor: { readonly userId: string; readonly email: string }
+  readonly revision: number | null
+  readonly rollbackOf: number | null
+  readonly languages: readonly string[]
+  readonly manifests: readonly { readonly langCode: string; readonly manifestId: string; readonly version: number }[]
+  readonly reason: { readonly code: string; readonly message: string } | null
+  /** `change` entries only. */
+  readonly change: AuditChange | null
+  /** The part of the CMS it is about; open like `kind`, null when the API can't tell. */
+  readonly recordType: string | null
+}
+
+export interface AuditLogQuery {
+  readonly limit: number
+  readonly offset: number
+  /** A person's user id. */
+  readonly actor?: string
+  readonly recordType?: string
+  /** ISO 8601: entries at or after it. */
+  readonly from?: string
+  /** ISO 8601: entries before it. */
+  readonly to?: string
+}

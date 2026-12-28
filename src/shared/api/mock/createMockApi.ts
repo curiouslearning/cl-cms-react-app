@@ -2,6 +2,7 @@ import type { CmsApi } from '../CmsApi'
 import type { RevisionPreview, RevisionWarning, Role } from '../types'
 import { mockActivityLibrary } from './activityLibrary'
 import { mockAppContents, mockApps, mockSchemaFetcher } from './apps'
+import { mockAuditLog } from './auditLog'
 import { mockContent, mockLanguages, mockSession, mockSlugs, mockUploads } from './catalog'
 import { mockStateMachines } from './stateMachines'
 import { mockTokens, mockUsers } from './curation'
@@ -109,6 +110,7 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     activityLibrary: mockActivityLibrary(rt, requirements.lists),
     home: mockHome(rt, requirements.lists),
     gameManifests: mockGameManifests(rt, requirements.lists),
+    auditLog: mockAuditLog(rt),
   }
 
   const controls: MockControls = {

@@ -8,6 +8,8 @@ import type {
   AppSummary,
   AllowedUserPatch,
   AssetType,
+  AuditEntry,
+  AuditLogQuery,
   CreatedSnapshot,
   LibraryAssetDetail,
   LibraryAssetSummary,
@@ -152,6 +154,8 @@ export interface CmsApi {
   readonly home: HomeApi
   /** Git Issue 123 (R-52, R-53): manifests, their games and pinned versions. */
   readonly gameManifests: GameManifestsApi
+  /** Git Issue 171 (R-54): the audit log, admins only. */
+  readonly auditLog: AuditLogApi
 }
 
 export interface SessionApi {
@@ -637,4 +641,9 @@ export interface GameManifestsApi {
   promote(id: string, expectedVersion: number): Promise<GameManifest>
   /** Git Issue 122: QA back to Development, session only, editors; 409 `MANIFEST_NOT_IN_QA` (`details.state`). */
   demote(id: string, expectedVersion: number): Promise<GameManifest>
+}
+
+export interface AuditLogApi {
+  /** A page of entries, newest first; `total` counts every match. Admins only (403). */
+  list(query: AuditLogQuery): Promise<Page<AuditEntry>>
 }
