@@ -1092,10 +1092,11 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 - `model/entryText.ts` holds the words. `RECORD_TYPES` labels each of `AUDIT_RECORD_TYPES`: a kind the API adds is added
   to both for the filter, and until then its entries show by the API's name.
 - The API has no route for one entry, and the list sends whole entries, so the panel shows the one on the page.
-- `AuditLogPage` keeps what a person opened last (`OpenRequest`): the panel moves focus to the heading after a keyboard
-  pick and scrolls it into view when the panel is stacked under the list, and does neither for an entry the address
-  opens. Closing finds the row's button by `data-audit-entry`; the buttons that go away once pressed move focus to the
-  filter group first.
+- `AuditLogPage` keeps what a person has just opened (`OpenRequest`): the panel moves focus to the heading after a
+  keyboard pick and scrolls it into view when the panel is stacked under the list, and then uses the pick up
+  (`onShown`), so an entry the address opens, Back and Forward included, does neither. While a page loads, an entry not
+  among the rows still on screen shows as loading. Closing finds the row's button by `data-audit-entry`; the buttons
+  that go away once pressed move focus to the filter group first.
 - The previous page stays, marked busy, while the next loads; the page number shown is worked out from the answer's
   `offset` (`pageAt`). The people come from `users.list()`; its failure leaves the entries usable.
 - The mock serves sample entries (`mock/seedAuditLog.ts`) with the API's filters, and 400 for a kind of record the API

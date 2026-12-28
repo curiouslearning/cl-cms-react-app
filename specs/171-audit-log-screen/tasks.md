@@ -76,5 +76,5 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(171-audit-
 - [X] T027 [US3] Picking the open entry again adds no step to the browser's history. Test: `AuditLogPage.spec.tsx`.
 - [X] T028 The assertion on an email cell's `overflow-wrap`, which passed before T024 too, is removed.
 - [X] T029 UISPEC: S38 (T025 to T027, and the known limit of an email read in pieces), with its fragment.
-- [ ] T030 DEVSPEC: 23.1 (T025, T026), with its fragment.
+- [X] T030 DEVSPEC: 23.1 (T025, T026), with its fragment.
 - [ ] T031 TESTSPEC: section 31.3 (T025 to T027), with its fragment.

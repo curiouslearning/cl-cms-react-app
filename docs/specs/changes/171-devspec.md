@@ -1,1 +1,1 @@
-- George Dzavashvili — Audit log page (Git Issue #171): the `/audit-log` route and menu item, the `auditLog` namespace and new section 23.1 on the feature and its mock entries.
+- George Dzavashvili — Audit log page (Git Issue #171): the `/audit-log` route and menu item, the `auditLog` namespace and new section 23.1 on the feature, how a picked entry gets focus and scroll once, and its mock entries.
