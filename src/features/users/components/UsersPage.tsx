@@ -142,7 +142,20 @@ export function UsersPage() {
     result.setData((d) => ({ ...d, users: d.users.map((u) => (u.id === saved.id ? saved : u)) }))
     toast.show(success)
   }
+  // Between staff and reviewer a change of role takes something away for good, so it asks first (Git Issue 61).
+  const confirmRole = (user: AllowedUser, role: Role): Promise<boolean> => {
+    if (isReviewer(user.role) === isReviewer(role)) return Promise.resolve(true)
+    return confirm({
+      title: `Change ${user.email} from ${roleLabel(user.role)} to ${roleLabel(role)}?`,
+      description: isReviewer(role)
+        ? 'They lose every staff page at once and see only their review page, with the languages you then give them. Their access tokens are deleted.'
+        : `They become staff, with everything the ${roleLabel(role)} role may see and do. Their list of languages to review is cleared.`,
+      confirmLabel: 'Change role',
+      destructive: true,
+    })
+  }
   const changeRole = async (user: AllowedUser, role: Role) => {
+    if (!(await confirmRole(user, role))) return
     try {
       await save(user, { role }, 'Role updated')
     } catch (e) {

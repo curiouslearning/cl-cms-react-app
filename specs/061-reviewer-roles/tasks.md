@@ -40,7 +40,7 @@ tests and its `[X]` here.
 - [X] T015 Low 5 `CmsApi.ts` keeps its import order; only the review types are added.
 - [X] T016 Low 6 The mock orders review assets by the API's collation and changes roles as the API does. Tests: mock
   `review.spec.ts`, `curation.spec.ts`.
-- [ ] T017 Low 8, S-L7 Making staff a reviewer, or a reviewer staff, asks first. Test: `UsersPage.reviewers.spec.tsx`.
+- [X] T017 Low 8, S-L7 Making staff a reviewer, or a reviewer staff, asks first. Test: `UsersPage.reviewers.spec.tsx`.
 - [ ] T018 M3 A game reviewer's list says published games, and the mock follows. Tests: mock `review.spec.ts`,
   `ReviewPage.spec.tsx`.
 - [ ] T019 The contract snapshot, from the API branch after its review fixes. Test: `contractFixtures.spec.ts`.

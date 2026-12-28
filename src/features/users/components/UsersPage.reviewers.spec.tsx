@@ -15,6 +15,7 @@ const withReviewer = (role: Role, reviewLanguages: string[], deactivated = false
   if (deactivated) controls.db.removedUsers.push({ ...user, status: 'deactivated', deactivatedAt: '2026-12-28T11:00:00.000Z' })
   else controls.db.users.push(user)
 }
+const answer = async (button: string) => userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: button }))
 const stored = (controls: MockControls) => controls.db.users.find((u) => u.email === EMAIL)
 
 describe('UsersPage: letting a reviewer in (Git Issue 61, US4)', () => {
@@ -85,7 +86,34 @@ describe('UsersPage: letting a reviewer in (Git Issue 61, US4)', () => {
     renderApp({ url: '/users', signedInAs: 'admin', beforeRender: withReviewer('user', []) })
     expect((await row()).queryByRole('button', { name: /^Change languages/ })).not.toBeInTheDocument()
     await userEvent.selectOptions((await row()).getByRole('combobox', { name: `Role of ${EMAIL}` }), 'Asset reviewer')
+    await answer('Change role')
     expect(await (await row()).findByText('No languages: they see nothing yet')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['user', 'Asset reviewer', `Change ${EMAIL} from User to Asset reviewer?`, /lose every staff page/, 'asset-reviewer'],
+    ['game-reviewer', 'Contributor', `Change ${EMAIL} from Game reviewer to Contributor?`, /become staff/, 'contributor'],
+  ] as const)('asks before %s becomes %s, and changes nothing on Cancel', async (from, to, title, consequence, role) => {
+    const { controls } = renderApp({ url: '/users', signedInAs: 'admin', beforeRender: withReviewer(from, []) })
+    const select = (await row()).getByRole('combobox', { name: `Role of ${EMAIL}` })
+    await userEvent.selectOptions(select, to)
+    const dialog = await screen.findByRole('alertdialog', { name: title })
+    expect(dialog).toHaveTextContent(consequence)
+    await answer('Cancel')
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(stored(controls)?.role).toBe(from)
+    expect(select).toHaveValue(from)
+    await userEvent.selectOptions(select, to)
+    await answer('Change role')
+    await screen.findByText('Role updated')
+    expect(stored(controls)?.role).toBe(role)
+  })
+
+  it('changes one reviewer role to the other without asking', async () => {
+    const { controls } = renderApp({ url: '/users', signedInAs: 'admin', beforeRender: withReviewer('asset-reviewer', ['sw']) })
+    await userEvent.selectOptions((await row()).getByRole('combobox', { name: `Role of ${EMAIL}` }), 'Game reviewer')
+    await screen.findByText('Role updated')
+    expect(stored(controls)).toMatchObject({ role: 'game-reviewer', reviewLanguages: ['sw'] })
   })
 
   it('brings a deactivated reviewer back with their languages', async () => {
