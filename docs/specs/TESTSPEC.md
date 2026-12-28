@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.37 (Git Issue #55) · **Last updated:** 2026-12-23
-**Trace targets:** PRD v0.24 · DEVSPEC v0.35 · UISPEC v0.29
+**Status:** v0.38 (Git Issue #173) · **Last updated:** 2026-12-28
+**Trace targets:** PRD v0.25 · DEVSPEC v0.36 · UISPEC v0.30
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -493,7 +493,7 @@ and Git Issue #121's game manifest schemas). `GameManifestEntry`'s problem items
 | File (`src/shared/api/`) | Blocks | R-ids |
 |---|---|---|
 | `errors.spec.ts`, `revisionErrors.spec.ts`, `schemaErrors.spec.ts` | 8, 16, 10 | R-41, R-32, R-34, R-23 (`proposalReplacedOf`, Git Issue #119), R-22 (`engineLinkedOf`) |
-| `createApi.spec.ts`, `ApiProvider.spec.tsx`, `launchUrl.spec.ts`, `schemaUrl.spec.ts` | 12, 4, 5, 3 | mock or HTTP mode selection; R-20, R-22 |
+| `createApi.spec.ts`, `ApiProvider.spec.tsx`, `launchUrl.spec.ts`, `schemaUrl.spec.ts` | 12, 4, 5, 3 | mock or HTTP mode selection; R-20, R-22, R-62 |
 | `googleSignIn.spec.ts`, `firebase/firebaseGoogleSignIn.spec.ts` | 10, 15 | R-01 |
 | `http/transport.spec.ts`, `http/decode.spec.ts`, `http/dto.spec.ts`, `http/createHttpApi.spec.ts` | 28, 6, 29, 3 | R-41 (error envelope, network errors, 401, request ids); R-53 (`dto.spec.ts`: a content version's `pinnedBy` in order, absent read as none, a malformed one refused; Git Issue #148); R-56 (`dto`: a content's drafts and a version's draft status, defaulted for an older API); R-57 (`dto`: a language version's result, a missing item's kind and every kind's count checked; `createHttpApi`: the new call among the members) |
 | `http/session.spec.ts` | 17 | R-01 |
@@ -644,7 +644,7 @@ The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `na
 | `components/UploadPage.spec.tsx` | 5 | The page: loading, its five cards in order, cards filled from the loaded slugs, a reserved core slug preselected, a failed load as an alert (spec 076) and its "Try again" (spec 077) |
 | `model/uploadRules.spec.ts` | 17 | Upload rules; the API's slug rule, `slugProblem` (Git Issue #150; R-16); requirements note after an engine or book upload (R-26); schema note after an engine upload (R-18, R-23) |
 
-## 25. Feature `apps` (R-22, R-23, R-24, R-56, R-57) [auto]
+## 25. Feature `apps` (R-22, R-23, R-24, R-56, R-57, R-62) [auto]
 
 | Area (`src/features/apps/`) | Files (blocks) | Checks |
 |---|---|---|
@@ -761,7 +761,7 @@ The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `
 | R-16 | `ReserveCards.spec.tsx`, `uploadRules.spec.ts` (the slug's format, Git Issue #150), `http/slugs.spec.ts` |
 | R-17 | `CacheableControl`, `NotesDialog` (orientation), `InventoryPage`, `http/content.spec.ts`; read only in `ActivityLibraryPage.spec.tsx` |
 | R-18 | `UploadCards.spec.tsx` (the upload cards for editors only, Git Issue #83), `uploadRules.spec.ts`, `http/uploads.spec.ts`, upload flows in `App.spec.tsx`, mock `createMockApi.spec.ts` (403 for a contributor) |
-| R-19 | `InventoryPage` (notes, delete one version, second confirmation, a pinned version refused naming its manifests), mock `gameManifests.spec.ts` (`VERSION_IS_PINNED`), `NotesDialog`, `http/content.spec.ts`. Removing superseded versions: no web screen found, not automated |
+| R-19 | `InventoryPage` (notes, delete one version, second confirmation, a pinned version refused naming its manifests), mock `gameManifests.spec.ts` (`VERSION_IS_PINNED`), `NotesDialog`, `http/content.spec.ts`. Removing superseded versions: no web screen, by decision (#78, 2026-12-28), not automated |
 | R-20 | `PreviewDialog.spec.tsx`, `previewLog.spec.ts`, `http/content.spec.ts` (previews), `launchUrl.spec.ts` |
 | R-21 | `ActivityLibraryPage.spec.tsx`, `model/activityLibrary.spec.ts` (§22.1), `http/activityLibrary.spec.ts`, mock `activityLibrary.spec.ts`, `a11y.<role>.spec.tsx` |
 | R-22 | `AppListPage`, `AppFormPage`, `AppDetailPage`, `EngineLinkCard`, `model/engineLink`, `http/apps.spec.ts`, `schemaErrors.spec.ts`, mock `apps.spec.ts` |
@@ -798,6 +798,7 @@ The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `
 | R-57 | `versions/LanguageVersionPanel.spec.tsx`, `model/languageVersion.spec.ts`, the language version blocks of `ContentFormPage.spec.tsx` and `model/drafts.spec.ts` (§25), `http/apps.spec.ts`, `http/dto.spec.ts`, mock `languageVersion.spec.ts` and `seedApps.spec.ts` |
 | R-58 | `AssetMediaDrafts.spec.tsx`, `model/mediaDrafts.spec.ts` (§19), `http/library.spec.ts`, `http/libraryDto.spec.ts`, mock `library.spec.ts` |
 | R-59 | `ReviewPage.spec.tsx` (§31.3), `src/app/reviewer.spec.tsx` (§9), `UsersPage.reviewers.spec.tsx` (§29), `permissions.spec.ts`, `http/review.spec.ts`, `http/users.spec.ts`, mock `review.spec.ts` and `curation.spec.ts`. That the API refuses a reviewer everything else is the API's test |
+| R-62 | `ContentsTable.spec.tsx` (Launch for each role, a disabled Launch with its reason), `model/contentFlags.spec.ts` (both reasons) (§25), `launchUrl.spec.ts` (§13) |
 | R-51 | `HomePage.spec.tsx`, `model/homeWords.spec.ts` (§31.1), `http/home.spec.ts`, mock `home.spec.ts`, `a11y.<role>.spec.tsx`, `SideNav.spec.tsx`, `breadcrumbs.spec.ts`, `signInLanding.spec.tsx` |
 
 ## 33. Engineering checks with no R-id [auto]
@@ -828,7 +829,7 @@ of these checks has a matching R-id.
   hand when the contract changes.
 - **No coverage threshold.** Removed: `verify` holds coverage at 80% (spec 076, section 6).
 - **Requirements screens.** The editor's download and individual rule fields have no case of their own (R-26). The screens stay as standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15, Git Issue #75).
-- **Removing superseded versions** (R-19): no web screen or test found.
+- **Removing superseded versions** (R-19): no web screen, by decision (#78, 2026-12-28), so no web test.
 - **Visible focus** is checked on 9 pages (`focus.spec.tsx`), not on the language, app, content or requirements pages; axe covers 23 URLs, Requirement versions, Language assets and a language's check with no versions among them, and the requirements editor.
 - **Color contrast in the rendered page**: axe's color rules cannot run in jsdom; only theme tokens are checked.
 - **Fonts and the scheme's first paint** (spec 112): jsdom loads no font and paints nothing, so the faces' look and
@@ -904,3 +905,5 @@ of these checks has a matching R-id.
 - 2026-12-23 — George Dzavashvili — The review of Git Issue #55: 12 blocks added and none removed (`http/dto` 3, `model/languageVersion` 2, `model/drafts` 1, `versions/LanguageVersionPanel` 3, mock `languageVersion` 3), section 25 has 42 files and 388 blocks, and section 13's snapshot comes from the API branch at `b6d6e2dc`, with the review's result fields and a draft summary's source.
 - 2026-12-23 — George Dzavashvili — The browser check of Git Issue #55: 6 blocks added and 5 removed (`model/languageVersion` 6, its per-place blocks replaced by the distinct-row and default-name ones; `versions/LanguageVersionPanel` 10), section 25 has 42 files and 389 blocks.
 - 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.
+- 2026-12-28 — George Dzavashvili — Git Issue #173: the traceability table gains R-62.
+- 2026-12-28 — George Dzavashvili — Git Issue #173: the R-19 row and the known gap say the missing screen for superseded versions is by decision (#78, 2026-12-28).
