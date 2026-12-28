@@ -11,6 +11,15 @@ export function draftWhat(draft: MediaDraft, sounds: readonly SoundView[]): stri
   return sound ? `Recording of the sound ${sound.phoneme.label}` : 'Recording of a sound'
 }
 
+/** `versionWhat` of each; the ones that read the same (removed sounds have no name) are numbered: "… (1 of 2)". */
+export function versionWhats(versions: readonly AudioVersion[], sounds: readonly SoundView[]): readonly string[] {
+  const names = versions.map((version) => versionWhat(version, sounds))
+  return names.map((name, index) => {
+    const alike = names.filter((other) => other === name).length
+    return alike === 1 ? name : `${name} (${String(names.slice(0, index + 1).filter((other) => other === name).length)} of ${String(alike)})`
+  })
+}
+
 /** Git Issue 39: which recording this is, in words: "Version 2", or for a letter's sound "Sound /k/, version 2". */
 export function versionWhat(version: AudioVersion, sounds: readonly SoundView[]): string {
   const number = `ersion ${String(version.version)}`

@@ -26,7 +26,7 @@ task, fast mode. Source comments say "Git Issue 39", never "#" and the number.
 ## Phase 4: Review of the branch
 
 - [X] T008 The confirmations that remove a recording say it is kept (W1). Tests: `AssetAudio.spec.tsx`, `media-file.spec.tsx`.
-- [ ] T009 Recordings with the same words are told apart: "(1 of 2)" (W2). Tests: `mediaDrafts.spec.ts`,
+- [X] T009 Recordings with the same words are told apart: "(1 of 2)" (W2). Tests: `mediaDrafts.spec.ts`,
   `AssetRecordings.spec.tsx`.
 - [ ] T010 A letter's recordings are listed in the order the panel lists its sounds (W3). Tests: `mediaDrafts.spec.ts`,
   `AssetRecordings.spec.tsx`.

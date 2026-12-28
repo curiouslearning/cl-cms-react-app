@@ -33,6 +33,9 @@ async function twice() {
   return mock
 }
 
+// The letter "c" of the mock and two sounds it had before.
+const PLAYERS = ['A removed sound, version 1 (1 of 2)', 'A removed sound, version 1 (2 of 2)', 'Sound /k/, version 1']
+
 // Git Issue 39: every recording that was served is kept.
 describe('AssetDetail: recordings (Git Issue 39)', () => {
   afterEach(() => jest.restoreAllMocks())
@@ -78,6 +81,20 @@ describe('AssetDetail: recordings (Git Issue 39)', () => {
     await show()
     expect(await (await section()).findAllByText(/^Uploaded/)).toHaveLength(2)
     expect((await section()).queryByText(/@/)).not.toBeInTheDocument()
+  })
+
+  it("lists a letter's recordings in its sounds' order, a removed sound's last, no two players with one name", async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const letter = seedIds.grapheme('c')
+    const sound = mock.controls.db.sounds.find((s) => s.graphemeId === letter)
+    await mock.api.graphemes.uploadSoundAudio(letter, sound?.id ?? '', file())
+    const [kept] = await mock.api.library.audioVersions(letter)
+    if (!kept) throw new Error('No recording')
+    jest.spyOn(mock.api.library, 'audioVersions').mockResolvedValue([{ ...kept, id: 'x', soundId: 'gone' }, { ...kept, id: 'y', soundId: 'gone too' }, kept])
+    open(mock, letter)
+    await show()
+    const items = await (await section()).findAllByRole('listitem')
+    expect(items.map((item) => item.querySelector('audio')?.getAttribute('aria-label'))).toEqual(PLAYERS)
   })
 
   it('follows a removal while it is open: the recordings stay, none is served', async () => {

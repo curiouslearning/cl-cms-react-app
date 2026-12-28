@@ -1,6 +1,6 @@
 import type { AudioVersion, MediaDraft, SoundView } from '@/shared/api'
 
-import { draftWhat, versionWhat } from './mediaDrafts'
+import { draftWhat, versionWhat, versionWhats } from './mediaDrafts'
 
 const draft = (over: Partial<MediaDraft> = {}): MediaDraft => ({
   id: 'd1',
@@ -39,5 +39,14 @@ describe('versionWhat (Git Issue 39)', () => {
     expect(versionWhat(version(null), [])).toBe('Version 2')
     expect(versionWhat(version('s1'), sounds)).toBe('Sound /k/, version 2')
     expect(versionWhat(version('gone'), sounds)).toBe('A removed sound, version 2')
+  })
+
+  it('numbers the ones that read the same', () => {
+    expect(versionWhats([version('s1'), version('gone'), { ...version('gone'), version: 1 }, version('gone too')], sounds)).toEqual([
+      'Sound /k/, version 2',
+      'A removed sound, version 2 (1 of 2)',
+      'A removed sound, version 1',
+      'A removed sound, version 2 (2 of 2)',
+    ])
   })
 })
