@@ -222,6 +222,7 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   // Git Issue 122: promote and move back.
   ['gameManifests.promote', 'POST /api/game-manifests/m1/promotion', (a) => a.gameManifests.promote('m1', 1)],
   ['gameManifests.demote', 'POST /api/game-manifests/m1/demotion', (a) => a.gameManifests.demote('m1', 1)],
+  ['auditLog.list', 'GET /api/audit-log', (a) => a.auditLog.list({ limit: 50, offset: 0 })],
 ]
 
 /** Members that send no request of their own. */
@@ -244,12 +245,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 169 CmsApi members: 161 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 170 CmsApi members: 162 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(169)
+    expect(names).toHaveLength(170)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(161)
+    expect(REQUESTS).toHaveLength(162)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

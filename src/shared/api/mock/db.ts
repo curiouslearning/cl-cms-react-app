@@ -1,6 +1,7 @@
 import type {
   AllowedUser,
   AppState,
+  AuditEntry,
   LibrarySnapshotDetail,
   ContentVersionSource,
   Definition,
@@ -398,6 +399,8 @@ export interface MockDb {
    * named is Production); `null` once it has run, after which a language manifest made later starts in Development.
    */
   manifestChangeOver: Readonly<Record<string, GameManifestState>> | null
+  /** Git Issue 171: the audit log's sample entries. */
+  auditEntries: AuditEntry[]
   nextId: number
 }
 

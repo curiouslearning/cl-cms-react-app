@@ -29,6 +29,7 @@ const PAGES: readonly (readonly [label: string, url: string])[] = [
   ['Publish', '/publish'],
   ['MCP & developer tools', '/tokens'],
   ['Users', '/users'],
+  ['Audit log', '/audit-log'],
 ]
 
 /**

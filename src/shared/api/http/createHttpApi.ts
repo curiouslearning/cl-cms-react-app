@@ -2,6 +2,7 @@ import type { CmsApi } from '../CmsApi'
 import { firebaseGoogleSignIn } from '../firebase/firebaseGoogleSignIn'
 import type { GoogleSignIn } from '../googleSignIn'
 import { httpActivityLibrary } from './activityLibrary'
+import { httpAuditLog } from './auditLog'
 import { httpAppContents, httpApps } from './apps'
 import { httpContent } from './content'
 import { httpGameManifests } from './gameManifests'
@@ -69,5 +70,6 @@ export function createHttpApi({ baseUrl, fetch = browserFetch, googleSignIn = fi
     activityLibrary: httpActivityLibrary(transport),
     home: httpHome(transport),
     gameManifests: httpGameManifests(transport),
+    auditLog: httpAuditLog(transport),
   }
 }
