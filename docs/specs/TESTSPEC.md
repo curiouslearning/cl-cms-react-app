@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.41 (Git Issue #171) · **Last updated:** 2026-12-28
-**Trace targets:** PRD v0.28 · DEVSPEC v0.39 · UISPEC v0.33
+**Status:** v0.42 (Git Issue #61) · **Last updated:** 2026-12-28
+**Trace targets:** PRD v0.29 · DEVSPEC v0.40 · UISPEC v0.34
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,19 +102,19 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 135 | 1483 |
-| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 25 | 219 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 137 | 1512 |
+| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 26 | 224 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 101 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 30 | 343 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 31 | 349 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 30 | 386 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 31 | 401 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 130 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **282** | **2868** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 178 |
+| **Total** | | **287** | **2923** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 187 |
 
 Checks outside Jest:
 
@@ -930,3 +930,8 @@ of these checks has a matching R-id.
 - 2026-12-28 — George Dzavashvili — The review of Git Issue #170: `versions/LanguageVersionPanel` 18, the selects disabled during a second check.
 - 2026-12-28 — George Dzavashvili — Section 25’s total is recounted: 42 files, 417 blocks, as its rows add up to; it read 389 where the files had 406 before Git Issue #170, which adds 11.
 - 2026-12-28 — George Dzavashvili — Audit log page (Git Issue #171): new section 31.3 for the `audit-log` feature (Back and Forward included), the HTTP and mock rows, the accessibility (57 beside the per-role sweep, 29 in `a11y.spec.tsx`) and focus rows, the test environment for another time zone and R-54's coverage row.
+- 2026-12-28 — George Dzavashvili — Reviewer roles (Git Issue #61): new section 31.4 (`review`), `reviewer.spec.tsx` in section 9, the client, mock, permission and Users specs in sections 13, 14, 16 and 29, and the coverage row of R-59.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the reviews (Git Issue #61): sections 13, 14, 16, 29 and 31.4 count and describe the new cases for the setting, the confirmation, clean-up, published games only and the review list.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): sections 13, 14 and 29 count and describe the new cases for the live revision's games and for a role that is out of date.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the browser check (Git Issue #61): section 29 counts and describes the new case for the width of the Role column.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): sections 13, 14 and 29 count and describe the new cases for languages that are out of date.

@@ -1,4 +1,0 @@
-- George Dzavashvili — Reviewer roles (Git Issue #61, `specs/061-reviewer-roles`): new section 7.5 for `/review`, the audience guard in section 7, the `review` namespace in section 8, the roles in section 10, a reviewer's languages in section 23 and the mock's refusals in section 27.
-- George Dzavashvili — Reviewer roles, after the reviews (Git Issue #61): `canAddReviewers` from the session (section 10), the Users page's offered roles and confirmation (23), the review list's last page (7.5), the mock's setting and rules (27) and the refreshed contract snapshot.
-- George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): `expectedRole` and the reload on the Users page (23), the mock's live games (27) and the refreshed contract snapshot.
-- George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): `expectedReviewLanguages` on the Users page (23) and the refreshed contract snapshot.

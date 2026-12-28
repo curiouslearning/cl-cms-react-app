@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.33 (Git Issue #171) · **Last updated:** 2026-12-28
-**Trace targets:** PRD v0.28 (R-01 to R-51) · DEVSPEC v0.39 · TESTSPEC v0.41
+**Status:** v0.34 (Git Issue #61) · **Last updated:** 2026-12-28
+**Trace targets:** PRD v0.29 (R-01 to R-51) · DEVSPEC v0.40 · TESTSPEC v0.42
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -1814,3 +1814,8 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-28 — George Dzavashvili — S19: a create that stored nothing says the draft was not created because the library changed (the review of Git Issue #170).
 - 2026-12-28 — George Dzavashvili — S19: the selects under "Needs a choice" are disabled during a check too (the review of Git Issue #170).
 - 2026-12-28 — George Dzavashvili — Audit log page (Git Issue #171): new S38 with its filters, list, panel (closed with "Close" or Escape, scrolled into view on narrow screens), focus (none for an entry Back or Forward opens) and states, the known limit of an email read in pieces, its item under "Advanced" for admins, the guarded route, its wording file and its row in the visibility matrix.
+- 2026-12-28 — George Dzavashvili — Reviewer roles (Git Issue #61, `specs/061-reviewer-roles`): new screen S39 (Review) with its own frame, S29's reviewer levels and languages, S1's two more mock buttons, and sections 3, 7.1 and 9 say where reviewers stand.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the reviews (Git Issue #61): S29 offers the reviewer levels only where the server allows them and asks before a change between staff and reviewer; S39 shows published games only, numbers repeated players, announces the range and goes back from a page past the end.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): S29 refuses a change made on a row that is out of date and loads the list again after a failed role change; S39 shows what is live.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the browser check (Git Issue #61): S29's Role column has a least width, so the chosen role and a reviewer's languages can be read on narrow screens.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): S29's "Change languages" does not give back a language another admin took away meanwhile, and shows the real list.

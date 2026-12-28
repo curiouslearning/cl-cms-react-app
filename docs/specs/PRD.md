@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.28 (Git Issue #171) · **Last updated:** 2026-12-28
-**Trace targets:** DEVSPEC v0.39 · UISPEC v0.33 · TESTSPEC v0.41
+**Status:** v0.29 (Git Issue #61) · **Last updated:** 2026-12-28
+**Trace targets:** DEVSPEC v0.40 · UISPEC v0.34 · TESTSPEC v0.42
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -218,3 +218,6 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-28 — George Dzavashvili — Cleanup after the 23 Dec release (Git Issue #172): section 6 names the two accessibility spec files split out of `a11y.spec.tsx`.
 - 2026-12-28 — George Dzavashvili — R-57: an editor chooses the item for a reference several target items could match, and the draft is always for the language checked (Git Issue #170).
 - 2026-12-28 — George Dzavashvili — Audit log page (Git Issue #171): R-54 delivered by the new `audit-log` feature for admins, with what is not built (a record's history on its page, a lasting link to one entry, export, retention).
+- 2026-12-28 — George Dzavashvili — R-59 delivered by `review`, `users` and `auth` (Git Issue #61): an outside reviewer's one read-only page, and an admin letting them in with their languages; section 2 names the two roles.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the reviews (Git Issue #61): R-59 says a game reviewer reads published games only, and that an admin adds reviewers only where the server's `REVIEWERS_ENABLED` is on.
+- 2026-12-28 — George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): R-59 says a game reviewer reads what is live, not what staff changed since.
