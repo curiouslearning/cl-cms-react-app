@@ -18,7 +18,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(171-audit-
 - [X] T001 [US1] [US2] The client: types, `AuditLogApi`, HTTP and mock, sample entries, fixtures and the refreshed
   contract snapshot. Tests: `http/auditLog.spec.ts`, `createHttpApi.spec.ts`, `contractFixtures.spec.ts`,
   `mock/auditLog.spec.ts`.
-- [ ] T002 [US1] The page with its list and paging, its route, menu item, icon, chunk and prefetch. Tests:
+- [X] T002 [US1] The page with its list and paging, its route, menu item, icon, chunk and prefetch. Tests:
   `AuditLogPage.spec.tsx`, `entryText.spec.ts`, `auditParams.spec.ts`, `permissions.spec.ts`, `SideNav.spec.tsx`,
   `navLabels.spec.tsx`, `focus.spec.tsx`, `a11y.spec.tsx`.
 - [ ] T003 [US2] The filters: person, kind of record, first and last day. Tests: `auditParams.spec.ts`,

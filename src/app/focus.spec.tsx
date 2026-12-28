@@ -36,6 +36,7 @@ const PAGES: readonly (readonly [url: string, role: Role, title: string])[] = [
   ['/publish', 'user', 'Publish'],
   ['/tokens', 'user', 'MCP & developer tools'],
   ['/users', 'admin', 'Users'],
+  ['/audit-log', 'admin', 'Audit log'],
   // Spec 076: the language library, UI text, game library and upload pages too.
   ['/library', 'user', 'Language library'],
   ['/ui-text', 'admin', 'UI text'],

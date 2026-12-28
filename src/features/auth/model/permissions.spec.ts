@@ -26,7 +26,7 @@ describe('permissions', () => {
     expect(meets('user', 'editor')).toBe(true)
   })
 
-  it('shows Users only to admins, under the labels a content editor knows (spec 015, R9)', () => {
+  it('shows Users and Audit log only to admins, under the labels a content editor knows (spec 015, R9)', () => {
     const labels = (role: Parameters<typeof navItemsFor>[0]) => navItemsFor(role).map((i) => i.label)
     expect(labels('admin')).toEqual([
       'Home',
@@ -41,8 +41,10 @@ describe('permissions', () => {
       'Publish',
       'MCP & developer tools',
       'Users',
+      'Audit log',
     ])
     expect(labels('user')).not.toContain('Users')
+    expect(labels('user')).not.toContain('Audit log')
     expect(labels('contributor')).toHaveLength(11)
   })
 })
@@ -71,11 +73,11 @@ describe('navigation groups (spec 015, US2 scenario 1, 2, 5)', () => {
       ['Language library', ['Languages', 'Library', 'UI text']],
       ['Games', ['Activity library', 'Game library', 'Content versions', 'Upload content']],
       ['Release', ['Manifests', 'Publish']],
-      ['Advanced', ['MCP & developer tools', 'Users']],
+      ['Advanced', ['MCP & developer tools', 'Users', 'Audit log']],
     ])
   })
 
-  it('drops Users for a non-admin, and keeps the group while it still has a link', () => {
+  it('drops the admin links for a non-admin, and keeps the group while it still has a link', () => {
     expect(view('user')[4]).toEqual(['Advanced', ['MCP & developer tools']])
     expect(view('contributor')[4]).toEqual(['Advanced', ['MCP & developer tools']])
   })

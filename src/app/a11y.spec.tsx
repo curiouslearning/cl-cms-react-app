@@ -148,6 +148,12 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
     await expectNoViolations()
   })
 
+  it('Audit log (admin)', async () => {
+    renderApp({ url: '/audit-log', signedInAs: 'admin' })
+    await sectionReady('Audit log')
+    await expectNoViolations()
+  })
+
   it.each([
     ['/users', 'user'],
     ['/languages/new', 'contributor'],
