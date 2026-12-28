@@ -103,6 +103,7 @@ function What({ entry, selected, onSelect }: { readonly entry: AuditEntry; reado
     <Box
       component="button"
       type="button"
+      data-audit-entry={entry.id}
       aria-current={selected ? 'true' : undefined}
       onClick={(event) => onSelect(event.detail === 0)}
       sx={{

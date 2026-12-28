@@ -252,6 +252,25 @@ describe('AuditLogPage: an open entry (Git Issue 171, US3)', () => {
     await waitFor(async () => expect((await panel()).getByRole('heading', { name: 'Publish' })).toHaveFocus())
   })
 
+  it('closes with Close or Escape, and focus goes back to the button of its row', async () => {
+    const { router } = open()
+    await rows()
+    const button = screen.getByRole('button', { name: /library_upsert_assets/ })
+    await userEvent.click(button)
+    await userEvent.click(await (await panel()).findByRole('button', { name: 'Close' }))
+    expect(await (await panel()).findByText('Select an entry to see what changed.')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('')
+    expect(button).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(async () => expect((await panel()).getByRole('heading', { name: 'Change' })).toHaveFocus())
+    await userEvent.keyboard('{Escape}')
+    expect(await (await panel()).findByText('Select an entry to see what changed.')).toBeInTheDocument()
+    expect(button).toHaveFocus()
+    // Nothing is open: Escape does nothing more.
+    await userEvent.keyboard('{Escape}')
+    expect(router.state.location.search).toBe('')
+  })
+
   describe('on a narrow screen, where the panel is under the list', () => {
     const scrollIntoView = jest.fn()
     const original = { matchMedia: window.matchMedia, scroll: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView') }

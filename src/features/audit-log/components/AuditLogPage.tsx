@@ -45,6 +45,13 @@ export function AuditLogPage() {
     show(next)
   }
 
+  // Closing the open entry puts focus back where it was opened: its row's button.
+  const close = (id: string) => {
+    document.querySelector<HTMLElement>(`[data-audit-entry="${id}"]`)?.focus()
+    show({ ...view, entry: null })
+  }
+  const entry = result?.items.find((e) => e.id === view.entry)
+
   return (
     <>
       <PageHeader title="Audit log" description="Every change made in the CMS: who made it, when and to which records. Entries are never edited or removed." />
@@ -60,57 +67,65 @@ export function AuditLogPage() {
           <LoadFailure message={`Couldn't load the people: ${errorMessage(people.error)}`} onRetry={people.reload} />
         </Box>
       ) : null}
-      <ListDetailLayout
-        detailLabel="Entry detail"
-        list={
-          <SectionCard title="Entries" padding="compact">
-            <Box aria-busy={list.status === 'loading' || undefined}>
-              {reversed ? (
-                <Box sx={{ py: 1.5 }}>
-                  <ErrorText>The first day is after the last day. Change one of them.</ErrorText>
-                </Box>
-              ) : list.status === 'error' ? (
-                <Stack sx={{ py: 1.5, gap: 1, alignItems: 'flex-start' }}>
-                  <LoadFailure message={`Couldn't load the audit log: ${errorMessage(list.error)}`} onRetry={list.reload} />
-                  {isFiltered(view) ? (
-                    <Button variant="outline" size="sm" onClick={() => showFromFilters(DEFAULT_VIEW)}>
-                      Clear filters
-                    </Button>
-                  ) : null}
-                </Stack>
-              ) : result ? (
-                <AuditTable
-                  result={result}
-                  page={page}
-                  onPage={(next) => show({ ...view, page: next, entry: null })}
-                  filtered={isFiltered(view)}
-                  onFirstPage={() => showFromFilters({ ...view, page: 1, entry: null })}
-                  onClearFilters={() => showFromFilters(DEFAULT_VIEW)}
-                  selectedId={view.entry}
-                  onSelect={(id, byKeyboard) => {
-                    setOpened({ id, focus: byKeyboard, scroll: stacked })
-                    show({ ...view, entry: id })
-                  }}
-                />
-              ) : (
-                <LoadState />
-              )}
-            </Box>
-          </SectionCard>
-        }
-        detail={
-          view.entry !== null && list.status === 'loading' && result === null ? (
-            <LoadState />
-          ) : (
-            <AuditEntryDetail
-              entryId={result === null ? null : view.entry}
-              entry={result?.items.find((e) => e.id === view.entry)}
-              opened={opened}
-              onClear={() => showFromFilters({ ...view, entry: null })}
-            />
-          )
-        }
-      />
+      {/* Escape closes the open entry from the list or the panel; the panel itself can have focus, to be scrolled. */}
+      <Box
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && entry !== undefined) close(entry.id)
+        }}
+      >
+        <ListDetailLayout
+          detailLabel="Entry detail"
+          list={
+            <SectionCard title="Entries" padding="compact">
+              <Box aria-busy={list.status === 'loading' || undefined}>
+                {reversed ? (
+                  <Box sx={{ py: 1.5 }}>
+                    <ErrorText>The first day is after the last day. Change one of them.</ErrorText>
+                  </Box>
+                ) : list.status === 'error' ? (
+                  <Stack sx={{ py: 1.5, gap: 1, alignItems: 'flex-start' }}>
+                    <LoadFailure message={`Couldn't load the audit log: ${errorMessage(list.error)}`} onRetry={list.reload} />
+                    {isFiltered(view) ? (
+                      <Button variant="outline" size="sm" onClick={() => showFromFilters(DEFAULT_VIEW)}>
+                        Clear filters
+                      </Button>
+                    ) : null}
+                  </Stack>
+                ) : result ? (
+                  <AuditTable
+                    result={result}
+                    page={page}
+                    onPage={(next) => show({ ...view, page: next, entry: null })}
+                    filtered={isFiltered(view)}
+                    onFirstPage={() => showFromFilters({ ...view, page: 1, entry: null })}
+                    onClearFilters={() => showFromFilters(DEFAULT_VIEW)}
+                    selectedId={view.entry}
+                    onSelect={(id, byKeyboard) => {
+                      setOpened({ id, focus: byKeyboard, scroll: stacked })
+                      show({ ...view, entry: id })
+                    }}
+                  />
+                ) : (
+                  <LoadState />
+                )}
+              </Box>
+            </SectionCard>
+          }
+          detail={
+            view.entry !== null && list.status === 'loading' && result === null ? (
+              <LoadState />
+            ) : (
+              <AuditEntryDetail
+                entryId={result === null ? null : view.entry}
+                entry={entry}
+                opened={opened}
+                onClose={close}
+                onClear={() => showFromFilters({ ...view, entry: null })}
+              />
+            )
+          }
+        />
+      </Box>
     </>
   )
 }

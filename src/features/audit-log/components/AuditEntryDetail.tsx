@@ -27,11 +27,14 @@ export interface AuditEntryDetailProps {
   readonly entry: AuditEntry | undefined
   /** What a person opened last; `null` when the open entry came from the address alone. */
   readonly opened: OpenRequest | null
+  /** Closes the open entry. */
+  readonly onClose: (id: string) => void
+  /** Lets go of an entry that is not on the page. */
   readonly onClear: () => void
 }
 
 /** The panel beside the entries (Git Issue 171): everything the log holds about one of them. */
-export function AuditEntryDetail({ entryId, entry, opened, onClear }: AuditEntryDetailProps) {
+export function AuditEntryDetail({ entryId, entry, opened, onClose, onClear }: AuditEntryDetailProps) {
   if (entryId === null) return <Typography color="textSecondary">Select an entry to see what changed.</Typography>
   if (entry === undefined) {
     return (
@@ -43,10 +46,10 @@ export function AuditEntryDetail({ entryId, entry, opened, onClear }: AuditEntry
       </Stack>
     )
   }
-  return <Entry key={entry.id} entry={entry} opened={opened} />
+  return <Entry key={entry.id} entry={entry} opened={opened} onClose={() => onClose(entry.id)} />
 }
 
-function Entry({ entry, opened }: { readonly entry: AuditEntry; readonly opened: OpenRequest | null }) {
+function Entry({ entry, opened, onClose }: { readonly entry: AuditEntry; readonly opened: OpenRequest | null; readonly onClose: () => void }) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     if (opened?.id !== entry.id) return
@@ -56,9 +59,14 @@ function Entry({ entry, opened }: { readonly entry: AuditEntry; readonly opened:
   const { change, reason, revision, rollbackOf, languages, manifests } = entry
   return (
     <Stack sx={{ gap: 2 }}>
-      <Typography component="h3" variant="h2" ref={heading} tabIndex={-1}>
-        {actionText(entry.kind)}
-      </Typography>
+      <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
+        <Typography component="h3" variant="h2" ref={heading} tabIndex={-1}>
+          {actionText(entry.kind)}
+        </Typography>
+        <Button variant="outline" size="sm" onClick={onClose}>
+          Close
+        </Button>
+      </Stack>
       <Box component="dl" sx={{ m: 0, display: 'grid', gap: 1.5 }}>
         <Fact name="Who">{entry.actor.email}</Fact>
         <Fact name="When">
