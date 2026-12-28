@@ -1,0 +1,89 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import { useEffect, useId, useRef, useState } from 'react'
+
+import { errorMessage, useApi, type AudioVersion, type LibraryAssetDetail } from '@/shared/api'
+import { useAsync } from '@/shared/hooks/useAsync'
+import { Button } from '@/shared/ui/button'
+import { Muted, Row } from '@/shared/ui/layout'
+import { LoadFailure } from '@/shared/ui/load-failure'
+import { LocalTime } from '@/shared/ui/local-time'
+import { LoadState } from '@/shared/ui/page'
+import { StatusChip } from '@/shared/ui/status-chip'
+
+import { versionWhat } from '../model/mediaDrafts'
+import { PanelSection } from './PanelSection'
+
+/**
+ * Git Issue 39: every recording the item ever had, newest first, to play and compare; the one the apps get is marked in
+ * words. The list is read only when it is opened, and again when the panel reads the item again.
+ */
+export function AssetRecordings({ asset }: { readonly asset: LibraryAssetDetail }) {
+  const [open, setOpen] = useState(false)
+  const listId = useId()
+  if (asset.type === 'phoneme') return null
+  return (
+    <PanelSection title="Recordings">
+      <Row>
+        <Button variant="outline" size="sm" aria-expanded={open} aria-controls={open ? listId : undefined} onClick={() => setOpen(!open)}>
+          {open ? 'Hide recordings' : 'Show recordings'}
+        </Button>
+      </Row>
+      {open ? (
+        <Box id={listId}>
+          <Recordings asset={asset} />
+        </Box>
+      ) : null}
+    </PanelSection>
+  )
+}
+
+function Recordings({ asset }: { readonly asset: LibraryAssetDetail }) {
+  const api = useApi()
+  const result = useAsync(() => api.library.audioVersions(asset.id), [api, asset.id])
+  const seen = useRef(asset)
+  const { reload } = result
+  useEffect(() => {
+    if (seen.current === asset) return
+    seen.current = asset
+    void reload()
+  }, [asset, reload])
+  if (result.status === 'loading') return <LoadState />
+  if (result.status === 'error') return <LoadFailure message={`Couldn't load the recordings: ${errorMessage(result.error)}`} onRetry={reload} />
+  if (result.data.length === 0) return <Muted>No recordings yet</Muted>
+  const sounds = asset.detail.type === 'grapheme' ? asset.detail.sounds : []
+  return (
+    <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 1.5 }}>
+      {result.data.map((version) => (
+        <Box component="li" key={version.id} sx={{ display: 'grid', gap: 0.5, minWidth: 0, overflowWrap: 'anywhere' }}>
+          <Recording version={version} what={versionWhat(version, sounds)} />
+        </Box>
+      ))}
+    </Box>
+  )
+}
+
+function Recording({ version, what }: { readonly version: AudioVersion; readonly what: string }) {
+  return (
+    <>
+      <Row>
+        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+          {what}
+        </Typography>
+        {version.current ? <StatusChip tone="green">Served to the apps</StatusChip> : null}
+      </Row>
+      {version.note === null ? null : <Typography variant="body2">{version.note}</Typography>}
+      <Box component="audio" controls preload="none" src={version.fileUrl} aria-label={what} sx={{ width: '100%', maxWidth: 320 }} />
+      <Muted>
+        {version.uploadedAt === null ? (
+          'From before versions were kept'
+        ) : (
+          <>
+            {version.uploadedBy === null ? 'Uploaded ' : `Uploaded by ${version.uploadedBy}, `}
+            <LocalTime value={version.uploadedAt} />
+          </>
+        )}
+      </Muted>
+    </>
+  )
+}

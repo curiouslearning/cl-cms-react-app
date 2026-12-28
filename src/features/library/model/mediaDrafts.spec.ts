@@ -1,6 +1,6 @@
-import type { MediaDraft, SoundView } from '@/shared/api'
+import type { AudioVersion, MediaDraft, SoundView } from '@/shared/api'
 
-import { draftWhat } from './mediaDrafts'
+import { draftWhat, versionWhat } from './mediaDrafts'
 
 const draft = (over: Partial<MediaDraft> = {}): MediaDraft => ({
   id: 'd1',
@@ -28,5 +28,16 @@ describe('draftWhat', () => {
     expect(draftWhat(draft(), [])).toBe('Recording')
     expect(draftWhat(draft({ assetType: 'grapheme', soundId: 's1' }), [sound])).toBe('Recording of the sound /k/')
     expect(draftWhat(draft({ assetType: 'grapheme', soundId: 'gone' }), [sound])).toBe('Recording of a sound')
+  })
+})
+
+describe('versionWhat (Git Issue 39)', () => {
+  const version = (soundId: string | null): AudioVersion => ({ id: 'v', assetId: 'a', assetType: 'grapheme', soundId, version: 2, current: false, contentType: 'audio/mpeg', bytes: 1, note: null, uploadedAt: null, uploadedBy: null, fileUrl: '/x' })
+  const sounds: SoundView[] = [{ id: 's1', graphemeId: 'a', graphemeText: 'c', phoneme: { id: 'p1', label: '/k/', ipa: null }, hasAudio: true, audioUrl: null, sortOrder: 0 }]
+
+  it("numbers a recording, and names a letter's sound", () => {
+    expect(versionWhat(version(null), [])).toBe('Version 2')
+    expect(versionWhat(version('s1'), sounds)).toBe('Sound /k/, version 2')
+    expect(versionWhat(version('gone'), sounds)).toBe('A removed sound, version 2')
   })
 })
