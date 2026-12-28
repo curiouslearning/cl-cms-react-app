@@ -73,6 +73,35 @@ describe('mock API: users', () => {
     expect(await api.users.update(email, { role: 'user' })).toMatchObject({ reviewLanguages: [] })
   })
 
+  it('ends the tokens of staff made a reviewer and of a reviewer made staff, and trusts no list left on staff (Git Issue 61)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'admin' })
+    const email = 'reviewer@partner.org'
+    const index = controls.db.users.findIndex((u) => u.email === email)
+    const staff = controls.db.users[index]
+    const token = controls.db.tokens[0]
+    if (!staff || !token) throw new Error('the mock has no such user or no token')
+    controls.db.users[index] = { ...staff, reviewLanguages: ['sw'] }
+    const tokens = () => controls.db.tokens.filter((t) => t.ownerEmail === email)
+    controls.db.tokens.push({ ...token, id: 'before', ownerEmail: email })
+    expect(await api.users.update(email, { role: 'asset-reviewer' })).toMatchObject({ reviewLanguages: [] })
+    expect(tokens()).toEqual([])
+    controls.db.tokens.push({ ...token, id: 'left-over', ownerEmail: email })
+    await api.users.update(email, { role: 'game-reviewer' })
+    expect(tokens()).toHaveLength(1)
+    await api.users.update(email, { role: 'user' })
+    expect(tokens()).toEqual([])
+  })
+
+  it('takes a deleted language from every reviewer (Git Issue 61)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const email = 'juma@partner.org'
+    await api.languages.create({ code: 'de', displayName: 'German', displayNameNative: '', description: '' })
+    await api.users.add({ email, note: '', role: 'asset-reviewer', reviewLanguages: ['sw', 'de'] })
+    await api.languages.remove('de')
+    await api.languages.create({ code: 'de', displayName: 'German', displayNameNative: '', description: '' })
+    expect((await api.users.list()).find((u) => u.email === email)?.reviewLanguages).toEqual(['sw'])
+  })
+
   it('gives nobody a reviewer role while the server has reviewers switched off, and still takes one out (Git Issue 61)', async () => {
     const { api, controls } = createMockApi({ signedInAs: 'admin' })
     const email = 'juma@partner.org'

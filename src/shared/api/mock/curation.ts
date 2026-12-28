@@ -103,8 +103,11 @@ export function mockUsers(rt: MockRuntime): UsersApi {
         if (email === rt.actor() && patch.role !== undefined && patch.role !== 'admin') throw badRequest('You cannot change your own admin role')
         const role = patch.role ?? current.role
         if (patch.role === undefined ? isReviewer(role) && (patch.reviewLanguages ?? []).length > 0 : isReviewer(role)) requireReviewersEnabled(rt)
-        // A reviewer whose change names no languages keeps theirs; a change to staff clears them.
-        const reviewLanguages = reviewLanguagesFor(rt, role, patch.reviewLanguages ?? (isReviewer(role) ? current.reviewLanguages : []))
+        // Kept only from reviewer to reviewer, when the change names none; a change to staff clears them.
+        const keeps = isReviewer(current.role) && isReviewer(role)
+        const reviewLanguages = reviewLanguagesFor(rt, role, patch.reviewLanguages ?? (keeps ? current.reviewLanguages : []))
+        // Becoming a reviewer, or staff again, ends the tokens from before.
+        if (isReviewer(current.role) !== isReviewer(role)) rt.db.tokens = rt.db.tokens.filter((t) => t.ownerEmail !== email)
         const next = { ...current, role, reviewLanguages }
         rt.db.users[index] = next
         return next

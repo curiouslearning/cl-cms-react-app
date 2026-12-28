@@ -38,7 +38,7 @@ tests and its `[X]` here.
 - [X] T013 Low 3 Players of one letter with the same label are numbered. Test: `ReviewPage.spec.tsx`.
 - [X] T014 Low 4 The page's range is announced politely. Test: `ReviewPage.spec.tsx`.
 - [X] T015 Low 5 `CmsApi.ts` keeps its import order; only the review types are added.
-- [ ] T016 Low 6 The mock orders review assets by the API's collation and changes roles as the API does. Tests: mock
+- [X] T016 Low 6 The mock orders review assets by the API's collation and changes roles as the API does. Tests: mock
   `review.spec.ts`, `curation.spec.ts`.
 - [ ] T017 Low 8, S-L7 Making staff a reviewer, or a reviewer staff, asks first. Test: `UsersPage.reviewers.spec.tsx`.
 - [ ] T018 M3 A game reviewer's list says published games, and the mock follows. Tests: mock `review.spec.ts`,

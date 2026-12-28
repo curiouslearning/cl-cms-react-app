@@ -6,6 +6,9 @@ import { buildLanguageApps } from './languageApps'
 import { soundsOf } from './lexicon'
 import type { MockRuntime } from './runtime'
 
+/** The API's one text order (its `src/shared/data/collation.ts`): the same on every machine, whatever its language. */
+const collator = new Intl.Collator('und', { sensitivity: 'variant' })
+
 /** The public parts of a language's assets of one type, ordered by text, as the API projects them. */
 function assetsOf(db: MockDb, language: string, type: ReviewAssetType): ReviewAsset[] {
   const own = <T extends { readonly languageCode: string }>(records: readonly T[]) => records.filter((r) => r.languageCode === language)
@@ -36,7 +39,7 @@ function assetsOf(db: MockDb, language: string, type: ReviewAssetType): ReviewAs
       }
     }
   }
-  return all().sort((a, b) => a.text.localeCompare(b.text))
+  return all().sort((a, b) => collator.compare(a.text, b.text) || collator.compare(a.id, b.id))
 }
 
 /** `/api/review` in memory (Git Issue 61): reads only, in the languages an admin gave the signed-in reviewer. */

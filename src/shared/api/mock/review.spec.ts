@@ -35,6 +35,17 @@ describe('mock API: review (Git Issue 61)', () => {
     expect(word?.recordings[0]?.label).toBeNull()
   })
 
+  it('orders assets as the API does, whatever language this machine is in', async () => {
+    const { api, controls } = await reviewer('asset-reviewer', ['en'])
+    const letter = controls.db.graphemes.find((g) => g.languageCode === 'en')
+    if (!letter) throw new Error('the mock has no English letter')
+    controls.db.graphemes = ['ö', 'z', 'O', 'o'].map((text, i) => ({ ...letter, id: `g${String(i)}`, text }))
+    const german = jest.spyOn(String.prototype, 'localeCompare').mockImplementation(() => 0)
+    const page = await api.review.assets({ ...letters, limit: 10 })
+    german.mockRestore()
+    expect(page.items.map((i) => i.text)).toEqual(['o', 'O', 'ö', 'z'])
+  })
+
   it('lists the games switched on in the language', async () => {
     const { api } = await reviewer('game-reviewer', ['sw'])
     const games = await api.review.games('sw')
