@@ -66,6 +66,25 @@ describe('AssetAudio actions (spec 016, US4 scenario 5)', () => {
     expect(note).toHaveValue('')
   })
 
+  it('keeps a note that was typed while the recording uploaded: it is for the next one', async () => {
+    const { mock } = await open({ withAudio: true })
+    let finish: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => (finish = resolve))
+    const real = mock.api.words.uploadAudio
+    const upload = jest.spyOn(mock.api.words, 'uploadAudio').mockImplementation(async (...args) => {
+      await gate
+      return real(...args)
+    })
+    const note = await screen.findByLabelText('Note about the recording (optional)')
+    await userEvent.type(note, 'first')
+    await user().upload(screen.getByLabelText('Choose the audio of cat file'), mp3())
+    await userEvent.type(note, ' and more')
+    finish()
+    expect(await screen.findByText('Audio saved')).toBeInTheDocument()
+    expect(upload).toHaveBeenCalledWith(seedIds.word('cat'), expect.any(File), 'first')
+    expect(note).toHaveValue('first and more')
+  })
+
   it('removes the audio after a confirmation and reports it', async () => {
     const { mock, onChanged } = await open({ withAudio: true })
     await userEvent.click(await (await audioSection()).findByRole('button', { name: 'Remove audio' }))

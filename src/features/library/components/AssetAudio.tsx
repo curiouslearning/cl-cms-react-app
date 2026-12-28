@@ -57,8 +57,7 @@ function AudioActions({ asset, onChanged }: { readonly asset: LibraryAssetDetail
     uploadButton.current?.focus()
   }, [has])
 
-  const upload = (file: File): Promise<unknown> => {
-    const said = note.trim() || undefined
+  const upload = (file: File, said: string | undefined): Promise<unknown> => {
     switch (asset.type) {
       case 'word':
         return api.words.uploadAudio(asset.id, file, said)
@@ -104,8 +103,9 @@ function AudioActions({ asset, onChanged }: { readonly asset: LibraryAssetDetail
     if (refused) return
     setBusy('uploading')
     try {
-      await upload(file)
-      setNote('')
+      await upload(file, note.trim() || undefined)
+      // What was typed while it uploaded is for the next one.
+      setNote((now) => (now === note ? '' : now))
       toast.show('Audio saved')
       onChanged()
     } catch (error) {

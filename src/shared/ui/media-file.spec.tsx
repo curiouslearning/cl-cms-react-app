@@ -117,6 +117,23 @@ describe('MediaFile (spec 007)', () => {
     await waitFor(() => expect(props.onRemove).toHaveBeenCalledTimes(1))
   })
 
+  it('empties the note after an upload, unless it was changed meanwhile (Git Issue 39)', async () => {
+    const finish: (() => void)[] = []
+    const { props } = setup({ kept: true, onUpload: jest.fn(() => new Promise<void>((resolve) => finish.push(resolve))) })
+    const note = screen.getByLabelText('Note about the audio of c (/k/) (optional)')
+    const picker = screen.getByLabelText('Choose the audio of c (/k/) file')
+    await userEvent.type(note, 'one')
+    await user().upload(picker, mp3)
+    await userEvent.type(note, ' two')
+    finish[0]?.()
+    await waitFor(() => expect(screen.queryByText('Uploading…')).not.toBeInTheDocument())
+    expect(note).toHaveValue('one two')
+    await user().upload(picker, mp3)
+    finish[1]?.()
+    await waitFor(() => expect(note).toHaveValue(''))
+    expect(props.onUpload).toHaveBeenLastCalledWith(mp3, 'one two')
+  })
+
   it('says a kept recording stays when it is removed (Git Issue 39); an image has no such line', async () => {
     const { unmount } = setup({ url: '/a.mp3', kept: true })
     await userEvent.click(screen.getByRole('button', { name: 'Remove audio of c (/k/)' }))

@@ -60,7 +60,8 @@ export function MediaFile({ kind, label, url, editable, kept = false, onUpload, 
     setBusy('uploading')
     try {
       await onUpload(file, note.trim() || undefined)
-      setNote('')
+      // What was typed while it uploaded is for the next one.
+      setNote((now) => (now === note ? '' : now))
     } catch (error) {
       setProblem(errorMessage(error))
     } finally {
