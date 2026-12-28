@@ -14,7 +14,7 @@ task, fast mode. Source comments say "Git Issue 39", never "#" and the number.
 - [X] T002 [US1] The panel's "Recordings" section. Tests: `AssetRecordings.spec.tsx`.
 - [X] T003 [US2] The note beside "Upload audio" and "Replace audio", and on a letter's sounds. Tests:
   `AssetAudio.spec.tsx`, `SoundsSection.spec.tsx`.
-- [ ] T004 [US3] The delete and remove confirmations, and a draft's note. Tests: `AssetActions.spec.tsx`,
+- [X] T004 [US3] The delete and remove confirmations, and a draft's note. Tests: `AssetActions.spec.tsx`,
   `AssetMediaDrafts.spec.tsx`.
 
 ## Phase 3: Documents

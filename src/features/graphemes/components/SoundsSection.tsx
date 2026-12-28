@@ -55,7 +55,7 @@ export function SoundsSection({ grapheme, editable, onChange }: SoundsSectionPro
   const remove = async (sound: Sound) => {
     const ok = await confirm({
       title: `Remove the sound ${name(sound)}?`,
-      description: 'Its audio is deleted with it. The phoneme stays in the language.',
+      description: 'Its recordings are kept. The phoneme stays in the language.',
       confirmLabel: 'Remove',
       destructive: true,
     })

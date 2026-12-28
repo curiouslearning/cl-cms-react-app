@@ -33,6 +33,8 @@ describe('AssetDetail: media drafts (Git Issue 83)', () => {
     const section = await review()
     expect(section.getByText('Recording')).toBeInTheDocument()
     expect(section.getByText('Not served to the apps until accepted')).toBeInTheDocument()
+    // Git Issue 39: what the sender wrote about it.
+    expect(section.getByText('First try, read slowly')).toBeInTheDocument()
     expect(section.getByText(/editor@curiouslearning\.org/)).toBeInTheDocument()
     expect(section.getByLabelText('Recording waiting for review')).toHaveAttribute('src', expect.stringMatching(/^data:audio\//))
     expect(within(screen.getByRole('region', { name: 'Audio' })).getByText('No audio yet')).toBeInTheDocument()

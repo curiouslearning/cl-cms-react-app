@@ -24,13 +24,13 @@ export interface AssetActionsProps {
   readonly onShowUsages: () => void
 }
 
-/** What a deletion also removes, for the confirmation. */
+/** What a deletion also removes, for the confirmation; recordings are never removed (Git Issue 39). */
 const DELETE_NOTE: Readonly<Record<LibraryAssetDetail['type'], string>> = {
-  grapheme: 'Its sounds, their audio and its image are deleted with it. This cannot be undone.',
+  grapheme: 'Its sounds and its image are deleted with it; their recordings are kept. This cannot be undone.',
   phoneme: 'This cannot be undone.',
-  syllable: 'Its audio is deleted with it. This cannot be undone.',
-  word: 'Its audio is deleted with it. This cannot be undone.',
-  sentence: 'Its audio is deleted with it. This cannot be undone.',
+  syllable: 'Its recordings are kept. This cannot be undone.',
+  word: 'Its recordings are kept. This cannot be undone.',
+  sentence: 'Its recordings are kept. This cannot be undone.',
 }
 
 /** The editor's actions in the panel (spec 016, FR-023, FR-025): Edit and Delete (audio has its own buttons). */

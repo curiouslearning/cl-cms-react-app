@@ -97,6 +97,7 @@ function Draft({ draft, what, assetText, editable, onReviewed }: { readonly draf
       ) : (
         <Box component="audio" controls preload="none" src={draft.fileUrl} aria-label="Recording waiting for review" sx={{ width: '100%', maxWidth: 320 }} />
       )}
+      {draft.note === null ? null : <Typography variant="body2">{draft.note}</Typography>}
       <Muted>
         Sent by {draft.createdBy} with a token, <LocalTime value={draft.createdAt} />
       </Muted>
