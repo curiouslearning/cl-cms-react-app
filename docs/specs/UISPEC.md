@@ -1378,9 +1378,10 @@ removed." The page only reads: it has no action on an entry.
 **Filters** (a `FilterBar`), each keeping the others and going back to page 1: "Person" ("Anyone", then every user by
 email, a deactivated one followed by "(deactivated)"); "Kind of record" ("Any kind of record", "Languages", "Library and
 UI text", "Game library", "Engines and slugs", "Content versions", "Asset requirements", "Manifests", "Publish", "MCP
-tokens", "Users"); "From" and "To", two days in the reader's time zone, both included. A day still being typed changes
-nothing. At the end of the row, a status text "Showing X of N · Page p of q". When the people can't load, "Couldn't load
-the people: <message>" with "Try again" shows above the entries, which still work.
+tokens", "Users"); "From" and "To", two days in the reader's time zone, both included, in the years 2000 to 2100. A day
+still being typed changes nothing, and left unfinished the field shows the day in use again. At the end of the row, a
+status text "Showing X of N · Page p of q", of the entries on screen: the page before while the next one loads. When the
+people can't load, "Couldn't load the people: <message>" with "Try again" shows above the entries, which still work.
 
 **List** (card "Entries"), newest first, 50 a page: "What" (a button: "Publish", "Rollback", "Promote to QA", "Move back
 to Development" or "Change", and under it the operation, "Revision N", "Revision N, back to revision M" or the
@@ -1390,22 +1391,32 @@ focusable at the ends (`aria-disabled`). A kind of entry or record this version 
 
 **Panel** "Entry detail", beside the list from `lg`, below it on narrow screens: "Select an entry to see what changed."
 until one is opened; then what was done as its heading and the facts "Who", "When", "Kind of record", "Outcome",
-"Reason" (the message and its code), "Revision", "Put back revision", "Languages" (each with its manifest version); for
-a change "How" ("Signed in to the CMS", "With a token, through the API", "With a token, by an AI client (MCP)"), "Token"
-(its id), "Operation", "Address", "Records" and "Status". A fact the entry does not have is left out. A change ends with
-"The log says which records a change touched. It does not keep the values from before or after it."
+"Reason" (the message and its code), "Revision", "Put back revision", "Languages" (their codes) and "Manifests" (each
+"<language> · version N · <manifest id>"); for a change "How" ("Signed in to the CMS", "With a token, through the API",
+"With a token, by an AI client (MCP)"), "Token" (its id), "Operation", "Address", "Records" and "Status". A fact the
+entry does not have is left out. A change ends with "The log says which records a change touched. It does not keep the
+values from before or after it." "Close" beside the heading, or Escape in the list or the panel, closes the entry and
+puts focus back on its row's button.
 
-Filters, page and open entry are in the address (`?person=&record=&from=&to=&page=&entry=`), so a view can be shared.
-States: loading; "Couldn't load the audit log: <message>" with "Try again"; "Nothing recorded yet"; "No entries match
-these filters" with "Clear filters"; "There is no page N" with "First page"; "The first day is after the last day. Change
-one of them." (nothing is sent); in the panel "This entry is not on this page of the log." with "Clear selection".
+An entry opened with the keyboard moves focus to the panel's heading. On narrow screens an entry a person opens, by
+keyboard, mouse or touch, is scrolled into view; one the address opens is not. "First page", "Clear filters" and "Clear
+selection" go away once pressed, and move focus to the filters.
+
+Filters, page and open entry are in the address (`?person=&record=&from=&to=&page=&entry=`), so a view can be shared; an
+entry stays on its page of the log only until newer ones move it. A kind of record the API does not know, a person's id
+longer than 200 characters, or a day that does not exist, is read as no filter.
+
+States: loading; "Couldn't load the audit log: <message>" with "Try again" and, when a filter is set, "Clear filters";
+"Nothing recorded yet"; "No entries match these filters" with "Clear filters"; "There is no page N" with "First page";
+"The first day is after the last day. Change one of them." (nothing is sent); in the panel "This entry is not on this
+page of the log." with "Clear selection".
 
 - AC1. Given an admin, when the page opens, then the entries show newest first with who, when, the kind of record and the
   outcome in words.
 - AC2. Given more than 50 entries, when "Next" is pressed, then the older ones show and the page is in the address.
 - AC3. Given a person, a kind of record or days, when they are chosen, then only matching entries show, from page 1.
 - AC4. Given an entry, when it is opened, then the panel shows everything the log holds about it; opened with the
-  keyboard, focus moves to the panel's heading.
+  keyboard, focus moves to the panel's heading; closed, focus goes back to its row.
 - AC5. Given a user or a contributor, then the menu has no "Audit log", and the address shows S6 and reads nothing.
 
 ### S30. Current-language picker (`src/features/current-language/components/LanguageSelector.tsx`)
