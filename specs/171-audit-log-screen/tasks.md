@@ -50,7 +50,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(171-audit-
 - [X] T015 [US3] "Close" in the panel, and Escape, close the entry and put focus back on its row's button. Test:
   `AuditLogPage.spec.tsx`.
 - [X] T016 [US2] Leaving a day field with an unfinished day shows the day in use again. Test: `AuditLogPage.spec.tsx`.
-- [ ] T017 [US2] A day after the year 2100 is not a day, so the address can't ask for an impossible time. Test:
+- [X] T017 [US2] A day after the year 2100 is not a day, so the address can't ask for an impossible time. Test:
   `auditParams.spec.ts`.
 - [ ] T018 [US1] While the next page loads, the page number shown is that of the entries shown. Test:
   `AuditLogPage.spec.tsx`.

@@ -26,10 +26,10 @@ const MAX_PAGE = 1_000_000
 /** The longest user id the API's `actor` takes. */
 const MAX_PERSON = 200
 
-/** A day that exists, from the year 2000: a year still being typed ("0202") is not one. */
+/** A day that exists, in the years 2000 to 2100: a year still being typed ("0202") is not one, nor one the API can't take as a time. */
 export function isDay(value: string): boolean {
   const [year, month, day] = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.split('-').map(Number) : []
-  if (year === undefined || month === undefined || day === undefined || year < 2000) return false
+  if (year === undefined || month === undefined || day === undefined || year < 2000 || year > 2100) return false
   const date = new Date(year, month - 1, day)
   return date.getMonth() === month - 1 && date.getDate() === day
 }

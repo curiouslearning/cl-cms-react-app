@@ -25,10 +25,10 @@ describe('the audit log address (Git Issue 171)', () => {
     expect(queryOf({ ...DEFAULT_VIEW, page: 3 })).toEqual({ limit: 50, offset: 100 })
   })
 
-  it('takes a real day from 2000 on, and drops anything else', () => {
-    expect(isDay('2028-02-29')).toBe(true)
-    // A year half typed ("0202" on the way to 2026), a day that does not exist, and no day at all.
-    for (const day of ['0202-12-01', '2026-02-30', '2026-13-01', '2026-1-1', 'today', '']) expect(isDay(day)).toBe(false)
+  it('takes a real day from 2000 to 2100, and drops anything else', () => {
+    for (const day of ['2000-01-01', '2028-02-29', '2100-12-31']) expect(isDay(day)).toBe(true)
+    // The day after 9999-12-31 has a five-digit year, which the API refuses. A year half typed ("0202" on the way to 2026), a day that does not exist, and no day at all.
+    for (const day of ['0202-12-01', '1999-12-31', '2101-01-01', '9999-12-31', '2026-02-30', '2026-13-01', '2026-1-1', 'today', '']) expect(isDay(day)).toBe(false)
     expect(read('from=2026-02-30&to=2026-03-01')).toEqual({ ...DEFAULT_VIEW, to: '2026-03-01' })
   })
 
