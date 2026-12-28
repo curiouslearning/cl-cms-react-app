@@ -62,6 +62,12 @@ describe('UsersPage: letting a reviewer in (Git Issue 61, US4)', () => {
     expect((await row()).getByText('Languages: sw, en')).toBeInTheDocument()
   })
 
+  it('gives the role and the languages of a reviewer room to be read', async () => {
+    renderApp({ url: '/users', signedInAs: 'admin', beforeRender: withReviewer('asset-reviewer', []) })
+    const role = await screen.findByRole('combobox', { name: `Role of ${EMAIL}` })
+    expect(role.closest('td')?.firstElementChild).toHaveStyle({ minWidth: '9rem' })
+  })
+
   it('leaves out a language deleted since the page loaded, so the others can still be saved', async () => {
     const { controls } = renderApp({ url: '/users', signedInAs: 'admin', beforeRender: withReviewer('game-reviewer', ['sw', 'gone']) })
     await userEvent.click((await row()).getByRole('button', { name: `Change languages of ${EMAIL}` }))

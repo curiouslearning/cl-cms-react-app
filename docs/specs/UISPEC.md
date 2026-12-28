@@ -1347,7 +1347,8 @@ by email; table "Email", "Status" (a chip "Active", green, or "Deactivated", gre
 deactivation when the API sends it: the word is always there, never colour alone), "Role" (a select showing "Admin", "User", "Contributor", "Asset reviewer", "Game reviewer",
 saving the role on change; the reviewer roles, like the levels, only where the server allows them, and always the one the
 row has; text on a deactivated row; for a reviewer, below it, "Languages: <codes>" or "No languages:
-they see nothing yet", and on an active row "Change languages"), "Note", "Added by", and the row's action:
+they see nothing yet", and on an active row "Change languages"; wide enough that the chosen role shows whole and a
+short list of languages stays on one or two lines, the table scrolling sideways in its card when it does not fit), "Note", "Added by", and the row's action:
 "Deactivate" on an active row, "Reactivate" on a deactivated one. The signed-in admin's own row shows the role as text and "You" in place of "Deactivate":
 nobody changes or deactivates their own account here (the mock also refuses a change to one's own role, "You cannot
 change your own admin role"). A failed load shows the error with "Try again" (named "Try again loading the users"). Toasts "Enter email", "User added", "Role updated", "Deactivated", and the API's

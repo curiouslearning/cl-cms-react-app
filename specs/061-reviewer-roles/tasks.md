@@ -59,3 +59,8 @@ tests and its `[X]` here.
   `curation.spec.ts`.
 - [X] T027 The contract snapshot, from the API branch after these fixes. Test: `contractFixtures.spec.ts`.
 - [X] T028 UISPEC S29 and S39, PRD R-59, DEVSPEC, TESTSPEC, `test-plan.md` and `spec.md`.
+
+## Phase 5: Findings of the browser check (28 Dec 2026)
+
+- [X] T029 The Users table's Role column has a least width, so the chosen role and a reviewer's languages can be read;
+  the table keeps scrolling sideways in its card. Test: `UsersPage.reviewers.spec.tsx`; UISPEC S29, TESTSPEC.

@@ -1,3 +1,4 @@
+import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 
@@ -291,32 +292,35 @@ export function UsersPage() {
                     )}
                   </TableCell>
                   <TableCell>
-                    {u.email === me || u.status === 'deactivated' ? (
-                      roleLabel(u.role)
-                    ) : (
-                      <NativeSelect
-                        aria-label={`Role of ${u.email}`}
-                        compact
-                        value={u.role}
-                        onChange={(e) => void changeRole(u, roleOf(e.target.value))}
-                      >
-                        {ROLES.filter((r) => offered(r, canAddReviewers, u.role)).map((r) => (
-                          <option key={r} value={r}>
-                            {roleLabel(r)}
-                          </option>
-                        ))}
-                      </NativeSelect>
-                    )}
-                    {isReviewer(u.role) ? (
-                      <Row>
-                        <Muted>{u.reviewLanguages.length > 0 ? `Languages: ${u.reviewLanguages.join(', ')}` : 'No languages: they see nothing yet'}</Muted>
-                        {u.status === 'active' ? (
-                          <Button variant="link" size="sm" aria-label={`Change languages of ${u.email}`} onClick={() => setLanguagesOf(u)}>
-                            Change languages
-                          </Button>
-                        ) : null}
-                      </Row>
-                    ) : null}
+                    {/* Room for the longest role, and two lines for a few languages: a narrow page scrolls the table sideways. */}
+                    <Box sx={{ minWidth: '9rem' }}>
+                      {u.email === me || u.status === 'deactivated' ? (
+                        roleLabel(u.role)
+                      ) : (
+                        <NativeSelect
+                          aria-label={`Role of ${u.email}`}
+                          compact
+                          value={u.role}
+                          onChange={(e) => void changeRole(u, roleOf(e.target.value))}
+                        >
+                          {ROLES.filter((r) => offered(r, canAddReviewers, u.role)).map((r) => (
+                            <option key={r} value={r}>
+                              {roleLabel(r)}
+                            </option>
+                          ))}
+                        </NativeSelect>
+                      )}
+                      {isReviewer(u.role) ? (
+                        <Row>
+                          <Muted>{u.reviewLanguages.length > 0 ? `Languages: ${u.reviewLanguages.join(', ')}` : 'No languages: they see nothing yet'}</Muted>
+                          {u.status === 'active' ? (
+                            <Button variant="link" size="sm" aria-label={`Change languages of ${u.email}`} onClick={() => setLanguagesOf(u)}>
+                              Change languages
+                            </Button>
+                          ) : null}
+                        </Row>
+                      ) : null}
+                    </Box>
                   </TableCell>
                   <TableCell>
                     <Muted>{u.note ?? ''}</Muted>
