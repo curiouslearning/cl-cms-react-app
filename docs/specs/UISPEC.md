@@ -1413,8 +1413,13 @@ values from before or after it." "Close" beside the heading, or Escape in the li
 puts focus back on its row's button.
 
 An entry opened with the keyboard moves focus to the panel's heading. On narrow screens an entry a person opens, by
-keyboard, mouse or touch, is scrolled into view; one the address opens is not. "First page", "Clear filters" and "Clear
-selection" go away once pressed, and move focus to the filters.
+keyboard, mouse or touch, is scrolled into view; one the address opens is not, and moves no focus either: a link, Back
+and Forward. "First page", "Clear filters" and "Clear selection" go away once pressed, and move focus to the filters.
+Picking the open entry again adds no step to the browser's history. While the page of the entry in the address loads,
+the panel says "Loading…".
+
+Known limit: an email in the list may wrap before `@` and `.`, and some screen readers may read it in those pieces. The
+panel's "Who" holds it whole.
 
 Filters, page and open entry are in the address (`?person=&record=&from=&to=&page=&entry=`), so a view can be shared; an
 entry stays on its page of the log only until newer ones move it. A kind of record the API does not know, a person's id
