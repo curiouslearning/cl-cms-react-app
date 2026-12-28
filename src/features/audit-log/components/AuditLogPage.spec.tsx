@@ -122,6 +122,20 @@ describe('AuditLogPage: the filters (Git Issue 171, US2)', () => {
     await waitFor(async () => expect(await rows()).toHaveLength(6))
   })
 
+  it('shows the day in use again when a day is left unfinished', async () => {
+    open('/audit-log?from=2026-09-28')
+    expect(await rows()).toHaveLength(2)
+    const from = screen.getByLabelText('From')
+    const to = screen.getByLabelText('To')
+    fireEvent.change(from, { target: { value: '0202-09-28' } })
+    fireEvent.change(to, { target: { value: '0002-09-29' } })
+    fireEvent.blur(from)
+    fireEvent.blur(to)
+    expect(from).toHaveValue('2026-09-28')
+    expect(to).toHaveValue('')
+    expect(await rows()).toHaveLength(2)
+  })
+
   it('says so when the first day is after the last, and asks for nothing', async () => {
     const { api } = open('/audit-log?from=2026-09-10')
     await rows()

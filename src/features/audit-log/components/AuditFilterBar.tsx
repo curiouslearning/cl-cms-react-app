@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
-import { useId, useState, type Ref } from 'react'
+import { useId, useRef, useState, type Ref } from 'react'
 
 import type { AllowedUser } from '@/shared/api'
 import { FilterBar } from '@/shared/ui/filter-bar'
@@ -50,9 +50,10 @@ export function AuditFilterBar({ groupRef, view, people, onChange, summary }: Au
   )
 }
 
-/** A day. It keeps what is being typed and reports a whole day, or none, only. */
+/** A day. It keeps what is being typed and reports a whole day, or none, only; left unfinished, it shows the day in use again. */
 function DayField({ label, value, onChange }: { readonly label: string; readonly value: string | null; readonly onChange: (day: string | null) => void }) {
   const id = useId()
+  const input = useRef<HTMLInputElement>(null)
   const [text, setText] = useState(value ?? '')
   // The address changed elsewhere (Clear filters, Back): show it. Adjusted while rendering, not in an effect.
   const [shown, setShown] = useState(value)
@@ -61,11 +62,21 @@ function DayField({ label, value, onChange }: { readonly label: string; readonly
     setText(value ?? '')
   }
   return (
-    <Stack direction="row" sx={{ alignItems: 'center', gap: 0.75 }}>
+    <Stack
+      direction="row"
+      sx={{ alignItems: 'center', gap: 0.75 }}
+      // Here, not on the `Input`: MUI drops a blur handler given to its inner `<input>`.
+      onBlur={() => {
+        setText(value ?? '')
+        // A day with a part missing has the value '', so React sees no change: the field is reset by hand.
+        if (input.current) input.current.value = value ?? ''
+      }}
+    >
       <Box component="label" htmlFor={id} sx={{ typography: 'body2', color: 'text.secondary' }}>
         {label}
       </Box>
       <Input
+        ref={input}
         id={id}
         type="date"
         value={text}
