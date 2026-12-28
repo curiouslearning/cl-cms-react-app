@@ -198,10 +198,19 @@ describe('AuditLogPage: an open entry (Git Issue 171, US3)', () => {
     expect(shown.some((f) => /^(Address|Status)/.test(f))).toBe(false)
   })
 
-  it('shows the revision and the manifest versions of a publish', async () => {
-    open('/audit-log?entry=audit-3')
+  it('shows the revision, the languages and every manifest of a publish, one of a language not listed included', async () => {
+    const extra = { langCode: 'fr', manifestId: 'manifest-fr', version: 7 }
+    open('/audit-log?entry=audit-3', {
+      beforeRender: (c) => (c.db.auditEntries = c.db.auditEntries.map((e) => (e.id === 'audit-3' ? { ...e, manifests: [...e.manifests, extra] } : e))),
+    })
     await rows()
-    expect(await facts()).toEqual(expect.arrayContaining(['Revision: 3', 'Languages: en · manifest version 4sw · manifest version 2']))
+    expect(await facts()).toEqual(expect.arrayContaining(['Revision: 3', 'Languages: ensw']))
+    const manifests = (await panel()).getByText('Manifests', { selector: 'dt' }).nextElementSibling as HTMLElement
+    expect(within(manifests).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'en · version 4 · manifest-en',
+      'sw · version 2 · manifest-sw',
+      'fr · version 7 · manifest-fr',
+    ])
   })
 
   it('shows why an entry failed, and the revision a rollback put back', async () => {

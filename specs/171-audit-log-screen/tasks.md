@@ -35,7 +35,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(171-audit-
 
 ## Phase 3: Review findings
 
-- [ ] T010 [US3] The panel lists every manifest an entry names (language, version, id) as its own fact. Test:
+- [X] T010 [US3] The panel lists every manifest an entry names (language, version, id) as its own fact. Test:
   `AuditLogPage.spec.tsx`.
 - [ ] T011 [US3] Below `lg` the entry a person opens is scrolled into view, mouse and touch included; an entry the address
   opens is not. Test: `AuditLogPage.spec.tsx`.

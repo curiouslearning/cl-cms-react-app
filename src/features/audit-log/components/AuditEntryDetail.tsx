@@ -62,12 +62,12 @@ function Entry({ entry, focusRequest }: { readonly entry: AuditEntry; readonly f
         {rollbackOf === null ? null : <Fact name="Put back revision">{String(rollbackOf)}</Fact>}
         {languages.length === 0 ? null : (
           <Fact name="Languages">
-            <Items
-              items={languages.map((code) => {
-                const manifest = manifests.find((m) => m.langCode === code)
-                return manifest ? `${code} · manifest version ${String(manifest.version)}` : code
-              })}
-            />
+            <Items items={languages} />
+          </Fact>
+        )}
+        {manifests.length === 0 ? null : (
+          <Fact name="Manifests" mono>
+            <Items items={manifests.map((m) => `${m.langCode} · version ${String(m.version)} · ${m.manifestId}`)} />
           </Fact>
         )}
         {change ? <ChangeFacts change={change} /> : null}
