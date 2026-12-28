@@ -947,8 +947,8 @@ h1 "Content versions", no header buttons. The requirements screens are reached f
 - `<game>` in a button's name is the engine's title, or for a book's core and language packs the book's title with the
   engine's in brackets ("The Fox (Word Garden)"; the book's slug while it has no title), so no two games' versions
   share a name (Git Issue #150).
-- There is no promote, demote or channel on this page (§6.3). Removing superseded versions (R-19) has no web control, by decision: it stays
-  without a screen, outside the web app (decided 2026-12-28, #78).
+- There is no promote, demote or channel on this page (§6.3). Removing superseded versions (R-19) has no web control, by decision: it is
+  done through the REST API by an editor signed in with a session, and there is no MCP tool (decided 2026-12-28, #78).
 
 **Acceptance criteria**
 
