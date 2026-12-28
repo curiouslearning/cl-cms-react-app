@@ -1,1 +1,2 @@
 - George Dzavashvili — R-59 delivered by `review`, `users` and `auth` (Git Issue #61): an outside reviewer's one read-only page, and an admin letting them in with their languages; section 2 names the two roles.
+- George Dzavashvili — Reviewer roles, after the reviews (Git Issue #61): R-59 says a game reviewer reads published games only, and that an admin adds reviewers only where the server's `REVIEWERS_ENABLED` is on.
