@@ -36,7 +36,7 @@ running Jest; section 3's table is written by `npm run specs:stamp` from the fil
 | Timeouts and workers | `testTimeout` 15 s; `maxWorkers` one fewer than the CPUs, from two to four (three on a four-CPU runner), on a GitHub runner (`GITHUB_ACTIONS=true`), two when only `CI=true` (the local gate run), Jest's default otherwise; `TZ=UTC` set for every run | `jest.config.js` |
 | Module mapping | `@/` → `src/`; `@rjsf/*` loaded from their ES build (transformed); images → `src/test/file-stub.ts` | `jest.config.js` |
 | UI driving | React Testing Library 16, `@testing-library/user-event` 14, queries by role and label | each spec |
-| Accessibility | `jest-axe` 11 (axe-core). jsdom cannot paint, so axe's color rules do not run; contrast is checked on the theme instead (`src/app/theme.spec.tsx`) | `src/app/a11y.spec.tsx`, `src/app/a11y.<role>.spec.tsx` and per-page specs |
+| Accessibility | `jest-axe` 11 (axe-core). jsdom cannot paint, so axe's color rules do not run; contrast is checked on the theme instead (`src/app/theme.spec.tsx`) | `src/app/a11y.spec.tsx`, `a11y.library.spec.tsx`, `a11y.forms.spec.tsx`, `a11y.<role>.spec.tsx` and per-page specs |
 | Type check | `tsc -b`; tests are type-checked through `tsconfig.test.json` (types `vite/client`, `jest`, `node`) | `tsconfig*.json` |
 | Lint | oxlint with plugins react, typescript, oxc; `react/rules-of-hooks` is an error, `react/only-export-components` a warning | `.oxlintrc.json` |
 | Spec documents' numbers | `scripts/specs.mjs` (Node type stripping) running `src/build/specDocs.ts` with `src/build/specDocsConfig.ts`; needs `git` (section 3) | `npm run specs:stamp`, `npm run specs:check` |
@@ -70,11 +70,11 @@ removed. Coverage figures are not used to choose what to cut.
 | A pure rule (a choice, a count, a wording) | the `model/` spec, through inputs and outputs | the component and page specs |
 | What one component shows and does | that component's own spec | the page specs that use it |
 | What a page wires together (its data, its parts, success and failure of its calls) | the page's spec, one case per outcome | the cases of the parts |
-| Accessibility of a whole page | the accessibility suite (`src/app/a11y.spec.tsx`) | each page's spec |
+| Accessibility of a whole page | the accessibility suite (`src/app/a11y*.spec.tsx`) | each page's spec |
 
 A dialog keeps its own axe check in its spec (constitution Principle VI), and a new page is added to the `SECTIONS` list
-in `src/test/a11y.tsx`, which the three per-role files `a11y.<role>.spec.tsx` share (section 8); `src/app/a11y.spec.tsx` only
-takes checks that are not a sweep over the roles. The last row is about a page's own spec, not about a dialog.
+in `src/test/a11y.tsx`, which the three per-role files `a11y.<role>.spec.tsx` share (section 8); `src/app/a11y.spec.tsx`,
+`a11y.library.spec.tsx` and `a11y.forms.spec.tsx` only take checks that are not a sweep over the roles. The last row is about a page's own spec, not about a dialog.
 
 Example, `manifests`: which versions a pin offers (the engine's, newest first, and no other engine's) is
 `pinVersions.spec.ts`, once. `ManifestPage.spec.tsx` checks that the pin choice appears, the confirm dialog and the
@@ -390,7 +390,7 @@ time out (#47's first run, at load average 55 to 88, had 14 such timeouts in sui
 
 ## 8. Accessibility (R-46, R-02) [auto]
 
-`src/app/a11y.spec.tsx` and the three role files `src/app/a11y.contributor.spec.tsx`, `a11y.user.spec.tsx` and `a11y.admin.spec.tsx` (Git Issue #132; 134 tests in all): axe on the whole app via `renderApp()`. The sweep for a role is one file, defined once in `src/test/a11y.tsx` (`describeAccessibilityFor(role)`), so Jest runs the three side by side with `a11y.spec.tsx`, which holds everything that is not that sweep (26 tests for each role, 56 in `a11y.spec.tsx`).
+`src/app/a11y.spec.tsx` and the three role files `src/app/a11y.contributor.spec.tsx`, `a11y.user.spec.tsx` and `a11y.admin.spec.tsx` (Git Issue #132; 134 tests in all): axe on the whole app via `renderApp()`. The sweep for a role is one file, defined once in `src/test/a11y.tsx` (`describeAccessibilityFor(role)`), so Jest runs the three side by side with the files that hold everything that is not that sweep (26 tests for each role, 56 for the rest). Those 56 are in three files since Git Issue #172, by screen: `a11y.library.spec.tsx` (the language library, 17), `a11y.forms.spec.tsx` (the editor forms, a content and the language selects' names, 11) and `a11y.spec.tsx` (the others, 28).
 
 - Every section for each role (one of the role files) at these URLs: Languages, a language's
   page (Apps tab), Library on each tab, a letter's and a word's detail, Content versions, Language assets, Upload
@@ -481,11 +481,12 @@ module's exports through a name-to-schema map; an export the map does not name f
 answers (`ContentInvalid`, `SchemaFetchFailed`) point at the generic `Error` schema only, so no 422 body has a schema of
 its own to check. The snapshot is
 refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs --api <path>`; it comes from the API's
-branch `055-language-version-from-library` at `b6d6e2dc` (Git Issue #55 took it there, before that branch merges: it adds
+`develop` at `9748f5ce` (Git Issue #172; before, it was merged by hand from two branches and lacked Git Issue #118's
+`AuditChange`). It holds Git Issue #55's
 `LanguageVersionResult` with its review's `matched`, `needsChoice`, `pendingDraft` and `supersededDraftId`, a draft
-summary's `source` and the version source `generated`; it carries Git Issue #120's content `drafts` and `proposed`,
+summary's `source` and the version source `generated`, and carries Git Issue #120's content `drafts` and `proposed`,
 `DraftContentVersion` and a version's draft status, Git Issue #114's five reference kinds
-and Git Issue #121's game manifest schemas). `GameManifestEntry`'s problem items declare only `code`, so `gameManifestJson` has no
+and Git Issue #121's game manifest schemas. `GameManifestEntry`'s problem items declare only `code`, so `gameManifestJson` has no
 `pinned-version-missing` problem; `http/gameManifests.spec.ts` reads one with its `kind` and `itemId`. Its `Error` enum lists every code the API sends, so the error fixtures
 (`schemaFetchFailedJson`, `contentInvalidJson`) are checked with their own codes and nothing is set aside.
 
@@ -663,7 +664,7 @@ The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `na
 | `components/RequirementsBuilderPage.spec.tsx` | 10 | The builder: an empty list for a game with nothing saved; axe; the dry run of an unsaved list against a picked language, per rule, nothing saved (R-27); "Import a file" is a button that opens the file picker and imports the chosen file; leaving at once while nothing is edited; its own links ("Versions", "Back to the activity library"), a sidebar link and browser Back ask before leaving unsaved edits (Cancel stays, Discard leaves); saving opens the versions page and one Back returns to the builder (R-26, spec 077, Git Issue #75) |
 | `model/requirements.spec.ts` | 3 | Origin text, waiting version (R-26) |
 
-Requirement versions are also in the per-role files `src/app/a11y.<role>.spec.tsx` and the editor in `src/app/a11y.spec.tsx` (§8). `RequirementTables.tsx` is covered
+Requirement versions are also in the per-role files `src/app/a11y.<role>.spec.tsx` and the editor in `src/app/a11y.forms.spec.tsx` (§8). `RequirementTables.tsx` is covered
 through the versions page (its rules table) and the builder (its dry-run table). Partial: the builder's download and
 its individual rule fields have no case of their own. The Asset requirements page (`RequirementsPage`) is removed (Git Issue #75).
 
@@ -776,7 +777,7 @@ The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `
 | R-42 | Not served (web shows who-and-when fields; not a web requirement) |
 | R-43 | Not automated (no test asserts the absence of learner data) |
 | R-44, R-45 | Not served |
-| R-46 | `a11y.spec.tsx` and `a11y.<role>.spec.tsx` (§8), `focus.spec.tsx`, `routes.spec.tsx`, `ServerUnavailable.spec.tsx`, keyboard specs, `theme.spec.tsx` contrast; Git Issue #150: hidden text 1 px (`layout`, `dialog`, `table`, `AssetDetail`), a confirmation read once (`confirm`), focus after a language is deleted (`LanguagesPage`), buttons that name their game (`ItemLine`, `PreviewThumb`) |
+| R-46 | `a11y.spec.tsx`, `a11y.library.spec.tsx`, `a11y.forms.spec.tsx` and `a11y.<role>.spec.tsx` (§8), `focus.spec.tsx`, `routes.spec.tsx`, `ServerUnavailable.spec.tsx`, keyboard specs, `theme.spec.tsx` contrast; Git Issue #150: hidden text 1 px (`layout`, `dialog`, `table`, `AssetDetail`), a confirmation read once (`confirm`), focus after a language is deleted (`LanguagesPage`), buttons that name their game (`ItemLine`, `PreviewThumb`) |
 | R-47 | `UiTextPage.spec.tsx` (§31: import, strings, translations, placeholders, recordings), `model/uiText.spec.ts`, `http/uiTexts.spec.ts`, mock `uiTexts.spec.ts` |
 | R-48 | `UiTextPage.spec.tsx` (states, filter, approving, the audit), `model/uiText.spec.ts`, `http/uiTexts.spec.ts`, mock `uiTexts.spec.ts` |
 | R-49 | `UiTextPage.spec.tsx` (the download), `http/uiTexts.spec.ts` (the file taken as sent), mock `uiTexts.spec.ts` |
