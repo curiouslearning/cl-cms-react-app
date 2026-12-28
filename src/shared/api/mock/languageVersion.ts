@@ -21,12 +21,12 @@ import { segments } from './schema/pointer'
  * library reference is filled with the target language's item of the same type whose key has the same slug (a sound:
  * the target sound of the same-key letter and phoneme, both of the right language). A key with a collision suffix
  * (`-2`, `-3`, …) on either side, or a slug several target items share, is not matched: it needs a choice among the
- * candidates. Deleted items are gone from the mock, so they never match (the API skips retired ones). The client sends
- * no choices, so the mock takes none.
+ * candidates. Deleted items are gone from the mock, so they never match (the API skips retired ones). A caller's choice
+ * (Git Issue 170) comes before the match and is taken as given: a wrong one is refused with the filled document (422).
  */
 
 type Match =
-  | { readonly id: string; readonly label: string; readonly targetLabel: string }
+  | { readonly id: string; readonly label: string | null; readonly targetLabel: string | null; readonly chosen: boolean }
   | { readonly missing: true; readonly label: string | null }
   | { readonly choose: true; readonly label: string; readonly candidates: readonly { readonly id: string; readonly label: string }[] }
 
@@ -62,11 +62,38 @@ function lookup<R extends Keyed>(db: MockDb, type: AssetType, rows: readonly R[]
   return taken ? { from: source, candidates: keyed.map((x) => x.r), to: taken } : { from: source, candidates: keyed.map((x) => x.r) }
 }
 
+const said = (letter: { readonly text: string }, phoneme: { readonly label: string }): string => `${letter.text} /${bare(phoneme.label)}/`
+
+/** The text of `language`'s item `id` of `type`; `null` when its library has no such item. */
+function textIn(db: MockDb, type: ReferenceKind, id: string, language: string): string | null {
+  const own = <R extends Keyed>(rows: readonly R[], rowId: string | undefined) => rows.find((r) => r.id === rowId && r.languageCode === language)
+  switch (type) {
+    case 'grapheme':
+      return own(db.graphemes, id)?.text ?? null
+    case 'word':
+      return own(db.words, id)?.text ?? null
+    case 'syllable':
+      return own(db.syllables, id)?.text ?? null
+    case 'sentence':
+      return own(db.sentences, id)?.text ?? null
+    case 'sound': {
+      const sound = db.sounds.find((s) => s.id === id)
+      const letter = own(db.graphemes, sound?.graphemeId)
+      const phoneme = own(db.phonemes, sound?.phonemeId)
+      return letter && phoneme ? said(letter, phoneme) : null
+    }
+    default: {
+      const unknown: never = type
+      return unknown
+    }
+  }
+}
+
 function matchOf(db: MockDb, ref: CollectedReference, from: string, to: string): Match {
   const plain = <R extends Keyed>(type: AssetType, rows: readonly R[], text: (r: R) => string): Match => {
     const { from: source, candidates, to: target } = lookup(db, type, rows, text, ref.id, from, to)
     if (!source) return { missing: true, label: null }
-    if (target) return { id: target.id, label: text(source), targetLabel: text(target) }
+    if (target) return { id: target.id, label: text(source), targetLabel: text(target), chosen: false }
     if (candidates.length === 0) return { missing: true, label: text(source) }
     return { choose: true, label: text(source), candidates: candidates.map((c) => ({ id: c.id, label: text(c) })) }
   }
@@ -84,7 +111,6 @@ function matchOf(db: MockDb, ref: CollectedReference, from: string, to: string):
       const letter = sound ? lookup(db, 'grapheme', db.graphemes, (g) => g.text, sound.graphemeId, from, to) : undefined
       const phoneme = sound ? lookup(db, 'phoneme', db.phonemes, (p) => p.label, sound.phonemeId, from, to) : undefined
       if (!letter?.from || !phoneme?.from) return { missing: true, label: null }
-      const said = (l: { text: string }, p: { label: string }) => `${l.text} /${bare(p.label)}/`
       const label = said(letter.from, phoneme.from)
       const labelOf = (s: { graphemeId: string; phonemeId: string }) => {
         const l = db.graphemes.find((g) => g.id === s.graphemeId)
@@ -95,7 +121,7 @@ function matchOf(db: MockDb, ref: CollectedReference, from: string, to: string):
       const toPhoneme = phoneme.to
       if (toLetter && toPhoneme) {
         const target = db.sounds.find((s) => s.graphemeId === toLetter.id && s.phonemeId === toPhoneme.id)
-        return target ? { id: target.id, label, targetLabel: labelOf(target) } : { missing: true, label }
+        return target ? { id: target.id, label, targetLabel: labelOf(target), chosen: false } : { missing: true, label }
       }
       const letters = letter.candidates.map((l) => l.id)
       const phonemes = phoneme.candidates.map((p) => p.id)
@@ -133,12 +159,17 @@ export function createLanguageVersion(rt: MockRuntime, app: AppRecord, content: 
   const matched: MatchedReference[] = []
   const missing: MissingReference[] = []
   const needsChoice: ChoiceNeeded[] = []
+  const choices = new Map(input.choices?.map((c) => [`${c.type}:${c.sourceId}`, c.targetId]))
   for (const ref of references) {
-    const match = matchOf(db, ref, content.langCode, langCode)
+    const choice = choices.get(`${ref.type}:${ref.id}`)
+    const match: Match =
+      choice === undefined
+        ? matchOf(db, ref, content.langCode, langCode)
+        : { id: choice, label: textIn(db, ref.type, ref.id, content.langCode), targetLabel: textIn(db, ref.type, choice, langCode), chosen: true }
     const at = { path: ref.path, type: ref.type, sourceId: ref.id }
     if ('id' in match) {
       setAt(data, ref.path, { type: ref.type, id: match.id })
-      matched.push({ ...at, targetId: match.id, label: match.label, targetLabel: match.targetLabel, chosen: false })
+      matched.push({ ...at, targetId: match.id, label: match.label, targetLabel: match.targetLabel, chosen: match.chosen })
     } else if ('choose' in match) needsChoice.push({ ...at, label: match.label, candidates: match.candidates })
     else missing.push({ ...at, label: match.label })
   }

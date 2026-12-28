@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sentences of their languages, a game reviewer sees the games switched on in them. Nobody is a reviewer until an admin
   adds them, and staff see no change but the two new levels. Assignments, checklists and comments come later (#62). Needs
   the API's part, which is released first.
+- **Choose the item for another language's version** ([spec](specs/170-version-panel-fixes/spec.md), Git Issue #170,
+  F7): on a document's page, "Another language's version" gives each letter, sound, word, syllable or sentence that
+  several items of the other language could match a list to choose from. Once each has a choice and nothing is missing,
+  "Create draft" makes the draft with them; before, only the API could choose.
 - **Another language's version of a gameplay document** ([spec](specs/055-language-version-from-library/spec.md), Git
   Issue #55, F7): on a document's page, editors pick a language and check what that language's library has for the
   document's letters, sounds, words, syllables and sentences. The page lists what is missing, by type, so it can be
@@ -647,6 +651,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Another language's version is always made for the language that was checked**
+  ([spec](specs/170-version-panel-fixes/spec.md), Git Issue #170): when the language was switched while a check was
+  running, the first language's result showed and "Create draft" made the draft for the other one. A check's answer is
+  now dropped once the language or the name has changed.
 - **Small fixes from the test of `develop`** ([spec](specs/150-small-web-fixes/spec.md), Git Issue #150):
   - No page scrolls sideways at a 1,024 px window any more (Languages, Users, MCP & developer tools, UI text, Library
     and a language's Apps tab did): text kept for screen readers only is 1 px, not as wide as the page, and stays

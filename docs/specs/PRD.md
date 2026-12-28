@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.26 (Git Issue #172) · **Last updated:** 2026-12-28
-**Trace targets:** DEVSPEC v0.37 · UISPEC v0.31 · TESTSPEC v0.39
+**Status:** v0.27 (Git Issue #170) · **Last updated:** 2026-12-28
+**Trace targets:** DEVSPEC v0.38 · UISPEC v0.32 · TESTSPEC v0.40
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -126,9 +126,10 @@ Notes on what is partly built in the web app, as found while writing these specs
   draft, and the version history names each draft's status. Not built: one list of every draft across the apps, and
   editing a draft before accepting it (accept, then edit the live version). The API's part releases first.
 - R-57: the content form (Git Issue #55) has "Another language’s version" for editors on a live version: a check of
-  the target language's library lists what is missing by type, and when nothing is, "Create draft" stores the draft
-  and opens it for review (R-56). Not built: choosing another target item for a source item (the API takes `choices`;
-  the screen does not send them), a partial version, a worklist of missing items (#41) and starting from an empty
+  the target language's library lists what is missing by type and gives each item that several target items could
+  match a picker, and when nothing is missing and each has a choice, "Create draft" stores the draft, always for the
+  language checked, and opens it for review (R-56; Git Issue #170). Not built: choosing another target item for one
+  the library matched by itself (the API takes it), a partial version, a worklist of missing items (#41) and starting from an empty
   journey. The API's part releases first.
 - R-53: editors add and remove games, move a pin, switch a game on or off, retitle and reorder it there; the page also
   shows the language library assets the language's visible apps need and what the manifest's games are short of (from
@@ -208,3 +209,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-28 — George Dzavashvili — Git Issue #173: R-62 (trying a gameplay document in its game from the app page) is delivered by `apps`.
 - 2026-12-28 — George Dzavashvili — Git Issue #173: the notes on R-19 and R-14 say the missing screens are by decision (#78, 2026-12-28).
 - 2026-12-28 — George Dzavashvili — Cleanup after the 23 Dec release (Git Issue #172): section 6 names the two accessibility spec files split out of `a11y.spec.tsx`.
+- 2026-12-28 — George Dzavashvili — R-57: an editor chooses the item for a reference several target items could match, and the draft is always for the language checked (Git Issue #170).

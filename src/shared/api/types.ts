@@ -931,7 +931,14 @@ export interface AppContent extends ContentSummary {
   readonly outdatedReferences: readonly OutdatedReference[]
 }
 
-/** What a language version asks for (Git Issue 55): the target language, and optionally a name, a revision and a dry run. */
+/** The target item for a source item (Git Issue 170), for every reference to it: it overrides the match by key. */
+export interface LanguageVersionChoice {
+  readonly type: ReferenceKind
+  readonly sourceId: string
+  readonly targetId: string
+}
+
+/** What a language version asks for (Git Issue 55): the target language, and optionally a name, a revision, a dry run and choices. */
 export interface LanguageVersionInput {
   readonly langCode: string
   /** Default: the source's name. The draft goes on the target language's document of that name, else a proposed one. */
@@ -940,6 +947,8 @@ export interface LanguageVersionInput {
   readonly schemaRevision?: number
   /** Store nothing, only answer what would be filled. */
   readonly dryRun?: boolean
+  /** At most 1000; one that names no reference of the document is ignored. */
+  readonly choices?: readonly LanguageVersionChoice[]
 }
 
 /** A reference the target library could not fill (Git Issue 55). */
