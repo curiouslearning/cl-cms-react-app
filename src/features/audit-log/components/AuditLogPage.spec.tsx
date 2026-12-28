@@ -235,6 +235,45 @@ describe('AuditLogPage: an open entry (Git Issue 171, US3)', () => {
     await waitFor(async () => expect((await panel()).getByRole('heading', { name: 'Publish' })).toHaveFocus())
   })
 
+  describe('on a narrow screen, where the panel is under the list', () => {
+    const scrollIntoView = jest.fn()
+    const original = { matchMedia: window.matchMedia, scroll: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView') }
+    beforeEach(() => {
+      scrollIntoView.mockClear()
+      // Every max-width query matches: the layout below `lg`.
+      window.matchMedia = ((query: string) => ({
+        matches: query.includes('max-width'),
+        media: query,
+        onchange: null,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        dispatchEvent: () => false,
+      })) as unknown as typeof window.matchMedia
+      Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, value: scrollIntoView })
+    })
+    afterEach(() => {
+      window.matchMedia = original.matchMedia
+      if (original.scroll) Object.defineProperty(Element.prototype, 'scrollIntoView', original.scroll)
+      else Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+    })
+
+    it('brings an entry a person opens into view each time, not one the address opens', async () => {
+      open('/audit-log?entry=audit-3')
+      await rows()
+      expect(await (await panel()).findByRole('heading', { name: 'Publish' })).toBeInTheDocument()
+      expect(scrollIntoView).not.toHaveBeenCalled()
+      const button = screen.getByRole('button', { name: /library_upsert_assets/ })
+      await userEvent.click(button)
+      const heading = await (await panel()).findByRole('heading', { name: 'Change' })
+      expect(scrollIntoView.mock.contexts).toEqual([heading])
+      // Scrolled back up to the list and picked again.
+      await userEvent.click(button)
+      expect(scrollIntoView).toHaveBeenCalledTimes(2)
+    })
+  })
+
   it('says when the entry in the address is not on the page, and lets it go', async () => {
     const { router } = open('/audit-log?entry=gone')
     expect(await (await panel()).findByText('This entry is not on this page of the log.')).toBeInTheDocument()

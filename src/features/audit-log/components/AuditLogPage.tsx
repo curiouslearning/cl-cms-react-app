@@ -1,4 +1,6 @@
 import Box from '@mui/material/Box'
+import { useTheme } from '@mui/material/styles'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
@@ -11,7 +13,7 @@ import { LoadState, PageHeader } from '@/shared/ui/page'
 import { SectionCard } from '@/shared/ui/section-card'
 
 import { daysReversed, DEFAULT_VIEW, isFiltered, pageCount, parseView, queryOf, writeView, type AuditView } from '../model/auditParams'
-import { AuditEntryDetail } from './AuditEntryDetail'
+import { AuditEntryDetail, type OpenRequest } from './AuditEntryDetail'
 import { AuditFilterBar } from './AuditFilterBar'
 import { AuditTable } from './AuditTable'
 
@@ -29,7 +31,9 @@ export function AuditLogPage() {
   // The last page stays on screen, marked busy, while the next one loads.
   const [latest, setLatest] = useState<Page<AuditEntry> | null>(null)
   if (list.status === 'ready' && list.data !== latest) setLatest(list.data)
-  const [focusRequest, setFocusRequest] = useState<{ readonly id: string; readonly n: number } | null>(null)
+  const [opened, setOpened] = useState<OpenRequest | null>(null)
+  // Below `lg` the panel sits under the list, out of sight after a pick.
+  const stacked = useMediaQuery(useTheme().breakpoints.down('lg'), { noSsr: true })
   const result = reversed || list.status === 'error' ? null : list.status === 'ready' ? list.data : latest
 
   return (
@@ -68,7 +72,7 @@ export function AuditLogPage() {
                   onClearFilters={() => show(DEFAULT_VIEW)}
                   selectedId={view.entry}
                   onSelect={(id, byKeyboard) => {
-                    setFocusRequest((last) => (byKeyboard ? { id, n: (last?.n ?? 0) + 1 } : null))
+                    setOpened({ id, focus: byKeyboard, scroll: stacked })
                     show({ ...view, entry: id })
                   }}
                 />
@@ -85,7 +89,7 @@ export function AuditLogPage() {
             <AuditEntryDetail
               entryId={result === null ? null : view.entry}
               entry={result?.items.find((e) => e.id === view.entry)}
-              focusRequest={focusRequest}
+              opened={opened}
               onClear={() => show({ ...view, entry: null })}
             />
           )

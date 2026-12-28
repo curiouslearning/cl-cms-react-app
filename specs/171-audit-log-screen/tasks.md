@@ -37,7 +37,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(171-audit-
 
 - [X] T010 [US3] The panel lists every manifest an entry names (language, version, id) as its own fact. Test:
   `AuditLogPage.spec.tsx`.
-- [ ] T011 [US3] Below `lg` the entry a person opens is scrolled into view, mouse and touch included; an entry the address
+- [X] T011 [US3] Below `lg` the entry a person opens is scrolled into view, mouse and touch included; an entry the address
   opens is not. Test: `AuditLogPage.spec.tsx`.
 - [ ] T012 [US2] An unknown kind of record, or a person's id longer than the API takes, is read as no filter; the mock
   answers 400 for an unknown kind as the API does; a failed load offers "Clear filters" when a filter is set. Tests:

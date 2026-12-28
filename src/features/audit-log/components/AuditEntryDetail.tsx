@@ -11,18 +11,27 @@ import { StatusChip } from '@/shared/ui/status-chip'
 
 import { actionText, howText, OUTCOMES, recordText } from '../model/entryText'
 
+/** An entry a person opened from the list. Each pick is a new object, so picking the same entry again counts. */
+export interface OpenRequest {
+  readonly id: string
+  /** Opened with the keyboard: focus moves to the entry's heading. */
+  readonly focus: boolean
+  /** The panel is under the list: the heading is brought into view. */
+  readonly scroll: boolean
+}
+
 export interface AuditEntryDetailProps {
   /** The open entry's id; `null` when none is. */
   readonly entryId: string | null
   /** The open entry, when it is on the page. */
   readonly entry: AuditEntry | undefined
-  /** Set when an entry was opened by keyboard: focus moves to its heading. `n` tells one request from the next. */
-  readonly focusRequest: { readonly id: string; readonly n: number } | null
+  /** What a person opened last; `null` when the open entry came from the address alone. */
+  readonly opened: OpenRequest | null
   readonly onClear: () => void
 }
 
 /** The panel beside the entries (Git Issue 171): everything the log holds about one of them. */
-export function AuditEntryDetail({ entryId, entry, focusRequest, onClear }: AuditEntryDetailProps) {
+export function AuditEntryDetail({ entryId, entry, opened, onClear }: AuditEntryDetailProps) {
   if (entryId === null) return <Typography color="textSecondary">Select an entry to see what changed.</Typography>
   if (entry === undefined) {
     return (
@@ -34,14 +43,16 @@ export function AuditEntryDetail({ entryId, entry, focusRequest, onClear }: Audi
       </Stack>
     )
   }
-  return <Entry key={entry.id} entry={entry} focusRequest={focusRequest} />
+  return <Entry key={entry.id} entry={entry} opened={opened} />
 }
 
-function Entry({ entry, focusRequest }: { readonly entry: AuditEntry; readonly focusRequest: AuditEntryDetailProps['focusRequest'] }) {
+function Entry({ entry, opened }: { readonly entry: AuditEntry; readonly opened: OpenRequest | null }) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    if (focusRequest?.id === entry.id) heading.current?.focus()
-  }, [focusRequest, entry.id])
+    if (opened?.id !== entry.id) return
+    if (opened.focus) heading.current?.focus({ preventScroll: opened.scroll })
+    if (opened.scroll) heading.current?.scrollIntoView({ block: 'start' })
+  }, [opened, entry.id])
   const { change, reason, revision, rollbackOf, languages, manifests } = entry
   return (
     <Stack sx={{ gap: 2 }}>
