@@ -442,6 +442,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Cleanup after the 23 Dec release** ([spec](specs/172-release-cleanup/spec.md), Git Issue #172), with no change for
   users: the contract snapshot the test fixtures are checked against is the API's own again; the slowest
   accessibility test file is split into three that run side by side, with the same 134 checks in the suite.
+- **"Launch" has a requirement** (Git Issue #173, documents only): the specs now name what the button does (R-62:
+  trying a gameplay document in its game), and record that reading library snapshots and removing superseded versions
+  have no screen.
 - **Constitution 5.0.0: spec numbers at merge, fast mode by default, CI the one full run**
   ([spec](specs/143-spec-numbers-fast-flow/spec.md), curiouslearning/cl-cms-express-api#137 and #143): a branch no
   longer edits a spec document's version, date or change log, or the TESTSPEC's section 3 counts; it adds change-log

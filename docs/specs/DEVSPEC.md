@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.35 (Git Issue #55) · **Last updated:** 2026-12-23
-**Trace targets:** PRD v0.24 (R-01…R-51) · UISPEC v0.29 · TESTSPEC v0.37
+**Status:** v0.36 (Git Issue #173) · **Last updated:** 2026-12-28
+**Trace targets:** PRD v0.25 (R-01…R-51) · UISPEC v0.30 · TESTSPEC v0.38
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -669,7 +669,8 @@ contents and users include only the fields being changed.
   section (R-12). Focus does not move on its own.
 - **Snapshot** (`SnapshotAction`): `POST /api/library/snapshots { languageCode }`; the answer's `unchanged` flag
   decides "Snapshot <id> created" or "No changes since <id>". The summary reloads after it. Listing or reading older
-  snapshots exists in the client (`library.snapshots`, `snapshot`, `latestSnapshot`) but no screen calls them.
+  snapshots exists in the client (`library.snapshots`, `snapshot`, `latestSnapshot`) but no screen calls them until
+after cutover, by decision (#78, 2026-12-28).
 - **Client checks** (`model/assetRules.ts`, plus the graphemes and words rules): phoneme label and IPA, syllable text
   (100), sentence text and gloss (500), grapheme text (100), word text (100), gloss (500), at most 20 tags of 40
   characters each. Media files (`src/shared/lib/media.ts`): images PNG, JPEG, WebP; audio MPEG, WAV, OGG, WebM (and
@@ -780,7 +781,7 @@ cards and a note.
   line is dropped in place.
 - Language pack lines show the pack icon and open the preview dialog (section 18).
 - No link leads to the requirements screens from here; they are reached from the activity library (section 17.1).
-- Not built in the web app: removing superseded versions after a preview (part of R-19).
+- Not built in the web app, by decision (#78, 2026-12-28): removing superseded versions after a preview (part of R-19).
 - `InventoryItem` has no channel: the decoder ignores the `status` the API still sends (spec 044).
 - `InventoryItem.pinnedBy` lists the manifests that pin the version (`{ id, name, langCode }`, in the API's order: by
   language, its language manifest first, then by name), decoded from `ContentItem.pinnedBy`; the API leaves it out when
@@ -863,7 +864,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   language)`), or the page with nothing picked when the address has no `engine`. Picking another language keeps
   `engine` and `book`.
 
-## 20. Apps: gameplay data and schemas (R-22, R-23, R-24, R-56, R-57)
+## 20. Apps: gameplay data and schemas (R-22, R-23, R-24, R-56, R-57, R-62)
 
 `src/features/apps`. Routes in section 7. "Game library" in the navigation.
 
@@ -918,7 +919,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   app's engine changes, and shows a read-only note to every role; admins get the link to the builder, where it is
   opened and saved. A failed read shows nothing.
 
-### 20.3 Contents (R-24, R-56, R-57)
+### 20.3 Contents (R-24, R-56, R-57, R-62)
 
 - `AppDetailPage` lists contents (`GET …/contents[?lang=]`, filter kept in `?lang=`), with the server's flags as
   badges. Launch opens `buildLaunchUrl(app.url, content.publicUrl)` in a new tab (`noopener,noreferrer`); it is
@@ -1331,7 +1332,8 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
   rate limits. See the API repo's `docs/specs/DEVSPEC.md`.
 - Screens, states and wording: `UISPEC.md`. Test inventory and pass counts: `TESTSPEC.md`.
 - Not built in the web app at this sha: bulk library import (R-15, MCP only), removing superseded versions (part of
-  R-19), browsing past library snapshots (part of R-14), the MCP OAuth connector (R-39) and the developer spec (R-40).
+  R-19, by decision (#78, 2026-12-28)), browsing past library snapshots (part of R-14, until after cutover, by
+  decision (#78, 2026-12-28)), the MCP OAuth connector (R-39) and the developer spec (R-40).
 - No offline support, service worker, internationalisation of the UI, analytics or telemetry. The UI is English only.
 - No learner data (R-43).
 
@@ -1395,3 +1397,4 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-23 — George Dzavashvili — The review of Git Issue #55: section 20.3's client decodes the pairings, the references that need a choice, the draft waiting for review and the one replaced, and a draft summary's source, which names a draft's author truthfully; the page shows the pairings before "Create draft" and on the created draft, and the mock follows the API's suffix rule, strips a phoneme's slashes and takes it from the source language.
 - 2026-12-23 — George Dzavashvili — The browser check of Git Issue #55: section 20.3's page lists distinct rows with their places (`missingRows`, `pairingRows`, `choiceRows`), focuses the created draft's title and names the new version with `defaultVersionName`.
 - 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.
+- 2026-12-28 — George Dzavashvili — Git Issue #173: the screens not built for superseded versions (R-19) and past library snapshots (R-14) are marked as decided (#78, 2026-12-28), in the library section too.
