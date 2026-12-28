@@ -1,2 +1,3 @@
 - George Dzavashvili — Reviewer roles (Git Issue #61, `specs/061-reviewer-roles`): new screen S39 (Review) with its own frame, S29's reviewer levels and languages, S1's two more mock buttons, and sections 3, 7.1 and 9 say where reviewers stand.
 - George Dzavashvili — Reviewer roles, after the reviews (Git Issue #61): S29 offers the reviewer levels only where the server allows them and asks before a change between staff and reviewer; S39 shows published games only, numbers repeated players, announces the range and goes back from a page past the end.
+- George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): S29 refuses a change made on a row that is out of date and loads the list again after a failed role change; S39 shows what is live.

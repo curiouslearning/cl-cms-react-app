@@ -1365,15 +1365,18 @@ dialog. A failure shows the error and the row stays as it was; when the answer s
 Reactivate: already active; 404 on Deactivate: already deactivated, by another admin) the list also reloads, so the
 row shows the current status and its action. A reactivation is a
 re-add: "Added by" becomes the admin who reactivated and the deactivation time is cleared. A failed role change
-puts the previous value back. The page never says "Remove", and never shows user ids.
+shows the reason, puts the previous value back and loads the list again, since another admin may have changed the user or
+the change may have been saved although its answer was lost. The change says which role the row showed, so one made on a
+row that is out of date is refused: "The role of <email> was changed by someone else; reload and try again" (Git Issue #61). The page never says "Remove", and never shows user ids.
 
 "Change languages" (Git Issue #61) opens the dialog "Languages of <email>" with the same checkboxes, "Cancel" and "Save
-languages" ("Saving…" while it runs); a success shows "Languages updated", a failure shows its reason in the dialog. A language
+languages" ("Saving…" while it runs); a success shows "Languages updated", a failure shows its reason in the dialog, and one
+that says the user changed meanwhile also loads the list again behind it. A language
 deleted since the page loaded is left out of what is saved. This
 page is the one place an outside reviewer is let in: nobody is one until an admin adds them, and none is to be added
 before the owner says so (decision of 28 Dec 2026). Where the server has reviewers switched off and the page still
 offers a level (it was switched off after the page loaded), its answer shows: "Reviewer accounts are not switched on in
-this environment". A reactivated reviewer keeps their languages; a role changed to staff clears them.
+this environment"; some or all of a reviewer's languages can still be taken away there. A reactivated reviewer keeps their languages; a role changed to staff clears them.
 
 A change between a staff role and a reviewer role asks first, both ways: "Change <email> from <Role> to <Role>?" with
 "They lose every staff page at once and see only their review page, with the languages you then give them. Their access
@@ -1405,6 +1408,8 @@ from one staff role, or one reviewer role, to the other asks nothing.
   still shows theirs (Git Issue #61).
 - AC14. Given a change between staff and reviewer, when the admin cancels, then nothing changes; when they confirm, then
   the role is saved.
+- AC15. Given a user whose role another admin changed since the page loaded, when the admin changes their role or
+  languages, then nothing is saved, the reason shows and the row shows the real role (Git Issue #61).
 
 ### S39. Review (`src/features/review/components/ReviewPage.tsx`, `ReviewAssets.tsx`, `ReviewGames.tsx`)
 
@@ -1425,7 +1430,7 @@ is chosen, and the choice is not remembered).
 | Error | "Couldn't load your languages: <message>" (or "the letters", "the games" and so on) with "Try again" |
 | No language | "No language is assigned to you yet. Ask your contact at Curious Learning to add one." |
 | Asset reviewer | A "Kind of asset" select (Letters, Words, Syllables, Sentences; kept when the language changes) and a table: the text in its own language, a letter's picture or "No picture", and an audio player for each recording or "No recording" (a letter has one for each sound, with the sound's label; players of one letter with the same label are numbered in their names). The text is its row's header. 50 to a page with "Previous", "Next" and "1 to 50 of 214" when there are more; the range is announced politely when it changes, and a page past the end of a list that has become shorter goes back to the last one. Empty: "Swahili has no letters yet." |
-| Game reviewer | A table "Games": each published game of the language (the ones the apps can load: switched on, nothing missing, in an active language whose manifest is not in Development; decision of 28 Dec 2026) and its versions ("Engine v3 · Book v2 · Language v1"). The name is its row's header. Empty: "Swahili has no published game yet." |
+| Game reviewer | A table "Games": each published game of the language (the ones that are live, with the title and versions of the last Publish or rollback: an edit staff made since does not show, nor a manifest only in QA; none for a language that is not Active; decision of 28 Dec 2026) and its versions ("Engine v3 · Book v2 · Language v1"). The name is its row's header. Empty: "Swahili has no published game yet." |
 
 - AC1. Given a reviewer, when they sign in or open any address, then S39 shows.
 - AC2. Given a reviewer with no language, then the page says so and lists nothing.
