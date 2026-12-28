@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Outside reviewers** ([spec](specs/061-reviewer-roles/spec.md), Git Issue #61, F18): an admin can add a reviewer on
+  Users, as an asset reviewer or a game reviewer, and pick the languages they cover. A reviewer signs in to one read-only
+  page, Review, with its own bar and no menu: an asset reviewer looks at and listens to the letters, words, syllables and
+  sentences of their languages, a game reviewer sees the games switched on in them. Nobody is a reviewer until an admin
+  adds them, and staff see no change but the two new levels. Assignments, checklists and comments come later (#62). Needs
+  the API's part, which is released first.
 - **Another language's version of a gameplay document** ([spec](specs/055-language-version-from-library/spec.md), Git
   Issue #55, F7): on a document's page, editors pick a language and check what that language's library has for the
   document's letters, sounds, words, syllables and sentences. The page lists what is missing, by type, so it can be

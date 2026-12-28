@@ -24,4 +24,4 @@ tests and its `[X]` here.
 - [X] T005 `docs/specs/UISPEC.md`: S39 (review page), S29, S1, 3, 7.1 and 9; its fragment.
 - [X] T006 `docs/specs/PRD.md`: R-59; its fragment.
 - [X] T007 `docs/specs/DEVSPEC.md`: the reviewer's routes and API reads; its fragment.
-- [ ] T008 `docs/specs/TESTSPEC.md` and its fragment, `test-plan.md`, `CHANGELOG.md`.
+- [X] T008 `docs/specs/TESTSPEC.md` and its fragment, `test-plan.md`, `CHANGELOG.md`.

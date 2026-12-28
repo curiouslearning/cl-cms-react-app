@@ -1,0 +1,1 @@
+- George Dzavashvili — Reviewer roles (Git Issue #61): new section 31.3 (`review`), `reviewer.spec.tsx` in section 9, the client, mock, permission and Users specs in sections 13, 14, 16 and 29, and the coverage row of R-59.
