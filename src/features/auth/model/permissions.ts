@@ -5,7 +5,6 @@ export function normalizeRole(role: string | null | undefined): Role {
   return ROLES.find((r) => r === role) ?? 'contributor'
 }
 
-/** Admins and users may modify content; contributors may only upload. */
 const ROLE_LABELS: Record<Role, string> = { admin: 'Admin', user: 'User', contributor: 'Contributor', 'asset-reviewer': 'Asset reviewer', 'game-reviewer': 'Game reviewer' }
 
 /**
@@ -16,6 +15,10 @@ export function roleLabel(role: Role): string {
   return ROLE_LABELS[role]
 }
 
+/**
+ * Admins and users may change content. A contributor reads it and may reserve slugs on Upload content; signed in, they no
+ * longer upload (Git Issue 83).
+ */
 export function canEdit(role: Role): boolean {
   switch (role) {
     case 'admin':

@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.25 (Git Issue #173) · **Last updated:** 2026-12-28
-**Trace targets:** DEVSPEC v0.36 · UISPEC v0.30 · TESTSPEC v0.38
+**Status:** v0.26 (Git Issue #172) · **Last updated:** 2026-12-28
+**Trace targets:** DEVSPEC v0.37 · UISPEC v0.31 · TESTSPEC v0.39
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -162,7 +162,7 @@ change (Git Issue #45).
 
 The repo states no product measures. Its engineering gates are `npm run verify` (lint, typecheck, tests, build and
 the bundle size budget), test coverage of at least 80% on statements, branches, functions and lines (the API's floor,
-spec 076), and zero automated accessibility violations (`src/app/a11y.spec.tsx` and the per-role `src/app/a11y.<role>.spec.tsx`). Details are in the TESTSPEC.
+spec 076), and zero automated accessibility violations (`src/app/a11y.spec.tsx`, `a11y.library.spec.tsx`, `a11y.forms.spec.tsx` and the per-role `src/app/a11y.<role>.spec.tsx`). Details are in the TESTSPEC.
 
 ## 7. Constraints and risks
 
@@ -207,3 +207,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.
 - 2026-12-28 — George Dzavashvili — Git Issue #173: R-62 (trying a gameplay document in its game from the app page) is delivered by `apps`.
 - 2026-12-28 — George Dzavashvili — Git Issue #173: the notes on R-19 and R-14 say the missing screens are by decision (#78, 2026-12-28).
+- 2026-12-28 — George Dzavashvili — Cleanup after the 23 Dec release (Git Issue #172): section 6 names the two accessibility spec files split out of `a11y.spec.tsx`.

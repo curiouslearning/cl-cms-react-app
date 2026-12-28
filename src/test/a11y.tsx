@@ -8,8 +8,9 @@ import { seedIds } from '@/shared/api/mock/seed'
 
 /**
  * What the accessibility specs share (spec 004; Git Issue 132). The per-role sweep lives in one spec file for each
- * role (`a11y.contributor.spec.tsx`, `a11y.user.spec.tsx`, `a11y.admin.spec.tsx`) so Jest runs the three side by side;
- * `a11y.spec.tsx` keeps the checks that are not a sweep over the roles.
+ * role (`a11y.contributor.spec.tsx`, `a11y.user.spec.tsx`, `a11y.admin.spec.tsx`) so Jest runs the three side by side.
+ * The checks that are not a sweep over the roles are in `a11y.library.spec.tsx`, `a11y.forms.spec.tsx` and
+ * `a11y.spec.tsx` (Git Issue 172).
  */
 
 export async function expectNoViolations() {
