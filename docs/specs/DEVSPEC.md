@@ -1072,16 +1072,24 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 
 `src/features/audit-log` (Git Issue #171). `/audit-log`, admins only, one read (`auditLog.list`, API DEVSPEC section 40).
 
-- `model/auditParams.ts` keeps the view in the address. `queryOf` turns it into the request: `actor` is the person's user
-  id; `from` is the first day's local start and `to` the start of the day after the last, as the API's `to` is
-  exclusive. `isDay` takes a day that exists, from 2000, so a year half typed sends nothing (`AuditFilterBar`'s day field
-  keeps the text and reports whole days only). A first day after the last sends no request.
-- `model/entryText.ts` holds the words. `RECORD_TYPES` lists the API's `AuditRecordType` with labels: a kind added
-  there is added here for the filter, and until then its entries show by the API's name.
+- `model/auditParams.ts` keeps the view in the address. `queryOf` turns it into the request: `actor` is the person's
+  user id; `from` is the first day's local start and `to` the start of the day after the last, as the API's `to` is
+  exclusive. `isDay` takes a day that exists, from 2000 to 2100, so a year half typed sends nothing (`AuditFilterBar`'s
+  day field keeps the text, reports whole days only and shows the day in use again on blur) and no address asks for a
+  time the API refuses. `parseView` reads a `record` outside `AUDIT_RECORD_TYPES` (`shared/api`, checked against the
+  contract snapshot), or a `person` over 200 characters, as unset, as the API answers 400 to them. A first day after the
+  last sends no request.
+- `model/entryText.ts` holds the words. `RECORD_TYPES` labels each of `AUDIT_RECORD_TYPES`: a kind the API adds is added
+  to both for the filter, and until then its entries show by the API's name.
 - The API has no route for one entry, and the list sends whole entries, so the panel shows the one on the page.
-- The previous page stays, marked busy, while the next loads. The people come from `users.list()`; its failure leaves the
-  entries usable.
-- The mock serves sample entries (`mock/seedAuditLog.ts`) with the API's filters; the mock's writes add none.
+- `AuditLogPage` keeps what a person opened last (`OpenRequest`): the panel moves focus to the heading after a keyboard
+  pick and scrolls it into view when the panel is stacked under the list, and does neither for an entry the address
+  opens. Closing finds the row's button by `data-audit-entry`; the buttons that go away once pressed move focus to the
+  filter group first.
+- The previous page stays, marked busy, while the next loads; the page number shown is worked out from the answer's
+  `offset` (`pageAt`). The people come from `users.list()`; its failure leaves the entries usable.
+- The mock serves sample entries (`mock/seedAuditLog.ts`) with the API's filters, and 400 for a kind of record the API
+  does not take; the mock's writes add none.
 
 ## 24. Delivery status, old model (R-37)
 

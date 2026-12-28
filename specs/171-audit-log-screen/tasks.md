@@ -57,6 +57,6 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(171-audit-
 - [X] T019 PRD and `CHANGELOG.md`: a shared link to an entry can stop finding it as new entries arrive; no route reads one
   entry.
 - [X] T020 UISPEC: S38 (T010 to T018).
-- [ ] T021 DEVSPEC: 23.1 (T011 to T018).
+- [X] T021 DEVSPEC: 23.1 (T011 to T018).
 - [ ] T022 TESTSPEC: section 8's count, sections 13, 14 and 31.3.
 - [ ] T023 `spec.md` and `test-plan.md`: the review's behaviour and the results of the full verify run.
