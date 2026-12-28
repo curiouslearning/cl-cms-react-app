@@ -14,7 +14,7 @@ tests and its `[X]` here.
 - [X] T001 [US1] The roles, the review reads and review languages in the types, both clients and the contract snapshot
   (FR-001, FR-002, FR-003). Tests: `permissions.spec.ts`, `http/review.spec.ts`, `http/users.spec.ts`, `http/dto.spec.ts`,
   `createHttpApi.spec.ts`, `mock/review.spec.ts`, `mock/curation.spec.ts`, `contractFixtures.spec.ts`.
-- [ ] T002 [US2] The review page (FR-002). Tests: `ReviewPage.spec.tsx`.
+- [X] T002 [US2] The review page (FR-002). Tests: `ReviewPage.spec.tsx`.
 - [ ] T003 [US3] `/review` for reviewers, everything else for staff, and the reviewer's layout (FR-004, FR-006). Tests:
   `src/app/reviewer.spec.tsx`.
 - [ ] T004 [US4] An admin lets a reviewer in, with their languages (FR-005). Tests: `UsersPage.reviewers.spec.tsx`.
