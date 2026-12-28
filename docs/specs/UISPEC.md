@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.31 (Git Issue #172) · **Last updated:** 2026-12-28
-**Trace targets:** PRD v0.26 (R-01 to R-51) · DEVSPEC v0.37 · TESTSPEC v0.39
+**Status:** v0.32 (Git Issue #170) · **Last updated:** 2026-12-28
+**Trace targets:** PRD v0.27 (R-01 to R-51) · DEVSPEC v0.38 · TESTSPEC v0.40
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -892,16 +892,23 @@ filled reference is listed, folded, under "Pairings to check (<n> pairings, <m> 
 row per distinct pairing, "<source text> → <target text>, in <k> places", with ", chosen" before the count when a
 choice filled it. A reference whose key has a collision suffix
 (`-2`, `-3`, …) on either side, or whose slug several target items share, is never filled by itself: under "Needs a
-choice (<n> items, <m> places)", "Several items in <language> could match these, so none was taken. This page cannot
-choose yet: tidy the library, or choose through the API, then check again." over the rows by type, "<source text>:
-<candidate> or <candidate>, in <k> places", and no "Create draft". When the target document has a draft waiting for review for the revision, "This
+choice (<n> items, <m> places)", "Several items in <language> could match these, so none was taken. Choose one for
+each: <c> of <n> chosen." over the rows by type, "<source text>, in <k> places", every one listed, each with a select
+"<Grapheme|Word|Sound|Syllable|Sentence> for <source text>" ("Choose one", then the items it could be; nothing is
+chosen to start with; a select's name or an item that reads like another gets its position, "c /k/ (1 of 2)"), whose choice fills every place (Git Issue #170). When the target document has a draft waiting for review for the revision, "This
 replaces the draft waiting for review, <author>." (the author as in a draft's line). When nothing is missing and
-nothing needs a choice, "Create draft" ("Creating the draft…"), after which the toast "Language version created as a
+every item that needs a choice has one, "Create draft" ("Creating the draft…", the fields disabled meanwhile;
+the selects are disabled during a check too), for the language and name that were checked, after which the toast "Language version created as a
 draft: "<name>" in <language>" shows and the draft opens (`?schemaRevision=<n>&draft=true`: the target language's
-document of that name, or a proposed document) with the focus on its title (as after an accept or a discard) and a
+document of that name, or a proposed document) with the focus on its title (as after an accept or a discard); when the editor has left
+the page meanwhile, only the toast shows and nothing opens (Git Issue #170); and a
 card "Pairings in this draft" ("The language version that made
 this draft paired these items: check each one before accepting the draft." and the pairings); the pairings are not
-stored, so the draft opened later shows no such card. A change of language or name clears the result.
+stored, so the draft opened later shows no such card. When the library changed since
+the check and the create stored nothing, the new result starts with "The draft was not created: the library changed since
+the check." (Git Issue #170). A change of language or name clears the result, and a check still running for the earlier ones is
+dropped: its answer never shows, and "Check the library" works at once. The choices stay for a new check of the same
+language, those still offered, and go with a change of language.
 Refusals: "This content has no live version for revision <n>: nothing to copy.", a 422's message with its problems,
 or the API's message.
 
@@ -1669,3 +1676,8 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.
 - 2026-12-28 — George Dzavashvili — Git Issue #173: S14's "Launch" serves R-62, and S10 and S20 record the decisions of 28 December for #78 that reading library snapshots and removing superseded versions have no screen.
 - 2026-12-28 — George Dzavashvili — Cleanup after the 23 Dec release (Git Issue #172): section 7.5 names the two accessibility spec files split out of `a11y.spec.tsx`.
+- 2026-12-28 — George Dzavashvili — S19’s "Another language’s version" gives each item that needs a choice a select with the items it could be, offers "Create draft" once each has one, and drops the answer of a check whose language or name was changed (Git Issue #170, R-57).
+- 2026-12-28 — George Dzavashvili — S19: a language version’s draft that is created after the editor left the page is announced and not opened (the review of Git Issue #170).
+- 2026-12-28 — George Dzavashvili — S19: selects and items that read alike under "Needs a choice" get their position (the review of Git Issue #170).
+- 2026-12-28 — George Dzavashvili — S19: a create that stored nothing says the draft was not created because the library changed (the review of Git Issue #170).
+- 2026-12-28 — George Dzavashvili — S19: the selects under "Needs a choice" are disabled during a check too (the review of Git Issue #170).

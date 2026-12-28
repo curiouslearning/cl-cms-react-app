@@ -92,6 +92,26 @@ describe('mock language versions (Git Issue 55)', () => {
     expect(generated(controls)).toHaveLength(0)
   })
 
+  it('takes a choice before the match, marked chosen with both texts, and refuses a wrong one with the document (Git Issue 170)', async () => {
+    const { api, controls } = await setup()
+    swahiliC(controls)
+    controls.db.graphemes.push({ id: id(4), languageCode: 'sw', text: 'C', notes: '', image: null, createdAt: T, updatedAt: T })
+    const letter = { type: 'grapheme' as const, sourceId: seedIds.grapheme('c'), targetId: id(4) }
+    const sound = { type: 'sound' as const, sourceId: seedIds.sound('c'), targetId: id(3) }
+    // One of the two references chosen: the other still needs a choice, and nothing is stored.
+    const half = await api.appContents.createLanguageVersion(FTM, STARTER, { langCode: 'sw', schemaRevision: 2, choices: [letter] })
+    expect(half).toMatchObject({ filled: 1, ready: false, content: null, needsChoice: [{ path: '/audio' }] })
+    const created = await api.appContents.createLanguageVersion(FTM, STARTER, { langCode: 'sw', schemaRevision: 2, choices: [letter, sound, { ...letter, sourceId: id(9) }] })
+    expect(created.matched).toEqual([
+      { path: '/stone', type: 'grapheme', sourceId: letter.sourceId, targetId: id(4), label: 'c', targetLabel: 'C', chosen: true },
+      { path: '/audio', type: 'sound', sourceId: sound.sourceId, targetId: id(3), label: expect.stringMatching(/^c \/[^/]+\/$/), targetLabel: expect.stringMatching(/^c \/[^/]+\/$/), chosen: true },
+    ])
+    expect(created.content?.data).toEqual({ title: 'Levels', stone: { type: 'grapheme', id: id(4) }, audio: { type: 'sound', id: id(3) } })
+    // The English letter is not Swahili's.
+    const wrong = { ...letter, targetId: letter.sourceId }
+    await expect(api.appContents.createLanguageVersion(FTM, STARTER, { langCode: 'sw', schemaRevision: 2, dryRun: true, choices: [wrong, sound] })).rejects.toMatchObject({ status: 422, code: 'CONTENT_INVALID' })
+  })
+
   it('names the target’s draft waiting for review on a check, and the one a create replaced (review)', async () => {
     const { api, controls } = await setup()
     swahiliC(controls)
