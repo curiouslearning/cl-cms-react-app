@@ -587,7 +587,7 @@ references, versions). They test the mock, not the API.
 | `components/AssetMediaDrafts.spec.tsx`, `model/mediaDrafts.spec.ts` | 8, 4 | An AI client's picture or recording waiting for review: in words with its file, accept, discard (confirmed), a contributor without buttons, a refusal with Reload, axe (Git Issue #83, R-58) |
 | `components/AssetRecordings.spec.tsx` | 7 | Every recording listed when opened, the served one in words, one from before versions, a letter's in its sounds' order with no two names alike, none, no uploader, following a removal, a failed load, axe (Git Issue #39, R-60) |
 | `components/AssetActions.spec.tsx` | 10 | Edit and delete actions, referenced refusal (R-12) |
-| `components/AssetAudio.spec.tsx`, `components/PlayButton.spec.tsx` | 13, 4 | Recordings: attach, replace, remove (it says the recording is kept), play (R-11), with a note, kept when typed during an upload (Git Issue #39, R-60) |
+| `components/AssetAudio.spec.tsx`, `components/PlayButton.spec.tsx` | 14, 4 | Recordings: attach, replace, remove (it says the recording is kept), play (R-11), with a note, kept when typed during an upload (Git Issue #39, R-60) |
 | `components/AddAssetDialog.spec.tsx`, `components/EditAssetDialog.spec.tsx` | 9, 7 | Add and edit dialogs (R-10) |
 | `components/PhonemeForm.spec.tsx`, `components/SyllableForm.spec.tsx`, `components/SentenceForm.spec.tsx` | 7, 5, 5 | Per-type forms (R-10) |
 | `components/AssetFilterBar.spec.tsx`, `components/AssetTable.spec.tsx` | 11, 6 | Filters (the "Drafts" select) and table text, with the "Draft waiting" badge and its axe check (R-13, R-58) |

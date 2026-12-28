@@ -35,3 +35,4 @@ task, fast mode. Source comments say "Git Issue 39", never "#" and the number.
   `library.spec.ts`.
 - [X] T013 The contract snapshot refreshed from the API branch after its review (W4).
 - [X] T014 UISPEC, DEVSPEC, PRD, TESTSPEC and their fragments; `test-plan.md`.
+- [X] T015 TESTSPEC: `AssetAudio.spec.tsx` has 14 cases (the second review; the other rows this branch touched recounted, unchanged).
