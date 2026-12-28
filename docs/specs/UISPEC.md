@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.31 (Git Issue #172) · **Last updated:** 2026-12-28
-**Trace targets:** PRD v0.26 (R-01 to R-51) · DEVSPEC v0.37 · TESTSPEC v0.39
+**Status:** v0.32 (Git Issue #170) · **Last updated:** 2026-12-28
+**Trace targets:** PRD v0.27 (R-01 to R-51) · DEVSPEC v0.38 · TESTSPEC v0.40
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -1676,3 +1676,8 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.
 - 2026-12-28 — George Dzavashvili — Git Issue #173: S14's "Launch" serves R-62, and S10 and S20 record the decisions of 28 December for #78 that reading library snapshots and removing superseded versions have no screen.
 - 2026-12-28 — George Dzavashvili — Cleanup after the 23 Dec release (Git Issue #172): section 7.5 names the two accessibility spec files split out of `a11y.spec.tsx`.
+- 2026-12-28 — George Dzavashvili — S19’s "Another language’s version" gives each item that needs a choice a select with the items it could be, offers "Create draft" once each has one, and drops the answer of a check whose language or name was changed (Git Issue #170, R-57).
+- 2026-12-28 — George Dzavashvili — S19: a language version’s draft that is created after the editor left the page is announced and not opened (the review of Git Issue #170).
+- 2026-12-28 — George Dzavashvili — S19: selects and items that read alike under "Needs a choice" get their position (the review of Git Issue #170).
+- 2026-12-28 — George Dzavashvili — S19: a create that stored nothing says the draft was not created because the library changed (the review of Git Issue #170).
+- 2026-12-28 — George Dzavashvili — S19: the selects under "Needs a choice" are disabled during a check too (the review of Git Issue #170).

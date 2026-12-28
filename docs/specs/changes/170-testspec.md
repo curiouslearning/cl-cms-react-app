@@ -1,6 +1,0 @@
-- George Dzavashvili — The language version panel’s fixes (Git Issue #170, R-57): 9 blocks added and 1 removed (`versions/LanguageVersionPanel` 16, its "no Create draft" block for a needed choice replaced by the pickers’; `model/languageVersion` 7; mock `languageVersion` 9).
-- George Dzavashvili — The review of Git Issue #170: `ContentFormPage` 47, a draft created after the editor left the page.
-- George Dzavashvili — The review of Git Issue #170: `model/languageVersion` 8, repeated names numbered.
-- George Dzavashvili — The review of Git Issue #170: `versions/LanguageVersionPanel` 17, the choices kept after a refused create.
-- George Dzavashvili — The review of Git Issue #170: `versions/LanguageVersionPanel` 18, the selects disabled during a second check.
-- George Dzavashvili — Section 25’s total is recounted: 42 files, 417 blocks, as its rows add up to; it read 389 where the files had 406 before Git Issue #170, which adds 11.

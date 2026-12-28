@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.39 (Git Issue #172) · **Last updated:** 2026-12-28
-**Trace targets:** PRD v0.26 · DEVSPEC v0.37 · UISPEC v0.31
+**Status:** v0.40 (Git Issue #170) · **Last updated:** 2026-12-28
+**Trace targets:** PRD v0.27 · DEVSPEC v0.38 · UISPEC v0.32
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,19 +102,19 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 131 | 1431 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 131 | 1442 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 25 | 218 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 101 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
 | API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 341 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 29 | 383 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 29 | 384 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 130 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **276** | **2809** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 174 |
+| **Total** | | **276** | **2821** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 175 |
 
 Checks outside Jest:
 
@@ -898,3 +898,9 @@ of these checks has a matching R-id.
 - 2026-12-28 — George Dzavashvili — Git Issue #173: the traceability table gains R-62.
 - 2026-12-28 — George Dzavashvili — Git Issue #173: the R-19 row and the known gap say the missing screen for superseded versions is by decision (#78, 2026-12-28).
 - 2026-12-28 — George Dzavashvili — Cleanup after the 23 Dec release (Git Issue #172): section 8's 56 checks that are not the per-role sweep are in three files that run side by side, `a11y.spec.tsx` (28), `a11y.library.spec.tsx` (17) and `a11y.forms.spec.tsx` (11), none added or removed; the contract snapshot comes from the API's branch of the same issue, with the audit log's change entries.
+- 2026-12-28 — George Dzavashvili — The language version panel’s fixes (Git Issue #170, R-57): 9 blocks added and 1 removed (`versions/LanguageVersionPanel` 16, its "no Create draft" block for a needed choice replaced by the pickers’; `model/languageVersion` 7; mock `languageVersion` 9).
+- 2026-12-28 — George Dzavashvili — The review of Git Issue #170: `ContentFormPage` 47, a draft created after the editor left the page.
+- 2026-12-28 — George Dzavashvili — The review of Git Issue #170: `model/languageVersion` 8, repeated names numbered.
+- 2026-12-28 — George Dzavashvili — The review of Git Issue #170: `versions/LanguageVersionPanel` 17, the choices kept after a refused create.
+- 2026-12-28 — George Dzavashvili — The review of Git Issue #170: `versions/LanguageVersionPanel` 18, the selects disabled during a second check.
+- 2026-12-28 — George Dzavashvili — Section 25’s total is recounted: 42 files, 417 blocks, as its rows add up to; it read 389 where the files had 406 before Git Issue #170, which adds 11.
