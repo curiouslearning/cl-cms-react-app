@@ -118,9 +118,10 @@ Notes on what is partly built in the web app, as found while writing these specs
   draft, and the version history names each draft's status. Not built: one list of every draft across the apps, and
   editing a draft before accepting it (accept, then edit the live version). The API's part releases first.
 - R-57: the content form (Git Issue #55) has "Another language’s version" for editors on a live version: a check of
-  the target language's library lists what is missing by type, and when nothing is, "Create draft" stores the draft
-  and opens it for review (R-56). Not built: choosing another target item for a source item (the API takes `choices`;
-  the screen does not send them), a partial version, a worklist of missing items (#41) and starting from an empty
+  the target language's library lists what is missing by type and gives each item that several target items could
+  match a picker, and when nothing is missing and each has a choice, "Create draft" stores the draft, always for the
+  language checked, and opens it for review (R-56; Git Issue #170). Not built: choosing another target item for one
+  the library matched by itself (the API takes it), a partial version, a worklist of missing items (#41) and starting from an empty
   journey. The API's part releases first.
 - R-53: editors add and remove games, move a pin, switch a game on or off, retitle and reorder it there; the page also
   shows the language library assets the language's visible apps need and what the manifest's games are short of (from
