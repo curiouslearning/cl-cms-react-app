@@ -43,7 +43,7 @@ tests and its `[X]` here.
 - [X] T017 Low 8, S-L7 Making staff a reviewer, or a reviewer staff, asks first. Test: `UsersPage.reviewers.spec.tsx`.
 - [X] T018 M3 A game reviewer's list says published games, and the mock follows. Tests: mock `review.spec.ts`,
   `ReviewPage.spec.tsx`.
-- [ ] T019 The contract snapshot, from the API branch after its review fixes. Test: `contractFixtures.spec.ts`.
+- [X] T019 The contract snapshot, from the API branch after its review fixes. Test: `contractFixtures.spec.ts`.
 - [ ] T020 UISPEC: S29 and S39.
 - [ ] T021 PRD: R-59.
 - [ ] T022 DEVSPEC: the session's permission, the Users page, the review page and the mock.

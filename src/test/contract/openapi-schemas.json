@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 2ef4b624",
+  "source": "cl-cms-express-api docs/openapi.yaml at 8822d54b",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -4781,8 +4781,7 @@
             "string",
             "null"
           ],
-          "description": "A letter's picture; null when it has none",
-          "and for other types.": null
+          "description": "A letter's picture; null when it has none, and for other types."
         },
         "recordings": {
           "type": "array",
@@ -6479,7 +6478,8 @@
           "required": [
             "canUpload",
             "canEdit",
-            "canManageUsers"
+            "canManageUsers",
+            "canAddReviewers"
           ],
           "properties": {
             "canUpload": {
@@ -6490,6 +6490,10 @@
             },
             "canManageUsers": {
               "type": "boolean"
+            },
+            "canAddReviewers": {
+              "type": "boolean",
+              "description": "Whether the caller may give someone a reviewer role (Git Issue #61): an admin, where the server's `REVIEWERS_ENABLED` is on (it is off by default)."
             }
           }
         }
