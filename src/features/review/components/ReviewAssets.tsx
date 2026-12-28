@@ -97,9 +97,12 @@ function AssetList({ language, type }: { readonly language: ReviewLanguage; read
             <Button variant="outline" size="sm" aria-disabled={last || undefined} onClick={() => (last ? undefined : setOffset(offset + PAGE_SIZE))}>
               Next
             </Button>
-            <Muted>
-              {offset + 1} to {Math.min(offset + PAGE_SIZE, total)} of {total}
-            </Muted>
+            {/* In the page from the start, so a screen reader hears the new range when the page changes. */}
+            <Box component="span" aria-live="polite">
+              <Muted>
+                {offset + 1} to {Math.min(offset + PAGE_SIZE, total)} of {total}
+              </Muted>
+            </Box>
           </Row>
         </Box>
       ) : null}
