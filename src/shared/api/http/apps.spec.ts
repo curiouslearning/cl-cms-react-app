@@ -243,9 +243,13 @@ describe('HTTP app contents (spec 008, contract §2)', () => {
     const { fake, contents } = setup({ [`POST ${base}/language-version`]: { json: fx.languageVersionResultJson } })
     await expect(contents.createLanguageVersion(A, C, { langCode: 'sw' })).resolves.toEqual(fx.languageVersionResultJson)
     await contents.createLanguageVersion(A, C, { langCode: 'sw', name: 'Swahili', schemaRevision: 2, dryRun: true })
+    // Git Issue 170: the target item chosen for a source item.
+    const choices = [{ type: 'word' as const, sourceId: 's', targetId: 't' }]
+    await contents.createLanguageVersion(A, C, { langCode: 'sw', choices })
     expect(fake.calls.map((c) => [c.method, c.body])).toEqual([
       ['POST', { langCode: 'sw' }],
       ['POST', { langCode: 'sw', name: 'Swahili', schemaRevision: 2, dryRun: true }],
+      ['POST', { langCode: 'sw', choices }],
     ])
   })
 
