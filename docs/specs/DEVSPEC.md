@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.40 (Git Issue #61) · **Last updated:** 2026-12-28
-**Trace targets:** PRD v0.29 (R-01…R-51) · UISPEC v0.34 · TESTSPEC v0.42
+**Status:** v0.41 (Git Issue #39) · **Last updated:** 2026-12-29
+**Trace targets:** PRD v0.30 (R-01…R-51) · UISPEC v0.35 · TESTSPEC v0.43
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -1488,3 +1488,4 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the reviews (Git Issue #61): `canAddReviewers` from the session (section 10), the Users page's offered roles and confirmation (23), the review list's last page (7.5), the mock's setting and rules (27) and the refreshed contract snapshot.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): `expectedRole` and the reload on the Users page (23), the mock's live games (27) and the refreshed contract snapshot.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): `expectedReviewLanguages` on the Users page (23) and the refreshed contract snapshot.
+- 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): 13 adds the recordings' list and the note sent with an upload, the client's table names the new call, and the mock keeps every recording that was served.

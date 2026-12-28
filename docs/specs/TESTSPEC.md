@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.42 (Git Issue #61) · **Last updated:** 2026-12-28
-**Trace targets:** PRD v0.29 · DEVSPEC v0.40 · UISPEC v0.34
+**Status:** v0.43 (Git Issue #39) · **Last updated:** 2026-12-29
+**Trace targets:** PRD v0.30 · DEVSPEC v0.41 · UISPEC v0.35
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,18 +102,18 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 137 | 1512 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 138 | 1526 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 26 | 224 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 101 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 31 | 349 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 31 | 351 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 31 | 401 |
-| Shared UI building blocks | `src/shared/ui/` | 23 | 130 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 31 | 405 |
+| Shared UI building blocks | `src/shared/ui/` | 23 | 132 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **287** | **2923** |
+| **Total** | | **288** | **2945** |
 | Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 187 |
 
 Checks outside Jest:
@@ -937,3 +937,4 @@ of these checks has a matching R-id.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): sections 13, 14 and 29 count and describe the new cases for the live revision's games and for a role that is out of date.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the browser check (Git Issue #61): section 29 counts and describes the new case for the width of the Role column.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): sections 13, 14 and 29 count and describe the new cases for languages that are out of date.
+- 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): section 19 adds `AssetRecordings.spec.tsx`, the shared `media-file.spec.tsx` and `LanguagesPage.spec.tsx` (the refusal for a language with recordings) gain cases, sections 13, 14, 19 and 20 count the new cases of the client, the mock and the panels, and section 32 adds R-60.
