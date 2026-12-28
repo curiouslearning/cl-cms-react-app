@@ -1,0 +1,1 @@
+- George Dzavashvili — Section 20.3 ties a language version’s create to the request that was checked, drops a check’s late answer and describes the pickers and the `choices` the client sends, and the mock takes `choices` as the API does (Git Issue #170, R-57).
