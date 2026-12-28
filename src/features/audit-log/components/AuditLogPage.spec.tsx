@@ -43,6 +43,19 @@ describe('AuditLogPage: the list (Git Issue 171, US1)', () => {
     expect(screen.getByText('Showing 6 of 6 · Page 1 of 1')).toBeInTheDocument()
   })
 
+  it('keeps the columns readable, so a narrow screen scrolls the table sideways: an email and an operation wrap between words, a time not at all', async () => {
+    open()
+    const [newest] = await rows()
+    if (!newest) throw new Error('no rows')
+    const [what, , who, when] = within(newest).getAllByRole('cell')
+    expect(who?.innerHTML).toBe('admin<wbr>@curiouslearning<wbr>.org')
+    expect(getComputedStyle(who as Element).overflowWrap).not.toBe('anywhere')
+    expect(getComputedStyle(when?.firstElementChild as Element).whiteSpace).toBe('nowrap')
+    expect(getComputedStyle(what?.firstElementChild as Element).minWidth).toBe('9rem')
+    expect(screen.getByRole('button', { name: 'Change library_upsert_assets' }).innerHTML).toContain('library_<wbr>upsert_<wbr>assets')
+    expect(screen.getByRole('region', { name: 'Audit log entries' })).toHaveAttribute('tabindex', '0')
+  })
+
   it('shows 50 a page; Next and Previous move between them, in the address', async () => {
     const { router } = open('/audit-log', { beforeRender: (c) => (c.db.auditEntries = many(51)) })
     expect(await rows()).toHaveLength(50)

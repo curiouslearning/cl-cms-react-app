@@ -60,3 +60,9 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(171-audit-
 - [X] T021 DEVSPEC: 23.1 (T011 to T018).
 - [X] T022 TESTSPEC: section 8's count, sections 13, 14 and 31.3.
 - [X] T023 `spec.md` and `test-plan.md`: the review's behaviour and the results of the full verify run.
+
+## Phase 4: The browser check
+
+- [X] T024 [US1] The table keeps its columns readable and scrolls sideways in its labelled region when they don't fit: an
+  email and an operation wrap between their words, the time stays on one line, and what was done has room. Test:
+  `AuditLogPage.spec.tsx`.

@@ -1399,6 +1399,9 @@ to Development" or "Change", and under it the operation, "Revision N", "Revision
 languages), "Kind of record" ("Not known" when the API can't tell), "Who" (the email they had then), "When" (local time)
 and "Outcome" (a chip in words: "Succeeded", green; "Failed", red; "Refused", amber). "Previous" and "Next" stay
 focusable at the ends (`aria-disabled`). A kind of entry or record this version does not know shows by the API's name.
+The five columns fit beside the panel from 1280px. On narrower screens they keep their width and the table scrolls
+sideways in its region, "Audit log entries", which the keyboard reaches; an email and an operation wrap between their
+words and the time stays on one line.
 
 **Panel** "Entry detail", beside the list from `lg`, below it on narrow screens: "Select an entry to see what changed."
 until one is opened; then what was done as its heading and the facts "Who", "When", "Kind of record", "Outcome",

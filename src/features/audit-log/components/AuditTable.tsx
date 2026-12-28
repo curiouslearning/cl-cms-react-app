@@ -2,6 +2,7 @@ import Box from '@mui/material/Box'
 import MuiButton from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import { Fragment } from 'react'
 
 import type { AuditEntry, Page } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
@@ -56,38 +57,41 @@ export function AuditTable({ result, page, onPage, onFirstPage, filtered, onClea
   const pages = pageCount(result.total)
   return (
     <>
-      <Table label="Audit log entries">
-        <TableHeader>
-          <TableRow>
-            <TableHead>What</TableHead>
-            <TableHead>Kind of record</TableHead>
-            <TableHead>Who</TableHead>
-            <TableHead>When</TableHead>
-            <TableHead>Outcome</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {result.items.map((entry) => (
-            <TableRow key={entry.id} selected={entry.id === selectedId} onActivate={() => onSelect(entry.id, false)}>
-              <TableCell>
-                <What entry={entry} selected={entry.id === selectedId} onSelect={(byKeyboard) => onSelect(entry.id, byKeyboard)} />
-              </TableCell>
-              <TableCell>{recordText(entry.recordType)}</TableCell>
-              <TableCell>
-                <Box component="span" sx={{ overflowWrap: 'anywhere' }}>
-                  {entry.actor.email}
-                </Box>
-              </TableCell>
-              <TableCell>
-                <LocalTime value={entry.at} />
-              </TableCell>
-              <TableCell>
-                <StatusChip tone={OUTCOMES[entry.outcome].tone}>{OUTCOMES[entry.outcome].label}</StatusChip>
-              </TableCell>
+      {/* Narrower gutters than the default 16px, so the five columns fit beside the panel on a 1280px screen. */}
+      <Box sx={{ '& th, & td': { px: 1 } }}>
+        <Table label="Audit log entries">
+          <TableHeader>
+            <TableRow>
+              <TableHead>What</TableHead>
+              <TableHead>Kind of record</TableHead>
+              <TableHead>Who</TableHead>
+              <TableHead>When</TableHead>
+              <TableHead>Outcome</TableHead>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {result.items.map((entry) => (
+              <TableRow key={entry.id} selected={entry.id === selectedId} onActivate={() => onSelect(entry.id, false)}>
+                <TableCell>
+                  <What entry={entry} selected={entry.id === selectedId} onSelect={(byKeyboard) => onSelect(entry.id, byKeyboard)} />
+                </TableCell>
+                <TableCell>{recordText(entry.recordType)}</TableCell>
+                <TableCell>
+                  <Wrapping value={entry.actor.email} />
+                </TableCell>
+                <TableCell>
+                  <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
+                    <LocalTime value={entry.at} />
+                  </Box>
+                </TableCell>
+                <TableCell>
+                  <StatusChip tone={OUTCOMES[entry.outcome].tone}>{OUTCOMES[entry.outcome].label}</StatusChip>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Box>
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'flex-end', gap: 1, py: 1 }}>
         <Pager label="Previous" disabled={page <= 1} onClick={() => onPage(page - 1)} />
         <Typography variant="body2" color="textSecondary" component="span">{`Page ${String(pageAt(result.offset))} of ${String(pages)}`}</Typography>
@@ -95,6 +99,16 @@ export function AuditTable({ result, page, onPage, onFirstPage, filtered, onClea
       </Stack>
     </>
   )
+}
+
+/** An email, a path or a tool's name, which wraps before `@`, `.` and `/` and after `_`, not inside a word. */
+function Wrapping({ value }: { readonly value: string }) {
+  return value.split(/(?=[@./])|(?<=_)/).map((part, i) => (
+    <Fragment key={i}>
+      {i === 0 ? null : <wbr />}
+      {part}
+    </Fragment>
+  ))
 }
 
 /** The row's button: a row is not focusable, so the keyboard opens an entry here. */
@@ -105,6 +119,8 @@ function What({ entry, selected, onSelect }: { readonly entry: AuditEntry; reado
       component="button"
       type="button"
       data-audit-entry={entry.id}
+      // Whole, as the places where the note may wrap would otherwise split its words for some screen readers.
+      aria-label={note === null ? undefined : `${actionText(entry.kind)} ${note}`}
       aria-current={selected ? 'true' : undefined}
       onClick={(event) => onSelect(event.detail === 0)}
       sx={{
@@ -112,6 +128,8 @@ function What({ entry, selected, onSelect }: { readonly entry: AuditEntry; reado
         boxSizing: 'border-box',
         display: 'block',
         cursor: 'pointer',
+        // Room for an operation: on a narrow screen the table scrolls sideways rather than squeeze it.
+        minWidth: '9rem',
         maxWidth: '100%',
         borderRadius: 0.5,
         '&:focus-visible': { outline: 2, outlineStyle: 'solid', outlineColor: 'primary.main', outlineOffset: 2 },
@@ -122,7 +140,7 @@ function What({ entry, selected, onSelect }: { readonly entry: AuditEntry; reado
       </Box>
       {note === null ? null : (
         <Box component="span" sx={{ display: 'block', color: 'text.secondary', overflowWrap: 'anywhere', typography: entry.change ? 'mono' : 'body2' }}>
-          {note}
+          <Wrapping value={note} />
         </Box>
       )}
     </Box>
