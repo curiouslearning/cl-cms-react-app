@@ -81,7 +81,9 @@ The menu has no colours of its own (the former dark sidebar palette is gone): it
 
 ## 3. App shell (R-02, R-13, R-46)
 
-The shell wraps every signed-in route: `src/app/layout/SignedInShell.tsx` (providers: toasts, confirmations, current
+The shell of this section is for staff; a reviewer has their own bar and one page (S39, Git Issue #61).
+
+The shell wraps every staff route: `src/app/layout/SignedInShell.tsx` (providers: toasts, confirmations, current
 language) and `src/app/layout/AppLayout.tsx` (layout). It is loaded on demand after the session check.
 
 ### 3.1 Layout, top to bottom
@@ -101,7 +103,7 @@ Brand block: "Curious Learning" in Jost, bold, in `primary.main` and, below it, 
 capitals in the muted colour. The canvas shows the Curious Learning logo here; the logo file is not in the repository,
 so the name stands in for it as text. Group labels are Jost bold capitals in the muted colour. Then a
 navigation landmark named "Sections" with the groups below, in this order. Labels come from `NAV_GROUPS` and
-`NAV_ITEMS` in `src/features/auth/model/permissions.ts`.
+`NAV_ITEMS` in `src/features/auth/model/permissions.ts`. "All roles" in this document means the three staff roles.
 
 | Group (label shown in capitals) | Item | Route | Icon | Shown to |
 |---|---|---|---|---|
@@ -175,7 +177,7 @@ manage content." The method (Google or mock) is the one the API reports (DEVSPEC
 | Google, failed | An error notice (`role="alert"`) above the button, by reason (table below) |
 | Google, account not allowed | Notice as below; button becomes "Sign in with a different Google account" |
 | Session expired | Info notice "Your session has expired. Sign in again to continue." above everything |
-| Mock mode | A card: "Mock mode: choose a role to explore the CMS with sample data." and buttons "Sign in as admin", "Sign in as user", "Sign in as contributor" |
+| Mock mode | A card: "Mock mode: choose a role to explore the CMS with sample data." and buttons "Sign in as admin", "Sign in as user", "Sign in as contributor", "Sign in as asset-reviewer", "Sign in as game-reviewer" |
 | Mock mode, Google not configured | Adds the note "Google sign-in is not configured on this CMS server: it uses mock sign-in by role. The sign-in provider is chosen in the CMS API's settings." |
 | Mock sign-in failed | The error message in red (`role="alert"`) |
 
@@ -197,7 +199,7 @@ person's expired session; after a deliberate sign-out they start at `/`.
 **Acceptance criteria**
 
 - AC1. Given a Firebase server, when the page opens, then it offers "Sign in with Google" and no role picker.
-- AC2. Given a mock-auth server, when the page opens, then it shows the three "Sign in as <role>" buttons.
+- AC2. Given a mock-auth server, when the page opens, then it shows the five "Sign in as <role>" buttons.
 - AC3. Given a click on "Sign in with Google", when the person clicks again before it finishes, then only one sign-in
   runs and the button keeps keyboard focus.
 - AC4. Given an account that is not on the allowlist, when sign-in returns, then the notice names that email and says
@@ -267,7 +269,7 @@ choosing another section clears the error. **Serves:** R-46.
 
 ### S5. Not found (`src/app/pages/NotFoundPage.tsx`)
 
-**Route:** any unmatched path inside the shell. **Who:** any signed-in role. **Serves:** R-46.
+**Route:** any unmatched path inside the shell. **Who:** any staff role (a reviewer goes to S39). **Serves:** R-46.
 
 h1 "Not found", "There is no CMS page at this address.", link "Go to the CMS home"; breadcrumb "Not found".
 
@@ -1323,12 +1325,15 @@ immediately."; toast "Token deleted".
 **Route:** `/users` (under "Advanced"). **Who:** admin (others get S6). **Serves:** R-03.
 
 h1 "Users". Card "Add user": fields "Email", "Note" (placeholder "Reviewer"), "Permission level" ("User — everything
-except user management", "Admin — everything", "Contributor — upload only, read-only elsewhere"); "Add user"; then
+except user management", "Admin — everything", "Contributor — upload only, read-only elsewhere", "Asset reviewer —
+text, pictures and recordings of their languages only", "Game reviewer — games of their languages only"); for a reviewer
+level, the group "Languages they review" with a checkbox for each language (Git Issue #61); "Add user"; then
 "Only users listed here can sign in. Roles come solely from this list." and "Deactivated users stay listed. Reactivate
 brings back the same account and its history." Card "All users" (Git Issue #117): every user, active and deactivated,
 by email; table "Email", "Status" (a chip "Active", green, or "Deactivated", grey, followed by the local time of the
-deactivation when the API sends it: the word is always there, never colour alone), "Role" (a select showing "Admin", "User", "Contributor",
-saving `admin`, `user`, `contributor` on change; text on a deactivated row), "Note", "Added by", and the row's action:
+deactivation when the API sends it: the word is always there, never colour alone), "Role" (a select showing "Admin", "User", "Contributor", "Asset reviewer", "Game reviewer",
+saving the role on change; text on a deactivated row; for a reviewer, below it, "Languages: <codes>" or "No languages:
+they see nothing yet", and on an active row "Change languages"), "Note", "Added by", and the row's action:
 "Deactivate" on an active row, "Reactivate" on a deactivated one. The signed-in admin's own row shows the role as text and "You" in place of "Deactivate":
 nobody changes or deactivates their own account here (the mock also refuses a change to one's own role, "You cannot
 change your own admin role"). A failed load shows the error with "Try again" (named "Try again loading the users"). Toasts "Enter email", "User added", "Role updated", "Deactivated", and the API's
@@ -1349,6 +1354,12 @@ row shows the current status and its action. A reactivation is a
 re-add: "Added by" becomes the admin who reactivated and the deactivation time is cleared. A failed role change
 puts the previous value back. The page never says "Remove", and never shows user ids.
 
+"Change languages" (Git Issue #61) opens the dialog "Languages of <email>" with the same checkboxes, "Cancel" and "Save
+languages" ("Saving…" while it runs); a success shows "Languages updated", a failure shows its reason in the dialog. This
+page is the one place an outside reviewer is let in: nobody is one until an admin adds them, and none is to be added
+before the owner says so (decision of 28 Dec 2026). A reactivated reviewer keeps their languages; a role changed to
+staff clears them.
+
 - AC1. Given users, when the page opens, then each shows its role, note and who added it.
 - AC2. Given no email, when "Add user" is pressed, then "Enter email" shows.
 - AC3. Given a role change that fails, when it answers, then the previous role is shown again.
@@ -1366,6 +1377,35 @@ puts the previous value back. The page never says "Remove", and never shows user
   it restores; when they confirm, then "Reactivated" shows, the row is "Active" with the same account, role and note,
   and focus is on the row's "Deactivate"; until the list has reloaded, no row action sends anything. When they cancel,
   nothing is sent and focus returns to "Reactivate".
+- AC11. Given a reviewer level, when the admin ticks languages and adds the user, then those languages are saved; for a
+  staff level no languages show and none are sent (Git Issue #61).
+- AC12. Given a reviewer's row, when the admin changes their languages, then the row names the new ones.
+
+### S39. Review (`src/features/review/components/ReviewPage.tsx`, `ReviewAssets.tsx`, `ReviewGames.tsx`)
+
+**Route:** `/review`. **Who:** asset reviewers and game reviewers only (staff are sent to `/`); it is their only page,
+and every other address sends them here. **Serves:** R-59 (Git Issue #61).
+
+It has its own frame (`src/app/layout/ReviewerLayout.tsx`): "Skip to content", then a bar with "Curious Learning", the
+name (or email) and role in words ("Asset reviewer", "Game reviewer"), the Appearance select and "Sign out". There is no
+sidebar, breadcrumb or S30 picker. The canvas's "Reviewer view" also draws a checklist, verdicts and comments: they come
+with review assignments (Git Issue #62), and nothing on the page records an answer.
+
+h1 "Review", with one line saying what is shown, and a "Language" select with the languages the admin gave them (the first
+is chosen, and the choice is not remembered).
+
+| State | Visible |
+|---|---|
+| Loading | "Loading…" |
+| Error | "Couldn't load your languages: <message>" (or "the letters", "the games" and so on) with "Try again" |
+| No language | "No language is assigned to you yet. Ask your contact at Curious Learning to add one." |
+| Asset reviewer | A "Kind of asset" select (Letters, Words, Syllables, Sentences; kept when the language changes) and a table: the text in its own language, a letter's picture or "No picture", and an audio player for each recording or "No recording" (a letter has one for each sound, with the sound's label). 50 to a page with "Previous", "Next" and "1 to 50 of 214" when there are more. Empty: "Swahili has no letters yet." |
+| Game reviewer | A table "Games": each game switched on in the language and its versions ("Engine v3 · Book v2 · Language v1"). Empty: "No game is switched on in Swahili." |
+
+- AC1. Given a reviewer, when they sign in or open any address, then S39 shows.
+- AC2. Given a reviewer with no language, then the page says so and lists nothing.
+- AC3. Given an asset reviewer, then no games show; given a game reviewer, then no assets show.
+- AC4. Given more than 50 assets, when "Next" is pressed, then the next 50 show and "Next" keeps focus.
 
 ### S30. Current-language picker (`src/features/current-language/components/LanguageSelector.tsx`)
 
@@ -1422,6 +1462,8 @@ banner (R-37) are deleted. `/manifests` is now S36, the manifests of R-52 and R-
 
 ### 7.1 Role-based visibility (R-02)
 
+- Reviewers (asset and game) have S39 and nothing else; staff do not have S39 (Git Issue #61). The rest of this section
+  is about staff.
 - The menu shows only the items a role may use (§3.2). Hiding is not the only guard: role-guarded routes render S6.
 - Guarded routes: editors only for `/languages/new`, `/languages/:code/edit`, `/apps/:id/contents/new`; admin only
   for `/apps/new`, `/apps/:id/edit`, `/apps/:id/schema`, `/inventory/requirements/:engine/edit`, `/users`.
@@ -1534,6 +1576,7 @@ named in each section. Strings that several places share, or that map codes to s
 | `src/features/publish/model/previewWords.ts` | S27 preview wording |
 | `src/features/manifests/model/manifestWords.ts` | S36 and S37 purposes, parts, game problems, shipping and check chips, the cross-check notice; `manifestList.ts` S36's groups; `deliveredAssets.ts` S37's asset card |
 | `src/features/inventory/components/useDeleteVersion.ts` | S20's delete confirmations and the pinned-version message |
+| `src/features/review/components/*.tsx` | S39, inline |
 | `src/features/home/model/homeWords.ts` | S35 counts, attention items, app problems, Publish card lines, readiness cells and status words |
 | `src/features/publish/model/publishOutcome.ts`, `rollbackOutcome.ts` | S27 outcomes |
 | API `/api/languages/_states` | Language status and transition labels and confirm texts (not in the web repo) |
@@ -1541,7 +1584,9 @@ named in each section. Strings that several places share, or that map codes to s
 ## 9. Visibility matrix
 
 "Yes" = visible and usable; "View" = visible, read-only; "No" = absent; "S6" = the route shows Not authorized. A
-signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is "No" for them.
+signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is "No" for them. A reviewer (asset
+or game) is not a column: they see S39 and, when the check fails, S2; every other screen and every action of 9.2 is "No"
+(Git Issue #61).
 
 ### 9.1 Screens
 
@@ -1575,6 +1620,7 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 | S27 Publish | Yes | Yes | View | No |
 | S28 MCP & developer tools | Yes (+ All tokens) | Yes | Yes (upload-only) | No |
 | S29 Users | Yes | S6 | S6 | No |
+| S39 Review | No (redirected to S35) | No (redirected to S35) | No (redirected to S35) | No |
 
 ### 9.2 Main actions
 
@@ -1610,7 +1656,7 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 | Create upload-only token | S28 | Yes | Yes | Yes |
 | Create edit token | S28 | Yes | Yes | No |
 | See and delete everyone's tokens | S28 | Yes | No | No |
-| Add, change role, remove a user | S29 | Yes | No | No |
+| Add, change role, remove a user; choose a reviewer's languages | S29 | Yes | No | No |
 
 ## 10. Change log
 
