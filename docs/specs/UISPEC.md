@@ -890,16 +890,20 @@ filled reference is listed, folded, under "Pairings to check (<n> pairings, <m> 
 row per distinct pairing, "<source text> → <target text>, in <k> places", with ", chosen" before the count when a
 choice filled it. A reference whose key has a collision suffix
 (`-2`, `-3`, …) on either side, or whose slug several target items share, is never filled by itself: under "Needs a
-choice (<n> items, <m> places)", "Several items in <language> could match these, so none was taken. This page cannot
-choose yet: tidy the library, or choose through the API, then check again." over the rows by type, "<source text>:
-<candidate> or <candidate>, in <k> places", and no "Create draft". When the target document has a draft waiting for review for the revision, "This
+choice (<n> items, <m> places)", "Several items in <language> could match these, so none was taken. Choose one for
+each: <c> of <n> chosen." over the rows by type, "<source text>, in <k> places", every one listed, each with a select
+"<Grapheme|Word|Sound|Syllable|Sentence> for <source text>" ("Choose one", then the items it could be; nothing is
+chosen to start with), whose choice fills every place (Git Issue #170). When the target document has a draft waiting for review for the revision, "This
 replaces the draft waiting for review, <author>." (the author as in a draft's line). When nothing is missing and
-nothing needs a choice, "Create draft" ("Creating the draft…"), after which the toast "Language version created as a
+every item that needs a choice has one, "Create draft" ("Creating the draft…", the fields and selects disabled
+meanwhile), for the language and name that were checked, after which the toast "Language version created as a
 draft: "<name>" in <language>" shows and the draft opens (`?schemaRevision=<n>&draft=true`: the target language's
 document of that name, or a proposed document) with the focus on its title (as after an accept or a discard) and a
 card "Pairings in this draft" ("The language version that made
 this draft paired these items: check each one before accepting the draft." and the pairings); the pairings are not
-stored, so the draft opened later shows no such card. A change of language or name clears the result.
+stored, so the draft opened later shows no such card. A change of language or name clears the result, and a check still running for the earlier ones is
+dropped: its answer never shows, and "Check the library" works at once. The choices stay for a new check of the same
+language, those still offered, and go with a change of language.
 Refusals: "This content has no live version for revision <n>: nothing to copy.", a 422's message with its problems,
 or the API's message.
 

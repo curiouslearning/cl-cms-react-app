@@ -33,7 +33,7 @@ description: "Tasks for Git Issue 170: language version panel fixes"
 
 - [X] T005 PRD: R-57's note; fragment `170-prd.md`.
 - [X] T006 DEVSPEC: section 20.3 and the mock's rules; fragment `170-devspec.md`.
-- [ ] T007 UISPEC: S19; fragment `170-uispec.md`.
+- [X] T007 UISPEC: S19; fragment `170-uispec.md`.
 - [ ] T008 TESTSPEC: the per-section counts and checks of the touched spec files; fragment `170-testspec.md`.
 - [ ] T009 `CHANGELOG.md` under Unreleased.
 - [ ] T010 `test-plan.md`.
