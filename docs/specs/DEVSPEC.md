@@ -487,7 +487,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `languages` | `GET /api/languages[?status=a,b]`; `POST /api/languages`; `PATCH /api/languages/:code`; `POST /api/languages/:code/status`; `POST /api/languages/:code/seed-from-template`; `DELETE /api/languages/:code` |
 | `stateMachines` | `GET /api/languages/_states` |
 | `languageApps` | `GET /api/languages/:code/apps`; `PUT …/apps/:appKey/state`; `PUT …/apps/:appKey/title`; `PUT …/apps/order`; `DELETE …/apps/:appKey/override` |
-| `library` | `GET /api/library/summary`; `GET /api/library/assets`; `GET /api/library/assets/:id`; `GET …/:id/usages`; `POST /api/library/snapshots`; `GET /api/library/snapshots[/latest|/:id]` |
+| `library` | `GET /api/library/summary`; `GET /api/library/assets`; `GET /api/library/assets/:id`; `GET …/:id/usages`; `POST /api/library/snapshots`; `GET /api/library/snapshots[/latest|/:id]`; `GET /api/library/assets/:id/audio-versions` (Git Issue #39) |
 | `graphemes` | `GET /api/graphemes?language=`; `GET/PATCH/DELETE /api/graphemes/:id`; `POST /api/graphemes`; `PUT/DELETE …/image`; `POST …/sounds`; `PATCH/DELETE …/sounds/:soundId`; `PUT/DELETE …/sounds/:soundId/audio`; `GET …/usages`; `GET …/sounds/:soundId/usages` |
 | `phonemes` | `GET /api/phonemes?language=`; `POST`; `PATCH/DELETE /api/phonemes/:id` |
 | `words`, `syllables`, `sentences` | `GET /api/<type>?language=`; `GET/PATCH/DELETE /api/<type>/:id`; `POST /api/<type>`; `PUT/DELETE …/:id/audio`; `GET …/:id/usages` |
@@ -655,6 +655,14 @@ contents and users include only the fields being changed.
   signed-in caller, contributors included (the mock hands every role the file as a data URL). Editors accept
   (`POST /api/library/media-drafts/:id/accept`) or discard (`…/discard`, after a confirmation); the panel reloads and
   the page's `onChanged` refreshes the row. A 409 or 404 says the draft is no longer waiting and offers Reload.
+- **Recordings** (Git Issue #39, R-60; `AssetRecordings.tsx`, `versionWhat` in `model/mediaDrafts.ts`): opened by the
+  person, the section loads `GET /api/library/assets/:id/audio-versions` (decoded in `http/libraryDto.ts`, a version whose
+  `fileUrl` is not on the API's own origin dropped) and loads it again whenever the panel's asset is read again. Files play
+  through their URL with the session (`<audio controls preload="none">`). An upload's note is the multipart field `note`
+  (`fileForm(file, note)`), left out when empty: `uploadAudio(id, file, note?)` of words, syllables and sentences and
+  `uploadSoundAudio(id, soundId, file, note?)`; the field is `shared/ui/note-field.tsx`, which `MediaFile` shows when it
+  is `noted` (a letter's sounds). A media draft's `note` is null from an API without it. Needs the API's part of Git Issue
+  #39, which is released first: an older API answers the list with a 404, shown as a failed load.
 - **Editors only** see "Take snapshot", "Add or upload", Edit, Delete and audio buttons; contributors get a read-only
   note.
 - **Add** (`AddAssetDialog`) uses the type's form: `GraphemeForm` (graphemes feature), `PhonemeForm`, `SyllableForm`,
@@ -1103,7 +1111,10 @@ for the languages' counts and the seed's revisions, but has no old-model manifes
 pending recording of the word "map" (which has no recording), so a person sees the review section; the asset detail
 lists the pending ones newest first; `library.acceptMediaDraft` (editors) points the word, syllable, sentence, letter
 picture or sound at the draft's file and marks it `accepted` with the reviewer and time, 404 when the draft or its
-asset is gone, 409 when it is not pending; `discardMediaDraft` marks it `discarded`. Uploads are for editors (403 for a
+asset is gone, 409 when it is not pending; `discardMediaDraft` marks it `discarded`. Recordings (Git Issue #39,
+`mock/audioVersions.ts`) are kept in `db.audioVersions`: an upload or an accepted recording is its item's or sound's next
+version, a served recording nothing recorded becomes one first with its uploader and time null, the served one is the one
+holding the item's own file, none is ever removed, and a contributor reads `uploadedBy` null. Uploads are for editors (403 for a
 contributor's session, as on the API; the mock has no tokens). The mock opens no ZIP: an engine upload answers `schema: {outcome:'none'}` and `requirements` none, a book upload
 `schema: null`. Schema proposals (Git Issue #119) are kept in `db.schemaProposals`, one per app, seeded for Feed The
 Monster (revision 1's definition at 2.2.0); `schemas.proposal` checks it against the latest version when read and
