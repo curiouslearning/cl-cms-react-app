@@ -24,6 +24,7 @@ export function httpUsers(transport: Transport): UsersApi {
         body: {
           ...(patch.role === undefined ? {} : { role: patch.role }),
           ...(patch.reviewLanguages === undefined ? {} : { reviewLanguages: patch.reviewLanguages }),
+          ...(patch.expectedRole === undefined ? {} : { expectedRole: patch.expectedRole }),
         },
       }),
     remove: (email) => transport.send('DELETE', path(email)),

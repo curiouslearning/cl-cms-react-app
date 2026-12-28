@@ -59,7 +59,8 @@ describe('HTTP users (US2)', () => {
   it('changes only what the patch names, with PATCH /api/users/{email}', async () => {
     const { fake, users } = setup({ [`PATCH /api/users/${encoded}`]: { json: { ...fx.userJson, role: 'user' } } })
     await expect(users.update(email, { role: 'user' })).resolves.toMatchObject({ role: 'user' })
-    expect(fake.calls.map((c) => c.body)).toEqual([{ role: 'user' }])
+    await users.update(email, { role: 'user', expectedRole: 'contributor' })
+    expect(fake.calls.map((c) => c.body)).toEqual([{ role: 'user' }, { role: 'user', expectedRole: 'contributor' }])
     expect(fake.calls[0]?.url).toBe(`/api/users/${encoded}`)
   })
 

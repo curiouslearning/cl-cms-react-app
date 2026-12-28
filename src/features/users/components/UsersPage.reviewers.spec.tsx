@@ -116,6 +116,41 @@ describe('UsersPage: letting a reviewer in (Git Issue 61, US4)', () => {
     expect(stored(controls)).toMatchObject({ role: 'game-reviewer', reviewLanguages: ['sw'] })
   })
 
+  it('sends the role the page showed, and shows the real one when another admin changed it meanwhile', async () => {
+    const { controls } = renderApp({ url: '/users', signedInAs: 'admin', beforeRender: withReviewer('user', []) })
+    const select = (await row()).getByRole('combobox', { name: `Role of ${EMAIL}` })
+    controls.db.users = controls.db.users.map((u) => (u.email === EMAIL ? { ...u, role: 'contributor' as const } : u))
+    await userEvent.selectOptions(select, 'Admin')
+    expect(await screen.findByText(`The role of ${EMAIL} was changed by someone else; reload and try again`)).toBeInTheDocument()
+    await waitFor(() => expect(select).toHaveValue('contributor'))
+    expect(stored(controls)?.role).toBe('contributor')
+  })
+
+  it('loads the list again after any failed role change, which may have been saved', async () => {
+    const { api, controls } = renderApp({ url: '/users', signedInAs: 'admin', beforeRender: withReviewer('user', []) })
+    const select = (await row()).getByRole('combobox', { name: `Role of ${EMAIL}` })
+    jest.spyOn(api.users, 'update').mockImplementationOnce(() => {
+      controls.db.users = controls.db.users.map((u) => (u.email === EMAIL ? { ...u, role: 'contributor' as const } : u))
+      return Promise.reject(new Error('The answer was lost'))
+    })
+    await userEvent.selectOptions(select, 'Contributor')
+    expect(await screen.findByText('The answer was lost')).toBeInTheDocument()
+    await waitFor(() => expect(select).toHaveValue('contributor'))
+  })
+
+  it('refuses languages for a reviewer who is staff by now, says why, and shows the real role', async () => {
+    const { controls } = renderApp({ url: '/users', signedInAs: 'admin', beforeRender: withReviewer('game-reviewer', ['sw']) })
+    await userEvent.click((await row()).getByRole('button', { name: `Change languages of ${EMAIL}` }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await dialog.findByRole('checkbox', { name: 'Swahili (sw)' })
+    controls.db.users = controls.db.users.map((u) => (u.email === EMAIL ? { ...u, role: 'user' as const, reviewLanguages: [] } : u))
+    await userEvent.click(dialog.getByRole('button', { name: 'Save languages' }))
+    expect(await dialog.findByText(/was changed by someone else/)).toBeInTheDocument()
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    expect((await row()).getByRole('combobox', { name: `Role of ${EMAIL}` })).toHaveValue('user')
+    expect((await row()).queryByRole('button', { name: /^Change languages/ })).not.toBeInTheDocument()
+  })
+
   it('brings a deactivated reviewer back with their languages', async () => {
     const { controls } = renderApp({ url: '/users', signedInAs: 'admin', beforeRender: withReviewer('asset-reviewer', ['sw'], true) })
     expect((await row()).queryByRole('button', { name: /^Change languages/ })).not.toBeInTheDocument()

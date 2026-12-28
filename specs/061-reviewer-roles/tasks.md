@@ -53,7 +53,7 @@ tests and its `[X]` here.
 
 - [X] T024 M1 The mock's games for a game reviewer are those of the live revision, not of today's manifest. Test: mock
   `review.spec.ts`.
-- [ ] T025 L4 A change of role or languages sends the role the page showed; the list loads again when it fails. Tests:
+- [X] T025 L4 A change of role or languages sends the role the page showed; the list loads again when it fails. Tests:
   `UsersPage.reviewers.spec.tsx`, `http/users.spec.ts`, mock `curation.spec.ts`.
 - [ ] T026 L5 The mock lets some of a reviewer's languages be taken away while reviewers are switched off. Test: mock
   `curation.spec.ts`.

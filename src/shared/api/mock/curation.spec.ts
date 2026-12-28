@@ -92,6 +92,14 @@ describe('mock API: users', () => {
     expect(tokens()).toEqual([])
   })
 
+  it('refuses a change made on a page that showed another role (Git Issue 61)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const email = 'reviewer@partner.org'
+    await expect(api.users.update(email, { role: 'admin', expectedRole: 'contributor' })).rejects.toMatchObject({ status: 409 })
+    expect((await api.users.list()).find((u) => u.email === email)?.role).toBe('user')
+    expect(await api.users.update(email, { role: 'contributor', expectedRole: 'user' })).toMatchObject({ role: 'contributor' })
+  })
+
   it('takes a deleted language from every reviewer (Git Issue 61)', async () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
     const email = 'juma@partner.org'

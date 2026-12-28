@@ -157,10 +157,12 @@ export function UsersPage() {
   const changeRole = async (user: AllowedUser, role: Role) => {
     if (!(await confirmRole(user, role))) return
     try {
-      await save(user, { role }, 'Role updated')
+      await save(user, { role, expectedRole: user.role }, 'Role updated')
     } catch (e) {
-      // The select is controlled by the loaded data, so it snaps back to the previous value.
+      // The select is controlled by the loaded data, so it snaps back. The list then loads again: another admin may have
+      // changed the user, or the change may have been saved although its answer was lost.
       toast.show(errorMessage(e), 'error')
+      await result.reload()
     }
   }
 
@@ -174,8 +176,17 @@ export function UsersPage() {
   // A 409 on Reactivate (already active) or a 404 on Deactivate (already deactivated) means another admin changed the
   // user since the list loaded: reload, so the row shows where they are now and offers the action that fits. Any other
   // failure changed nothing.
-  const reloadIfStale = async (error: unknown, stale: 404 | 409) => {
-    if (error instanceof ApiError && error.status === stale) await result.reload()
+  const reloadIfStale = async (error: unknown, ...stale: readonly (404 | 409)[]) => {
+    if (error instanceof ApiError && stale.some((status) => status === error.status)) await result.reload()
+  }
+  // The languages belong to the role the row showed, so that role is sent too (Git Issue 61).
+  const saveLanguages = async (user: AllowedUser, reviewLanguages: readonly string[]) => {
+    try {
+      await save(user, { reviewLanguages, expectedRole: user.role }, 'Languages updated')
+    } catch (e) {
+      await reloadIfStale(e, 404, 409)
+      throw e
+    }
   }
   const deactivate = async (user: AllowedUser) => {
     if (changing.current) return
@@ -353,7 +364,7 @@ export function UsersPage() {
       {languagesOf ? (
         <ReviewLanguagesDialog
           user={languagesOf}
-          onSave={(reviewLanguages) => save(languagesOf, { reviewLanguages }, 'Languages updated')}
+          onSave={(reviewLanguages) => saveLanguages(languagesOf, reviewLanguages)}
           onClose={() => setLanguagesOf(null)}
         />
       ) : null}

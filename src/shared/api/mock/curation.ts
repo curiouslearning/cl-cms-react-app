@@ -101,6 +101,9 @@ export function mockUsers(rt: MockRuntime): UsersApi {
         if (!current) throw notFound('User not found')
         // As the API: admins cannot demote themselves, which could lock the last admin out of user management.
         if (email === rt.actor() && patch.role !== undefined && patch.role !== 'admin') throw badRequest('You cannot change your own admin role')
+        if (patch.expectedRole !== undefined && patch.expectedRole !== current.role) {
+          throw new ApiError(`The role of ${email} was changed by someone else; reload and try again`, 409)
+        }
         const role = patch.role ?? current.role
         if (patch.role === undefined ? isReviewer(role) && (patch.reviewLanguages ?? []).length > 0 : isReviewer(role)) requireReviewersEnabled(rt)
         // Kept only from reviewer to reviewer, when the change names none; a change to staff clears them.
