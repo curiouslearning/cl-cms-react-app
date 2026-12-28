@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Every recording is kept** ([spec](specs/039-audio-managed-asset/spec.md), Git Issue #39, F3): a letter's, word's,
+  syllable's or sentence's panel in the library has "Recordings", which lists every recording the apps were ever served,
+  newest first, to play and compare: its number, its note, who uploaded it (editors see that) and when, with the one
+  served now marked "Served to the apps". Uploading or replacing a recording takes an optional note, on the panel and on
+  a letter's sounds, and an AI client's draft shows the note it came with. Removing audio or deleting an item says that
+  recordings are kept. Needs the API's part, which is released first.
 - **Another language's version of a gameplay document** ([spec](specs/055-language-version-from-library/spec.md), Git
   Issue #55, F7): on a document's page, editors pick a language and check what that language's library has for the
   document's letters, sounds, words, syllables and sentences. The page lists what is missing, by type, so it can be
