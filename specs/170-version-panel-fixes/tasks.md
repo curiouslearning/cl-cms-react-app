@@ -36,4 +36,4 @@ description: "Tasks for Git Issue 170: language version panel fixes"
 - [X] T007 UISPEC: S19; fragment `170-uispec.md`.
 - [X] T008 TESTSPEC: the per-section counts and checks of the touched spec files; fragment `170-testspec.md`.
 - [X] T009 `CHANGELOG.md` under Unreleased.
-- [ ] T010 `test-plan.md`.
+- [X] T010 `test-plan.md`.
