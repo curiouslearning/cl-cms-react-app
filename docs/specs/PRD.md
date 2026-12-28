@@ -6,7 +6,7 @@
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
 and what it must do. This document does not repeat that text. It says what the web app's part of the product is and
-which requirement ids (R-01 to R-58) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
+which requirement ids (R-01 to R-62) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
 
 Written from the API repo's PRD v0.1 and from reading the code at `4614e2f`; not checked by running the app.
 
@@ -87,6 +87,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-56 | An AI client's writes to a gameplay document land as drafts, never served; a signed-in editor accepts or discards each | `apps` |
 | R-57 | An editor creates another language's version of a gameplay document from that language's library: what is missing is listed by type, else it is stored as a draft | `apps` |
 | R-58 | An AI client's letter pictures and recordings land as drafts, never served; a signed-in editor finds them from the list ("Draft waiting") and accepts or discards each | `library` |
+| R-62 | An author tries a gameplay document in its game from the app page ("Launch"), disabled with a reason when the game would get nothing | `apps` |
 
 Notes on what is partly built in the web app, as found while writing these specs:
 

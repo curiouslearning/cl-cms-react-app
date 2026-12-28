@@ -516,7 +516,8 @@ shows "This draft is no longer waiting for review: someone reviewed it, or a new
 The state is said in words and a border, never by colour alone; long emails wrap.
 
 **Snapshot:** "Take snapshot" ("Taking snapshot…" while running), then a polite line "Snapshot <id> created" or "No
-changes since <id>", or the error in red.
+changes since <id>", or the error in red. Listing and reading snapshots (R-14) has no screen until after cutover: they
+stay MCP only (decided 2026-12-28, #78).
 
 **Dialogs.** S11 and S12 below.
 
@@ -700,7 +701,7 @@ The engine link (R-22) is set on S14, in its "Engine" card.
 
 ### S14. App detail (`src/features/apps/components/AppDetailPage.tsx`, `ContentsTable.tsx`, `SchemaViewer.tsx`)
 
-**Route:** `/apps/:id`. **Who:** all roles. **Serves:** R-22, R-23, R-24, R-56.
+**Route:** `/apps/:id`. **Who:** all roles. **Serves:** R-22, R-23, R-24, R-56, R-62.
 
 h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema; a fifth after the app, the proposed schema, while an engine upload's proposal waits (Git Issue #119).
 
@@ -733,7 +734,7 @@ h1 "Game library". Four cards: the app, "Engine", "Contents", and the schema; a 
 - "Launch" opens the app URL with the content's public URL as the `content` query parameter in a new tab. It is
   `aria-disabled` with a hidden reason when the content has no version for the active schema ("It has no version for
   the active schema version, so the app gets nothing to load.") or was never resolved ("Its references were never
-  resolved, so the app gets nothing to load. Re-resolve it first."). No PRD requirement names "Launch".
+  resolved, so the app gets nothing to load. Re-resolve it first."). This is how an author tries a content document in its game (R-62).
 
 **Acceptance criteria**
 
@@ -946,7 +947,8 @@ h1 "Content versions", no header buttons. The requirements screens are reached f
 - `<game>` in a button's name is the engine's title, or for a book's core and language packs the book's title with the
   engine's in brackets ("The Fox (Word Garden)"; the book's slug while it has no title), so no two games' versions
   share a name (Git Issue #150).
-- There is no promote, demote or channel on this page (§6.3). Removing superseded versions (R-19) has no web control.
+- There is no promote, demote or channel on this page (§6.3). Removing superseded versions (R-19) has no web control, by decision: it stays
+  without a screen, outside the web app (decided 2026-12-28, #78).
 
 **Acceptance criteria**
 

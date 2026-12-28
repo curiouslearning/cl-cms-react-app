@@ -1,0 +1,1 @@
+- George Dzavashvili — Git Issue #173: the traceability table gains R-62.
