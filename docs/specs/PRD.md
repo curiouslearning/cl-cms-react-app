@@ -83,6 +83,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-51 | Home: what needs attention, in one read (counts, apps that can't be published, short library checks, UI text gaps, the live revision and the next publish, each language's readiness) | `home` |
 | R-52 | Manifests: each language's language manifest and other manifests, with name, purpose, version and last change; create, rename, describe, delete | `manifests` |
 | R-53 | A manifest's games with the version each part pins, newer versions, problems, asset check; add, remove, move a pin, on or off, retitle, reorder | `manifests`; `inventory` (each version names the manifests that pin it, Git Issue #148; a pinned version can't be deleted) |
+| R-54 | Audit log: admins read every change (who, what, when), narrowed by person, kind of record and days, and open an entry | `audit-log` |
 | R-55 | Manifest states (Development, QA, Production): editors promote to QA and move back; a manifest in QA can't be changed; Publish ships QA and Production, not Development | `manifests`; `publish` (the preview's drop reason) |
 | R-56 | An AI client's writes to a gameplay document land as drafts, never served; a signed-in editor accepts or discards each | `apps` |
 | R-57 | An editor creates another language's version of a gameplay document from that language's library: what is missing is listed by type, else it is stored as a draft | `apps` |
@@ -109,6 +110,9 @@ Notes on what is partly built in the web app, as found while writing these specs
   built: links to the QA files (where they live is still to settle with the parent app team) and a state hint on the
   Languages Apps tab (its change refused in QA shows the API's reason). This web part and the API's part (its pull
   request #156) are released together.
+- R-54: the Audit log page (Git Issue #171) reads the API's log, for admins only and read only. An entry names the records
+  a change touched, not their values before and after, as the API keeps none. Not built: a record's history on its own
+  page (the API's `record` filter), and export; how long entries are kept is open. The API's part releases first.
 - R-58: the library's asset panel (Git Issue #83) shows each pending picture or recording an AI client sent as
   "Waiting for review", in words, with its file; editors accept or discard it. The sample data holds one, on the word
   "map". Not built: a list of every media draft across the library, and a mark on the list's rows. The API's part
