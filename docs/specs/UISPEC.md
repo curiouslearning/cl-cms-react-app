@@ -1337,13 +1337,15 @@ immediately."; toast "Token deleted".
 
 h1 "Users". Card "Add user": fields "Email", "Note" (placeholder "Reviewer"), "Permission level" ("User — everything
 except user management", "Admin — everything", "Contributor — upload only, read-only elsewhere", "Asset reviewer —
-text, pictures and recordings of their languages only", "Game reviewer — games of their languages only"); for a reviewer
-level, the group "Languages they review" with a checkbox for each language (Git Issue #61); "Add user"; then
+text, pictures and recordings of their languages only", "Game reviewer — games of their languages only"); the two reviewer levels show
+only where the server lets an admin add reviewers, which is off by default. For a reviewer level, the group "Languages
+they review" with a checkbox for each language (Git Issue #61); "Add user"; then
 "Only users listed here can sign in. Roles come solely from this list." and "Deactivated users stay listed. Reactivate
 brings back the same account and its history." Card "All users" (Git Issue #117): every user, active and deactivated,
 by email; table "Email", "Status" (a chip "Active", green, or "Deactivated", grey, followed by the local time of the
 deactivation when the API sends it: the word is always there, never colour alone), "Role" (a select showing "Admin", "User", "Contributor", "Asset reviewer", "Game reviewer",
-saving the role on change; text on a deactivated row; for a reviewer, below it, "Languages: <codes>" or "No languages:
+saving the role on change; the reviewer roles, like the levels, only where the server allows them, and always the one the
+row has; text on a deactivated row; for a reviewer, below it, "Languages: <codes>" or "No languages:
 they see nothing yet", and on an active row "Change languages"), "Note", "Added by", and the row's action:
 "Deactivate" on an active row, "Reactivate" on a deactivated one. The signed-in admin's own row shows the role as text and "You" in place of "Deactivate":
 nobody changes or deactivates their own account here (the mock also refuses a change to one's own role, "You cannot
@@ -1366,10 +1368,18 @@ re-add: "Added by" becomes the admin who reactivated and the deactivation time i
 puts the previous value back. The page never says "Remove", and never shows user ids.
 
 "Change languages" (Git Issue #61) opens the dialog "Languages of <email>" with the same checkboxes, "Cancel" and "Save
-languages" ("Saving…" while it runs); a success shows "Languages updated", a failure shows its reason in the dialog. This
+languages" ("Saving…" while it runs); a success shows "Languages updated", a failure shows its reason in the dialog. A language
+deleted since the page loaded is left out of what is saved. This
 page is the one place an outside reviewer is let in: nobody is one until an admin adds them, and none is to be added
-before the owner says so (decision of 28 Dec 2026). A reactivated reviewer keeps their languages; a role changed to
-staff clears them.
+before the owner says so (decision of 28 Dec 2026). Where the server has reviewers switched off and the page still
+offers a level (it was switched off after the page loaded), its answer shows: "Reviewer accounts are not switched on in
+this environment". A reactivated reviewer keeps their languages; a role changed to staff clears them.
+
+A change between a staff role and a reviewer role asks first, both ways: "Change <email> from <Role> to <Role>?" with
+"They lose every staff page at once and see only their review page, with the languages you then give them. Their access
+tokens are deleted." or "They become staff, with everything the <Role> role may see and do. Their list of languages to
+review is cleared.", and a destructive "Change role". "Cancel" sends nothing and the select keeps the old role. A change
+from one staff role, or one reviewer role, to the other asks nothing.
 
 - AC1. Given users, when the page opens, then each shows its role, note and who added it.
 - AC2. Given no email, when "Add user" is pressed, then "Enter email" shows.
@@ -1391,6 +1401,10 @@ staff clears them.
 - AC11. Given a reviewer level, when the admin ticks languages and adds the user, then those languages are saved; for a
   staff level no languages show and none are sent (Git Issue #61).
 - AC12. Given a reviewer's row, when the admin changes their languages, then the row names the new ones.
+- AC13. Given a server with reviewers switched off, then no reviewer level or role is offered, and a reviewer's own row
+  still shows theirs (Git Issue #61).
+- AC14. Given a change between staff and reviewer, when the admin cancels, then nothing changes; when they confirm, then
+  the role is saved.
 
 ### S39. Review (`src/features/review/components/ReviewPage.tsx`, `ReviewAssets.tsx`, `ReviewGames.tsx`)
 
@@ -1410,8 +1424,8 @@ is chosen, and the choice is not remembered).
 | Loading | "Loading…" |
 | Error | "Couldn't load your languages: <message>" (or "the letters", "the games" and so on) with "Try again" |
 | No language | "No language is assigned to you yet. Ask your contact at Curious Learning to add one." |
-| Asset reviewer | A "Kind of asset" select (Letters, Words, Syllables, Sentences; kept when the language changes) and a table: the text in its own language, a letter's picture or "No picture", and an audio player for each recording or "No recording" (a letter has one for each sound, with the sound's label). 50 to a page with "Previous", "Next" and "1 to 50 of 214" when there are more. Empty: "Swahili has no letters yet." |
-| Game reviewer | A table "Games": each game switched on in the language and its versions ("Engine v3 · Book v2 · Language v1"). Empty: "No game is switched on in Swahili." |
+| Asset reviewer | A "Kind of asset" select (Letters, Words, Syllables, Sentences; kept when the language changes) and a table: the text in its own language, a letter's picture or "No picture", and an audio player for each recording or "No recording" (a letter has one for each sound, with the sound's label; players of one letter with the same label are numbered in their names). The text is its row's header. 50 to a page with "Previous", "Next" and "1 to 50 of 214" when there are more; the range is announced politely when it changes, and a page past the end of a list that has become shorter goes back to the last one. Empty: "Swahili has no letters yet." |
+| Game reviewer | A table "Games": each published game of the language (the ones the apps can load: switched on, nothing missing, in an active language whose manifest is not in Development; decision of 28 Dec 2026) and its versions ("Engine v3 · Book v2 · Language v1"). The name is its row's header. Empty: "Swahili has no published game yet." |
 
 - AC1. Given a reviewer, when they sign in or open any address, then S39 shows.
 - AC2. Given a reviewer with no language, then the page says so and lists nothing.
