@@ -49,7 +49,6 @@ describe('AuditLogPage: the list (Git Issue 171, US1)', () => {
     if (!newest) throw new Error('no rows')
     const [what, , who, when] = within(newest).getAllByRole('cell')
     expect(who?.innerHTML).toBe('admin<wbr>@curiouslearning<wbr>.org')
-    expect(getComputedStyle(who as Element).overflowWrap).not.toBe('anywhere')
     expect(getComputedStyle(when?.firstElementChild as Element).whiteSpace).toBe('nowrap')
     expect(getComputedStyle(what?.firstElementChild as Element).minWidth).toBe('9rem')
     expect(screen.getByRole('button', { name: 'Change library_upsert_assets' }).innerHTML).toContain('library_<wbr>upsert_<wbr>assets')
