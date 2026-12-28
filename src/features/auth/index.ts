@@ -17,7 +17,7 @@ export {
   type NavItem,
   type Requirement,
 } from './model/permissions'
-export { RedirectIfSignedIn, RequireSession } from './components/guards'
+export { RedirectIfSignedIn, RequireAudience, RequireSession } from './components/guards'
 
 /** Lazy (spec 004, T027): only signed-out visitors need it, so it stays out of the start-up bundle. */
 export const SignInPage = lazy(() => import('./components/SignInPage').then((m) => ({ default: m.SignInPage })))
