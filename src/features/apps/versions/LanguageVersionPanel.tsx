@@ -1,8 +1,8 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
-import { ApiError, errorMessage, useApi, type AppContent, type Language, type LanguageVersionInput, type LanguageVersionResult, type MatchedReference, type ValidationIssue } from '@/shared/api'
+import { ApiError, errorMessage, useApi, type AppContent, type Language, type LanguageVersionChoice, type LanguageVersionInput, type LanguageVersionResult, type MatchedReference, type ReferenceKind, type ValidationIssue } from '@/shared/api'
 import { contentVersionFailureOf } from '@/shared/api/schemaErrors'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -12,8 +12,9 @@ import { NativeSelect } from '@/shared/ui/native-select'
 import { SectionCard } from '@/shared/ui/section-card'
 
 import { ValidationIssues } from '../components/ValidationIssues'
+import { KIND_NAMES } from '../model/contentFlags'
 import { draftAuthor } from '../model/drafts'
-import { choiceRows, choicesHeading, defaultVersionName, missingRows, pairingRows, pairingsSummary, summaryLine, type Placed } from '../model/languageVersion'
+import { choiceRows, choicesHeading, defaultVersionName, keptChoices, missingRows, pairingRows, pairingsSummary, sameItem, summaryLine, type Placed } from '../model/languageVersion'
 
 interface LanguageVersionPanelProps {
   readonly appId: string
@@ -27,9 +28,9 @@ interface LanguageVersionPanelProps {
 
 /**
  * Distinct rows by type (Git Issue 55, browser check): one row per item with how many places use it, the places
- * (paths) folded behind the row, and how many rows are not listed.
+ * (paths) folded behind the row, and how many rows are not listed. `control` draws a row's control under it.
  */
-function PlacedLists({ rows, idPrefix }: { readonly rows: Placed; readonly idPrefix: string }) {
+function PlacedLists({ rows, idPrefix, control }: { readonly rows: Placed; readonly idPrefix: string; readonly control?: (type: ReferenceKind, key: string) => ReactNode }) {
   return (
     <>
       {rows.groups.map((group) => (
@@ -54,6 +55,7 @@ function PlacedLists({ rows, idPrefix }: { readonly rows: Placed; readonly idPre
                     ))}
                   </Box>
                 </Box>
+                {control?.(group.type, row.key)}
               </li>
             ))}
           </Box>
@@ -102,7 +104,8 @@ function refusalOf(error: unknown): Refusal {
 /**
  * Another language's version of a content (Git Issue 55): pick a language (and a name), check what its library fills
  * (a dry run, nothing stored), and when nothing is missing create the draft, which the page opens. What is missing is
- * listed by type, so the editor adds it to the library and checks again.
+ * listed by type, so the editor adds it to the library and checks again; what several items could match has a picker
+ * (Git Issue 170), and the draft is created with the choices.
  */
 export function LanguageVersionPanel({ appId, content, languages, onCreated }: LanguageVersionPanelProps) {
   const api = useApi()
@@ -113,6 +116,8 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
   const [nameEdited, setNameEdited] = useState(false)
   const [langError, setLangError] = useState<string | null>(null)
   const [checked, setChecked] = useState<Checked | null>(null)
+  // The items picked for the references that need a choice (Git Issue 170), of the chosen language's library.
+  const [choices, setChoices] = useState<readonly LanguageVersionChoice[]>([])
   const [refusal, setRefusal] = useState<Refusal | null>(null)
   const [busy, setBusy] = useState<'checking' | 'creating' | null>(null)
   const inFlight = useRef(false)
@@ -121,7 +126,7 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
   const resultHeading = useRef<HTMLHeadingElement>(null)
   const revision = content.version?.schemaRevision
   const result = checked?.result ?? null
-  const choices = languages.filter((l) => l.code !== content.langCode)
+  const targets = languages.filter((l) => l.code !== content.langCode)
   const languageName = (code: string) => languages.find((l) => l.code === code)?.displayName ?? code
   const sourceLanguage = languages.find((l) => l.code === content.langCode)?.displayName
 
@@ -149,7 +154,11 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
       const answer = await api.appContents.createLanguageVersion(appId, content.id, kind === 'checking' ? { ...input, dryRun: true } : input)
       if (number !== asked.current) return
       if (kind === 'creating' && answer.content) onCreated(answer.content, answer.matched)
-      else setChecked({ input, result: answer })
+      else {
+        setChecked({ input, result: answer })
+        // A check says anew what needs a choice; a create that stored nothing leaves out what was already chosen.
+        if (kind === 'checking') setChoices((made) => keptChoices(made, answer.needsChoice))
+      }
     } catch (e) {
       if (number !== asked.current) return
       setChecked(null)
@@ -172,8 +181,41 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
   }
 
   const grouped = result ? missingRows(result.missing) : null
-  const choicesNeeded = result ? choiceRows(result.needsChoice) : null
+  const needed = result?.needsChoice ?? []
+  const choicesNeeded = choiceRows(needed)
+  const chosen = keptChoices(choices, needed).length
+  const complete = result?.missing.length === 0 && chosen === choicesNeeded.items
   const language = result ? languageName(result.langCode) : ''
+
+  /** The picker of one item that needs a choice (Git Issue 170): the items of the target library it could be. */
+  const picker = (type: ReferenceKind, sourceId: string) => {
+    const item = needed.find((n) => sameItem(n, { type, sourceId }))
+    if (!item) return null
+    const pickerId = `${id}-pick-${type}-${sourceId}`
+    return (
+      <Box sx={{ my: 1, maxWidth: 360 }}>
+        <Field>
+          <Label htmlFor={pickerId}>{`${KIND_NAMES[type]} for ${item.label}`}</Label>
+          <NativeSelect
+            id={pickerId}
+            value={choices.find((c) => sameItem(c, item))?.targetId ?? ''}
+            disabled={busy === 'creating'}
+            onChange={(e) => {
+              const targetId = e.target.value
+              setChoices((made) => [...made.filter((c) => !sameItem(c, item)), ...(targetId ? [{ type, sourceId, targetId }] : [])])
+            }}
+          >
+            <option value="">Choose one</option>
+            {item.candidates.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+      </Box>
+    )
+  }
   return (
     <SectionCard title="Another language’s version">
       <Muted>
@@ -191,13 +233,14 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
               setLangCode(e.target.value)
               if (!nameEdited) setName(defaultVersionName(content.name, sourceLanguage, languages.find((l) => l.code === e.target.value)?.displayName))
               setLangError(null)
+              setChoices([])
               clear()
             }}
             aria-invalid={langError ? true : undefined}
             aria-describedby={langError ? `${id}-lang-error` : undefined}
           >
             <option value="">Choose a language</option>
-            {choices.map((l) => (
+            {targets.map((l) => (
               <option key={l.code} value={l.code}>{`${l.displayName} (${l.code})`}</option>
             ))}
           </NativeSelect>
@@ -234,7 +277,20 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
             </Typography>
             <Typography variant="body2">{summaryLine(result, language)}</Typography>
             <Pairings matched={result.matched} />
-            {result.ready ? (
+            {choicesNeeded.items > 0 ? (
+              <Box sx={{ mt: 1 }}>
+                <Typography component="h4" variant="body2" sx={{ fontWeight: 600 }}>
+                  {choicesHeading(choicesNeeded)}
+                </Typography>
+                <Typography variant="body2">
+                  Several items in {language} could match these, so none was taken. Choose one for each: {chosen} of {choicesNeeded.items} chosen.
+                </Typography>
+                <PlacedLists rows={choicesNeeded} idPrefix={`${id}-choice`} control={picker} />
+              </Box>
+            ) : null}
+            {result.missing.length ? <Typography variant="body2">Missing in {language}: add these to its library, then check again.</Typography> : null}
+            <PlacedLists rows={grouped} idPrefix={`${id}-missing`} />
+            {complete ? (
               <Box sx={{ mt: 1 }}>
                 {result.pendingDraft ? (
                   <Typography variant="body2" sx={{ mb: 1 }}>
@@ -242,29 +298,12 @@ export function LanguageVersionPanel({ appId, content, languages, onCreated }: L
                   </Typography>
                 ) : null}
                 <Row>
-                  <Button aria-disabled={busy !== null || undefined} onClick={() => void run('creating', checked.input)}>
+                  <Button aria-disabled={busy !== null || undefined} onClick={() => void run('creating', { ...checked.input, ...(choices.length ? { choices } : {}) })}>
                     Create draft
                   </Button>
                 </Row>
               </Box>
-            ) : (
-              <>
-                {choicesNeeded && choicesNeeded.items > 0 ? (
-                  <Box sx={{ mt: 1 }}>
-                    <Typography component="h4" variant="body2" sx={{ fontWeight: 600 }}>
-                      {choicesHeading(choicesNeeded)}
-                    </Typography>
-                    <Typography variant="body2">
-                      Several items in {language} could match these, so none was taken. This page cannot choose yet: tidy the library, or choose through the API, then check
-                      again.
-                    </Typography>
-                    <PlacedLists rows={choicesNeeded} idPrefix={`${id}-choice`} />
-                  </Box>
-                ) : null}
-                {result.missing.length ? <Typography variant="body2">Missing in {language}: add these to its library, then check again.</Typography> : null}
-                <PlacedLists rows={grouped} idPrefix={`${id}-missing`} />
-              </>
-            )}
+            ) : null}
           </>
         ) : null}
         {refusal ? (

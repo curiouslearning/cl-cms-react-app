@@ -1,4 +1,4 @@
-import { REFERENCE_KINDS, type ChoiceNeeded, type LanguageVersionResult, type MatchedReference, type MissingReference, type ReferenceKind } from '@/shared/api'
+import { REFERENCE_KINDS, type ChoiceNeeded, type LanguageVersionChoice, type LanguageVersionResult, type MatchedReference, type MissingReference, type ReferenceKind } from '@/shared/api'
 
 /** A language version in words (Git Issue 55): what the target library fills and what it lacks. */
 
@@ -36,7 +36,7 @@ export interface PlacedGroup {
   readonly rows: readonly PlacedRow[]
 }
 
-/** Distinct rows by type, in the reference kinds' order, at most {@link MAX_LISTED} rows listed in all. */
+/** Distinct rows by type, in the reference kinds' order, at most {@link MAX_LISTED} rows listed in all (but {@link choiceRows}). */
 export interface Placed {
   readonly groups: readonly PlacedGroup[]
   /** Distinct rows in all, and places in all. */
@@ -50,8 +50,8 @@ export interface Placed {
  * The browser check of Git Issue 55: a document uses the same item in many places, so each distinct item is one row
  * (in the order it first appears) with its places, rather than one row per place.
  */
-function placed<T extends { readonly type: ReferenceKind; readonly path: string }>(list: readonly T[], keyOf: (t: T) => string, textOf: (t: T) => string): Placed {
-  let room = MAX_LISTED
+function placed<T extends { readonly type: ReferenceKind; readonly path: string }>(list: readonly T[], keyOf: (t: T) => string, textOf: (t: T) => string, max = MAX_LISTED): Placed {
+  let room = max
   let items = 0
   const groups = REFERENCE_KINDS.flatMap((type) => {
     const rows = new Map<string, { text: string; places: string[] }>()
@@ -69,7 +69,7 @@ function placed<T extends { readonly type: ReferenceKind; readonly path: string 
     const places = all.reduce((n, r) => n + r.places.length, 0)
     return [{ type, heading: `${GROUPS[type]} (${count(all.length, 'item', 'items')}, ${count(places, 'place', 'places')})`, rows: listed }]
   })
-  return { groups, items, places: list.length, more: Math.max(items - MAX_LISTED, 0) }
+  return { groups, items, places: list.length, more: Math.max(items - max, 0) }
 }
 
 const GONE = 'An item no longer in the library'
@@ -93,9 +93,19 @@ export function pairingsSummary(rows: Pick<Placed, 'items' | 'places'>): string 
   return `Pairings to check (${count(rows.items, 'pairing', 'pairings')}, ${count(rows.places, 'place', 'places')})`
 }
 
-/** The references only a choice can fill, one row per distinct source item, with the items it could be. */
-export function choiceRows(choices: readonly ChoiceNeeded[]): Placed {
-  return placed(choices, (c) => c.sourceId, (c) => `${c.label}: ${c.candidates.map((x) => x.label).join(' or ')}`)
+/** The references only a choice can fill, one row per distinct source item (its key), every one listed: each has a picker. */
+export function choiceRows(needed: readonly ChoiceNeeded[]): Placed {
+  return placed(needed, (c) => c.sourceId, (c) => c.label, Infinity)
+}
+
+type SourceItem = Pick<LanguageVersionChoice, 'type' | 'sourceId'>
+
+/** Whether two references are to the same source item. */
+export const sameItem = (a: SourceItem, b: SourceItem): boolean => a.type === b.type && a.sourceId === b.sourceId
+
+/** The choices a new check still offers (Git Issue 170): the item still needs one, and the chosen item is still a candidate. */
+export function keptChoices(choices: readonly LanguageVersionChoice[], needed: readonly ChoiceNeeded[]): readonly LanguageVersionChoice[] {
+  return choices.filter((c) => needed.some((n) => sameItem(n, c) && n.candidates.some((x) => x.id === c.targetId)))
 }
 
 /** "Needs a choice (<n> items, <m> places)". */

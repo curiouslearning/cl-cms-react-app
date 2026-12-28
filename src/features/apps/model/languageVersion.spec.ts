@@ -1,6 +1,6 @@
-import type { LanguageVersionResult, MissingReference } from '@/shared/api'
+import type { ChoiceNeeded, LanguageVersionResult, MissingReference } from '@/shared/api'
 
-import { choiceRows, choicesHeading, defaultVersionName, MAX_LISTED, missingRows, pairingRows, pairingsSummary, summaryLine } from './languageVersion'
+import { choiceRows, choicesHeading, defaultVersionName, keptChoices, MAX_LISTED, missingRows, pairingRows, pairingsSummary, summaryLine } from './languageVersion'
 
 const none = { grapheme: 0, word: 0, sound: 0, syllable: 0, sentence: 0 }
 const result = (missing: readonly MissingReference[], references = 4): LanguageVersionResult => ({
@@ -61,7 +61,7 @@ describe('a language version in words (Git Issue 55)', () => {
     expect(pairingsSummary(rows)).toBe('Pairings to check (3 pairings, 4 places)')
   })
 
-  it('lists each distinct reference that needs a choice once, with the items it could be and its places (browser check)', () => {
+  it('lists each distinct reference that needs a choice once with its places, every one however many (browser check, Git Issue 170)', () => {
     const candidates = [
       { id: 'a', label: 'popo' },
       { id: 'b', label: 'gongo' },
@@ -69,9 +69,22 @@ describe('a language version in words (Git Issue 55)', () => {
     const choice = { path: '/Levels/0/Words/1', type: 'word' as const, sourceId: 's', label: 'bat', candidates }
     const rows = choiceRows([choice, { ...choice, path: '/Levels/3/Words/0' }])
     expect(rows.groups.map((g) => [g.heading, g.rows.map((r) => [r.text, r.places])])).toEqual([
-      ['Words (1 item, 2 places)', [['bat: popo or gongo, in 2 places', ['/Levels/0/Words/1', '/Levels/3/Words/0']]]],
+      ['Words (1 item, 2 places)', [['bat, in 2 places', ['/Levels/0/Words/1', '/Levels/3/Words/0']]]],
     ])
     expect(choicesHeading(rows)).toBe('Needs a choice (1 item, 2 places)')
+    const many = choiceRows(Array.from({ length: MAX_LISTED + 7 }, (_, i) => ({ ...choice, sourceId: `s${String(i)}` })))
+    expect(many.groups[0]?.rows).toHaveLength(MAX_LISTED + 7)
+    expect(many.more).toBe(0)
+  })
+
+  it('keeps the choices whose item still needs one and whose chosen item is still offered (Git Issue 170)', () => {
+    const needed: readonly ChoiceNeeded[] = [
+      { path: '/a', type: 'word', sourceId: 's', label: 'bat', candidates: [{ id: 'a', label: 'popo' }] },
+      { path: '/b', type: 'word', sourceId: 's', label: 'bat', candidates: [{ id: 'a', label: 'popo' }] },
+    ]
+    const kept = { type: 'word' as const, sourceId: 's', targetId: 'a' }
+    expect(keptChoices([kept], needed)).toEqual([kept])
+    expect(keptChoices([{ ...kept, targetId: 'gone' }, { ...kept, sourceId: 'matched-now' }, { ...kept, type: 'syllable' }], needed)).toEqual([])
   })
 
   it('names the new version after the target language where the source’s name names the source language (browser check)', () => {
