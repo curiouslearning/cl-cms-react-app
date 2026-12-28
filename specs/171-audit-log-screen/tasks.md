@@ -21,7 +21,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(171-audit-
 - [X] T002 [US1] The page with its list and paging, its route, menu item, icon, chunk and prefetch. Tests:
   `AuditLogPage.spec.tsx`, `entryText.spec.ts`, `auditParams.spec.ts`, `permissions.spec.ts`, `SideNav.spec.tsx`,
   `navLabels.spec.tsx`, `focus.spec.tsx`, `a11y.spec.tsx`.
-- [ ] T003 [US2] The filters: person, kind of record, first and last day. Tests: `auditParams.spec.ts`,
+- [X] T003 [US2] The filters: person, kind of record, first and last day. Tests: `auditParams.spec.ts`,
   `AuditLogPage.spec.tsx`.
 - [ ] T004 [US3] The panel: what an entry holds. Tests: `entryText.spec.ts`, `AuditLogPage.spec.tsx`, `a11y.spec.tsx`.
 

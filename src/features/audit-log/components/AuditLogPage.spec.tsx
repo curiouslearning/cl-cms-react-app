@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { renderApp, type RenderAppOptions } from '@/app/test/renderApp'
@@ -84,5 +84,78 @@ describe('AuditLogPage: the list (Git Issue 171, US1)', () => {
     const list = jest.spyOn(api.auditLog, 'list')
     expect(await screen.findByRole('heading', { name: /not authorized|permission/i })).toBeInTheDocument()
     expect(list).not.toHaveBeenCalled()
+  })
+})
+
+describe('AuditLogPage: the filters (Git Issue 171, US2)', () => {
+  const operations = async () => (await rows()).map((r) => r.querySelector('td')?.textContent)
+  const EDITOR = '00000000-0000-4000-8000-000000000003'
+  const FORMER = '00000000-0000-4000-8000-000000000005'
+
+  it('narrows to one person, deactivated people included, and to one kind of record', async () => {
+    const { router } = open('/audit-log?page=1')
+    await rows()
+    const person = screen.getByRole('combobox', { name: 'Person' })
+    await within(person).findByRole('option', { name: 'former@partner.org (deactivated)' })
+    await userEvent.selectOptions(person, FORMER)
+    await waitFor(async () => expect(await operations()).toEqual(['ChangePATCH /api/words/{id}']))
+    await userEvent.selectOptions(person, EDITOR)
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Kind of record' }), 'Library and UI text')
+    await waitFor(async () => expect(await operations()).toEqual(['Changelibrary_upsert_assets']))
+    expect(router.state.location.search).toBe(`?person=${EDITOR}&record=library`)
+    expect(screen.getByText('Showing 1 of 1 · Page 1 of 1')).toBeInTheDocument()
+  })
+
+  it('narrows to days; a day still being typed asks for nothing, and clearing it takes the filter away', async () => {
+    const { api } = open()
+    await rows()
+    const list = jest.spyOn(api.auditLog, 'list')
+    const from = screen.getByLabelText('From')
+    fireEvent.change(from, { target: { value: '0002-09-28' } })
+    expect(from).toHaveValue('0002-09-28')
+    expect(list).not.toHaveBeenCalled()
+    fireEvent.change(from, { target: { value: '2026-09-28' } })
+    await waitFor(async () => expect(await rows()).toHaveLength(2))
+    fireEvent.change(from, { target: { value: '' } })
+    await waitFor(async () => expect(await rows()).toHaveLength(6))
+  })
+
+  it('says so when the first day is after the last, and asks for nothing', async () => {
+    const { api } = open('/audit-log?from=2026-09-10')
+    await rows()
+    const list = jest.spyOn(api.auditLog, 'list')
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-09-09' } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('The first day is after the last day')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(list).not.toHaveBeenCalled()
+  })
+
+  it('goes back to page 1 when a filter changes', async () => {
+    const { router } = open('/audit-log?page=2', { beforeRender: (c) => (c.db.auditEntries = many(51)) })
+    await rows()
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Kind of record' }), 'Languages')
+    await waitFor(async () => expect(await rows()).toHaveLength(50))
+    expect(router.state.location.search).toBe('?record=language')
+  })
+
+  it('says when nothing matches, and Clear filters shows everything again', async () => {
+    const { router } = open('/audit-log?person=gone&record=group')
+    expect(await screen.findByText('No entries match these filters')).toBeInTheDocument()
+    // A person no longer listed and a kind this version does not know stay chosen, by the names in the address.
+    expect(screen.getByRole('combobox', { name: 'Person' })).toHaveDisplayValue('gone')
+    expect(screen.getByRole('combobox', { name: 'Kind of record' })).toHaveDisplayValue('group')
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(await rows()).toHaveLength(6)
+    expect(router.state.location.search).toBe('')
+  })
+
+  it('still lists the entries when the people could not load, and says so', async () => {
+    const { api } = open('/languages')
+    await screen.findByRole('heading', { level: 1, name: 'Languages' })
+    jest.spyOn(api.users, 'list').mockRejectedValueOnce(new Error('No people'))
+    await userEvent.click(screen.getByRole('button', { name: 'Advanced' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Audit log' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load the people: No people")
+    expect(await rows()).toHaveLength(6)
   })
 })

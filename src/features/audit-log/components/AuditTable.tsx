@@ -16,10 +16,13 @@ export interface AuditTableProps {
   readonly result: Page<AuditEntry>
   readonly page: number
   readonly onPage: (page: number) => void
+  /** Any filter is set: an empty result then says nothing matches, rather than that nothing is recorded. */
+  readonly filtered: boolean
+  readonly onClearFilters: () => void
 }
 
 /** The entries of one page, newest first, with Previous and Next (Git Issue 171). */
-export function AuditTable({ result, page, onPage }: AuditTableProps) {
+export function AuditTable({ result, page, onPage, filtered, onClearFilters }: AuditTableProps) {
   if (result.items.length === 0) {
     return (
       <Stack sx={{ py: 3, gap: 1, alignItems: 'flex-start' }}>
@@ -28,6 +31,13 @@ export function AuditTable({ result, page, onPage }: AuditTableProps) {
             <Typography>{`There is no page ${String(page)}`}</Typography>
             <Button variant="outline" size="sm" onClick={() => onPage(1)}>
               First page
+            </Button>
+          </>
+        ) : filtered ? (
+          <>
+            <Typography>No entries match these filters</Typography>
+            <Button variant="outline" size="sm" onClick={onClearFilters}>
+              Clear filters
             </Button>
           </>
         ) : (
