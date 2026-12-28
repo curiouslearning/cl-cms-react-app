@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.35 (Git Issue #55) · **Last updated:** 2026-12-23
-**Trace targets:** PRD v0.24 (R-01…R-51) · UISPEC v0.29 · TESTSPEC v0.37
+**Status:** v0.36 (Git Issue #173) · **Last updated:** 2026-12-28
+**Trace targets:** PRD v0.25 (R-01…R-51) · UISPEC v0.30 · TESTSPEC v0.38
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -1395,3 +1395,4 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-23 — George Dzavashvili — The review of Git Issue #55: section 20.3's client decodes the pairings, the references that need a choice, the draft waiting for review and the one replaced, and a draft summary's source, which names a draft's author truthfully; the page shows the pairings before "Create draft" and on the created draft, and the mock follows the API's suffix rule, strips a phoneme's slashes and takes it from the source language.
 - 2026-12-23 — George Dzavashvili — The browser check of Git Issue #55: section 20.3's page lists distinct rows with their places (`missingRows`, `pairingRows`, `choiceRows`), focuses the created draft's title and names the new version with `defaultVersionName`.
 - 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.
+- 2026-12-28 — George Dzavashvili — Git Issue #173: the screens not built for superseded versions (R-19) and past library snapshots (R-14) are marked as decided (#78, 2026-12-28), in the library section too.
