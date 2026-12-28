@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.38 (Git Issue #173) · **Last updated:** 2026-12-28
-**Trace targets:** PRD v0.25 · DEVSPEC v0.36 · UISPEC v0.30
+**Status:** v0.39 (Git Issue #172) · **Last updated:** 2026-12-28
+**Trace targets:** PRD v0.26 · DEVSPEC v0.37 · UISPEC v0.31
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -103,7 +103,7 @@ are still written by hand.
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
 | Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 131 | 1431 |
-| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 23 | 218 |
+| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 25 | 218 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 101 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
@@ -113,7 +113,7 @@ are still written by hand.
 | Shared UI building blocks | `src/shared/ui/` | 23 | 130 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **274** | **2809** |
+| **Total** | | **276** | **2809** |
 | Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 174 |
 
 Checks outside Jest:
@@ -897,3 +897,4 @@ of these checks has a matching R-id.
 - 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.
 - 2026-12-28 — George Dzavashvili — Git Issue #173: the traceability table gains R-62.
 - 2026-12-28 — George Dzavashvili — Git Issue #173: the R-19 row and the known gap say the missing screen for superseded versions is by decision (#78, 2026-12-28).
+- 2026-12-28 — George Dzavashvili — Cleanup after the 23 Dec release (Git Issue #172): section 8's 56 checks that are not the per-role sweep are in three files that run side by side, `a11y.spec.tsx` (28), `a11y.library.spec.tsx` (17) and `a11y.forms.spec.tsx` (11), none added or removed; the contract snapshot comes from the API's branch of the same issue, with the audit log's change entries.
