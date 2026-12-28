@@ -43,7 +43,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(171-audit-
   answers 400 for an unknown kind as the API does; a failed load offers "Clear filters" when a filter is set. Tests:
   `auditParams.spec.ts`, `mock/auditLog.spec.ts`, `entryText.spec.ts`, `contractFixtures.spec.ts`,
   `AuditLogPage.spec.tsx`.
-- [ ] T013 [US2] The local-day rule is tested in a zone with a clock change, with literal instants:
+- [X] T013 [US2] The local-day rule is tested in a zone with a clock change, with literal instants:
   `auditParams.zone.spec.ts`, run in `America/New_York`.
 - [ ] T014 [US1] [US2] Focus goes to the filters when "First page", "Clear filters" or "Clear selection" goes away. Test:
   `AuditLogPage.spec.tsx`.
