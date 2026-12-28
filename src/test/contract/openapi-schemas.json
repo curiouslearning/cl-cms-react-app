@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 8822d54b",
+  "source": "cl-cms-express-api docs/openapi.yaml at 4d197633",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -3466,7 +3466,8 @@
         "languages",
         "manifests",
         "reason",
-        "change"
+        "change",
+        "recordType"
       ],
       "properties": {
         "id": {
@@ -3582,8 +3583,35 @@
               "type": "null"
             }
           ]
+        },
+        "recordType": {
+          "description": "#171: the kind of record the entry is about, worked out from its kind and operation; null when none fits (a route or tool since removed).",
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/AuditRecordType"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
+    },
+    "AuditRecordType": {
+      "type": "string",
+      "enum": [
+        "language",
+        "library",
+        "app",
+        "engine",
+        "content-item",
+        "manifest",
+        "requirements",
+        "publish",
+        "user",
+        "token"
+      ],
+      "description": "A part of the CMS (#171). `library`: letters, sounds, words, syllables, sentences and UI text (one MCP tool writes them all); `language`: languages with their app lists; `app`: gameplay apps, their schemas and documents; `engine`: engines and the reserved slugs; `content-item`: uploaded versions; `manifest`: manifests, with promote and move back; `publish`: Publish and rollback; `token`: MCP tokens."
     },
     "AuditChange": {
       "type": "object",
@@ -8273,7 +8301,7 @@
           "items": {
             "type": "string"
           },
-          "description": "The codes of the languages a reviewer covers (Git Issue"
+          "description": "The codes of the languages a reviewer covers (Git Issue #61); empty for staff."
         },
         "createdAt": {
           "$ref": "#/components/schemas/DateTime"

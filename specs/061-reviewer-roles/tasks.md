@@ -57,5 +57,5 @@ tests and its `[X]` here.
   `UsersPage.reviewers.spec.tsx`, `http/users.spec.ts`, mock `curation.spec.ts`.
 - [X] T026 L5 The mock lets some of a reviewer's languages be taken away while reviewers are switched off. Test: mock
   `curation.spec.ts`.
-- [ ] T027 The contract snapshot, from the API branch after these fixes. Test: `contractFixtures.spec.ts`.
+- [X] T027 The contract snapshot, from the API branch after these fixes. Test: `contractFixtures.spec.ts`.
 - [ ] T028 UISPEC S29 and S39, PRD R-59, DEVSPEC, TESTSPEC, `test-plan.md` and `spec.md`.

@@ -32,7 +32,7 @@ React 19, TypeScript strict, MUI, Jest with Testing Library and `jest-axe`. No n
 - `src/features/review`: `ReviewPage`, `ReviewAssets`, `ReviewGames`.
 - `src/app/layout`: `SignedInShell` picks `StaffShell`'s tree or `ReviewerLayout`; `useSignOut` holds the sign-out both use.
 - `src/features/users/components`: `LanguageChoice` (checkboxes), `ReviewLanguagesDialog`, `UsersPage`.
-- The contract snapshot is refreshed from the API branch (`8822d54b`, after its review fixes); it also brings #118's audit schemas.
+- The contract snapshot is refreshed from the API branch (`4d197633`, after its second security review); it also brings #118's audit schemas.
 
 ## Rollback
 
