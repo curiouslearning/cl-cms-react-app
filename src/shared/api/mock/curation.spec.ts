@@ -62,6 +62,17 @@ describe('mock API: users', () => {
     expect((await api.users.list()).find((u) => u.email === 'new@example.org')).toMatchObject({ status: 'deactivated' })
   })
 
+  it('keeps a reviewer\'s languages, clears them for staff, and refuses them for staff or an unknown one (Git Issue 61)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const email = 'juma@partner.org'
+    await expect(api.users.add({ email, note: '', role: 'user', reviewLanguages: ['sw'] })).rejects.toMatchObject({ status: 400 })
+    await expect(api.users.add({ email, note: '', role: 'asset-reviewer', reviewLanguages: ['xx'] })).rejects.toMatchObject({ status: 400 })
+    await api.users.add({ email, note: '', role: 'asset-reviewer', reviewLanguages: ['sw'] })
+    expect(await api.users.update(email, { role: 'game-reviewer' })).toMatchObject({ reviewLanguages: ['sw'] })
+    expect(await api.users.update(email, { reviewLanguages: ['en'] })).toMatchObject({ role: 'game-reviewer', reviewLanguages: ['en'] })
+    expect(await api.users.update(email, { role: 'user' })).toMatchObject({ reviewLanguages: [] })
+  })
+
   it('lists active and deactivated users together by email, each with its status (Git Issue 117)', async () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
     const users = await api.users.list()

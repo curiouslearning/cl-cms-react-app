@@ -3,12 +3,21 @@
  * Field names follow the server's JSON; see specs/001-cms-frontend/data-model.md.
  */
 
-export type Role = 'admin' | 'user' | 'contributor'
+export type StaffRole = 'admin' | 'user' | 'contributor'
+/** Git Issue 61 (R-59): people from outside, who see the review page and nothing else. */
+export type ReviewerRole = 'asset-reviewer' | 'game-reviewer'
+export type Role = StaffRole | ReviewerRole
 export type ItemKind = 'engine' | 'core' | 'lang'
 export type Orientation = 'portrait' | 'landscape' | 'auto'
 export type TokenPermission = 'upload' | 'edit'
 
-export const ROLES: readonly Role[] = ['admin', 'user', 'contributor']
+export const REVIEWER_ROLES: readonly ReviewerRole[] = ['asset-reviewer', 'game-reviewer']
+export const ROLES: readonly Role[] = ['admin', 'user', 'contributor', ...REVIEWER_ROLES]
+
+export function isReviewer(role: Role): role is ReviewerRole {
+  return REVIEWER_ROLES.some((r) => r === role)
+}
+
 export const ORIENTATIONS: readonly Orientation[] = ['portrait', 'landscape', 'auto']
 
 // ── Session ──────────────────────────────────────────────────────────────────
@@ -264,16 +273,67 @@ export interface AllowedUser {
   readonly status: UserStatus
   /** When the user was deactivated; null while active. */
   readonly deactivatedAt: string | null
+  /** The codes of the languages a reviewer covers (Git Issue 61); none for staff. */
+  readonly reviewLanguages: readonly string[]
 }
 
 export interface NewAllowedUser {
   readonly email: string
   readonly note: string
   readonly role: Role
+  /** For a reviewer only: the API refuses it for staff. */
+  readonly reviewLanguages?: readonly string[]
 }
 
 export interface AllowedUserPatch {
   readonly role?: Role
+  readonly reviewLanguages?: readonly string[]
+}
+
+// ── Review (Git Issue 61, R-59) ──────────────────────────────────────────────
+
+/** The kinds of asset a reviewer looks at or listens to. */
+export const REVIEW_ASSET_TYPES = ['grapheme', 'word', 'syllable', 'sentence'] as const
+export type ReviewAssetType = (typeof REVIEW_ASSET_TYPES)[number]
+
+export interface ReviewLanguage {
+  readonly code: string
+  readonly displayName: string
+}
+
+/** A recording of the whole asset (`label` null) or of one of a letter's sounds; no address when there is none yet. */
+export interface ReviewRecording {
+  readonly label: string | null
+  readonly audioUrl: string | null
+}
+
+export interface ReviewAsset {
+  readonly type: ReviewAssetType
+  readonly id: string
+  readonly text: string
+  readonly imageUrl: string | null
+  readonly recordings: readonly ReviewRecording[]
+}
+
+export interface ReviewAssetQuery {
+  readonly language: string
+  readonly type: ReviewAssetType
+  readonly limit: number
+  readonly offset: number
+}
+
+export interface ReviewAssetPage {
+  readonly items: readonly ReviewAsset[]
+  readonly total: number
+  readonly limit: number
+  readonly offset: number
+}
+
+/** A game switched on in the language, with the version of each part. */
+export interface ReviewGame {
+  readonly appKey: string
+  readonly title: string
+  readonly packs: readonly { readonly kind: ItemKind; readonly version: number }[]
 }
 
 // ── Graphemes, phonemes and words (spec 007, contract v1) ───────────────────

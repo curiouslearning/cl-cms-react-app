@@ -1,6 +1,7 @@
 import type { TokensApi, UsersApi } from '../CmsApi'
 import { ApiError } from '../errors'
-import { newId, newUuid, tokenExpiry } from './db'
+import { isReviewer, type Role } from '../types'
+import { findLanguage, newId, newUuid, tokenExpiry } from './db'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 
 // ── Tokens and users ─────────────────────────────────────────────────────────
@@ -52,6 +53,16 @@ export function mockTokens(rt: MockRuntime): TokensApi {
   }
 }
 
+/** What is stored for a role, as the API decides it (Git Issue 61): staff have no review languages. */
+function reviewLanguagesFor(rt: MockRuntime, role: Role, given: readonly string[]): readonly string[] {
+  if (!isReviewer(role)) {
+    if (given.length > 0) throw badRequest('Only a reviewer has review languages')
+    return []
+  }
+  for (const code of given) if (!findLanguage(rt.db, code)) throw badRequest(`Unknown language "${code}"`)
+  return [...given]
+}
+
 export function mockUsers(rt: MockRuntime): UsersApi {
   return {
     // Every user, active and deactivated, by email (Git Issue 117, as GET /api/users?status=all).
@@ -72,6 +83,7 @@ export function mockUsers(rt: MockRuntime): UsersApi {
           createdAt: rt.nowIso(),
           status: 'active' as const,
           deactivatedAt: null,
+          reviewLanguages: reviewLanguagesFor(rt, input.role, input.reviewLanguages ?? []),
         }
         rt.db.removedUsers = rt.db.removedUsers.filter((u) => u.email !== email)
         rt.db.users = [...rt.db.users, user]
@@ -83,7 +95,10 @@ export function mockUsers(rt: MockRuntime): UsersApi {
         if (!current) throw notFound('User not found')
         // As the API: admins cannot demote themselves, which could lock the last admin out of user management.
         if (email === rt.actor() && patch.role !== undefined && patch.role !== 'admin') throw badRequest('You cannot change your own admin role')
-        const next = { ...current, ...(patch.role ? { role: patch.role } : {}) }
+        const role = patch.role ?? current.role
+        // A reviewer whose change names no languages keeps theirs; a change to staff clears them.
+        const reviewLanguages = reviewLanguagesFor(rt, role, patch.reviewLanguages ?? (isReviewer(role) ? current.reviewLanguages : []))
+        const next = { ...current, role, reviewLanguages }
         rt.db.users[index] = next
         return next
       }),

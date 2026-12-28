@@ -11,6 +11,7 @@ import { httpLanguages } from './languages'
 import { httpLibrary } from './library'
 import { httpPhonemes } from './phonemes'
 import { httpRequirements } from './requirements'
+import { httpReview } from './review'
 import { httpRevisions } from './revisions'
 import { httpLanguageApps } from './languageApps'
 import { httpSchemas } from './schemas'
@@ -69,5 +70,6 @@ export function createHttpApi({ baseUrl, fetch = browserFetch, googleSignIn = fi
     activityLibrary: httpActivityLibrary(transport),
     home: httpHome(transport),
     gameManifests: httpGameManifests(transport),
+    review: httpReview(transport),
   }
 }

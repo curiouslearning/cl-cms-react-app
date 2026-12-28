@@ -151,7 +151,13 @@ describe('contract DTO decoders', () => {
       createdAt: fx.T,
       status: 'active',
       deactivatedAt: null,
+      reviewLanguages: [],
     })
+  })
+
+  it('reads a user from an API before Git Issue 61 as having no review languages', () => {
+    const { reviewLanguages: _languages, ...older } = fx.userJson
+    expect(decode(dto.allowedUser, older).reviewLanguages).toEqual([])
   })
 
   it('reads a user without a status, from an API before Git Issue 117, as active', () => {

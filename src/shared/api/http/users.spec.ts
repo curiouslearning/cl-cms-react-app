@@ -26,6 +26,7 @@ describe('HTTP users (US2)', () => {
         createdAt: fx.T,
         status: 'active',
         deactivatedAt: null,
+        reviewLanguages: [],
       },
       expect.objectContaining({ email: fx.deactivatedUserJson.email, status: 'deactivated', deactivatedAt: fx.T }),
     ])
@@ -40,6 +41,14 @@ describe('HTTP users (US2)', () => {
       path: '/api/users',
       body: { email: 'new@curiouslearning.org', note: '', role: 'user' },
     })
+  })
+
+  it('sends a reviewer\'s languages on add and update (Git Issue 61)', async () => {
+    const json = { ...fx.userJson, role: 'asset-reviewer', reviewLanguages: ['sw'] }
+    const { fake, users } = setup({ 'POST /api/users': { status: 201, json }, [`PATCH /api/users/${encoded}`]: { json } })
+    await users.add({ email, note: '', role: 'asset-reviewer', reviewLanguages: ['sw'] })
+    await expect(users.update(email, { reviewLanguages: ['sw'] })).resolves.toMatchObject({ role: 'asset-reviewer', reviewLanguages: ['sw'] })
+    expect(fake.calls.map((c) => c.body)).toEqual([{ email, note: '', role: 'asset-reviewer', reviewLanguages: ['sw'] }, { reviewLanguages: ['sw'] }])
   })
 
   it('passes a duplicate on with its message', async () => {

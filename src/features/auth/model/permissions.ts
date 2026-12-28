@@ -1,4 +1,4 @@
-import { ROLES, type Role } from '@/shared/api'
+import { isReviewer, ROLES, type Role } from '@/shared/api'
 
 /** Unknown or missing roles are treated as the least-privileged role (FR-003). */
 export function normalizeRole(role: string | null | undefined): Role {
@@ -6,11 +6,11 @@ export function normalizeRole(role: string | null | undefined): Role {
 }
 
 /** Admins and users may modify content; contributors may only upload. */
-const ROLE_LABELS: Record<Role, string> = { admin: 'Admin', user: 'User', contributor: 'Contributor' }
+const ROLE_LABELS: Record<Role, string> = { admin: 'Admin', user: 'User', contributor: 'Contributor', 'asset-reviewer': 'Asset reviewer', 'game-reviewer': 'Game reviewer' }
 
 /**
  * A role as people read it (spec 077, US4): the words the "Permission level" options on Users start with. The stored
- * values (`admin`, `user`, `contributor`) stay as they are.
+ * values (`admin`, `user`, `contributor`, `asset-reviewer`, `game-reviewer`) stay as they are.
  */
 export function roleLabel(role: Role): string {
   return ROLE_LABELS[role]
@@ -22,6 +22,8 @@ export function canEdit(role: Role): boolean {
     case 'user':
       return true
     case 'contributor':
+    case 'asset-reviewer':
+    case 'game-reviewer':
       return false
     default: {
       const exhaustive: never = role
@@ -47,7 +49,7 @@ export interface NavItem {
   readonly label: string
   readonly path: string
   readonly group: NavGroupId
-  /** Minimum requirement to see the item; absent means every signed-in role. */
+  /** Minimum requirement to see the item; absent means every staff role. */
   readonly requires?: Requirement
 }
 
@@ -95,7 +97,9 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Users', path: '/users', group: 'advanced', requires: 'admin' },
 ]
 
+/** The sidebar's items for `role`: none for a reviewer, who has one page and no sidebar (Git Issue 61). */
 export function navItemsFor(role: Role): NavItem[] {
+  if (isReviewer(role)) return []
   return NAV_ITEMS.filter((item) => !item.requires || meets(role, item.requires))
 }
 

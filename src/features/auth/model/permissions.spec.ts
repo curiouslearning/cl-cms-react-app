@@ -1,10 +1,10 @@
-import { ROLES } from '@/shared/api'
+import { REVIEWER_ROLES, ROLES } from '@/shared/api'
 
 import { canEdit, isAdmin, meets, NAV_GROUPS, navGroupsFor, navItemsFor, normalizeRole, roleLabel } from './permissions'
 
 describe('permissions', () => {
   it('names each role in words, not its stored value (spec 077, US4)', () => {
-    expect(ROLES.map(roleLabel)).toEqual(['Admin', 'User', 'Contributor'])
+    expect(ROLES.map(roleLabel)).toEqual(['Admin', 'User', 'Contributor', 'Asset reviewer', 'Game reviewer'])
   })
 
   it('treats unknown roles as contributor', () => {
@@ -17,6 +17,13 @@ describe('permissions', () => {
     expect(canEdit('admin')).toBe(true)
     expect(canEdit('user')).toBe(true)
     expect(canEdit('contributor')).toBe(false)
+  })
+
+  it.each(REVIEWER_ROLES)('lets %s edit nothing and shows them no menu item (Git Issue 61)', (role) => {
+    expect(normalizeRole(role)).toBe(role)
+    expect(meets(role, 'editor')).toBe(false)
+    expect(meets(role, 'admin')).toBe(false)
+    expect(navItemsFor(role)).toEqual([])
   })
 
   it('reserves admin rights for admins', () => {

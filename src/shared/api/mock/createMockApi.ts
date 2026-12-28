@@ -15,6 +15,7 @@ import { mockSentences, mockSyllables } from './phrases'
 import { mockUiTexts } from './uiTexts'
 import { MockRuntime, type MockRuntimeOptions } from './runtime'
 import { createMockRequirements } from './requirements'
+import { mockReview } from './review'
 import { mockRevisions } from './revisions'
 import { mockLanguageApps } from './languageApps'
 import { mockSchemas } from './schemas'
@@ -109,6 +110,7 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     activityLibrary: mockActivityLibrary(rt, requirements.lists),
     home: mockHome(rt, requirements.lists),
     gameManifests: mockGameManifests(rt, requirements.lists),
+    review: mockReview(rt),
   }
 
   const controls: MockControls = {

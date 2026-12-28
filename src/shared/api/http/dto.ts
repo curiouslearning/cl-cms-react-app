@@ -235,6 +235,8 @@ export const allowedUser: Decoder<AllowedUser> = object({
   // An API from before Git Issue 117 sends neither, and lists active users only.
   status: withDefault(oneOf<UserStatus>(['active', 'deactivated']), 'active'),
   deactivatedAt: withDefault(optionalString, null),
+  // An API from before Git Issue 61 has no reviewers.
+  reviewLanguages: withDefault(array(string), []),
 })
 
 // ── Graphemes, phonemes and words (spec 007, contract v1) ───────────────────

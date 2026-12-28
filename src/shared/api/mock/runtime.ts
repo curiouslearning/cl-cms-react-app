@@ -1,9 +1,10 @@
 import { ApiError, NetworkError, SessionExpiredError } from '../errors'
-import type { Role, SessionUser } from '../types'
+import { isReviewer, type ReviewerRole, type Role, type SessionUser } from '../types'
 import type { MockDb, MockProvider } from './db'
 import { MOCK_GOOGLE_TOKEN_PREFIX } from './fakeGoogle'
 
-export type Access = 'public' | 'signed-in' | 'editor' | 'admin'
+/** `signed-in`, `editor` and `admin` are staff's; `reviewer` is either reviewer role, or name one (Git Issue 61). */
+export type Access = 'public' | 'signed-in' | 'editor' | 'admin' | 'reviewer' | ReviewerRole
 
 export interface MockRuntimeOptions {
   /** Artificial latency per call, so loading states show. 0 in tests. */
@@ -134,6 +135,11 @@ export class MockRuntime {
       const user = this.db.session.user
       // Like the HTTP client, any 401 surfaces as SessionExpiredError.
       if (!user) throw new SessionExpiredError()
+      const forReviewers = access === 'reviewer' || access === 'asset-reviewer' || access === 'game-reviewer'
+      if (isReviewer(user.role) && !forReviewers) throw new ApiError('Reviewers can only use their review pages', 403)
+      if (forReviewers && (access === 'reviewer' ? !isReviewer(user.role) : user.role !== access)) {
+        throw new ApiError('Insufficient permissions', 403)
+      }
       if (access === 'editor' && user.role === 'contributor') {
         throw new ApiError('Read-only access: contributors cannot modify content', 403)
       }

@@ -222,6 +222,10 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   // Git Issue 122: promote and move back.
   ['gameManifests.promote', 'POST /api/game-manifests/m1/promotion', (a) => a.gameManifests.promote('m1', 1)],
   ['gameManifests.demote', 'POST /api/game-manifests/m1/demotion', (a) => a.gameManifests.demote('m1', 1)],
+  // Git Issue 61: what a reviewer reads.
+  ['review.languages', 'GET /api/review/languages', (a) => a.review.languages()],
+  ['review.assets', 'GET /api/review/assets', (a) => a.review.assets({ language: 'sw', type: 'word', limit: 50, offset: 0 })],
+  ['review.games', 'GET /api/review/games', (a) => a.review.games('sw')],
 ]
 
 /** Members that send no request of their own. */
@@ -244,12 +248,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 169 CmsApi members: 161 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 172 CmsApi members: 164 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(169)
+    expect(names).toHaveLength(172)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(161)
+    expect(REQUESTS).toHaveLength(164)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {
