@@ -105,6 +105,8 @@ export interface AudioVersionRecord {
   readonly assetId: string
   readonly assetType: 'grapheme' | 'word' | 'syllable' | 'sentence'
   readonly soundId: string | null
+  /** Its recordings keep a language from being deleted, after the item itself is. */
+  readonly languageCode: string
   readonly version: number
   readonly file: StoredFile
   readonly note: string | null

@@ -13,8 +13,9 @@ type Origin = Pick<AudioVersionRecord, 'note' | 'uploadedAt' | 'uploadedBy'>
 const UNKNOWN: Origin = { note: null, uploadedAt: null, uploadedBy: null }
 
 function add(db: MockDb, { assetId, assetType, soundId }: Slot, file: StoredFile, origin: Origin): void {
+  const asset = [...db.words, ...db.syllables, ...db.sentences, ...db.graphemes].find((one) => one.id === assetId)
   const version = db.audioVersions.filter((v) => v.assetId === assetId && v.soundId === soundId).length + 1
-  db.audioVersions.push({ id: newUuid(db), assetId, assetType, soundId, version, file, ...origin })
+  db.audioVersions.push({ id: newUuid(db), assetId, assetType, soundId, languageCode: asset?.languageCode ?? '', version, file, ...origin })
 }
 
 /** A served recording that is no version yet becomes one, its uploader and time unknown. */
@@ -62,7 +63,7 @@ export function audioVersionsOf(rt: MockRuntime, assetId: string): AudioVersion[
   return db.audioVersions
     .filter((v) => v.assetId === assetId)
     .sort((a, b) => place(a.soundId) - place(b.soundId) || (a.soundId ?? '').localeCompare(b.soundId ?? '') || b.version - a.version)
-    .map(({ file, ...v }) => ({
+    .map(({ file, languageCode: _language, ...v }) => ({
       ...v,
       current: served.some((s) => s.audio === file),
       contentType: file.type,

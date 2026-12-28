@@ -371,7 +371,7 @@ describe('mock library: audio versions (Git Issue 39)', () => {
     const word = mock.controls.db.words.find((w) => w.id === cat)
     const audio = { dataUrl: 'data:audio/mpeg;base64,b2xk', type: 'audio/mpeg' }
     if (word) word.audio = audio
-    mock.controls.db.audioVersions.push({ id: 'v1', assetId: cat, assetType: 'word', soundId: null, version: 1, file: audio, note: null, uploadedAt: '2026-11-01T10:00:00.000Z', uploadedBy: 'ed@example.org' })
+    mock.controls.db.audioVersions.push({ id: 'v1', assetId: cat, assetType: 'word', soundId: null, languageCode: 'en', version: 1, file: audio, note: null, uploadedAt: '2026-11-01T10:00:00.000Z', uploadedBy: 'ed@example.org' })
     expect(await mock.api.library.audioVersions(cat)).toMatchObject([{ uploadedAt: '2026-11-01T10:00:00.000Z', uploadedBy: null }])
   })
 })
