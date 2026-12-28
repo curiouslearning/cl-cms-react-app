@@ -1100,7 +1100,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   for example to "Add user", keeps their place); a cancelled confirmation returns focus to the opener (the dialog restores it).
 - Reviewers (Git Issue #61, R-59): this page is the one place they are let in. "Add user" shows `LanguageChoice` (every
   language as a checkbox) for a reviewer role and sends `reviewLanguages` only then; a reviewer's row opens
-  `ReviewLanguagesDialog`, which sends `PATCH { reviewLanguages, expectedRole }`; a reactivation sends the row's languages back. The
+  `ReviewLanguagesDialog`, which sends `PATCH { reviewLanguages, expectedRole, expectedReviewLanguages }`, the last two as the dialog opened (409 when either is another now); a reactivation sends the row's languages back. The
   decoder reads a missing `reviewLanguages` as none (an API from before #61). The seed holds no reviewer. The reviewer
   roles are offered only with `canAddReviewers` (section 10), plus the role a row already has; the API's 400 shows as any
   failure does. The dialog reads the languages again before it saves and leaves out codes that are gone. `confirmRole` asks

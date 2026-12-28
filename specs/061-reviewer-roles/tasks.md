@@ -70,4 +70,4 @@ tests and its `[X]` here.
 - [X] T030 L-1 "Change languages" sends the languages it opened with, so one another admin just took away is not given
   back; the list loads again. Tests: `UsersPage.reviewers.spec.tsx`, `http/users.spec.ts`, mock `curation.spec.ts`.
 - [X] T031 The contract snapshot, from the API branch after these fixes. Test: `contractFixtures.spec.ts`.
-- [ ] T032 UISPEC S29, DEVSPEC, TESTSPEC, `test-plan.md` and `spec.md`.
+- [X] T032 UISPEC S29, DEVSPEC, TESTSPEC, `test-plan.md` and `spec.md`.

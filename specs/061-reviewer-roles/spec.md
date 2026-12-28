@@ -70,6 +70,8 @@ That is the one place reviewers are let in. No seed or setting makes one.
 6. **Given** a language deleted since the page loaded, **When** a reviewer's languages are saved, **Then** it is left out.
 7. **Given** a user whose role another admin changed since the page loaded, **When** their role or languages are
    changed, **Then** nothing is saved, the reason shows and the list loads again.
+8. **Given** a reviewer whose languages another admin changed while "Change languages" was open, **When** it is saved,
+   **Then** the same happens, so a language just taken away is not given back.
 
 ## Requirements
 

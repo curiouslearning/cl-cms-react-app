@@ -2,3 +2,4 @@
 - George Dzavashvili — Reviewer roles, after the reviews (Git Issue #61): S29 offers the reviewer levels only where the server allows them and asks before a change between staff and reviewer; S39 shows published games only, numbers repeated players, announces the range and goes back from a page past the end.
 - George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): S29 refuses a change made on a row that is out of date and loads the list again after a failed role change; S39 shows what is live.
 - George Dzavashvili — Reviewer roles, after the browser check (Git Issue #61): S29's Role column has a least width, so the chosen role and a reviewer's languages can be read on narrow screens.
+- George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): S29's "Change languages" does not give back a language another admin took away meanwhile, and shows the real list.

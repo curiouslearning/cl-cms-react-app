@@ -2,3 +2,4 @@
 - George Dzavashvili — Reviewer roles, after the reviews (Git Issue #61): sections 13, 14, 16, 29 and 31.4 count and describe the new cases for the setting, the confirmation, clean-up, published games only and the review list.
 - George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): sections 13, 14 and 29 count and describe the new cases for the live revision's games and for a role that is out of date.
 - George Dzavashvili — Reviewer roles, after the browser check (Git Issue #61): section 29 counts and describes the new case for the width of the Role column.
+- George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): sections 13, 14 and 29 count and describe the new cases for languages that are out of date.

@@ -1373,8 +1373,10 @@ row that is out of date is refused: "The role of <email> was changed by someone 
 
 "Change languages" (Git Issue #61) opens the dialog "Languages of <email>" with the same checkboxes, "Cancel" and "Save
 languages" ("Saving…" while it runs); a success shows "Languages updated", a failure shows its reason in the dialog, and one
-that says the user changed meanwhile also loads the list again behind it. A language
-deleted since the page loaded is left out of what is saved. This
+that says the user changed meanwhile also loads the list again behind it. The save says which languages the dialog opened
+with, so one that another admin took away meanwhile is not given back: "The languages of <email> were changed by someone
+else; reload and try again", and the dialog is opened again to choose from the real list. That also happens when one of
+the reviewer's languages was deleted meanwhile; a deleted language they did not have is left out of what is saved. This
 page is the one place an outside reviewer is let in: nobody is one until an admin adds them, and none is to be added
 before the owner says so (decision of 28 Dec 2026). Where the server has reviewers switched off and the page still
 offers a level (it was switched off after the page loaded), its answer shows: "Reviewer accounts are not switched on in
@@ -1412,6 +1414,8 @@ from one staff role, or one reviewer role, to the other asks nothing.
   the role is saved.
 - AC15. Given a user whose role another admin changed since the page loaded, when the admin changes their role or
   languages, then nothing is saved, the reason shows and the row shows the real role (Git Issue #61).
+- AC16. Given a reviewer whose languages another admin changed while "Change languages" was open, when the admin saves,
+  then nothing is saved, the reason shows and the row shows the real languages (Git Issue #61).
 
 ### S39. Review (`src/features/review/components/ReviewPage.tsx`, `ReviewAssets.tsx`, `ReviewGames.tsx`)
 

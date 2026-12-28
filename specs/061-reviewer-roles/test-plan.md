@@ -24,7 +24,7 @@ lowest layer (TESTSPEC 2.2).
 | US3.1 to US3.3 | A reviewer's start and every other address; staff at `/review`; requests sent | `src/app/reviewer.spec.tsx` |
 | US4.1 to US4.3 | Adding, changing languages, reactivating | `UsersPage.reviewers.spec.tsx` |
 | US4.4 | The setting off: levels hidden, the refusal shown, the session's permission read | `UsersPage.reviewers.spec.tsx`, `mock/curation.spec.ts`, `http/dto.spec.ts`, `sessionInfo.spec.ts` |
-| US4.7 | A change made on a row that is out of date; the list loaded again | `UsersPage.reviewers.spec.tsx`, `mock/curation.spec.ts`, `http/users.spec.ts` |
+| US4.7 | A change made on a row, or in a languages dialog, that is out of date; the list loaded again | `UsersPage.reviewers.spec.tsx`, `mock/curation.spec.ts`, `http/users.spec.ts` |
 | US4.5, US4.6 | The confirmation both ways; a deleted language left out | `UsersPage.reviewers.spec.tsx` |
 
 ## 4. Edge cases
