@@ -63,8 +63,12 @@ export function mockReview(rt: MockRuntime): ReviewApi {
     games: (language) =>
       rt.call('game-reviewer', () => {
         requireLanguage(language)
-        return buildLanguageApps(rt.db, language, rt.nowIso())
-          .apps.filter((app) => app.state === 'on')
+        const { apps, manifest } = buildLanguageApps(rt.db, language, rt.nowIso())
+        // Published games only, by the API's publish rule: what the public address serves.
+        const active = rt.db.languages.find((l) => l.code === language)?.status === 'active'
+        if (!active || !manifest || manifest.state === 'development') return []
+        return apps
+          .filter((app) => app.visible)
           .map((app) => ({ appKey: app.appKey, title: app.title, packs: app.packs.map(({ kind, version }) => ({ kind, version })) }))
       }),
   }

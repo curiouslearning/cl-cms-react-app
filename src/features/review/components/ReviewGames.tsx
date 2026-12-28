@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 const PART: Record<ItemKind, string> = { engine: 'Engine', core: 'Book', lang: 'Language' }
 
-/** The games switched on in a language, with the version of each part (Git Issue 61). */
+/** The published games of a language, with the version of each part (Git Issue 61). */
 export function ReviewGames({ language }: { readonly language: ReviewLanguage }) {
   const api = useApi()
   const games = useAsync(() => api.review.games(language.code), [api, language.code])
@@ -19,7 +19,7 @@ export function ReviewGames({ language }: { readonly language: ReviewLanguage })
       ) : games.status === 'error' ? (
         <LoadFailure message={`Couldn't load the games: ${errorMessage(games.error)}`} onRetry={games.reload} retryLabel="Try again: load the games" />
       ) : games.data.length === 0 ? (
-        <Muted>No game is switched on in {language.displayName}.</Muted>
+        <Muted>{language.displayName} has no published game yet.</Muted>
       ) : (
         <Table label={`Games in ${language.displayName}`}>
           <TableHeader>

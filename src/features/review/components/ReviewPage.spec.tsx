@@ -117,7 +117,7 @@ describe('ReviewPage, asset reviewer (Git Issue 61, US2)', () => {
 })
 
 describe('ReviewPage, game reviewer (Git Issue 61, US2)', () => {
-  it('lists the games switched on in the language with their versions', async () => {
+  it('lists the published games of the language with their versions', async () => {
     const mock = await reviewerMock('game-reviewer', ['sw'])
     jest.spyOn(mock.api.review, 'games').mockResolvedValue([{ appKey: 'wg:the-fox', title: 'The Fox', packs: [{ kind: 'engine', version: 3 }, { kind: 'core', version: 2 }, { kind: 'lang', version: 1 }] }])
     const { container } = show(mock)
@@ -128,11 +128,11 @@ describe('ReviewPage, game reviewer (Git Issue 61, US2)', () => {
     expect(await axe(container)).toHaveNoViolations()
   })
 
-  it('says when no game is on', async () => {
+  it('says when no game is published', async () => {
     const mock = await reviewerMock('game-reviewer', ['sw'])
     jest.spyOn(mock.api.review, 'games').mockResolvedValue([])
     show(mock)
-    expect(await screen.findByText('No game is switched on in Swahili.')).toBeInTheDocument()
+    expect(await screen.findByText('Swahili has no published game yet.')).toBeInTheDocument()
   })
 })
 

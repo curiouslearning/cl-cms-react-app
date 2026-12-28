@@ -30,7 +30,7 @@ export function ReviewPage() {
         title="Review"
         description={
           forGames
-            ? 'The games switched on in the languages you review.'
+            ? 'The published games of the languages you review.'
             : 'The letters, words, syllables and sentences of the languages you review, with their pictures and recordings.'
         }
         actions={
