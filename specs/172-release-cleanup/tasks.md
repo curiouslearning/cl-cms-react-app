@@ -27,7 +27,7 @@ description: "Tasks for Git Issue 172 (web): cleanup after the 23 Dec release"
 ## Phase 2: Living documents
 
 - [X] T004 PRD section 6: the accessibility files; fragment `172-prd.md`.
-- [ ] T005 DEVSPEC: the snapshot's source, the accessibility files; fragment `172-devspec.md`.
+- [X] T005 DEVSPEC: the snapshot's source, the accessibility files; fragment `172-devspec.md`.
 - [ ] T006 UISPEC 7.5: the accessibility files; fragment `172-uispec.md`.
 - [ ] T007 TESTSPEC: section 8's files and counts, the snapshot's source, the requirement rows; fragment
   `172-testspec.md`.
