@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { Navigate, Outlet, type RouteObject } from 'react-router'
 
-import { RedirectIfSignedIn, RequireAudience, RequireRole, RequireSession, SignInPage } from '@/features/auth'
+import { RedirectIfSignedIn, RequireRole, RequireSession, SignInPage } from '@/features/auth'
 // The publish feature's index exports its page lazily (T051), so this import adds no publish code at start-up.
 import { PublishPage } from '@/features/publish'
 import { PageLoadState } from '@/shared/ui/page'
@@ -23,7 +23,6 @@ import {
   NotFoundPage,
   RequirementsBuilderPage,
   RequirementVersionsPage,
-  ReviewPage,
   SchemaBuilderPage,
   SchemaVersionPage,
   SchemaVersionsPage,
@@ -180,11 +179,7 @@ export function createRoutes(): RouteObject[] {
                       <Outlet />
                     </RouteErrorBoundary>
                   ),
-                  children: [
-                    // Git Issue 61: a reviewer's one page, and every section for staff only.
-                    { element: <RequireAudience audience="reviewer" />, children: [{ path: 'review', element: <ReviewPage /> }] },
-                    { element: <RequireAudience audience="staff" />, children: sectionRoutes() },
-                  ],
+                  children: sectionRoutes(),
                 },
               ],
             },
