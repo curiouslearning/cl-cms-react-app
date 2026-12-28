@@ -31,4 +31,4 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(171-audit-
 - [X] T006 UISPEC: S38 Audit log, the menu, the visibility matrix, with its fragment.
 - [X] T007 DEVSPEC: the route, the client, the feature, with its fragment.
 - [X] T008 TESTSPEC: the page's scenarios, with its fragment.
-- [ ] T009 `CHANGELOG.md` and `test-plan.md`.
+- [X] T009 `CHANGELOG.md` and `test-plan.md`.
