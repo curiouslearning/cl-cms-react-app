@@ -33,7 +33,7 @@ running Jest; section 3's table is written by `npm run specs:stamp` from the fil
 | Test files | `**/*.spec.ts` and `**/*.spec.tsx` under `src/` only (`roots: ['<rootDir>/src']`); placed next to the file they test | `jest.config.js` |
 | DOM | jsdom via a custom environment that adds Node's `fetch`, `Request`, `Response`, `Headers`, `AbortController`, `AbortSignal`, `ReadableStream`, `TextEncoder`/`TextDecoder` and `structuredClone`, and patches two lines of nwsapi for speed (throws if nwsapi changes) | `src/test/jsdom-environment.cjs` (its own spec: `src/test/jsdom-environment.spec.tsx`) |
 | Setup | `@testing-library/jest-dom` matchers; `jest-axe`'s `toHaveNoViolations`; Testing Library `asyncUtilTimeout` 5 s | `src/test/setup.ts` |
-| Timeouts and workers | `testTimeout` 15 s; `maxWorkers` one fewer than the CPUs, from two to four (three on a four-CPU runner), on a GitHub runner (`GITHUB_ACTIONS=true`), two when only `CI=true` (the local gate run), Jest's default otherwise; `TZ=UTC` set for every run | `jest.config.js` |
+| Timeouts and workers | `testTimeout` 15 s; `maxWorkers` one fewer than the CPUs, from two to four (three on a four-CPU runner), on a GitHub runner (`GITHUB_ACTIONS=true`), two when only `CI=true` (the local gate run), Jest's default otherwise; `TZ=UTC` set for every run; a spec that needs another zone names it for `src/test/zone-environment.cjs` in its first comment (Git Issue #171) | `jest.config.js` |
 | Module mapping | `@/` → `src/`; `@rjsf/*` loaded from their ES build (transformed); images → `src/test/file-stub.ts` | `jest.config.js` |
 | UI driving | React Testing Library 16, `@testing-library/user-event` 14, queries by role and label | each spec |
 | Accessibility | `jest-axe` 11 (axe-core). jsdom cannot paint, so axe's color rules do not run; contrast is checked on the theme instead (`src/app/theme.spec.tsx`) | `src/app/a11y.spec.tsx`, `src/app/a11y.<role>.spec.tsx` and per-page specs |
@@ -390,7 +390,7 @@ time out (#47's first run, at load average 55 to 88, had 14 such timeouts in sui
 
 ## 8. Accessibility (R-46, R-02) [auto]
 
-`src/app/a11y.spec.tsx` and the three role files `src/app/a11y.contributor.spec.tsx`, `a11y.user.spec.tsx` and `a11y.admin.spec.tsx` (Git Issue #132; 135 tests in all): axe on the whole app via `renderApp()`. The sweep for a role is one file, defined once in `src/test/a11y.tsx` (`describeAccessibilityFor(role)`), so Jest runs the three side by side with `a11y.spec.tsx`, which holds everything that is not that sweep (26 tests for each role, 56 in `a11y.spec.tsx`).
+`src/app/a11y.spec.tsx` and the three role files `src/app/a11y.contributor.spec.tsx`, `a11y.user.spec.tsx` and `a11y.admin.spec.tsx` (Git Issue #132; 135 tests in all): axe on the whole app via `renderApp()`. The sweep for a role is one file, defined once in `src/test/a11y.tsx` (`describeAccessibilityFor(role)`), so Jest runs the three side by side with `a11y.spec.tsx`, which holds everything that is not that sweep (26 tests for each role, 57 in `a11y.spec.tsx`).
 
 - Every section for each role (one of the role files) at these URLs: Languages, a language's
   page (Apps tab), Library on each tab, a letter's and a word's detail, Content versions, Language assets, Upload
@@ -473,7 +473,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 
 Each HTTP spec drives one client module over `fakeFetch` and asserts method, path, query, body and the decoded
 answer, plus refusals of malformed answers. Fixtures follow the API contract as hand-copied in
-`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (5 blocks; 52 fixtures, among them `languageVersionResultJson` and `languageVersionCreatedJson` (Git Issue #55), among them `schemaProposalJson` (Git Issue #119), `pinnedContentItemJson` (a version two manifests pin, Git Issue #148), `gameManifestJson` and `gameManifestSummaryJson` (with `state` since Git Issue #122, against the snapshot from the API's pull request #156), `outdatedSentenceContentJson`, an outdated sentence reference, and Git Issue #120's `draftContentVersionJson`, `contentWithDraftJson`, `pendingDraftVersionJson` and `proposedContentJson`) validates each one
+`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (6 blocks, one of them the audit log's kinds of record against the contract's enum (Git Issue #171); 52 fixtures, among them `languageVersionResultJson` and `languageVersionCreatedJson` (Git Issue #55), among them `schemaProposalJson` (Git Issue #119), `pinnedContentItemJson` (a version two manifests pin, Git Issue #148), `gameManifestJson` and `gameManifestSummaryJson` (with `state` since Git Issue #122, against the snapshot from the API's pull request #156), `outdatedSentenceContentJson`, an outdated sentence reference, and Git Issue #120's `draftContentVersionJson`, `contentWithDraftJson`, `pendingDraftVersionJson` and `proposedContentJson`) validates each one
 against its schema in `src/test/contract/openapi-schemas.json`, a committed snapshot of the contract's component
 schemas, refuses a broken fixture and any property its schema does not declare (nested and in composed objects too),
 and holds the fixtures' `CONTRACT_VERSION` to the snapshot's. The list of fixtures is derived from the fixture
@@ -527,7 +527,7 @@ references, versions). They test the mock, not the API.
 | `uiTexts.spec.ts` (13) | R-47 to R-49 |
 | `activityLibrary.spec.ts` (6) | R-21 (tree order, unset-up nodes, details, lists in force, 404s) |
 | `gameManifests.spec.ts` (25) | R-52, R-53, R-19, R-55 (Git Issue #148: each content version's `pinnedBy` in the list's order, none on an unpinned one, a moved pin, a new upload pinned by nothing; one language manifest per language made on first read, list order, the pins and newer versions, adding with `ENTRY_EXISTS`, removing, moving a pin with `UNKNOWN_VERSION`, `PIN_WRONG_SLOT` and no bump for the same pin, `MANIFEST_CHANGED` with the current version, a pinned version's delete refused with `VERSION_IS_PINNED`; Git Issue #116: creating a study manifest, `LANGUAGE_PURPOSE`, `LANGUAGE_RETIRED` and an unknown language, renaming with no bump when nothing changes, deleting and `LANGUAGE_MANIFEST`, switching and retitling a game, ordering and an order that misses a game; Git Issue #122: the seed's three states, a later language and a new manifest in Development, every change of a manifest in QA refused with `MANIFEST_IN_QA` before the version, Production kept on a change, promote and move back with the version kept, the refusals in the API's order with `details.state` and `details.games`, contributors refused, promote and move back answered without the per-game checks as the API does) |
-| `auditLog.spec.ts` (2) | R-54 (newest first, paged, admins only; person, kind of record and time as the API filters) |
+| `auditLog.spec.ts` (2) | R-54 (newest first, paged, admins only; person, kind of record and time as the API filters, 400 for an unknown kind of record) |
 | `home.spec.ts` (8) | R-51 (the counts, rows in code order without retired languages, library and UI text counts as their own endpoints give them, app problems and short checks, the live revision, a running publish and the preview, nothing live, a session needed) |
 
 ## 15. Shared UI, hooks and helpers (R-46 and supporting) [auto]
@@ -539,7 +539,7 @@ references, versions). They test the mock, not the API.
 - `src/shared/hooks/` (4 files, 16): `useAsync` 6 (`reload()` resolves when the load settles), `useLanguageNames` 3, `usePickableLanguages` 5 (R-07),
   `useStateMachine` 2 (R-07).
 - `src/shared/lib/` (5 files, 25): `format` 9, `media` 9 (R-11 limits), `stateConfig` 3, `text` 3, `fileText` 1.
-- `src/test/jsdom-environment.spec.tsx` (5): the custom environment's globals and nwsapi fixes; `src/test/contractFixtures.spec.ts` (5) is in section 13.
+- `src/test/jsdom-environment.spec.tsx` (5): the custom environment's globals and nwsapi fixes; `src/test/contractFixtures.spec.ts` (6) is in section 13.
 
 ## 16. Feature `auth` (R-01, R-02, R-46) [auto]
 
@@ -733,9 +733,10 @@ The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `
 
 | File (`src/features/audit-log/`) | Blocks | Checks |
 |---|---|---|
-| `components/AuditLogPage.spec.tsx` | 18 | The list (columns, order, outcome in words), 50 a page with Next and Previous in the address, a page past the last, nothing recorded, a failed load with "Try again", not for a user or a contributor with no request sent; person (deactivated ones too) and kind of record, days and a day half typed, days reversed, back to page 1, nothing matching with "Clear filters", people that could not load; a change, a token's change, a publish and a failed rollback in the panel, focus by keyboard only, an entry not on the page |
-| `model/auditParams.spec.ts` | 6 | Reading and writing the address, the page's offset, real days only, whole local days in the request, what counts as filtered |
-| `model/entryText.spec.ts` | 5 | The words for kinds of entry, kinds of record, the line beside them, outcomes and how a change was made, with unknown values as sent |
+| `components/AuditLogPage.spec.tsx` | 23 | The list (columns, order, outcome in words), 50 a page with Next and Previous in the address, the page number of the entries on screen while the next page loads, a page past the last, nothing recorded, a failed load with "Try again", not for a user or a contributor with no request sent; person (deactivated ones too) and kind of record, days and a day half typed, a day left unfinished, days reversed, back to page 1, nothing matching and a filtered load that failed with "Clear filters", people that could not load; a change, a token's change, a publish with every manifest and a failed rollback in the panel, focus by keyboard only, closed with "Close" or Escape with focus back on the row, scrolled into view on a narrow screen when a person opens it, an entry not on the page; focus on the filters when the button pressed goes away |
+| `model/auditParams.spec.ts` | 7 | Reading and writing the address, values the API would refuse read as no filter, the page's offset, real days from 2000 to 2100 only, whole local days in the request, what counts as filtered |
+| `model/auditParams.zone.spec.ts` | 1 (`it.each`, 3 days) | The whole local day in `America/New_York`, the days of both clock changes included, as literal instants |
+| `model/entryText.spec.ts` | 5 | The words for kinds of entry, kinds of record (every one the API takes), the line beside them, outcomes and how a change was made, with unknown values as sent |
 
 The page is also in `a11y.spec.tsx`, `focus.spec.tsx`, `navLabels.spec.tsx`, `permissions.spec.ts` and `SideNav.spec.tsx`.
 
@@ -799,7 +800,7 @@ The page is also in `a11y.spec.tsx`, `focus.spec.tsx`, `navLabels.spec.tsx`, `pe
 | R-56 | `versions/DraftReview.spec.tsx`, `model/drafts.spec.ts`, the draft blocks of `ContentFormPage.spec.tsx`, `ContentsTable.spec.tsx` and `ContentVersionHistory.spec.tsx` (§25), `http/apps.spec.ts`, `http/dto.spec.ts`, mock `contentVersions.spec.ts` and `seedApps.spec.ts` |
 | R-57 | `versions/LanguageVersionPanel.spec.tsx`, `model/languageVersion.spec.ts`, the language version blocks of `ContentFormPage.spec.tsx` and `model/drafts.spec.ts` (§25), `http/apps.spec.ts`, `http/dto.spec.ts`, mock `languageVersion.spec.ts` and `seedApps.spec.ts` |
 | R-58 | `AssetMediaDrafts.spec.tsx`, `model/mediaDrafts.spec.ts` (§19), `http/library.spec.ts`, `http/libraryDto.spec.ts`, mock `library.spec.ts` |
-| R-54 | `AuditLogPage.spec.tsx`, `model/auditParams.spec.ts`, `model/entryText.spec.ts` (§31.3), `http/auditLog.spec.ts`, mock `auditLog.spec.ts`, `contractFixtures.spec.ts` (`auditEntryListJson`), `a11y.spec.tsx` |
+| R-54 | `AuditLogPage.spec.tsx`, `model/auditParams.spec.ts`, `model/auditParams.zone.spec.ts`, `model/entryText.spec.ts` (§31.3), `http/auditLog.spec.ts`, mock `auditLog.spec.ts`, `contractFixtures.spec.ts` (`auditEntryListJson`), `a11y.spec.tsx` |
 | R-51 | `HomePage.spec.tsx`, `model/homeWords.spec.ts` (§31.1), `http/home.spec.ts`, mock `home.spec.ts`, `a11y.<role>.spec.tsx`, `SideNav.spec.tsx`, `breadcrumbs.spec.ts`, `signInLanding.spec.tsx` |
 
 ## 33. Engineering checks with no R-id [auto]
