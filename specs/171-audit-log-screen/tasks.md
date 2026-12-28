@@ -32,3 +32,31 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(171-audit-
 - [X] T007 DEVSPEC: the route, the client, the feature, with its fragment.
 - [X] T008 TESTSPEC: the page's scenarios, with its fragment.
 - [X] T009 `CHANGELOG.md` and `test-plan.md`.
+
+## Phase 3: Review findings
+
+- [ ] T010 [US3] The panel lists every manifest an entry names (language, version, id) as its own fact. Test:
+  `AuditLogPage.spec.tsx`.
+- [ ] T011 [US3] Below `lg` the entry a person opens is scrolled into view, mouse and touch included; an entry the address
+  opens is not. Test: `AuditLogPage.spec.tsx`.
+- [ ] T012 [US2] An unknown kind of record, or a person's id longer than the API takes, is read as no filter; the mock
+  answers 400 for an unknown kind as the API does; a failed load offers "Clear filters" when a filter is set. Tests:
+  `auditParams.spec.ts`, `mock/auditLog.spec.ts`, `entryText.spec.ts`, `contractFixtures.spec.ts`,
+  `AuditLogPage.spec.tsx`.
+- [ ] T013 [US2] The local-day rule is tested in a zone with a clock change, with literal instants:
+  `auditParams.zone.spec.ts`, run in `America/New_York`.
+- [ ] T014 [US1] [US2] Focus goes to the filters when "First page", "Clear filters" or "Clear selection" goes away. Test:
+  `AuditLogPage.spec.tsx`.
+- [ ] T015 [US3] "Close" in the panel, and Escape, close the entry and put focus back on its row's button. Test:
+  `AuditLogPage.spec.tsx`.
+- [ ] T016 [US2] Leaving a day field with an unfinished day shows the day in use again. Test: `AuditLogPage.spec.tsx`.
+- [ ] T017 [US2] A day after the year 2100 is not a day, so the address can't ask for an impossible time. Test:
+  `auditParams.spec.ts`.
+- [ ] T018 [US1] While the next page loads, the page number shown is that of the entries shown. Test:
+  `AuditLogPage.spec.tsx`.
+- [ ] T019 PRD and `CHANGELOG.md`: a shared link to an entry can stop finding it as new entries arrive; no route reads one
+  entry.
+- [ ] T020 UISPEC: S38 (T010 to T018).
+- [ ] T021 DEVSPEC: 23.1 (T011 to T018).
+- [ ] T022 TESTSPEC: section 8's count, sections 13, 14 and 31.3.
+- [ ] T023 `spec.md` and `test-plan.md`: the review's behaviour and the results of the full verify run.
