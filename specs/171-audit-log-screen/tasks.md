@@ -69,7 +69,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(171-audit-
 
 ## Phase 5: Second review
 
-- [ ] T025 [US3] An entry that Back or Forward opens again moves neither focus nor the page: a pick counts once. Tests:
+- [X] T025 [US3] An entry that Back or Forward opens again moves neither focus nor the page: a pick counts once. Tests:
   `AuditLogPage.spec.tsx`.
 - [ ] T026 [US3] While the page of the entry in the address loads, the panel says it is loading, not that the entry is
   missing. Test: `AuditLogPage.spec.tsx`.

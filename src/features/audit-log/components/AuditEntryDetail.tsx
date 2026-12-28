@@ -25,8 +25,10 @@ export interface AuditEntryDetailProps {
   readonly entryId: string | null
   /** The open entry, when it is on the page. */
   readonly entry: AuditEntry | undefined
-  /** What a person opened last; `null` when the open entry came from the address alone. */
+  /** The entry a person has just opened; `null` when the open entry came from the address alone, Back and Forward included. */
   readonly opened: OpenRequest | null
+  /** The entry just opened has had its focus and scroll: the pick is used up. */
+  readonly onShown: () => void
   /** Closes the open entry. */
   readonly onClose: (id: string) => void
   /** Lets go of an entry that is not on the page. */
@@ -34,7 +36,7 @@ export interface AuditEntryDetailProps {
 }
 
 /** The panel beside the entries (Git Issue 171): everything the log holds about one of them. */
-export function AuditEntryDetail({ entryId, entry, opened, onClose, onClear }: AuditEntryDetailProps) {
+export function AuditEntryDetail({ entryId, entry, opened, onShown, onClose, onClear }: AuditEntryDetailProps) {
   if (entryId === null) return <Typography color="textSecondary">Select an entry to see what changed.</Typography>
   if (entry === undefined) {
     return (
@@ -46,16 +48,22 @@ export function AuditEntryDetail({ entryId, entry, opened, onClose, onClear }: A
       </Stack>
     )
   }
-  return <Entry key={entry.id} entry={entry} opened={opened} onClose={() => onClose(entry.id)} />
+  return <Entry key={entry.id} entry={entry} opened={opened} onShown={onShown} onClose={() => onClose(entry.id)} />
 }
 
-function Entry({ entry, opened, onClose }: { readonly entry: AuditEntry; readonly opened: OpenRequest | null; readonly onClose: () => void }) {
+interface EntryProps extends Pick<AuditEntryDetailProps, 'opened' | 'onShown'> {
+  readonly entry: AuditEntry
+  readonly onClose: () => void
+}
+
+function Entry({ entry, opened, onShown, onClose }: EntryProps) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     if (opened?.id !== entry.id) return
     if (opened.focus) heading.current?.focus({ preventScroll: opened.scroll })
     if (opened.scroll) heading.current?.scrollIntoView({ block: 'start' })
-  }, [opened, entry.id])
+    onShown()
+  }, [opened, entry.id, onShown])
   const { change, reason, revision, rollbackOf, languages, manifests } = entry
   return (
     <Stack sx={{ gap: 2 }}>

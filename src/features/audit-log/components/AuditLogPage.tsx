@@ -119,6 +119,7 @@ export function AuditLogPage() {
                 entryId={result === null ? null : view.entry}
                 entry={entry}
                 opened={opened}
+                onShown={() => setOpened(null)}
                 onClose={close}
                 onClear={() => showFromFilters({ ...view, entry: null })}
               />

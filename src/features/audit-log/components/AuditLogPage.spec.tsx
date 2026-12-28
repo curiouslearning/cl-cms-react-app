@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { renderApp, type RenderAppOptions } from '@/app/test/renderApp'
@@ -312,6 +312,20 @@ describe('AuditLogPage: an open entry (Git Issue 171, US3)', () => {
     expect(router.state.location.search).toBe('')
   })
 
+  it('leaves focus alone when Back opens a closed entry again', async () => {
+    const { router } = open()
+    await rows()
+    const button = screen.getByRole('button', { name: /library_upsert_assets/ })
+    button.focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(async () => expect((await panel()).getByRole('heading', { name: 'Change' })).toHaveFocus())
+    await userEvent.click((await panel()).getByRole('button', { name: 'Close' }))
+    expect(button).toHaveFocus()
+    await act(() => router.navigate(-1))
+    expect(await (await panel()).findByRole('heading', { name: 'Change' })).not.toHaveFocus()
+    expect(button).toHaveFocus()
+  })
+
   describe('on a narrow screen, where the panel is under the list', () => {
     const scrollIntoView = jest.fn()
     const original = { matchMedia: window.matchMedia, scroll: Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView') }
@@ -348,6 +362,19 @@ describe('AuditLogPage: an open entry (Git Issue 171, US3)', () => {
       // Scrolled back up to the list and picked again.
       await userEvent.click(button)
       expect(scrollIntoView).toHaveBeenCalledTimes(2)
+    })
+
+    it('does not scroll to an entry that Back opens again after the next page', async () => {
+      const { router } = open('/audit-log', { beforeRender: (c) => (c.db.auditEntries = many(51)) })
+      await rows()
+      await userEvent.click(screen.getByRole('button', { name: 'Change PATCH /api/n/1' }))
+      await (await panel()).findByRole('heading', { name: 'Change' })
+      await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+      await waitFor(async () => expect(await rows()).toHaveLength(1))
+      expect(scrollIntoView).toHaveBeenCalledTimes(1)
+      await act(() => router.navigate(-1))
+      expect(await (await panel()).findByRole('heading', { name: 'Change' })).toBeInTheDocument()
+      expect(scrollIntoView).toHaveBeenCalledTimes(1)
     })
   })
 
