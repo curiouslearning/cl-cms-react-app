@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.32 (Git Issue #170) · **Last updated:** 2026-12-28
-**Trace targets:** PRD v0.27 (R-01 to R-51) · DEVSPEC v0.38 · TESTSPEC v0.40
+**Status:** v0.33 (Git Issue #171) · **Last updated:** 2026-12-28
+**Trace targets:** PRD v0.28 (R-01 to R-51) · DEVSPEC v0.39 · TESTSPEC v0.41
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -1743,3 +1743,4 @@ signed-out visitor is always sent to S1 (or sees S2), so every in-shell cell is 
 - 2026-12-28 — George Dzavashvili — S19: selects and items that read alike under "Needs a choice" get their position (the review of Git Issue #170).
 - 2026-12-28 — George Dzavashvili — S19: a create that stored nothing says the draft was not created because the library changed (the review of Git Issue #170).
 - 2026-12-28 — George Dzavashvili — S19: the selects under "Needs a choice" are disabled during a check too (the review of Git Issue #170).
+- 2026-12-28 — George Dzavashvili — Audit log page (Git Issue #171): new S38 with its filters, list, panel (closed with "Close" or Escape, scrolled into view on narrow screens), focus (none for an entry Back or Forward opens) and states, the known limit of an email read in pieces, its item under "Advanced" for admins, the guarded route, its wording file and its row in the visibility matrix.

@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.40 (Git Issue #170) · **Last updated:** 2026-12-28
-**Trace targets:** PRD v0.27 · DEVSPEC v0.38 · UISPEC v0.32
+**Status:** v0.41 (Git Issue #171) · **Last updated:** 2026-12-28
+**Trace targets:** PRD v0.28 · DEVSPEC v0.39 · UISPEC v0.33
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,19 +102,19 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 131 | 1442 |
-| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 25 | 218 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 135 | 1483 |
+| App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 25 | 219 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 101 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 29 | 341 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 30 | 343 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 29 | 384 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 30 | 386 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 130 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
-| Test environment and contract fixtures | `src/test/` | 2 | 10 |
-| **Total** | | **276** | **2821** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 175 |
+| Test environment and contract fixtures | `src/test/` | 2 | 11 |
+| **Total** | | **282** | **2868** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 178 |
 
 Checks outside Jest:
 
@@ -918,3 +918,4 @@ of these checks has a matching R-id.
 - 2026-12-28 — George Dzavashvili — The review of Git Issue #170: `versions/LanguageVersionPanel` 17, the choices kept after a refused create.
 - 2026-12-28 — George Dzavashvili — The review of Git Issue #170: `versions/LanguageVersionPanel` 18, the selects disabled during a second check.
 - 2026-12-28 — George Dzavashvili — Section 25’s total is recounted: 42 files, 417 blocks, as its rows add up to; it read 389 where the files had 406 before Git Issue #170, which adds 11.
+- 2026-12-28 — George Dzavashvili — Audit log page (Git Issue #171): new section 31.3 for the `audit-log` feature (Back and Forward included), the HTTP and mock rows, the accessibility (57 beside the per-role sweep, 29 in `a11y.spec.tsx`) and focus rows, the test environment for another time zone and R-54's coverage row.
