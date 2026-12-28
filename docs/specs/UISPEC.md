@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.32 (Git Issue #170) · **Last updated:** 2026-12-28
-**Trace targets:** PRD v0.27 (R-01 to R-51) · DEVSPEC v0.38 · TESTSPEC v0.40
+**Status:** v0.33 (Git Issue #171) · **Last updated:** 2026-12-28
+**Trace targets:** PRD v0.28 (R-01 to R-51) · DEVSPEC v0.39 · TESTSPEC v0.41
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -119,6 +119,7 @@ navigation landmark named "Sections" with the groups below, in this order. Label
 | Release | Publish | `/publish` | Publish | all roles |
 | Advanced (collapsible) | MCP & developer tools | `/tokens` | Key | all roles |
 | Advanced (collapsible) | Users | `/users` | People | admin only |
+| Advanced (collapsible) | Audit log | `/audit-log` | History (a clock with an arrow) | admin only |
 
 - "Advanced" is a disclosure button (`aria-expanded`) with a chevron. It starts closed, and opens by itself when the
   current page is inside it (on load or on arrival by link).
@@ -1437,6 +1438,65 @@ is chosen, and the choice is not remembered).
 - AC3. Given an asset reviewer, then no games show; given a game reviewer, then no assets show.
 - AC4. Given more than 50 assets, when "Next" is pressed, then the next 50 show and "Next" keeps focus.
 
+### S38. Audit log (`src/features/audit-log/components/AuditLogPage.tsx` and siblings)
+
+**Route:** `/audit-log` (under "Advanced"). **Who:** admin (others get S6). **Serves:** R-54 (Git Issue #171).
+
+h1 "Audit log", with "Every change made in the CMS: who made it, when and to which records. Entries are never edited or
+removed." The page only reads: it has no action on an entry.
+
+**Filters** (a `FilterBar`), each keeping the others and going back to page 1: "Person" ("Anyone", then every user by
+email, a deactivated one followed by "(deactivated)"); "Kind of record" ("Any kind of record", "Languages", "Library and
+UI text", "Game library", "Engines and slugs", "Content versions", "Asset requirements", "Manifests", "Publish", "MCP
+tokens", "Users"); "From" and "To", two days in the reader's time zone, both included, in the years 2000 to 2100. A day
+still being typed changes nothing, and left unfinished the field shows the day in use again. At the end of the row, a
+status text "Showing X of N · Page p of q", of the entries on screen: the page before while the next one loads. When the
+people can't load, "Couldn't load the people: <message>" with "Try again" shows above the entries, which still work.
+
+**List** (card "Entries"), newest first, 50 a page: "What" (a button: "Publish", "Rollback", "Promote to QA", "Move back
+to Development" or "Change", and under it the operation, "Revision N", "Revision N, back to revision M" or the
+languages), "Kind of record" ("Not known" when the API can't tell), "Who" (the email they had then), "When" (local time)
+and "Outcome" (a chip in words: "Succeeded", green; "Failed", red; "Refused", amber). "Previous" and "Next" stay
+focusable at the ends (`aria-disabled`). A kind of entry or record this version does not know shows by the API's name.
+The five columns fit beside the panel from 1280px. On narrower screens they keep their width and the table scrolls
+sideways in its region, "Audit log entries", which the keyboard reaches; an email and an operation wrap between their
+words and the time stays on one line.
+
+**Panel** "Entry detail", beside the list from `lg`, below it on narrow screens: "Select an entry to see what changed."
+until one is opened; then what was done as its heading and the facts "Who", "When", "Kind of record", "Outcome",
+"Reason" (the message and its code), "Revision", "Put back revision", "Languages" (their codes) and "Manifests" (each
+"<language> · version N · <manifest id>"); for a change "How" ("Signed in to the CMS", "With a token, through the API",
+"With a token, by an AI client (MCP)"), "Token" (its id), "Operation", "Address", "Records" and "Status". A fact the
+entry does not have is left out. A change ends with "The log says which records a change touched. It does not keep the
+values from before or after it." "Close" beside the heading, or Escape in the list or the panel, closes the entry and
+puts focus back on its row's button.
+
+An entry opened with the keyboard moves focus to the panel's heading. On narrow screens an entry a person opens, by
+keyboard, mouse or touch, is scrolled into view; one the address opens is not, and moves no focus either: a link, Back
+and Forward. "First page", "Clear filters" and "Clear selection" go away once pressed, and move focus to the filters.
+Picking the open entry again adds no step to the browser's history. While the page of the entry in the address loads,
+the panel says "Loading…".
+
+Known limit: an email in the list may wrap before `@` and `.`, and some screen readers may read it in those pieces. The
+panel's "Who" holds it whole.
+
+Filters, page and open entry are in the address (`?person=&record=&from=&to=&page=&entry=`), so a view can be shared; an
+entry stays on its page of the log only until newer ones move it. A kind of record the API does not know, a person's id
+longer than 200 characters, or a day that does not exist, is read as no filter.
+
+States: loading; "Couldn't load the audit log: <message>" with "Try again" and, when a filter is set, "Clear filters";
+"Nothing recorded yet"; "No entries match these filters" with "Clear filters"; "There is no page N" with "First page";
+"The first day is after the last day. Change one of them." (nothing is sent); in the panel "This entry is not on this
+page of the log." with "Clear selection".
+
+- AC1. Given an admin, when the page opens, then the entries show newest first with who, when, the kind of record and the
+  outcome in words.
+- AC2. Given more than 50 entries, when "Next" is pressed, then the older ones show and the page is in the address.
+- AC3. Given a person, a kind of record or days, when they are chosen, then only matching entries show, from page 1.
+- AC4. Given an entry, when it is opened, then the panel shows everything the log holds about it; opened with the
+  keyboard, focus moves to the panel's heading; closed, focus goes back to its row.
+- AC5. Given a user or a contributor, then the menu has no "Audit log", and the address shows S6 and reads nothing.
+
 ### S30. Current-language picker (`src/features/current-language/components/LanguageSelector.tsx`)
 
 **Where:** the top bar on every page except `/library`, and the library's page header. **Serves:** R-13, R-07.
@@ -1496,7 +1556,7 @@ banner (R-37) are deleted. `/manifests` is now S36, the manifests of R-52 and R-
   is about staff.
 - The menu shows only the items a role may use (§3.2). Hiding is not the only guard: role-guarded routes render S6.
 - Guarded routes: editors only for `/languages/new`, `/languages/:code/edit`, `/apps/:id/contents/new`; admin only
-  for `/apps/new`, `/apps/:id/edit`, `/apps/:id/schema`, `/inventory/requirements/:engine/edit`, `/users`.
+  for `/apps/new`, `/apps/:id/edit`, `/apps/:id/schema`, `/inventory/requirements/:engine/edit`, `/users`, `/audit-log`.
 - Inside open pages, controls a role may not use are not rendered (not shown disabled), with these exceptions: the
   language "Delete" is shown disabled when blocked. (A contributor's engine settings in S26 are no longer shown: the
   upload cards are for editors and admins, Git Issue #83.)
@@ -1556,7 +1616,7 @@ upload-only tokens. They can reserve slugs and upload on S26.
 - Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx`, `a11y.library.spec.tsx`, `a11y.forms.spec.tsx` and the three per-role files `src/app/a11y.<role>.spec.tsx` check: 25 URLs for each role (S23, S25, S36 and an S34 language with no versions among them), S37 opened from S36
   for each role (the dialogs "New manifest", "Name and description" and "Title of <game>" and the delete confirmation
   are checked in the manifests feature's own specs), the
-  editor forms and Users for one role, dialogs, the drawer and "Advanced" open. S24 is checked as an editor
+  editor forms, Users and Audit log for one role, dialogs, the drawer and "Advanced" open. S24 is checked as an editor
   form for an admin.
 - Every page has one `h1` (the `PageHeader`). Landmarks: `header`, `nav` "Sections", `nav` "Breadcrumb", `main`,
   region "Account".
@@ -1606,6 +1666,7 @@ named in each section. Strings that several places share, or that map codes to s
 | `src/features/publish/model/previewWords.ts` | S27 preview wording |
 | `src/features/manifests/model/manifestWords.ts` | S36 and S37 purposes, parts, game problems, shipping and check chips, the cross-check notice; `manifestList.ts` S36's groups; `deliveredAssets.ts` S37's asset card |
 | `src/features/inventory/components/useDeleteVersion.ts` | S20's delete confirmations and the pinned-version message |
+| `src/features/audit-log/model/entryText.ts` | S38 actions, kinds of record, outcomes and how a change was made |
 | `src/features/review/components/*.tsx` | S39, inline |
 | `src/features/home/model/homeWords.ts` | S35 counts, attention items, app problems, Publish card lines, readiness cells and status words |
 | `src/features/publish/model/publishOutcome.ts`, `rollbackOutcome.ts` | S27 outcomes |
@@ -1650,6 +1711,7 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 | S27 Publish | Yes | Yes | View | No |
 | S28 MCP & developer tools | Yes (+ All tokens) | Yes | Yes (upload-only) | No |
 | S29 Users | Yes | S6 | S6 | No |
+| S38 Audit log | View | S6 | S6 | No |
 | S39 Review | No (redirected to S35) | No (redirected to S35) | No (redirected to S35) | No |
 
 ### 9.2 Main actions
@@ -1746,3 +1808,4 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-28 — George Dzavashvili — S19: selects and items that read alike under "Needs a choice" get their position (the review of Git Issue #170).
 - 2026-12-28 — George Dzavashvili — S19: a create that stored nothing says the draft was not created because the library changed (the review of Git Issue #170).
 - 2026-12-28 — George Dzavashvili — S19: the selects under "Needs a choice" are disabled during a check too (the review of Git Issue #170).
+- 2026-12-28 — George Dzavashvili — Audit log page (Git Issue #171): new S38 with its filters, list, panel (closed with "Close" or Escape, scrolled into view on narrow screens), focus (none for an entry Back or Forward opens) and states, the known limit of an email read in pieces, its item under "Advanced" for admins, the guarded route, its wording file and its row in the visibility matrix.

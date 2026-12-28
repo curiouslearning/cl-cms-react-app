@@ -83,7 +83,7 @@ describe('SideNav (spec 015, US2 scenarios 1 to 4)', () => {
   it('shows Users under Advanced to an admin only', async () => {
     const { unmount } = await shell('admin')
     await userEvent.click(nav().getByRole('button', { name: 'Advanced' }))
-    expect(nav().getByRole('list', { name: 'Advanced' })).toHaveTextContent('MCP & developer toolsUsers')
+    expect(nav().getByRole('list', { name: 'Advanced' })).toHaveTextContent('MCP & developer toolsUsersAudit log')
     unmount()
     await shell('user')
     await userEvent.click(nav().getByRole('button', { name: 'Advanced' }))

@@ -18,3 +18,5 @@ export const loadHome = () => import('@/features/home')
 export const loadReview = () => import('@/features/review')
 // Git Issue 123: the manifests.
 export const loadManifests = () => import('@/features/manifests')
+// Git Issue 171: the audit log.
+export const loadAuditLog = () => import('@/features/audit-log')

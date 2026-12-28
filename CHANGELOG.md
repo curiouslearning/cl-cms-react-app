@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Audit log for admins** ([spec](specs/171-audit-log-screen/spec.md), Git Issue #171, F14): "Audit log" under Advanced
+  lists every change made in the CMS, newest first: what was done, to which kind of record, by whom, when and with what
+  outcome. Admins narrow it by person (deactivated people included), kind of record and days, and open an entry to see
+  how the change was made, which records it touched, and for a Publish or rollback its revision, languages and
+  manifests. The filters are in the address, so a view can be shared; a link to one
+  entry can stop finding it once newer entries have moved it to a later page. The page only reads; the log keeps no values from
+  before or after a change. Needs the API's part, which is released first.
 - **Outside reviewers** ([spec](specs/061-reviewer-roles/spec.md), Git Issue #61, F18): an admin can add a reviewer on
   Users, as an asset reviewer or a game reviewer, and pick the languages they cover. A reviewer signs in to one read-only
   page, Review, with its own bar and no menu: an asset reviewer looks at and listens to the letters, words, syllables and

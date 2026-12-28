@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.38 (Git Issue #170) · **Last updated:** 2026-12-28
-**Trace targets:** PRD v0.27 (R-01…R-51) · UISPEC v0.32 · TESTSPEC v0.40
+**Status:** v0.39 (Git Issue #171) · **Last updated:** 2026-12-28
+**Trace targets:** PRD v0.28 (R-01…R-51) · UISPEC v0.33 · TESTSPEC v0.41
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -282,6 +282,7 @@ own start (`/review` or `/`). "All" means any staff role.
 | `/apps/:id/contents/:contentId` | `ContentFormPage` (`?schemaRevision=`) | All (read-only for contributors) |
 | `/tokens` | `TokensPage` (tokens) | All |
 | `/users` | `UsersPage` (users) | admin |
+| `/audit-log` | `AuditLogPage` (audit-log; `?person=&record=&from=&to=&page=&entry=`) | admin |
 | `/review` | `ReviewPage` (review), section 7.5 | reviewers only |
 | `*` (inside the shell) | `NotFoundPage` | session |
 
@@ -296,7 +297,7 @@ own start (`/review` or `/`). "All" means any staff role.
 | Language library | Languages (`/languages`), Library (`/library`), UI text (`/ui-text`) | All |
 | Games | Activity library (`/activity-library`), Game library (`/apps`), Content versions (`/inventory`), Upload content (`/upload`) | All |
 | Release | Manifests (`/manifests`), Publish (`/publish`) | All |
-| Advanced (collapsible; opens when the current page is inside it) | MCP & developer tools (`/tokens`), Users (`/users`) | Users: admin only |
+| Advanced (collapsible; opens when the current page is inside it) | MCP & developer tools (`/tokens`), Users (`/users`), Audit log (`/audit-log`) | Users and Audit log: admin only |
 
 A group with no visible item is dropped. `navItemsFor` gives a reviewer no item. The sidebar shows the Home group's one link above
 the groups with no label; the link is current only at `/` (`NavLink` `end`). The breadcrumb picks the item whose path
@@ -525,6 +526,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `revisions` (v2) | `GET /api/revisions/live`; `GET /api/revisions/preview`; `GET /api/revisions?limit=&offset=`; `GET /api/revisions/:n[?include=json]`; `POST /api/revisions` (no body); `POST /api/revisions/:n/rollback` (no body) |
 | `tokens` | `GET /api/mcp-tokens[?scope=all]`; `POST /api/mcp-tokens`; `DELETE /api/mcp-tokens/:id` |
 | `users` | `GET/POST /api/users`; `PATCH/DELETE /api/users/:email` |
+| `auditLog` | `GET /api/audit-log?limit=&offset=[&actor=][&recordType=][&from=][&to=]` (one read; an unknown kind of entry or record is kept as sent) |
 | `review` | `GET /api/review/languages`; `GET /api/review/assets?language=&type=&limit=&offset=`; `GET /api/review/games?language=` (reviewers only, reads only) |
 
 Bodies for languages are sent with exactly the keys the API accepts (its schemas are strict); `PATCH` bodies for apps,
@@ -1108,6 +1110,30 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 - `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the decoder ignores the field the API still
   sends until #45.
 
+### 23.1 Audit log (R-54)
+
+`src/features/audit-log` (Git Issue #171). `/audit-log`, admins only, one read (`auditLog.list`, API DEVSPEC section 40).
+
+- `model/auditParams.ts` keeps the view in the address. `queryOf` turns it into the request: `actor` is the person's
+  user id; `from` is the first day's local start and `to` the start of the day after the last, as the API's `to` is
+  exclusive. `isDay` takes a day that exists, from 2000 to 2100, so a year half typed sends nothing (`AuditFilterBar`'s
+  day field keeps the text, reports whole days only and shows the day in use again on blur) and no address asks for a
+  time the API refuses. `parseView` reads a `record` outside `AUDIT_RECORD_TYPES` (`shared/api`, checked against the
+  contract snapshot), or a `person` over 200 characters, as unset, as the API answers 400 to them. A first day after the
+  last sends no request.
+- `model/entryText.ts` holds the words. `RECORD_TYPES` labels each of `AUDIT_RECORD_TYPES`: a kind the API adds is added
+  to both for the filter, and until then its entries show by the API's name.
+- The API has no route for one entry, and the list sends whole entries, so the panel shows the one on the page.
+- `AuditLogPage` keeps what a person has just opened (`OpenRequest`): the panel moves focus to the heading after a
+  keyboard pick and scrolls it into view when the panel is stacked under the list, and then uses the pick up
+  (`onShown`), so an entry the address opens, Back and Forward included, does neither. While a page loads, an entry not
+  among the rows still on screen shows as loading. Closing finds the row's button by `data-audit-entry`; the buttons
+  that go away once pressed move focus to the filter group first.
+- The previous page stays, marked busy, while the next loads; the page number shown is worked out from the answer's
+  `offset` (`pageAt`). The people come from `users.list()`; its failure leaves the entries usable.
+- The mock serves sample entries (`mock/seedAuditLog.ts`) with the API's filters, and 400 for a kind of record the API
+  does not take; the mock's writes add none.
+
 ## 24. Delivery status, old model (R-37)
 
 Removed by spec 044: the delivery banner, its provider and the `publish` client namespace are gone.
@@ -1445,3 +1471,4 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-28 — George Dzavashvili — Cleanup after the 23 Dec release (Git Issue #172): 8.1 names the API commit the contract snapshot comes from, and the tests' section the accessibility files `a11y.library.spec.tsx` and `a11y.forms.spec.tsx`, split out of `a11y.spec.tsx`.
 - 2026-12-28 — George Dzavashvili — Section 20.3 ties a language version’s create to the request that was checked, drops a check’s late answer and describes the pickers and the `choices` the client sends, and the mock takes `choices` as the API does (Git Issue #170, R-57).
 - 2026-12-28 — George Dzavashvili — Section 20.3: the page does not open a created language version once its panel is no longer shown (the review of Git Issue #170).
+- 2026-12-28 — George Dzavashvili — Audit log page (Git Issue #171): the `/audit-log` route and menu item, the `auditLog` namespace and new section 23.1 on the feature, how a picked entry gets focus and scroll once, and its mock entries.

@@ -98,6 +98,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Publish', path: '/publish', group: 'release' },
   { label: 'MCP & developer tools', path: '/tokens', group: 'advanced' },
   { label: 'Users', path: '/users', group: 'advanced', requires: 'admin' },
+  // Git Issue 171 (R-54): who changed what and when.
+  { label: 'Audit log', path: '/audit-log', group: 'advanced', requires: 'admin' },
 ]
 
 /** The sidebar's items for `role`: none for a reviewer, who has one page and no sidebar (Git Issue 61). */

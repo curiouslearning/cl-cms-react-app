@@ -3,6 +3,7 @@ import { lazy } from 'react'
 import {
   loadActivityLibrary,
   loadApps,
+  loadAuditLog,
   loadHome,
   loadInventory,
   loadLanguages,
@@ -31,6 +32,8 @@ export const InventoryPage = lazy(() => loadInventory().then((m) => ({ default: 
 export const UploadPage = lazy(() => loadUpload().then((m) => ({ default: m.UploadPage })))
 export const TokensPage = lazy(() => loadTokens().then((m) => ({ default: m.TokensPage })))
 export const UsersPage = lazy(() => loadUsers().then((m) => ({ default: m.UsersPage })))
+// Git Issue 171: the audit log, admins only.
+export const AuditLogPage = lazy(() => loadAuditLog().then((m) => ({ default: m.AuditLogPage })))
 export const ContentFormPage = lazy(() => loadApps().then((m) => ({ default: m.ContentFormPage })))
 export const AppDetailPage = lazy(() => loadApps().then((m) => ({ default: m.AppDetailPage })))
 export const AppFormPage = lazy(() => loadApps().then((m) => ({ default: m.AppFormPage })))

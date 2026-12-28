@@ -1,3 +1,3 @@
-- George Dzavashvili — Reviewer roles (Git Issue #61): new section 31.3 (`review`), `reviewer.spec.tsx` in section 9, the client, mock, permission and Users specs in sections 13, 14, 16 and 29, and the coverage row of R-59.
-- George Dzavashvili — Reviewer roles, after the reviews (Git Issue #61): sections 13, 14, 16, 29 and 31.3 count and describe the new cases for the setting, the confirmation, clean-up, published games only and the review list.
+- George Dzavashvili — Reviewer roles (Git Issue #61): new section 31.4 (`review`), `reviewer.spec.tsx` in section 9, the client, mock, permission and Users specs in sections 13, 14, 16 and 29, and the coverage row of R-59.
+- George Dzavashvili — Reviewer roles, after the reviews (Git Issue #61): sections 13, 14, 16, 29 and 31.4 count and describe the new cases for the setting, the confirmation, clean-up, published games only and the review list.
 - George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): sections 13, 14 and 29 count and describe the new cases for the live revision's games and for a role that is out of date.

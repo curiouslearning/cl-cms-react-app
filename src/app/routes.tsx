@@ -31,6 +31,7 @@ import {
   TokensPage,
   UiTextPage,
   UploadPage,
+  AuditLogPage,
   UsersPage,
 } from './pages/lazyPages'
 import { LibraryRedirect } from './pages/LibraryRedirect'
@@ -124,7 +125,11 @@ function sectionRoutes(): RouteObject[] {
     { path: 'tokens', element: <TokensPage /> },
     {
       element: <RequireRole requires="admin" />,
-      children: [{ path: 'users', element: <UsersPage /> }],
+      children: [
+        { path: 'users', element: <UsersPage /> },
+        // Git Issue 171 (R-54): the audit log.
+        { path: 'audit-log', element: <AuditLogPage /> },
+      ],
     },
     { path: '*', element: <NotFoundPage /> },
   ]

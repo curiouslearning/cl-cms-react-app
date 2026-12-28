@@ -23,6 +23,7 @@ import ftmDefinitionJson from './fixtures/ftm-definition.json'
 import { compileDefinition } from './schema/compile'
 import { guardrails } from './schema/guardrails'
 import { addSchemaBuilderDemo } from './seedApps'
+import { auditEntries } from './seedAuditLog'
 // Copy kept in this project (spec 008, research R9): FeedTheMonsterJS/lang/english/ftm_english.json with every
 // top-level field and only Levels[0..2]. The app's schema is the import of fixtures/ftm-content-schema.json (spec 013).
 import ftmEnglishStarter from './fixtures/ftm-english-starter.json'
@@ -495,6 +496,7 @@ export function defaultSeed(): MockDb {
     ...appData(),
     // Spec 024: every app of every language starts automatic.
     languageAppOverrides: [],
+    auditEntries: auditEntries(),
     // Git Issue 123: none stored; the first manifests read makes each language's, as the API's start-up step does.
     gameManifests: [],
     // Git Issue 122: sample data in the three states. Haitian Creole was promoted to QA (the next Publish adds it);
