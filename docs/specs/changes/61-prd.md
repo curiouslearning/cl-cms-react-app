@@ -1,0 +1,1 @@
+- George Dzavashvili — R-59 delivered by `review`, `users` and `auth` (Git Issue #61): an outside reviewer's one read-only page, and an admin letting them in with their languages; section 2 names the two roles.

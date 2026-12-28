@@ -6,7 +6,7 @@
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
 and what it must do. This document does not repeat that text. It says what the web app's part of the product is and
-which requirement ids (R-01 to R-58) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
+which requirement ids (R-01 to R-59) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
 
 Written from the API repo's PRD v0.1 and from reading the code at `4614e2f`; not checked by running the app.
 
@@ -24,6 +24,9 @@ the API for development and tests.
 Signed-in staff in one of three roles: `admin`, `user` (an editor) and `contributor`. The roles and what each may do
 are defined in the API repo's PRD (section 3) and shown screen by screen in this repo's UISPEC. AI assistants, game
 developers and the Curious Reader app do not use the web app.
+
+Outside reviewers (Git Issue #61) sign in as `asset-reviewer` or `game-reviewer` and see one read-only page, in the
+languages an admin gave them. Nobody is one until an admin adds them on Users, which waits for the owner's word.
 
 ## 3. Goals and non-goals
 
@@ -44,7 +47,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | ID | Requirement (short title) | Web feature folder(s) |
 |---|---|---|
 | R-01 | Google sign-in through Firebase, allowlist re-checked every request | `auth` |
-| R-02 | Role-based access (admin, user, contributor) in the API and the web app | `auth` |
+| R-02 | Role-based access (admin, user, contributor; the reviewers are R-59) in the API and the web app | `auth` |
 | R-03 | Admin manages users; removal deactivates and keeps the stable id; every user is listed, active or deactivated, and a deactivated one can be reactivated | `users` |
 | R-04 | Personal MCP tokens (upload/edit), shown once, capped at the owner's role | `tokens` |
 | R-06 | Language create, list, read and edit, with counts | `languages` |
@@ -87,6 +90,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-56 | An AI client's writes to a gameplay document land as drafts, never served; a signed-in editor accepts or discards each | `apps` |
 | R-57 | An editor creates another language's version of a gameplay document from that language's library: what is missing is listed by type, else it is stored as a draft | `apps` |
 | R-58 | An AI client's letter pictures and recordings land as drafts, never served; a signed-in editor finds them from the list ("Draft waiting") and accepts or discards each | `library` |
+| R-59 | Outside reviewers sign in with limited access: an asset reviewer reads text, pictures and recordings, a game reviewer the games, in their languages only; an admin adds them and picks the languages | `review`, `users`, `auth` |
 
 Notes on what is partly built in the web app, as found while writing these specs:
 
@@ -109,6 +113,8 @@ Notes on what is partly built in the web app, as found while writing these specs
   built: links to the QA files (where they live is still to settle with the parent app team) and a state hint on the
   Languages Apps tab (its change refused in QA shows the API's reason). This web part and the API's part (its pull
   request #156) are released together.
+- R-59: the review page (Git Issue #61) only reads. Not built: assignments, checklists, verdicts and comments (#62). A
+  reviewer sees every asset or game of their languages until then. The API's part releases first.
 - R-58: the library's asset panel (Git Issue #83) shows each pending picture or recording an AI client sent as
   "Waiting for review", in words, with its file; editors accept or discard it. The sample data holds one, on the word
   "map". Not built: a list of every media draft across the library, and a mark on the list's rows. The API's part

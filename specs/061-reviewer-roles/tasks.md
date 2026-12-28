@@ -22,6 +22,6 @@ tests and its `[X]` here.
 ## Phase 2: Documents
 
 - [X] T005 `docs/specs/UISPEC.md`: S39 (review page), S29, S1, 3, 7.1 and 9; its fragment.
-- [ ] T006 `docs/specs/PRD.md`: R-59; its fragment.
+- [X] T006 `docs/specs/PRD.md`: R-59; its fragment.
 - [ ] T007 `docs/specs/DEVSPEC.md`: the reviewer's routes and API reads; its fragment.
 - [ ] T008 `docs/specs/TESTSPEC.md` and its fragment, `test-plan.md`, `CHANGELOG.md`.
