@@ -124,8 +124,9 @@ export function SoundsSection({ grapheme, editable, onChange }: SoundsSectionPro
                 label={`audio of ${name(sound)}`}
                 url={sound.hasAudio ? api.graphemes.soundAudioUrl(grapheme.id, sound.id, `${grapheme.updatedAt}-${String(audioRevision)}`) : null}
                 editable={editable}
-                onUpload={async (file) => {
-                  const saved = await api.graphemes.uploadSoundAudio(grapheme.id, sound.id, file)
+                noted
+                onUpload={async (file, note) => {
+                  const saved = await api.graphemes.uploadSoundAudio(grapheme.id, sound.id, file, note)
                   audioChanged(saved.id, saved.hasAudio, 'Audio saved')
                 }}
                 onRemove={async () => {

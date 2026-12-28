@@ -7,6 +7,7 @@ import { acceptFor, checkFile, playAudio, type MediaKind } from '@/shared/lib/me
 import { Button } from './button'
 import { useConfirm } from './confirm-context'
 import { ErrorText, Muted, Row } from './layout'
+import { NoteField } from './note-field'
 import { useToast } from './toast-context'
 
 export interface MediaFileProps {
@@ -17,7 +18,9 @@ export interface MediaFileProps {
   readonly url: string | null
   /** Shows Upload/Replace and Remove; without it the file can only be viewed or played. */
   readonly editable: boolean
-  readonly onUpload: (file: File) => Promise<void>
+  /** Offers editors a note to go with the next upload (Git Issue 39: a letter's sounds). */
+  readonly noted?: boolean
+  readonly onUpload: (file: File, note?: string) => Promise<void>
   readonly onRemove: () => Promise<void>
 }
 
@@ -28,7 +31,7 @@ type Busy = 'uploading' | 'removing' | null
  * button that opens a file picker) and Remove (after a confirmation). A refused file, or a failed upload or removal,
  * is explained next to the controls; the current file stays.
  */
-export function MediaFile({ kind, label, url, editable, onUpload, onRemove }: MediaFileProps) {
+export function MediaFile({ kind, label, url, editable, noted = false, onUpload, onRemove }: MediaFileProps) {
   const confirm = useConfirm()
   const toast = useToast()
   const input = useRef<HTMLInputElement>(null)
@@ -43,6 +46,7 @@ export function MediaFile({ kind, label, url, editable, onUpload, onRemove }: Me
   const errorId = useId()
   const [busy, setBusy] = useState<Busy>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  const [note, setNote] = useState('')
   const has = url !== null
 
   const pick = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -55,7 +59,8 @@ export function MediaFile({ kind, label, url, editable, onUpload, onRemove }: Me
     if (refused) return
     setBusy('uploading')
     try {
-      await onUpload(file)
+      await onUpload(file, note.trim() || undefined)
+      setNote('')
     } catch (error) {
       setProblem(errorMessage(error))
     } finally {
@@ -138,6 +143,7 @@ export function MediaFile({ kind, label, url, editable, onUpload, onRemove }: Me
           </Muted>
         ) : null}
       </Row>
+      {editable && noted ? <NoteField label={`Note about the ${label} (optional)`} value={note} onChange={setNote} /> : null}
       {problem ? <ErrorText id={errorId}>{problem}</ErrorText> : null}
     </Box>
   )

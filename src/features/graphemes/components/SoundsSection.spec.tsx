@@ -237,6 +237,18 @@ describe('SoundsSection (spec 007, US3)', () => {
     expect(controls.db.sounds.find((s) => s.id === seedIds.sound('a'))?.audio?.type).toBe('audio/wav')
   })
 
+  it('sends a note with the sound’s recording (Git Issue 39)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    open('a', 'user', mock)
+    const card = await sounds()
+    const note = card.getByLabelText('Note about the audio of a (/a/) (optional)')
+    await userEvent.type(note, 'less echo')
+    await user().upload(card.getByLabelText('Choose the audio of a (/a/) file'), mp3)
+    await card.findByRole('button', { name: 'Play audio of a (/a/)' })
+    expect((await mock.api.library.audioVersions(seedIds.grapheme('a')))[0]?.note).toBe('less echo')
+    await waitFor(() => expect(note).toHaveValue(''))
+  })
+
   it('refuses audio of another type before uploading', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     const upload = jest.spyOn(mock.api.graphemes, 'uploadSoundAudio')

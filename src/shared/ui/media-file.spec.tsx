@@ -44,7 +44,7 @@ describe('MediaFile (spec 007)', () => {
     expect(screen.getByRole('button', { name: 'Upload audio of c (/k/)' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Remove/ })).not.toBeInTheDocument()
     await user().upload(screen.getByLabelText('Choose the audio of c (/k/) file'), mp3)
-    expect(props.onUpload).toHaveBeenCalledWith(mp3)
+    expect(props.onUpload).toHaveBeenCalledWith(mp3, undefined)
   })
 
   it('opens the file picker from the Upload button', async () => {
@@ -71,7 +71,7 @@ describe('MediaFile (spec 007)', () => {
     const wav = new File(['RIFF'], 'k.wav', { type: 'audio/x-wav' })
     expect(screen.getByLabelText('Choose the audio of c (/k/) file').getAttribute('accept')).toContain('audio/x-wav')
     await user().upload(screen.getByLabelText('Choose the audio of c (/k/) file'), wav)
-    expect(props.onUpload).toHaveBeenCalledWith(wav)
+    expect(props.onUpload).toHaveBeenCalledWith(wav, undefined)
   })
 
   it('shows the server’s refusal of an upload (413, 415)', async () => {
