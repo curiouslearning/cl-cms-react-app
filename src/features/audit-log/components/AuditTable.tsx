@@ -19,10 +19,14 @@ export interface AuditTableProps {
   /** Any filter is set: an empty result then says nothing matches, rather than that nothing is recorded. */
   readonly filtered: boolean
   readonly onClearFilters: () => void
+  /** The open entry's id. */
+  readonly selectedId: string | null
+  /** `byKeyboard` is true for Enter and Space on the row's button (a click with no pointer), false for the mouse. */
+  readonly onSelect: (id: string, byKeyboard: boolean) => void
 }
 
 /** The entries of one page, newest first, with Previous and Next (Git Issue 171). */
-export function AuditTable({ result, page, onPage, filtered, onClearFilters }: AuditTableProps) {
+export function AuditTable({ result, page, onPage, filtered, onClearFilters, selectedId, onSelect }: AuditTableProps) {
   if (result.items.length === 0) {
     return (
       <Stack sx={{ py: 3, gap: 1, alignItems: 'flex-start' }}>
@@ -61,9 +65,9 @@ export function AuditTable({ result, page, onPage, filtered, onClearFilters }: A
         </TableHeader>
         <TableBody>
           {result.items.map((entry) => (
-            <TableRow key={entry.id}>
+            <TableRow key={entry.id} selected={entry.id === selectedId} onActivate={() => onSelect(entry.id, false)}>
               <TableCell>
-                <What entry={entry} />
+                <What entry={entry} selected={entry.id === selectedId} onSelect={(byKeyboard) => onSelect(entry.id, byKeyboard)} />
               </TableCell>
               <TableCell>{recordText(entry.recordType)}</TableCell>
               <TableCell>
@@ -90,10 +94,25 @@ export function AuditTable({ result, page, onPage, filtered, onClearFilters }: A
   )
 }
 
-function What({ entry }: { readonly entry: AuditEntry }) {
+/** The row's button: a row is not focusable, so the keyboard opens an entry here. */
+function What({ entry, selected, onSelect }: { readonly entry: AuditEntry; readonly selected: boolean; readonly onSelect: (byKeyboard: boolean) => void }) {
   const note = noteText(entry)
   return (
-    <>
+    <Box
+      component="button"
+      type="button"
+      aria-current={selected ? 'true' : undefined}
+      onClick={(event) => onSelect(event.detail === 0)}
+      sx={{
+        all: 'unset',
+        boxSizing: 'border-box',
+        display: 'block',
+        cursor: 'pointer',
+        maxWidth: '100%',
+        borderRadius: 0.5,
+        '&:focus-visible': { outline: 2, outlineStyle: 'solid', outlineColor: 'primary.main', outlineOffset: 2 },
+      }}
+    >
       <Box component="span" sx={{ display: 'block', fontWeight: 700 }}>
         {actionText(entry.kind)}
       </Box>
@@ -102,7 +121,7 @@ function What({ entry }: { readonly entry: AuditEntry }) {
           {note}
         </Box>
       )}
-    </>
+    </Box>
   )
 }
 

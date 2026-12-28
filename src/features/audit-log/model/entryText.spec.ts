@@ -1,4 +1,4 @@
-import { actionText, noteText, OUTCOMES, recordText } from './entryText'
+import { actionText, howText, noteText, OUTCOMES, recordText } from './entryText'
 
 const publish = { revision: 4, rollbackOf: null, change: null, languages: [] }
 
@@ -32,5 +32,9 @@ describe('the words of an audit entry (Git Issue 171)', () => {
 
   it('says every outcome in words', () => {
     expect(Object.values(OUTCOMES).map((o) => o.label)).toEqual(['Succeeded', 'Failed', 'Refused'])
+  })
+
+  it('says how a change was made', () => {
+    expect((['session', 'bearer', 'mcp'] as const).map(howText)).toEqual(['Signed in to the CMS', 'With a token, through the API', 'With a token, by an AI client (MCP)'])
   })
 })

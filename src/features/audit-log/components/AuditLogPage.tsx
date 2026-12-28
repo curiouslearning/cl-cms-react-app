@@ -5,11 +5,13 @@ import { useSearchParams } from 'react-router'
 import { errorMessage, useApi, type AuditEntry, type Page } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { ErrorText } from '@/shared/ui/layout'
+import { ListDetailLayout } from '@/shared/ui/list-detail'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { SectionCard } from '@/shared/ui/section-card'
 
 import { daysReversed, DEFAULT_VIEW, isFiltered, pageCount, parseView, queryOf, writeView, type AuditView } from '../model/auditParams'
+import { AuditEntryDetail } from './AuditEntryDetail'
 import { AuditFilterBar } from './AuditFilterBar'
 import { AuditTable } from './AuditTable'
 
@@ -27,6 +29,7 @@ export function AuditLogPage() {
   // The last page stays on screen, marked busy, while the next one loads.
   const [latest, setLatest] = useState<Page<AuditEntry> | null>(null)
   if (list.status === 'ready' && list.data !== latest) setLatest(list.data)
+  const [focusRequest, setFocusRequest] = useState<{ readonly id: string; readonly n: number } | null>(null)
   const result = reversed || list.status === 'error' ? null : list.status === 'ready' ? list.data : latest
 
   return (
@@ -43,29 +46,51 @@ export function AuditLogPage() {
           <LoadFailure message={`Couldn't load the people: ${errorMessage(people.error)}`} onRetry={people.reload} />
         </Box>
       ) : null}
-      <SectionCard title="Entries" padding="compact">
-        <Box aria-busy={list.status === 'loading' || undefined}>
-          {reversed ? (
-            <Box sx={{ py: 1.5 }}>
-              <ErrorText>The first day is after the last day. Change one of them.</ErrorText>
+      <ListDetailLayout
+        detailLabel="Entry detail"
+        list={
+          <SectionCard title="Entries" padding="compact">
+            <Box aria-busy={list.status === 'loading' || undefined}>
+              {reversed ? (
+                <Box sx={{ py: 1.5 }}>
+                  <ErrorText>The first day is after the last day. Change one of them.</ErrorText>
+                </Box>
+              ) : list.status === 'error' ? (
+                <Box sx={{ py: 1.5 }}>
+                  <LoadFailure message={`Couldn't load the audit log: ${errorMessage(list.error)}`} onRetry={list.reload} />
+                </Box>
+              ) : result ? (
+                <AuditTable
+                  result={result}
+                  page={page}
+                  onPage={(next) => show({ ...view, page: next, entry: null })}
+                  filtered={isFiltered(view)}
+                  onClearFilters={() => show(DEFAULT_VIEW)}
+                  selectedId={view.entry}
+                  onSelect={(id, byKeyboard) => {
+                    setFocusRequest((last) => (byKeyboard ? { id, n: (last?.n ?? 0) + 1 } : null))
+                    show({ ...view, entry: id })
+                  }}
+                />
+              ) : (
+                <LoadState />
+              )}
             </Box>
-          ) : list.status === 'error' ? (
-            <Box sx={{ py: 1.5 }}>
-              <LoadFailure message={`Couldn't load the audit log: ${errorMessage(list.error)}`} onRetry={list.reload} />
-            </Box>
-          ) : result ? (
-            <AuditTable
-              result={result}
-              page={page}
-              onPage={(next) => show({ ...view, page: next, entry: null })}
-              filtered={isFiltered(view)}
-              onClearFilters={() => show(DEFAULT_VIEW)}
-            />
-          ) : (
+          </SectionCard>
+        }
+        detail={
+          view.entry !== null && list.status === 'loading' && result === null ? (
             <LoadState />
-          )}
-        </Box>
-      </SectionCard>
+          ) : (
+            <AuditEntryDetail
+              entryId={result === null ? null : view.entry}
+              entry={result?.items.find((e) => e.id === view.entry)}
+              focusRequest={focusRequest}
+              onClear={() => show({ ...view, entry: null })}
+            />
+          )
+        }
+      />
     </>
   )
 }

@@ -1,4 +1,4 @@
-import type { AuditEntry, AuditOutcome } from '@/shared/api'
+import type { AuditEntry, AuditOutcome, AuditVia } from '@/shared/api'
 import type { StatusTone } from '@/shared/ui/status-tones'
 
 const ACTIONS: Readonly<Record<string, string>> = {
@@ -37,6 +37,15 @@ export function noteText({ change, revision, rollbackOf, languages }: Pick<Audit
   if (revision !== null) return `Revision ${String(revision)}${rollbackOf === null ? '' : `, back to revision ${String(rollbackOf)}`}`
   return languages.length === 0 ? null : languages.join(', ')
 }
+
+const WAYS: Readonly<Record<AuditVia, string>> = {
+  session: 'Signed in to the CMS',
+  bearer: 'With a token, through the API',
+  mcp: 'With a token, by an AI client (MCP)',
+}
+
+/** How a change was made. */
+export const howText = (via: AuditVia): string => WAYS[via]
 
 export const OUTCOMES: Readonly<Record<AuditOutcome, { readonly label: string; readonly tone: StatusTone }>> = {
   succeeded: { label: 'Succeeded', tone: 'green' },

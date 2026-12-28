@@ -151,6 +151,8 @@ describe('accessibility: axe finds no violations (spec 004)', () => {
   it('Audit log (admin)', async () => {
     renderApp({ url: '/audit-log', signedInAs: 'admin' })
     await sectionReady('Audit log')
+    await userEvent.click(await screen.findByRole('button', { name: /Revision 3/ }))
+    await screen.findByText('Languages', { selector: 'dt' })
     await expectNoViolations()
   })
 

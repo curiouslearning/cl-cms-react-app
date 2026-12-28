@@ -159,3 +159,77 @@ describe('AuditLogPage: the filters (Git Issue 171, US2)', () => {
     expect(await rows()).toHaveLength(6)
   })
 })
+
+describe('AuditLogPage: an open entry (Git Issue 171, US3)', () => {
+  const panel = async () => within(await screen.findByRole('complementary', { name: 'Entry detail' }))
+  /** The panel's facts, as "name: value". */
+  const facts = async () => (await panel()).getAllByRole('term').map((t) => `${t.textContent}: ${t.nextElementSibling?.textContent ?? ''}`)
+
+  it('shows a change whole: how, the operation, the address, the records and the status, and that values are not kept', async () => {
+    const { router } = open()
+    expect((await panel()).getByText('Select an entry to see what changed.')).toBeInTheDocument()
+    await rows()
+    await userEvent.click(screen.getByRole('button', { name: /POST \/api\/languages\/\{code\}\/status/ }))
+    expect(await (await panel()).findByRole('heading', { name: 'Change' })).toBeInTheDocument()
+    const shown = await facts()
+    expect(shown).toEqual(
+      expect.arrayContaining([
+        'Who: admin@curiouslearning.org',
+        'Kind of record: Languages',
+        'Outcome: Succeeded',
+        'How: Signed in to the CMS',
+        'Operation: POST /api/languages/{code}/status',
+        'Address: /api/languages/haitian-creole/status',
+        'Records: haitian-creole',
+        'Status: 200',
+      ]),
+    )
+    expect(shown.some((f) => f.startsWith('Token'))).toBe(false)
+    expect((await panel()).getByText(/does not keep the values/)).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?entry=audit-5')
+    expect(screen.getByRole('button', { name: /POST \/api\/languages/ })).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('shows the token of a change made with one, and no address or status for MCP', async () => {
+    open('/audit-log?entry=audit-4')
+    await rows()
+    const shown = await facts()
+    expect(shown).toEqual(expect.arrayContaining(['How: With a token, by an AI client (MCP)', 'Token: tok-3', 'Records: w-1w-2']))
+    expect(shown.some((f) => /^(Address|Status)/.test(f))).toBe(false)
+  })
+
+  it('shows the revision and the manifest versions of a publish', async () => {
+    open('/audit-log?entry=audit-3')
+    await rows()
+    expect(await facts()).toEqual(expect.arrayContaining(['Revision: 3', 'Languages: en · manifest version 4sw · manifest version 2']))
+  })
+
+  it('shows why an entry failed, and the revision a rollback put back', async () => {
+    open('/audit-log?entry=audit-2', {
+      beforeRender: (c) => (c.db.auditEntries = c.db.auditEntries.map((e) => (e.id === 'audit-2' ? { ...e, kind: 'rollback', rollbackOf: 1 } : e))),
+    })
+    await rows()
+    expect(await facts()).toEqual(
+      expect.arrayContaining(['Outcome: Failed', 'Reason: Some files are missing from storage. (MISSING_FILES)', 'Put back revision: 1']),
+    )
+  })
+
+  it('moves focus to the panel when opened with the keyboard, not with the mouse', async () => {
+    open()
+    await rows()
+    const button = screen.getByRole('button', { name: /library_upsert_assets/ })
+    await userEvent.click(button)
+    expect(button).toHaveFocus()
+    const other = screen.getByRole('button', { name: /Revision 3/ })
+    other.focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(async () => expect((await panel()).getByRole('heading', { name: 'Publish' })).toHaveFocus())
+  })
+
+  it('says when the entry in the address is not on the page, and lets it go', async () => {
+    const { router } = open('/audit-log?entry=gone')
+    expect(await (await panel()).findByText('This entry is not on this page of the log.')).toBeInTheDocument()
+    await userEvent.click((await panel()).getByRole('button', { name: 'Clear selection' }))
+    expect(router.state.location.search).toBe('')
+  })
+})

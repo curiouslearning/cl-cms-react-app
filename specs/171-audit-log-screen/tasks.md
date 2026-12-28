@@ -23,7 +23,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(171-audit-
   `navLabels.spec.tsx`, `focus.spec.tsx`, `a11y.spec.tsx`.
 - [X] T003 [US2] The filters: person, kind of record, first and last day. Tests: `auditParams.spec.ts`,
   `AuditLogPage.spec.tsx`.
-- [ ] T004 [US3] The panel: what an entry holds. Tests: `entryText.spec.ts`, `AuditLogPage.spec.tsx`, `a11y.spec.tsx`.
+- [X] T004 [US3] The panel: what an entry holds. Tests: `entryText.spec.ts`, `AuditLogPage.spec.tsx`, `a11y.spec.tsx`.
 
 ## Phase 2: The documents
 
