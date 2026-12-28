@@ -1,12 +1,12 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.24 (Git Issue #55) · **Last updated:** 2026-12-23
-**Trace targets:** DEVSPEC v0.35 · UISPEC v0.29 · TESTSPEC v0.37
+**Status:** v0.25 (Git Issue #173) · **Last updated:** 2026-12-28
+**Trace targets:** DEVSPEC v0.36 · UISPEC v0.30 · TESTSPEC v0.38
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
 and what it must do. This document does not repeat that text. It says what the web app's part of the product is and
-which requirement ids (R-01 to R-58) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
+which requirement ids (R-01 to R-62) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
 
 Written from the API repo's PRD v0.1 and from reading the code at `4614e2f`; not checked by running the app.
 
@@ -87,11 +87,13 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-56 | An AI client's writes to a gameplay document land as drafts, never served; a signed-in editor accepts or discards each | `apps` |
 | R-57 | An editor creates another language's version of a gameplay document from that language's library: what is missing is listed by type, else it is stored as a draft | `apps` |
 | R-58 | An AI client's letter pictures and recordings land as drafts, never served; a signed-in editor finds them from the list ("Draft waiting") and accepts or discards each | `library` |
+| R-62 | Anyone signed in (contributors included) tries a gameplay document in its game from the app page ("Launch"), disabled with a reason when the app would get nothing | `apps` |
 
 Notes on what is partly built in the web app, as found while writing these specs:
 
-- R-19: the web app has no screen for removing superseded versions.
-- R-14: the client can list and read library snapshots, but no screen uses those calls.
+- R-19: the web app has no screen for removing superseded versions, by decision (#78, 2026-12-28).
+- R-14: the client can list and read library snapshots, but no screen uses those calls until after cutover, by
+  decision (#78, 2026-12-28).
 - R-26, R-27: the activity library shows the requirements lists in force and the library check; the trial "Asset
   requirements" check page is retired into it (Git Issue #75). R-27 is fully met for every role: the activity library keeps
   a check path (decided by George Dzavashvili on 2026-12-15), and a game's or a book's details check any pickable
@@ -198,3 +200,5 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-22 — George Dzavashvili — R-57 delivered by `library` (the web half of Git Issue #83): an AI client's picture or recording shown plainly as waiting for review, which a signed-in editor accepts or discards, with the note of what is not built; R-18 names editors and admins as the ones who upload signed in, while any token, an `upload` token included, still uploads on the API; R-57's web half also lets an editor find the items with a draft waiting from the list.
 - 2026-12-23 — George Dzavashvili — R-57 delivered by `apps` (Git Issue #55, F7): the content form's "Another language’s version" lists what the target library lacks by type and, when nothing is missing, stores the draft and opens it, with the note of what is not built.
 - 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.
+- 2026-12-28 — George Dzavashvili — Git Issue #173: R-62 (trying a gameplay document in its game from the app page) is delivered by `apps`.
+- 2026-12-28 — George Dzavashvili — Git Issue #173: the notes on R-19 and R-14 say the missing screens are by decision (#78, 2026-12-28).
