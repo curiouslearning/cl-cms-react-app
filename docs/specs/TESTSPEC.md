@@ -751,7 +751,7 @@ The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `
 | R-16 | `ReserveCards.spec.tsx`, `uploadRules.spec.ts` (the slug's format, Git Issue #150), `http/slugs.spec.ts` |
 | R-17 | `CacheableControl`, `NotesDialog` (orientation), `InventoryPage`, `http/content.spec.ts`; read only in `ActivityLibraryPage.spec.tsx` |
 | R-18 | `UploadCards.spec.tsx` (the upload cards for editors only, Git Issue #83), `uploadRules.spec.ts`, `http/uploads.spec.ts`, upload flows in `App.spec.tsx`, mock `createMockApi.spec.ts` (403 for a contributor) |
-| R-19 | `InventoryPage` (notes, delete one version, second confirmation, a pinned version refused naming its manifests), mock `gameManifests.spec.ts` (`VERSION_IS_PINNED`), `NotesDialog`, `http/content.spec.ts`. Removing superseded versions: no web screen found, not automated |
+| R-19 | `InventoryPage` (notes, delete one version, second confirmation, a pinned version refused naming its manifests), mock `gameManifests.spec.ts` (`VERSION_IS_PINNED`), `NotesDialog`, `http/content.spec.ts`. Removing superseded versions: no web screen, by decision (#78, 2026-12-28), not automated |
 | R-20 | `PreviewDialog.spec.tsx`, `previewLog.spec.ts`, `http/content.spec.ts` (previews), `launchUrl.spec.ts` |
 | R-21 | `ActivityLibraryPage.spec.tsx`, `model/activityLibrary.spec.ts` (§22.1), `http/activityLibrary.spec.ts`, mock `activityLibrary.spec.ts`, `a11y.<role>.spec.tsx` |
 | R-22 | `AppListPage`, `AppFormPage`, `AppDetailPage`, `EngineLinkCard`, `model/engineLink`, `http/apps.spec.ts`, `schemaErrors.spec.ts`, mock `apps.spec.ts` |
@@ -818,7 +818,7 @@ of these checks has a matching R-id.
   hand when the contract changes.
 - **No coverage threshold.** Removed: `verify` holds coverage at 80% (spec 076, section 6).
 - **Requirements screens.** The editor's download and individual rule fields have no case of their own (R-26). The screens stay as standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15, Git Issue #75).
-- **Removing superseded versions** (R-19): no web screen or test found.
+- **Removing superseded versions** (R-19): no web screen, by decision (#78, 2026-12-28), so no web test.
 - **Visible focus** is checked on 9 pages (`focus.spec.tsx`), not on the language, app, content or requirements pages; axe covers 23 URLs, Requirement versions, Language assets and a language's check with no versions among them, and the requirements editor.
 - **Color contrast in the rendered page**: axe's color rules cannot run in jsdom; only theme tokens are checked.
 - **Fonts and the scheme's first paint** (spec 112): jsdom loads no font and paints nothing, so the faces' look and

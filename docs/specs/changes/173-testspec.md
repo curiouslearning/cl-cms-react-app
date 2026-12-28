@@ -1,1 +1,2 @@
 - George Dzavashvili — Git Issue #173: the traceability table gains R-62.
+- George Dzavashvili — Git Issue #173: the R-19 row and the known gap say the missing screen for superseded versions is by decision (#78, 2026-12-28).

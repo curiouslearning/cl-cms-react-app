@@ -667,7 +667,8 @@ contents and users include only the fields being changed.
   section (R-12). Focus does not move on its own.
 - **Snapshot** (`SnapshotAction`): `POST /api/library/snapshots { languageCode }`; the answer's `unchanged` flag
   decides "Snapshot <id> created" or "No changes since <id>". The summary reloads after it. Listing or reading older
-  snapshots exists in the client (`library.snapshots`, `snapshot`, `latestSnapshot`) but no screen calls them.
+  snapshots exists in the client (`library.snapshots`, `snapshot`, `latestSnapshot`) but no screen calls them until
+after cutover, by decision (#78, 2026-12-28).
 - **Client checks** (`model/assetRules.ts`, plus the graphemes and words rules): phoneme label and IPA, syllable text
   (100), sentence text and gloss (500), grapheme text (100), word text (100), gloss (500), at most 20 tags of 40
   characters each. Media files (`src/shared/lib/media.ts`): images PNG, JPEG, WebP; audio MPEG, WAV, OGG, WebM (and
