@@ -56,6 +56,20 @@ describe('AuditLogPage: the list (Git Issue 171, US1)', () => {
     await waitFor(async () => expect(await rows()).toHaveLength(50))
   })
 
+  it('numbers the page of the entries on screen while the next one loads', async () => {
+    const { api } = open('/audit-log', { beforeRender: (c) => (c.db.auditEntries = many(51)) })
+    await rows()
+    const second = await api.auditLog.list({ limit: 50, offset: 50 })
+    let answer: () => void = () => undefined
+    jest.spyOn(api.auditLog, 'list').mockReturnValueOnce(new Promise((resolve) => (answer = () => resolve(second))))
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByText('Showing 50 of 51 · Page 1 of 2')).toBeInTheDocument()
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
+    answer()
+    expect(await screen.findByText('Showing 1 of 51 · Page 2 of 2')).toBeInTheDocument()
+    expect(await rows()).toHaveLength(1)
+  })
+
   it('says when the page in the address is past the last, with a way back', async () => {
     open('/audit-log?page=9')
     expect(await screen.findByText('There is no page 9')).toBeInTheDocument()

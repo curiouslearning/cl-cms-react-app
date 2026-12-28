@@ -9,11 +9,12 @@ import { LocalTime } from '@/shared/ui/local-time'
 import { StatusChip } from '@/shared/ui/status-chip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
-import { pageCount } from '../model/auditParams'
+import { pageAt, pageCount } from '../model/auditParams'
 import { actionText, noteText, OUTCOMES, recordText } from '../model/entryText'
 
 export interface AuditTableProps {
   readonly result: Page<AuditEntry>
+  /** The page asked for; `result` can still be the one before, while it loads. */
   readonly page: number
   readonly onPage: (page: number) => void
   /** The way back from a page past the last. */
@@ -34,7 +35,7 @@ export function AuditTable({ result, page, onPage, onFirstPage, filtered, onClea
       <Stack sx={{ py: 3, gap: 1, alignItems: 'flex-start' }}>
         {result.total > 0 ? (
           <>
-            <Typography>{`There is no page ${String(page)}`}</Typography>
+            <Typography>{`There is no page ${String(pageAt(result.offset))}`}</Typography>
             <Button variant="outline" size="sm" onClick={onFirstPage}>
               First page
             </Button>
@@ -89,7 +90,7 @@ export function AuditTable({ result, page, onPage, onFirstPage, filtered, onClea
       </Table>
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'flex-end', gap: 1, py: 1 }}>
         <Pager label="Previous" disabled={page <= 1} onClick={() => onPage(page - 1)} />
-        <Typography variant="body2" color="textSecondary" component="span">{`Page ${String(page)} of ${String(pages)}`}</Typography>
+        <Typography variant="body2" color="textSecondary" component="span">{`Page ${String(pageAt(result.offset))} of ${String(pages)}`}</Typography>
         <Pager label="Next" disabled={page >= pages} onClick={() => onPage(page + 1)} />
       </Stack>
     </>

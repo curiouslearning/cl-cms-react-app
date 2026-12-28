@@ -14,7 +14,7 @@ import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { SectionCard } from '@/shared/ui/section-card'
 
-import { daysReversed, DEFAULT_VIEW, isFiltered, pageCount, parseView, queryOf, writeView, type AuditView } from '../model/auditParams'
+import { daysReversed, DEFAULT_VIEW, isFiltered, pageAt, pageCount, parseView, queryOf, writeView, type AuditView } from '../model/auditParams'
 import { AuditEntryDetail, type OpenRequest } from './AuditEntryDetail'
 import { AuditFilterBar } from './AuditFilterBar'
 import { AuditTable } from './AuditTable'
@@ -60,7 +60,7 @@ export function AuditLogPage() {
         view={view}
         people={people.status === 'ready' ? people.data : []}
         onChange={(change) => show({ ...view, ...change, page: 1, entry: null }, true)}
-        summary={result ? `Showing ${String(result.items.length)} of ${String(result.total)} · Page ${String(page)} of ${String(pageCount(result.total))}` : null}
+        summary={result ? `Showing ${String(result.items.length)} of ${String(result.total)} · Page ${String(pageAt(result.offset))} of ${String(pageCount(result.total))}` : null}
       />
       {people.status === 'error' ? (
         <Box sx={{ mb: 1.5 }}>

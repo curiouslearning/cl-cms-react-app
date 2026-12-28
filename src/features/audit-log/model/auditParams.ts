@@ -90,5 +90,8 @@ export function queryOf({ person, record, from, to, page }: AuditView): AuditLog
   }
 }
 
+/** The 1-based page of the entries that start at `offset`: what is on screen, while the next page still loads. */
+export const pageAt = (offset: number): number => Math.floor(offset / PAGE_SIZE) + 1
+
 /** The number of pages for `total` matches, at least 1. */
 export const pageCount = (total: number): number => Math.max(1, Math.ceil(total / PAGE_SIZE))

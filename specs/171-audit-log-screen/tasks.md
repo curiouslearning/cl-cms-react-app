@@ -52,7 +52,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(171-audit-
 - [X] T016 [US2] Leaving a day field with an unfinished day shows the day in use again. Test: `AuditLogPage.spec.tsx`.
 - [X] T017 [US2] A day after the year 2100 is not a day, so the address can't ask for an impossible time. Test:
   `auditParams.spec.ts`.
-- [ ] T018 [US1] While the next page loads, the page number shown is that of the entries shown. Test:
+- [X] T018 [US1] While the next page loads, the page number shown is that of the entries shown. Test:
   `AuditLogPage.spec.tsx`.
 - [ ] T019 PRD and `CHANGELOG.md`: a shared link to an entry can stop finding it as new entries arrive; no route reads one
   entry.
