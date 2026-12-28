@@ -31,7 +31,7 @@ export function ReviewGames({ language }: { readonly language: ReviewLanguage })
           <TableBody>
             {games.data.map((game) => (
               <TableRow key={game.appKey}>
-                <TableCell>{game.title}</TableCell>
+                <TableCell rowHeader>{game.title}</TableCell>
                 <TableCell>{game.packs.map((p) => `${PART[p.kind]} v${String(p.version)}`).join(' · ')}</TableCell>
               </TableRow>
             ))}

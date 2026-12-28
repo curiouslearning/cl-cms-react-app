@@ -110,7 +110,7 @@ function AssetList({ language, type }: { readonly language: ReviewLanguage; read
 function AssetRow({ asset, lang }: { readonly asset: ReviewAsset; readonly lang: string }) {
   return (
     <TableRow>
-      <TableCell>
+      <TableCell rowHeader>
         <ContentText lang={lang}>{asset.text}</ContentText>
       </TableCell>
       {asset.type === 'grapheme' ? (
