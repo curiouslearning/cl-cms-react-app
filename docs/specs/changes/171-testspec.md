@@ -1,0 +1,1 @@
+- George Dzavashvili — Audit log page (Git Issue #171): new section 31.3 for the `audit-log` feature, the HTTP and mock rows, the accessibility and focus rows and R-54's coverage row.

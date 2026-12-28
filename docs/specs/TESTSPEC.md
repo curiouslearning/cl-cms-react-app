@@ -390,7 +390,7 @@ time out (#47's first run, at load average 55 to 88, had 14 such timeouts in sui
 
 ## 8. Accessibility (R-46, R-02) [auto]
 
-`src/app/a11y.spec.tsx` and the three role files `src/app/a11y.contributor.spec.tsx`, `a11y.user.spec.tsx` and `a11y.admin.spec.tsx` (Git Issue #132; 134 tests in all): axe on the whole app via `renderApp()`. The sweep for a role is one file, defined once in `src/test/a11y.tsx` (`describeAccessibilityFor(role)`), so Jest runs the three side by side with `a11y.spec.tsx`, which holds everything that is not that sweep (26 tests for each role, 56 in `a11y.spec.tsx`).
+`src/app/a11y.spec.tsx` and the three role files `src/app/a11y.contributor.spec.tsx`, `a11y.user.spec.tsx` and `a11y.admin.spec.tsx` (Git Issue #132; 135 tests in all): axe on the whole app via `renderApp()`. The sweep for a role is one file, defined once in `src/test/a11y.tsx` (`describeAccessibilityFor(role)`), so Jest runs the three side by side with `a11y.spec.tsx`, which holds everything that is not that sweep (26 tests for each role, 56 in `a11y.spec.tsx`).
 
 - Every section for each role (one of the role files) at these URLs: Languages, a language's
   page (Apps tab), Library on each tab, a letter's and a word's detail, Content versions, Language assets, Upload
@@ -402,7 +402,7 @@ time out (#47's first run, at load average 55 to 88, had 14 such timeouts in sui
   new content), not-authorized screens for six role and URL pairs (the requirements editor for a user among them), not-found, sign-in (role picker and Google, in each state, including "not allowed"),
   server unavailable, route error screens (section and page variant, crash and chunk failure).
 - The library's detail panel, "Add or upload" and "Edit" dialogs on each tab, delete confirmation, filter bar
-  states; User Management; the navigation drawer and "Advanced" group; dialogs while open (version notes, a
+  states; User Management; the Audit log with an entry open; the navigation drawer and "Advanced" group; dialogs while open (version notes, a
   confirmation, token reveal, game preview).
 - Distinct names for language selects on app and content pages and on Language assets.
 
@@ -416,7 +416,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 | `src/app/routes.spec.tsx` | 9 | Route error boundaries keep header and navigation, Try again, Reload page, keyboard; Firebase SDK download hint |
 | `src/app/shell.spec.tsx` | 1 | The lazily loaded shell failing to download |
 | `src/app/signInLanding.spec.tsx` | 11 | Where a person lands after sign-in, sign-out and session expiry (mock and Google; the default page is Home at `/`), a late 401 from a previous session |
-| `src/app/focus.spec.tsx` | 1 (`it.each`, 9 pages) | The one focus ring (2px, `primary.main`), the menu and account card included, on every keyboard stop of Languages, Content versions, Publish, MCP & developer tools, Users, Language library, UI text, Game library and Upload content; the walk reaches a stop inside `main` |
+| `src/app/focus.spec.tsx` | 1 (`it.each`, 10 pages) | The one focus ring (2px, `primary.main`), the menu and account card included, on every keyboard stop of Languages, Content versions, Publish, MCP & developer tools, Users, Audit log, Language library, UI text, Game library and Upload content; the walk reaches a stop inside `main` |
 | `src/app/navLabels.spec.tsx` | 3 | Sidebar link, breadcrumb and page heading say the same; Library is the one exception ("Language library") |
 | `src/app/layout/AppLayout.spec.tsx` | 9 | Signing out, signed-in person and header |
 | `src/app/layout/SideNav.spec.tsx` | 22 | Menu groups and items per role (the Release group: Manifests then Publish); Home first with no group label, current only at `/` (Git Issue #111); every item with its icon, none a blank space (`it.each`, three roles), UI text's and Activity library's by name (Git Issue #150); the light menu on paper with its right border, the Jost group labels, the text brand block, the current item on `selectedRow` in `primary.main` with its bar and bold text (spec 112); a sidebar link asks before leaving unsaved edits (spec 077), but a modified or non-primary click is left to the browser (`it.each`, 5 kinds) |
@@ -507,6 +507,7 @@ and Git Issue #121's game manifest schemas). `GameManifestEntry`'s problem items
 | `http/uiTexts.spec.ts` | 6 | R-47 to R-49 |
 | `http/activityLibrary.spec.ts` | 6 | R-21 (the tree, an engine, a game's and a book's language tier, refusals) |
 | `http/gameManifests.spec.ts` | 18 | R-52, R-53, R-55 (the list, a manifest with `include=checks` decoded field for field, packs as parts, a gone pin and an unknown problem code, adding, removing and moving a pin with `expectedVersion`, a malformed answer refused, `MANIFEST_CHANGED` kept with its code; Git Issue #116: creating, renaming and describing, deleting with a 204, switching and retitling a game, ordering; Git Issue #122: the state read and an unknown one refused, promoting and moving back with the shown version, the cross-check refusal with its games) |
+| `http/auditLog.spec.ts` | 2 | R-54 (a page field for field with every filter sent; unset filters left out, an unknown kind of entry or record kept) |
 | `http/home.spec.ts` | 6 | R-51 (the summary field for field, the drop reason `manifest-in-development` (Git Issue #122), an unavailable preview and nothing live, an unknown app problem code kept, a malformed answer refused, an API error) |
 
 ## 14. Mock API, the test backend (supports all web R-ids) [auto]
@@ -526,6 +527,7 @@ references, versions). They test the mock, not the API.
 | `uiTexts.spec.ts` (13) | R-47 to R-49 |
 | `activityLibrary.spec.ts` (6) | R-21 (tree order, unset-up nodes, details, lists in force, 404s) |
 | `gameManifests.spec.ts` (25) | R-52, R-53, R-19, R-55 (Git Issue #148: each content version's `pinnedBy` in the list's order, none on an unpinned one, a moved pin, a new upload pinned by nothing; one language manifest per language made on first read, list order, the pins and newer versions, adding with `ENTRY_EXISTS`, removing, moving a pin with `UNKNOWN_VERSION`, `PIN_WRONG_SLOT` and no bump for the same pin, `MANIFEST_CHANGED` with the current version, a pinned version's delete refused with `VERSION_IS_PINNED`; Git Issue #116: creating a study manifest, `LANGUAGE_PURPOSE`, `LANGUAGE_RETIRED` and an unknown language, renaming with no bump when nothing changes, deleting and `LANGUAGE_MANIFEST`, switching and retitling a game, ordering and an order that misses a game; Git Issue #122: the seed's three states, a later language and a new manifest in Development, every change of a manifest in QA refused with `MANIFEST_IN_QA` before the version, Production kept on a change, promote and move back with the version kept, the refusals in the API's order with `details.state` and `details.games`, contributors refused, promote and move back answered without the per-game checks as the API does) |
+| `auditLog.spec.ts` (2) | R-54 (newest first, paged, admins only; person, kind of record and time as the API filters) |
 | `home.spec.ts` (8) | R-51 (the counts, rows in code order without retired languages, library and UI text counts as their own endpoints give them, app problems and short checks, the live revision, a running publish and the preview, nothing live, a session needed) |
 
 ## 15. Shared UI, hooks and helpers (R-46 and supporting) [auto]
@@ -727,6 +729,16 @@ The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `Ap
 The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `App.spec.tsx`, `breadcrumbs.spec.ts`, `prefetch.spec.ts`,
 `permissions.spec.ts` and `SideNav.spec.tsx`.
 
+### 31.3 Feature `audit-log` (R-54) [auto]
+
+| File (`src/features/audit-log/`) | Blocks | Checks |
+|---|---|---|
+| `components/AuditLogPage.spec.tsx` | 18 | The list (columns, order, outcome in words), 50 a page with Next and Previous in the address, a page past the last, nothing recorded, a failed load with "Try again", not for a user or a contributor with no request sent; person (deactivated ones too) and kind of record, days and a day half typed, days reversed, back to page 1, nothing matching with "Clear filters", people that could not load; a change, a token's change, a publish and a failed rollback in the panel, focus by keyboard only, an entry not on the page |
+| `model/auditParams.spec.ts` | 6 | Reading and writing the address, the page's offset, real days only, whole local days in the request, what counts as filtered |
+| `model/entryText.spec.ts` | 5 | The words for kinds of entry, kinds of record, the line beside them, outcomes and how a change was made, with unknown values as sent |
+
+The page is also in `a11y.spec.tsx`, `focus.spec.tsx`, `navLabels.spec.tsx`, `permissions.spec.ts` and `SideNav.spec.tsx`.
+
 ## 32. Requirement coverage
 
 "Not served" means the PRD gives the web app no part in it; see the API repo's TESTSPEC.md.
@@ -787,6 +799,7 @@ The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `
 | R-56 | `versions/DraftReview.spec.tsx`, `model/drafts.spec.ts`, the draft blocks of `ContentFormPage.spec.tsx`, `ContentsTable.spec.tsx` and `ContentVersionHistory.spec.tsx` (§25), `http/apps.spec.ts`, `http/dto.spec.ts`, mock `contentVersions.spec.ts` and `seedApps.spec.ts` |
 | R-57 | `versions/LanguageVersionPanel.spec.tsx`, `model/languageVersion.spec.ts`, the language version blocks of `ContentFormPage.spec.tsx` and `model/drafts.spec.ts` (§25), `http/apps.spec.ts`, `http/dto.spec.ts`, mock `languageVersion.spec.ts` and `seedApps.spec.ts` |
 | R-58 | `AssetMediaDrafts.spec.tsx`, `model/mediaDrafts.spec.ts` (§19), `http/library.spec.ts`, `http/libraryDto.spec.ts`, mock `library.spec.ts` |
+| R-54 | `AuditLogPage.spec.tsx`, `model/auditParams.spec.ts`, `model/entryText.spec.ts` (§31.3), `http/auditLog.spec.ts`, mock `auditLog.spec.ts`, `contractFixtures.spec.ts` (`auditEntryListJson`), `a11y.spec.tsx` |
 | R-51 | `HomePage.spec.tsx`, `model/homeWords.spec.ts` (§31.1), `http/home.spec.ts`, mock `home.spec.ts`, `a11y.<role>.spec.tsx`, `SideNav.spec.tsx`, `breadcrumbs.spec.ts`, `signInLanding.spec.tsx` |
 
 ## 33. Engineering checks with no R-id [auto]
