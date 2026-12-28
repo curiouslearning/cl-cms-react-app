@@ -42,8 +42,7 @@ change (`choices` is in the API's contract since #55).
   - The fields and the pickers are `disabled` while creating.
   - `PlacedLists` takes an optional `control` drawn under a row: the picker.
 - `model/languageVersion.ts`: `choiceRows` gives one row per distinct item without its candidates in the text and
-  without the cap; `keptChoices(choices, needed)` (those still offered); `leftToChoose(choices, needed)` (how many
-  distinct items have none).
+  without the cap; `keptChoices(choices, needed)` (those still offered).
 - `shared/api`: `LanguageVersionChoice`, `LanguageVersionInput.choices`; the HTTP client sends it when given; the
   mock's `matchOf` takes a choice before the match.
 
