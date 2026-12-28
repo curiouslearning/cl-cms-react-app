@@ -416,7 +416,8 @@ manifest itself, so choosing another one keeps the list mounted and unread). `la
   only: no `CurrentLanguageProvider`, language picker, confirmations or prefetch, since the API answers a reviewer 403 on
   the staff endpoints. `useSignOut` (`src/app/layout/`) is the sign-out both layouts use.
 - `ReviewPage` reads `review.languages()`, then `ReviewAssets` (asset reviewer; pages of 50, the list keyed by language
-  and kind so each starts at its first page) or `ReviewGames` (game reviewer). Media addresses come absolute from the API.
+  and kind so each starts at its first page; an offset past a total that has shrunk goes back to the last page) or
+  `ReviewGames` (game reviewer; the API sends published games only). Media addresses come absolute from the API.
 - These checks only choose what to show; the API refuses a reviewer everything else, and staff the review reads (API
   DEVSPEC section 41).
 
@@ -575,6 +576,9 @@ contents and users include only the fields being changed.
   `normalizeRole` maps unknown or missing roles to `contributor`. `canEdit`: admin and user. `isAdmin`:
   admin. `meets(role, 'editor' | 'admin')` backs `RequireRole`. Role checks in the app only hide or refuse UI; the API
   enforces every permission (API DEVSPEC).
+- **`canAddReviewers`** (Git Issue #61) is the one permission read from the session answer (`user.permissions`,
+  `sessionUser` in `src/shared/api/http/dto.ts`): true for an admin where the API's `REVIEWERS_ENABLED` is on. A missing
+  answer means no. `SessionUser` holds it only when it is true, and `UsersPage` reads it with `useCurrentUser()`.
 - R-05 (session-only operations refuse bearer tokens) is server behaviour; the web app always uses the session cookie.
 
 ## 11. Current language (R-07, R-13)
@@ -1095,7 +1099,10 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 - Reviewers (Git Issue #61, R-59): this page is the one place they are let in. "Add user" shows `LanguageChoice` (every
   language as a checkbox) for a reviewer role and sends `reviewLanguages` only then; a reviewer's row opens
   `ReviewLanguagesDialog`, which sends `PATCH { reviewLanguages }`; a reactivation sends the row's languages back. The
-  decoder reads a missing `reviewLanguages` as none (an API from before #61). The seed holds no reviewer.
+  decoder reads a missing `reviewLanguages` as none (an API from before #61). The seed holds no reviewer. The reviewer
+  roles are offered only with `canAddReviewers` (section 10), plus the role a row already has; the API's 400 shows as any
+  failure does. The dialog reads the languages again before it saves and leaves out codes that are gone. `confirmRole` asks
+  before a change between staff and reviewer, both ways.
 - `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the decoder ignores the field the API still
   sends until #45.
 
@@ -1122,7 +1129,9 @@ the Manifests pages of R-52 and R-53 (section 7.4).
 `src/shared/api/mock/` implements the whole `CmsApi` in memory from a seed (`seed.ts`, `seedApps.ts`, fixtures in
 `mock/fixtures/`), including schema checks and versioning (`mock/schema/`), revisions, language apps and usages.
 `MockRuntime.call` refuses a reviewer (403) on every access but `reviewer`, `asset-reviewer` and `game-reviewer`, and staff
-on those (Git Issue #61). Data resets on reload. In development the mock delays each call by 250 ms and `window.cmsMock` offers:
+on those (Git Issue #61). `db.reviewersEnabled` stands for the API's `REVIEWERS_ENABLED`; it is on in the mock. The mock's
+review reads use the API's text order and publish rule, and a role change or a language delete cleans up as the API's
+does. Data resets on reload. In development the mock delays each call by 250 ms and `window.cmsMock` offers:
 `failNext(message)`, `failNextNetwork()`, `setOffline(bool)`, `expireSession()`,
 `setProvider('mock' | 'firebase')` (then reload), `nextGoogleSignIn({ email } | { failure })` and `reset()`.
 A deployed mock-mode build keeps the role picker whatever the tab's storage says. Launch and public audio links in

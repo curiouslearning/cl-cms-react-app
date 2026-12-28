@@ -46,5 +46,5 @@ tests and its `[X]` here.
 - [X] T019 The contract snapshot, from the API branch after its review fixes. Test: `contractFixtures.spec.ts`.
 - [X] T020 UISPEC: S29 and S39.
 - [X] T021 PRD: R-59.
-- [ ] T022 DEVSPEC: the session's permission, the Users page, the review page and the mock.
+- [X] T022 DEVSPEC: the session's permission, the Users page, the review page and the mock.
 - [ ] T023 TESTSPEC, `test-plan.md`, `spec.md` and `CHANGELOG.md`.
