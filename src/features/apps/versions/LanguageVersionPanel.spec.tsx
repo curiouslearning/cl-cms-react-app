@@ -212,7 +212,25 @@ describe('LanguageVersionPanel: another language’s version, filled from its li
     expect(onCreated).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Create draft' }))
     await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1))
-    expect(call.mock.calls[1]?.[2].choices).toHaveLength(2)
+    expect(call.mock.calls[1]?.[2].choices).toEqual([
+      { type: 'grapheme', sourceId: seedIds.grapheme('c'), targetId: LOOK_ALIKE },
+      { type: 'sound', sourceId: seedIds.sound('c'), targetId: soundId },
+    ])
+  })
+
+  it('keeps the choices for the check after a refused create (Git Issue 170, review)', async () => {
+    const { mock, soundId } = await withLookAlike()
+    await userEvent.selectOptions(letterPicker(), 'C')
+    await userEvent.selectOptions(soundPicker(), soundId)
+    jest.spyOn(mock.api.appContents, 'createLanguageVersion').mockRejectedValueOnce(new ApiError('Content does not match the app schema 3.0.0', 422, { code: 'CONTENT_INVALID' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Create draft' }))
+    expect(await screen.findByText('Content does not match the app schema 3.0.0')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Create draft' })).not.toBeInTheDocument()
+    await check()
+    await screen.findByRole('heading', { name: 'Result for Hindi' })
+    expect(letterPicker()).toHaveValue(LOOK_ALIKE)
+    expect(soundPicker()).toHaveValue(soundId)
+    expect(screen.getByRole('button', { name: 'Create draft' })).toBeInTheDocument()
   })
 
   it('clears the result when the language or the name changes', async () => {

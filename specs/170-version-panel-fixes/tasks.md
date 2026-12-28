@@ -50,3 +50,6 @@ The independent review approved with nits: one medium (M1), five low (L1 to L5).
   `LanguageVersionPanel.spec.tsx`.
 - [X] T013 Fix T004 (review L2): a create that stored nothing showed a new result with no word of why. The result now
   says "The draft was not created: the library changed since the check." Test: `LanguageVersionPanel.spec.tsx`.
+- [X] T014 Fix T004's tests (review L3): nothing checked that the choices outlive a refused create, and the next create's
+  choices were only counted. `LanguageVersionPanel.spec.tsx` refuses a create with a 422, checks again and finds the
+  choices (it fails with the choices emptied on a refusal), and compares both pairs sent.
