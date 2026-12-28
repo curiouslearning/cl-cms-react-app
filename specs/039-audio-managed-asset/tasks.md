@@ -19,6 +19,6 @@ task, fast mode. Source comments say "Git Issue 39", never "#" and the number.
 
 ## Phase 3: Documents
 
-- [ ] T005 UISPEC (S10, S12) and its fragment.
+- [X] T005 UISPEC (S10, S12) and its fragment.
 - [ ] T006 DEVSPEC (client, mock) and its fragment.
 - [ ] T007 PRD (R-60 for the web) and TESTSPEC, their fragments; CHANGELOG; `test-plan.md`.
