@@ -157,6 +157,19 @@ describe('UsersPage: letting a reviewer in (Git Issue 61, US4)', () => {
     expect((await row()).queryByRole('button', { name: /^Change languages/ })).not.toBeInTheDocument()
   })
 
+  it('does not give back a language another admin took away while the dialog was open, says why, and shows the real list', async () => {
+    const { controls } = renderApp({ url: '/users', signedInAs: 'admin', beforeRender: withReviewer('game-reviewer', ['sw', 'en']) })
+    await userEvent.click((await row()).getByRole('button', { name: `Change languages of ${EMAIL}` }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await userEvent.click(await dialog.findByRole('checkbox', { name: 'Hindi (hi)' }))
+    controls.db.users = controls.db.users.map((u) => (u.email === EMAIL ? { ...u, reviewLanguages: ['en'] } : u))
+    await userEvent.click(dialog.getByRole('button', { name: 'Save languages' }))
+    expect(await dialog.findByText(`The languages of ${EMAIL} were changed by someone else; reload and try again`)).toBeInTheDocument()
+    expect(stored(controls)?.reviewLanguages).toEqual(['en'])
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    expect(await (await row()).findByText('Languages: en')).toBeInTheDocument()
+  })
+
   it('brings a deactivated reviewer back with their languages', async () => {
     const { controls } = renderApp({ url: '/users', signedInAs: 'admin', beforeRender: withReviewer('asset-reviewer', ['sw'], true) })
     expect((await row()).queryByRole('button', { name: /^Change languages/ })).not.toBeInTheDocument()

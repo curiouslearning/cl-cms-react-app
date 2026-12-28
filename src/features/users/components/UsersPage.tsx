@@ -180,10 +180,11 @@ export function UsersPage() {
   const reloadIfStale = async (error: unknown, ...stale: readonly (404 | 409)[]) => {
     if (error instanceof ApiError && stale.some((status) => status === error.status)) await result.reload()
   }
-  // The languages belong to the role the row showed, so that role is sent too (Git Issue 61).
+  // Chosen from the role and the languages the dialog opened with, so both are sent too: a language another admin took
+  // away meanwhile is not given back (Git Issue 61).
   const saveLanguages = async (user: AllowedUser, reviewLanguages: readonly string[]) => {
     try {
-      await save(user, { reviewLanguages, expectedRole: user.role }, 'Languages updated')
+      await save(user, { reviewLanguages, expectedRole: user.role, expectedReviewLanguages: user.reviewLanguages }, 'Languages updated')
     } catch (e) {
       await reloadIfStale(e, 404, 409)
       throw e

@@ -100,6 +100,16 @@ describe('mock API: users', () => {
     expect(await api.users.update(email, { role: 'contributor', expectedRole: 'user' })).toMatchObject({ role: 'contributor' })
   })
 
+  it('refuses languages chosen on a page that showed others, in any order (Git Issue 61)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    const email = 'juma@partner.org'
+    await api.users.add({ email, note: '', role: 'asset-reviewer', reviewLanguages: ['sw'] })
+    await expect(api.users.update(email, { reviewLanguages: ['sw', 'en'], expectedReviewLanguages: ['sw', 'en'] })).rejects.toMatchObject({ status: 409 })
+    expect((await api.users.list()).find((u) => u.email === email)?.reviewLanguages).toEqual(['sw'])
+    await api.users.update(email, { reviewLanguages: ['sw', 'en'], expectedReviewLanguages: ['sw'] })
+    expect(await api.users.update(email, { reviewLanguages: [], expectedReviewLanguages: ['en', 'sw'] })).toMatchObject({ reviewLanguages: [] })
+  })
+
   it('takes a deleted language from every reviewer (Git Issue 61)', async () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
     const email = 'juma@partner.org'

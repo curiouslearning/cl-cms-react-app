@@ -104,6 +104,9 @@ export function mockUsers(rt: MockRuntime): UsersApi {
         if (patch.expectedRole !== undefined && patch.expectedRole !== current.role) {
           throw new ApiError(`The role of ${email} was changed by someone else; reload and try again`, 409)
         }
+        if (patch.expectedReviewLanguages !== undefined && [...patch.expectedReviewLanguages].sort().join() !== [...current.reviewLanguages].sort().join()) {
+          throw new ApiError(`The languages of ${email} were changed by someone else; reload and try again`, 409)
+        }
         const role = patch.role ?? current.role
         // Another reviewer role, or a language they do not have yet; taking either away is always allowed.
         const adds = role !== current.role || (patch.reviewLanguages ?? []).some((code) => !current.reviewLanguages.includes(code))
