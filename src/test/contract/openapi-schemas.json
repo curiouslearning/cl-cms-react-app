@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 615e0b9b",
+  "source": "cl-cms-express-api docs/openapi.yaml at 9edae55c",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -3013,6 +3013,28 @@
         "fileUrl": {
           "type": "string",
           "description": "The signed-in route of the file (`/api/library/audio-versions/{id}/file`); never public."
+        }
+      }
+    },
+    "SnapshotAudioVersions": {
+      "type": "object",
+      "required": [
+        "versions",
+        "notKept"
+      ],
+      "properties": {
+        "versions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/AudioVersion"
+          }
+        },
+        "notKept": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The sounds of a grapheme whose recording was replaced before versions were kept."
         }
       }
     },
