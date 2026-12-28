@@ -47,4 +47,4 @@ tests and its `[X]` here.
 - [X] T020 UISPEC: S29 and S39.
 - [X] T021 PRD: R-59.
 - [X] T022 DEVSPEC: the session's permission, the Users page, the review page and the mock.
-- [ ] T023 TESTSPEC, `test-plan.md`, `spec.md` and `CHANGELOG.md`.
+- [X] T023 TESTSPEC, `test-plan.md`, `spec.md` and `CHANGELOG.md`.

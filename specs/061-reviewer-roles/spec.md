@@ -44,7 +44,7 @@ That is the one place reviewers are let in. No seed or setting makes one.
 1. **Given** an asset reviewer with languages, **When** the page opens, **Then** it shows the first language's letters:
    text, picture and a player for each recording, or that there is none; they can choose another of their languages and
    words, syllables or sentences, and page through a long list.
-2. **Given** a game reviewer with languages, **Then** it shows the games switched on in the language, with the version
+2. **Given** a game reviewer with languages, **Then** it shows the published games of the language, with the version
    of each part.
 3. **Given** a reviewer with no language, **Then** the page says none is assigned yet and whom to ask.
 4. **Given** a read that fails, **Then** the message shows with "Try again".
@@ -64,6 +64,10 @@ That is the one place reviewers are let in. No seed or setting makes one.
 2. **Given** a reviewer in the list, **Then** the row names their languages, and "Change languages" opens a dialog that
    saves another choice.
 3. **Given** a deactivated reviewer, **When** they are reactivated, **Then** their languages come back too.
+4. **Given** a server whose `REVIEWERS_ENABLED` is off (the default), **Then** no reviewer level or role is offered, a
+   reviewer's row still shows theirs, and a refusal by the server is shown.
+5. **Given** a change between a staff role and a reviewer role, **Then** the page says what is lost and asks first.
+6. **Given** a language deleted since the page loaded, **When** a reviewer's languages are saved, **Then** it is left out.
 
 ## Requirements
 
@@ -72,6 +76,7 @@ That is the one place reviewers are let in. No seed or setting makes one.
 - **FR-003** `AllowedUser.reviewLanguages`; sent on add and update only when given.
 - **FR-004** `/review`, for reviewers only; every other signed-in route, for staff only.
 - **FR-005** The Users page's level options, language choice and row.
+- **FR-007** `SessionUser.canAddReviewers`, from `GET /api/me`'s `permissions.canAddReviewers`; missing means no.
 - **FR-006** No axe violation on the reviewer's page, for each role.
 
 ## Clarifications (session 2026-12-28, answered by the author)
@@ -83,6 +88,8 @@ That is the one place reviewers are let in. No seed or setting makes one.
   reviewer has no language until one is added on Users with languages: the sample data holds no reviewer.
 - Q: May the admin change staff to a reviewer in the row? A: Yes, as any role; they then have no language until one is
   chosen, and see nothing.
+- Q: Which games? A: Published ones only (product owner, 28 Dec 2026); the API decides, the mock follows its rule.
+- Q: Is a level hidden or disabled where reviewers are off? A: Hidden: until the setting is on, staff see no change.
 
 ## Assumptions
 

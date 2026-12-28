@@ -23,10 +23,12 @@ lowest layer (TESTSPEC 2.2).
 | US2.1 to US2.5 | The page for each role, no language, a failed read, no changing control | `ReviewPage.spec.tsx` |
 | US3.1 to US3.3 | A reviewer's start and every other address; staff at `/review`; requests sent | `src/app/reviewer.spec.tsx` |
 | US4.1 to US4.3 | Adding, changing languages, reactivating | `UsersPage.reviewers.spec.tsx` |
+| US4.4 | The setting off: levels hidden, the refusal shown, the session's permission read | `UsersPage.reviewers.spec.tsx`, `mock/curation.spec.ts`, `http/dto.spec.ts`, `sessionInfo.spec.ts` |
+| US4.5, US4.6 | The confirmation both ways; a deleted language left out | `UsersPage.reviewers.spec.tsx` |
 
 ## 4. Edge cases
 
-An empty kind and no game on; the first and last page's buttons; languages ticked, then the level changed back to staff;
+An empty kind and no published game; a list that became shorter; a letter with one label twice; the first and last page's buttons; languages ticked, then the level changed back to staff;
 a change that fails keeps its dialog; a reviewer nobody added.
 
 ## 5. Manual checklist (not run)
@@ -38,12 +40,12 @@ a change that fails keeps its dialog; a reviewer nobody added.
 
 ## 6. Results
 
-Fast mode at each commit (its message has the counts). The whole Jest suite passed once on the finished branch: 279
-suites, 6466 tests. The build, the size check, coverage and the browser tests have not been run.
+Fast mode at each commit (its message has the counts). The full `npm run verify` runs once after the review
+fixes, before the pull request; its counts are in the pull request.
 
 ## 7. Known gaps and risks
 
 - Nothing here was seen in a browser.
-- The web needs the API's part released first; an older web shows a reviewer the contributor's menu, whose pages the API
+- The web needs the API's part released first, and the API's `REVIEWERS_ENABLED` on before a level shows; an older web shows a reviewer the contributor's menu, whose pages the API
   refuses.
-- A reviewer sees every asset or game of their languages until #62 assigns them.
+- A reviewer sees every asset or published game of their languages until #62 assigns them.
