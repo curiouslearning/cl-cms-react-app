@@ -34,7 +34,7 @@ async function twice() {
 }
 
 // The letter "c" of the mock and two sounds it had before.
-const PLAYERS = ['A removed sound, version 1 (1 of 2)', 'A removed sound, version 1 (2 of 2)', 'Sound /k/, version 1']
+const PLAYERS = ['Sound /k/, version 1', 'A removed sound, version 1 (1 of 2)', 'A removed sound, version 1 (2 of 2)']
 
 // Git Issue 39: every recording that was served is kept.
 describe('AssetDetail: recordings (Git Issue 39)', () => {

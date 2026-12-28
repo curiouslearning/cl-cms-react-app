@@ -11,7 +11,7 @@ import { LocalTime } from '@/shared/ui/local-time'
 import { LoadState } from '@/shared/ui/page'
 import { StatusChip } from '@/shared/ui/status-chip'
 
-import { versionWhats } from '../model/mediaDrafts'
+import { inSoundOrder, versionWhats } from '../model/mediaDrafts'
 import { PanelSection } from './PanelSection'
 
 /**
@@ -52,10 +52,11 @@ function Recordings({ asset }: { readonly asset: LibraryAssetDetail }) {
   if (result.status === 'error') return <LoadFailure message={`Couldn't load the recordings: ${errorMessage(result.error)}`} onRetry={reload} />
   if (result.data.length === 0) return <Muted>No recordings yet</Muted>
   const sounds = asset.detail.type === 'grapheme' ? asset.detail.sounds : []
-  const names = versionWhats(result.data, sounds)
+  const versions = inSoundOrder(result.data, sounds)
+  const names = versionWhats(versions, sounds)
   return (
     <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 1.5 }}>
-      {result.data.map((version, index) => (
+      {versions.map((version, index) => (
         <Box component="li" key={version.id} sx={{ display: 'grid', gap: 0.5, minWidth: 0, overflowWrap: 'anywhere' }}>
           <Recording version={version} what={names[index] ?? ''} />
         </Box>

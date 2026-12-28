@@ -28,7 +28,7 @@ task, fast mode. Source comments say "Git Issue 39", never "#" and the number.
 - [X] T008 The confirmations that remove a recording say it is kept (W1). Tests: `AssetAudio.spec.tsx`, `media-file.spec.tsx`.
 - [X] T009 Recordings with the same words are told apart: "(1 of 2)" (W2). Tests: `mediaDrafts.spec.ts`,
   `AssetRecordings.spec.tsx`.
-- [ ] T010 A letter's recordings are listed in the order the panel lists its sounds (W3). Tests: `mediaDrafts.spec.ts`,
+- [X] T010 A letter's recordings are listed in the order the panel lists its sounds (W3). Tests: `mediaDrafts.spec.ts`,
   `AssetRecordings.spec.tsx`.
 - [ ] T011 A note typed while a recording uploads is kept (W5). Tests: `AssetAudio.spec.tsx`, `media-file.spec.tsx`.
 - [ ] T012 A language that has recordings cannot be deleted: the refusal is shown. Tests: `LanguagesPage.spec.tsx`, mock

@@ -1,6 +1,6 @@
 import type { AudioVersion, MediaDraft, SoundView } from '@/shared/api'
 
-import { draftWhat, versionWhat, versionWhats } from './mediaDrafts'
+import { draftWhat, inSoundOrder, versionWhat, versionWhats } from './mediaDrafts'
 
 const draft = (over: Partial<MediaDraft> = {}): MediaDraft => ({
   id: 'd1',
@@ -39,6 +39,15 @@ describe('versionWhat (Git Issue 39)', () => {
     expect(versionWhat(version(null), [])).toBe('Version 2')
     expect(versionWhat(version('s1'), sounds)).toBe('Sound /k/, version 2')
     expect(versionWhat(version('gone'), sounds)).toBe('A removed sound, version 2')
+  })
+
+  it("follows the order of the letter's sounds, a removed sound's last; without sounds, the order given", () => {
+    const [k] = sounds
+    if (!k) throw new Error('No sound')
+    const given = [version('gone'), version('s1'), { ...version('s2'), version: 1 }, { ...version('s1'), version: 1 }]
+    const order = (list: readonly AudioVersion[]) => list.map((v) => `${v.soundId ?? '-'} ${String(v.version)}`)
+    expect(order(inSoundOrder(given, [{ ...k, id: 's2' }, k]))).toEqual(['s2 1', 's1 2', 's1 1', 'gone 2'])
+    expect(order(inSoundOrder(given, []))).toEqual(order(given))
   })
 
   it('numbers the ones that read the same', () => {

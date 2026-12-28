@@ -11,6 +11,15 @@ export function draftWhat(draft: MediaDraft, sounds: readonly SoundView[]): stri
   return sound ? `Recording of the sound ${sound.phoneme.label}` : 'Recording of a sound'
 }
 
+/** The recordings in the order the panel lists the letter's sounds, those of removed sounds last; else as they came. */
+export function inSoundOrder(versions: readonly AudioVersion[], sounds: readonly SoundView[]): readonly AudioVersion[] {
+  const place = ({ soundId }: AudioVersion): number => {
+    const index = sounds.findIndex((s) => s.id === soundId)
+    return index === -1 ? sounds.length : index
+  }
+  return [...versions].sort((a, b) => place(a) - place(b))
+}
+
 /** `versionWhat` of each; the ones that read the same (removed sounds have no name) are numbered: "… (1 of 2)". */
 export function versionWhats(versions: readonly AudioVersion[], sounds: readonly SoundView[]): readonly string[] {
   const names = versions.map((version) => versionWhat(version, sounds))
