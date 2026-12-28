@@ -34,14 +34,13 @@ export function AuditFilterBar({ view, people, onChange, summary }: AuditFilterB
         ))}
         {view.person !== null && !people.some((u) => u.id === view.person) ? <option value={view.person}>{view.person}</option> : null}
       </NativeSelect>
-      <NativeSelect compact aria-label="Kind of record" value={view.record ?? ''} onChange={(e) => onChange({ record: e.target.value || null })}>
+      <NativeSelect compact aria-label="Kind of record" value={view.record ?? ''} onChange={(e) => onChange({ record: RECORD_TYPES.find((r) => r.id === e.target.value)?.id ?? null })}>
         <option value="">Any kind of record</option>
         {RECORD_TYPES.map(({ id, label }) => (
           <option key={id} value={id}>
             {label}
           </option>
         ))}
-        {view.record !== null && !RECORD_TYPES.some((r) => r.id === view.record) ? <option value={view.record}>{view.record}</option> : null}
       </NativeSelect>
       <DayField label="From" value={view.from} onChange={(from) => onChange({ from })} />
       <DayField label="To" value={view.to} onChange={(to) => onChange({ to })} />

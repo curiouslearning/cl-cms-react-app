@@ -2158,6 +2158,10 @@ export interface AuditEntry {
   readonly recordType: string | null
 }
 
+/** The kinds of record the API's `recordType` filter takes; it answers 400 for any other. */
+export const AUDIT_RECORD_TYPES = ['language', 'library', 'app', 'engine', 'content-item', 'manifest', 'requirements', 'publish', 'user', 'token'] as const
+export type AuditRecordType = (typeof AUDIT_RECORD_TYPES)[number]
+
 export interface AuditLogQuery {
   readonly limit: number
   readonly offset: number

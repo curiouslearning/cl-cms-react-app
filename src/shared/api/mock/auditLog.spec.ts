@@ -22,6 +22,7 @@ describe('the mock audit log (Git Issue 171)', () => {
     const ids = async (query: object) => (await api.auditLog.list({ ...all, ...query })).items.map((e) => e.id)
     expect(await ids({ actor: EDITOR })).toEqual(items.filter((e) => e.actor.userId === EDITOR).map((e) => e.id))
     expect(await ids({ recordType: 'library' })).toEqual(items.filter((e) => e.recordType === 'library').map((e) => e.id))
+    await expect(ids({ recordType: 'group' })).rejects.toMatchObject({ status: 400 })
     const [newest, next] = items
     if (!newest || !next) throw new Error('the sample has entries')
     expect(await ids({ from: next.at, to: newest.at })).toEqual([next.id])

@@ -1,5 +1,7 @@
 import Ajv2020 from 'ajv/dist/2020'
 
+import { AUDIT_RECORD_TYPES } from '@/shared/api'
+
 import snapshot from './contract/openapi-schemas.json'
 import * as fx from './contractFixtures'
 
@@ -141,6 +143,10 @@ describe('contract fixtures follow the API contract (spec 076, US2)', () => {
 
   it.each(FIXTURES)('%s is a valid %s', (_, schema, json) => {
     expect(errorsOf(schema, json)).toEqual([])
+  })
+
+  it('the kinds of record the audit log filters by are the contract\'s (Git Issue 171)', () => {
+    expect([...AUDIT_RECORD_TYPES]).toEqual(snapshot.schemas.AuditRecordType.enum)
   })
 
   it('refuses a fixture that breaks its schema', () => {

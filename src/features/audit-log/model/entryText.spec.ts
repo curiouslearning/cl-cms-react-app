@@ -1,4 +1,6 @@
-import { actionText, howText, noteText, OUTCOMES, recordText } from './entryText'
+import { AUDIT_RECORD_TYPES } from '@/shared/api'
+
+import { actionText, howText, noteText, OUTCOMES, RECORD_TYPES, recordText } from './entryText'
 
 const publish = { revision: 4, rollbackOf: null, change: null, languages: [] }
 
@@ -19,6 +21,7 @@ describe('the words of an audit entry (Git Issue 171)', () => {
     expect(recordText('library')).toBe('Library and UI text')
     expect(recordText('group')).toBe('group')
     expect(recordText(null)).toBe('Not known')
+    expect(RECORD_TYPES.map((r) => r.id).sort()).toEqual([...AUDIT_RECORD_TYPES].sort())
   })
 
   it('says beside the action what it was about: the operation, the revision or the languages', () => {

@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box'
+import Stack from '@mui/material/Stack'
 import { useTheme } from '@mui/material/styles'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useMemo, useState } from 'react'
@@ -6,6 +7,7 @@ import { useSearchParams } from 'react-router'
 
 import { errorMessage, useApi, type AuditEntry, type Page } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
+import { Button } from '@/shared/ui/button'
 import { ErrorText } from '@/shared/ui/layout'
 import { ListDetailLayout } from '@/shared/ui/list-detail'
 import { LoadFailure } from '@/shared/ui/load-failure'
@@ -60,9 +62,14 @@ export function AuditLogPage() {
                   <ErrorText>The first day is after the last day. Change one of them.</ErrorText>
                 </Box>
               ) : list.status === 'error' ? (
-                <Box sx={{ py: 1.5 }}>
+                <Stack sx={{ py: 1.5, gap: 1, alignItems: 'flex-start' }}>
                   <LoadFailure message={`Couldn't load the audit log: ${errorMessage(list.error)}`} onRetry={list.reload} />
-                </Box>
+                  {isFiltered(view) ? (
+                    <Button variant="outline" size="sm" onClick={() => show(DEFAULT_VIEW)}>
+                      Clear filters
+                    </Button>
+                  ) : null}
+                </Stack>
               ) : result ? (
                 <AuditTable
                   result={result}

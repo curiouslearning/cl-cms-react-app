@@ -1,4 +1,4 @@
-import type { AuditEntry, AuditOutcome, AuditVia } from '@/shared/api'
+import type { AuditEntry, AuditOutcome, AuditRecordType, AuditVia } from '@/shared/api'
 import type { StatusTone } from '@/shared/ui/status-tones'
 
 const ACTIONS: Readonly<Record<string, string>> = {
@@ -13,7 +13,7 @@ const ACTIONS: Readonly<Record<string, string>> = {
 export const actionText = (kind: string): string => ACTIONS[kind] ?? kind
 
 /** The kinds of record the API knows (its `AuditRecordType`), by the menu's names where there is one, in its order. */
-export const RECORD_TYPES: readonly { readonly id: string; readonly label: string }[] = [
+export const RECORD_TYPES: readonly { readonly id: AuditRecordType; readonly label: string }[] = [
   { id: 'language', label: 'Languages' },
   { id: 'library', label: 'Library and UI text' },
   { id: 'app', label: 'Game library' },

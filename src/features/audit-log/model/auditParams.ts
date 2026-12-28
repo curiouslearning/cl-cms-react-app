@@ -1,11 +1,11 @@
-import type { AuditLogQuery } from '@/shared/api'
+import { AUDIT_RECORD_TYPES, type AuditLogQuery, type AuditRecordType } from '@/shared/api'
 
 /** What the Audit log shows, kept in the URL query (Git Issue 171). */
 export interface AuditView {
   /** A person's user id. */
   readonly person: string | null
   /** A kind of record, as the API names it. */
-  readonly record: string | null
+  readonly record: AuditRecordType | null
   /** The first and the last day, `YYYY-MM-DD`, in the reader's time zone; both included. */
   readonly from: string | null
   readonly to: string | null
@@ -22,6 +22,9 @@ export const PAGE_SIZE = 50
 
 /** The largest `?page` accepted: a link with more is read as page 1. */
 const MAX_PAGE = 1_000_000
+
+/** The longest user id the API's `actor` takes. */
+const MAX_PERSON = 200
 
 /** A day that exists, from the year 2000: a year still being typed ("0202") is not one. */
 export function isDay(value: string): boolean {
@@ -42,12 +45,13 @@ function dayOf(params: URLSearchParams, name: string): string | null {
   return isDay(value) ? value : null
 }
 
-/** Reads the view from the URL; a malformed value falls back to its default. */
+/** Reads the view from the URL; a value the API would refuse falls back to its default. */
 export function parseView(params: URLSearchParams): AuditView {
   const page = Number(params.get('page'))
+  const person = params.get('person') ?? ''
   return {
-    person: params.get('person') || null,
-    record: params.get('record') || null,
+    person: person !== '' && person.length <= MAX_PERSON ? person : null,
+    record: AUDIT_RECORD_TYPES.find((known) => known === params.get('record')) ?? null,
     from: dayOf(params, 'from'),
     to: dayOf(params, 'to'),
     page: Number.isInteger(page) && page >= 1 && page <= MAX_PAGE ? page : 1,

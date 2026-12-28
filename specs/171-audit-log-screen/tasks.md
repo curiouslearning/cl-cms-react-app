@@ -39,7 +39,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(171-audit-
   `AuditLogPage.spec.tsx`.
 - [X] T011 [US3] Below `lg` the entry a person opens is scrolled into view, mouse and touch included; an entry the address
   opens is not. Test: `AuditLogPage.spec.tsx`.
-- [ ] T012 [US2] An unknown kind of record, or a person's id longer than the API takes, is read as no filter; the mock
+- [X] T012 [US2] An unknown kind of record, or a person's id longer than the API takes, is read as no filter; the mock
   answers 400 for an unknown kind as the API does; a failed load offers "Clear filters" when a filter is set. Tests:
   `auditParams.spec.ts`, `mock/auditLog.spec.ts`, `entryText.spec.ts`, `contractFixtures.spec.ts`,
   `AuditLogPage.spec.tsx`.

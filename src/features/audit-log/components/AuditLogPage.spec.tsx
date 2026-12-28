@@ -141,12 +141,25 @@ describe('AuditLogPage: the filters (Git Issue 171, US2)', () => {
   it('says when nothing matches, and Clear filters shows everything again', async () => {
     const { router } = open('/audit-log?person=gone&record=group')
     expect(await screen.findByText('No entries match these filters')).toBeInTheDocument()
-    // A person no longer listed and a kind this version does not know stay chosen, by the names in the address.
+    // A person no longer listed stays chosen, by the id in the address; a kind the API does not take is no filter.
     expect(screen.getByRole('combobox', { name: 'Person' })).toHaveDisplayValue('gone')
-    expect(screen.getByRole('combobox', { name: 'Kind of record' })).toHaveDisplayValue('group')
+    expect(screen.getByRole('combobox', { name: 'Kind of record' })).toHaveDisplayValue('Any kind of record')
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(await rows()).toHaveLength(6)
     expect(router.state.location.search).toBe('')
+  })
+
+  it('offers Clear filters when a filtered log could not load, and not when nothing is filtered', async () => {
+    const { api } = open()
+    await rows()
+    jest.spyOn(api.auditLog, 'list').mockRejectedValueOnce(new Error('Refused')).mockRejectedValueOnce(new Error('Still refused'))
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Kind of record' }), 'Languages')
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load the audit log: Refused")
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Still refused'))
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await rows()).toHaveLength(6)
   })
 
   it('still lists the entries when the people could not load, and says so', async () => {
