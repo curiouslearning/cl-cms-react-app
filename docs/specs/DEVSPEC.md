@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.36 (Git Issue #173) · **Last updated:** 2026-12-28
-**Trace targets:** PRD v0.25 (R-01…R-51) · UISPEC v0.30 · TESTSPEC v0.38
+**Status:** v0.37 (Git Issue #172) · **Last updated:** 2026-12-28
+**Trace targets:** PRD v0.26 (R-01…R-51) · UISPEC v0.31 · TESTSPEC v0.39
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -421,7 +421,9 @@ rewrites from an API checkout (spec 076; refreshed for Git Issue #111 from the A
 `HomeLanguageReadiness` to contract v0.4.0; its `Error` enum lists every code the API sends, so no fixture's code is
 set aside; refreshed again for Git Issue #123 from the API at `820e29a`, which adds the game manifest schemas, and for
 Git Issue #122 from the API's pull request #156 at `23677c4`, not yet on its `develop`, which adds `GameManifestState`,
-`state` on manifests and the drop reason `manifest-in-development`: the two parts are released together). Its
+`state` on manifests and the drop reason `manifest-in-development`: the two parts are released together; last refreshed for Git Issue #172
+from the API's branch `172-release-cleanup` at `72cbfde9`, with the audit log's change entries and the descriptions that
+YAML cut at a comma made whole; refresh it from the API's `develop` if that branch changes before its merge). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
@@ -1233,9 +1235,9 @@ editor; the sidebar leaves the same way.
 
 ## 29. Accessibility rules enforced in code (R-46)
 
-- `src/app/a11y.<role>.spec.tsx` (one file each for `contributor`, `user` and `admin`, sharing `src/test/a11y.tsx`, so Jest runs them side by side) run axe (`jest-axe`) on 23 URLs for each role (Language assets, Requirement versions and a language's check with no versions among them); `src/app/a11y.spec.tsx` runs it on the editor forms (the requirements editor among them) and Users for one role, the start-up, sign-in (each Google
+- `src/app/a11y.<role>.spec.tsx` (one file each for `contributor`, `user` and `admin`, sharing `src/test/a11y.tsx`, so Jest runs them side by side) run axe (`jest-axe`) on 23 URLs for each role (Language assets, Requirement versions and a language's check with no versions among them); the other checks are in three files that run side by side too (Git Issue #172): `src/app/a11y.forms.spec.tsx` on the editor forms (the requirements editor among them), a content and the language selects' names, `src/app/a11y.library.spec.tsx` on the language library's panel and dialogs, and `src/app/a11y.spec.tsx` on Users for one role, the start-up, sign-in (each Google
   state), server-unavailable, not-found and error screens, the navigation drawer, and dialogs while open (version
-  notes, confirmations, token reveal, game preview, library dialogs). Zero violations required. jsdom cannot paint, so
+  notes, confirmations, token reveal, game preview). Zero violations required. jsdom cannot paint, so
   axe's color rules are skipped and `src/app/theme.spec.tsx` checks contrast instead (WCAG AA, light and dark).
 - `src/app/focus.spec.tsx` checks a visible focus style on every keyboard stop.
 - Code conventions visible across features: busy buttons keep focus (`aria-disabled`); results and progress are
@@ -1405,3 +1407,4 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-23 — George Dzavashvili — The browser check of Git Issue #55: section 20.3's page lists distinct rows with their places (`missingRows`, `pairingRows`, `choiceRows`), focuses the created draft's title and names the new version with `defaultVersionName`.
 - 2026-12-23 — George Dzavashvili — The merge with #83's web half: #83 had cited R-57, which the API's PRD (on its develop) gives to Git Issue #55, so the web's references to the media drafts of Git Issue #83 cite R-58.
 - 2026-12-28 — George Dzavashvili — Git Issue #173: the screens not built for superseded versions (R-19) and past library snapshots (R-14) are marked as decided (#78, 2026-12-28), in the library section too.
+- 2026-12-28 — George Dzavashvili — Cleanup after the 23 Dec release (Git Issue #172): 8.1 names the API commit the contract snapshot comes from, and the tests' section the accessibility files `a11y.library.spec.tsx` and `a11y.forms.spec.tsx`, split out of `a11y.spec.tsx`.
