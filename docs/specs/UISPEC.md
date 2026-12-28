@@ -351,7 +351,9 @@ activity."
   "It has no content. It will disappear from the upload dropdowns, and new content can no longer target this code until
   it is re-added." and a destructive "Delete".
 - **Toasts:** "Language "<code>" is now <status>", "Language "<code>": Seeded <n> words and <m> sentences from the
-  English template", "Language "<code>" deleted", or the API's message as an error toast.
+  English template", "Language "<code>" deleted", or the API's message as an error toast ("This language has recordings that
+  are kept; it cannot be deleted; retire it instead" for one that was recorded, even after its items are deleted, Git
+  Issue #39).
 - **Focus:** after a change or a delete, if the row left the filtered list (a deleted row always has), focus moves to
   the filter group, or to "Add language" when the last language was deleted and the filter went with the table;
   otherwise, if focus was lost, to the row's "Edit" link (Git Issue #150).
@@ -500,14 +502,16 @@ per type: letters "Its sounds and its image are deleted with it; their recording
 phonemes "This cannot be undone."; syllables, words, sentences "Its recordings are kept. This cannot be undone." A delete refused
 because the asset is in use shows a referenced notice with the count and a control that moves focus to "Used by".
 Toast "<Noun> "<text>" deleted". Audio panel: "Note about the recording (optional)" (at most 500 characters; it
-goes with the next upload, which empties it, and stays after a failed one, Git Issue #39), "Upload audio" or "Replace
+goes with the next upload, which empties it unless it was changed meanwhile, and stays after a failed one, Git Issue #39), "Upload audio" or "Replace
 audio", a remove control (confirm "Remove the
-audio of "<text>"?", destructive "Remove"), "Uploading…" or "Removing…", toasts "Audio saved" and "Audio removed",
+audio of "<text>"?", "The apps stop getting it. The recording is kept.", destructive "Remove"), "Uploading…" or "Removing…", toasts "Audio saved" and "Audio removed",
 "No audio yet" when none, and "Couldn't play the audio" on a playback failure.
 
 **Recordings** (Git Issue #39, R-60, `AssetRecordings.tsx`, every role): "Show recordings" ("Hide recordings", with its
 expanded state), which loads the list only then. Every recording the item was ever served, newest first (a letter's by
-sound): "Version 2" ("Sound /k/, version 2" for a letter, "A removed sound, version 2" once the sound is gone), the green
+sound, in the order the panel lists its sounds, removed sounds last): "Version 2" ("Sound /k/, version 2" for a letter, "A
+removed sound, version 2" once the sound is gone; those that read the same are numbered, "A removed sound, version 1 (1 of
+2)"), the green
 label "Served to the apps" on the one the apps get, its note, a native player named as the recording, and "Uploaded by
 <email>, <time>" ("Uploaded <time>" for contributors; "From before versions were kept" when nobody knows). "No recordings
 yet" when there is none; "Couldn't load the recordings: <message>" with "Try again". The list follows an upload, a removal
@@ -565,7 +569,8 @@ the new item is selected in the list.
 A modal titled "Edit <noun>", loaded fresh: "Loading…", "This <noun> no longer exists.", or "Couldn't load the
 <noun>: <message>" with "Try again". Buttons read "Save". A letter also shows the "Image" card (toasts "Image saved",
 "Image removed") and its sounds (`SoundsSection.tsx`: add an existing phoneme, or create one with "New phoneme label"
-and "IPA (optional)"; each sound takes a note with its recording, "Note about the audio of c (/k/) (optional)", Git Issue #39;
+and "IPA (optional)"; each sound takes a note with its recording, "Note about the audio of c (/k/) (optional)", and removing
+the recording says "The apps stop getting it. The recording is kept.", Git Issue #39;
 removing a sound asks for confirmation with "Its recordings are kept. The phoneme stays in the language."); the letter dialog stays open after saving. Other types close once saved. A word's segment builder
 says "Type the word first, then auto-fill its segments." when empty and "No segments yet." with no segments.
 

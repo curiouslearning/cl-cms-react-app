@@ -117,7 +117,8 @@ Notes on what is partly built in the web app, as found while writing these specs
   releases first.
 - R-60: the library's asset panel (Git Issue #39) lists every recording a letter's sounds, a word, a syllable or a
   sentence was served, each with its number, note, uploader (editors only), time and player, the one served marked in
-  words; an upload takes a note, here and on a letter's sounds. Not built: an old snapshot's recordings and a deleted
+  words; an upload takes a note, here and on a letter's sounds.
+  Removing a recording says it is kept, and deleting a language that has recordings shows the API's refusal (R-09). Not built: an old snapshot's recordings and a deleted
   item's (the API answers both; the web has no screen that shows either). The API's part releases first.
 - R-56: the content form (Git Issue #120) shows a document's pending drafts as a note and a shown draft as a
   read-only "Draft, not live" region where editors accept or discard it; the contents table marks a document with a

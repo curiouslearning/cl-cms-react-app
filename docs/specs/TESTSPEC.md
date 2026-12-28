@@ -531,8 +531,8 @@ references, versions). They test the mock, not the API.
 
 ## 15. Shared UI, hooks and helpers (R-46 and supporting) [auto]
 
-- `src/shared/ui/` (23 files, 130 blocks): `badge` 5, `button` 8, `card` 2, `confirm` 9 (a confirmation without a description says its title once; Git Issue #150), `content-text` 3, `dialog` 6 (a hidden description 1 px),
-  `filter-bar` 7, `input` 4, `layout` 4 (hidden text 1 px by 1 px; Git Issue #150), `list-detail` 7, `load-failure` 6 ("Trying again…" while pending, focus kept on the page without scrolling, not inside a dialog or alert dialog), `local-time` 4, `media-file` 13,
+- `src/shared/ui/` (23 files, 132 blocks): `badge` 5, `button` 8, `card` 2, `confirm` 9 (a confirmation without a description says its title once; Git Issue #150), `content-text` 3, `dialog` 6 (a hidden description 1 px),
+  `filter-bar` 7, `input` 4, `layout` 4 (hidden text 1 px by 1 px; Git Issue #150), `list-detail` 7, `load-failure` 6 ("Trying again…" while pending, focus kept on the page without scrolling, not inside a dialog or alert dialog), `local-time` 4, `media-file` 15 (Git Issue #39: a kept recording),
   `native-select` 2, `notice` 1, `page` 8, `section-card` 8, `status-chip` 6, `table` 6 (a cell as the row header; with a label, the scroll container a region in the tab order; the scroll container positioned, so hidden text stays in it, Git Issue #150), `textarea` 1, `toaster` 4,
   `unsaved-changes` 12 (leave guard, marked Back entry, spec 077; leaving after a save replaces the marked entry, a second Back while asking (jsdom only), Discard on the first entry, no browser prompt after Discard, Discard after a reload on the guard's entry and after Forward onto a leftover one), `usage-list` 4.
 - `src/shared/hooks/` (4 files, 16): `useAsync` 6 (`reload()` resolves when the load settles), `useLanguageNames` 3, `usePickableLanguages` 5 (R-07),
@@ -564,7 +564,7 @@ references, versions). They test the mock, not the API.
 
 | File (`src/features/languages/`) | Blocks | Checks |
 |---|---|---|
-| `components/LanguagesPage.spec.tsx` | 24 | List, filters, delete after confirmation, delete disabled with games (R-09), picker kept in step; focus on the status filter after a delete, on "Add language" after the last, none after a refused delete (Git Issue #150) |
+| `components/LanguagesPage.spec.tsx` | 25 | List, filters, delete after confirmation, delete disabled with games (R-09), the refusal for a language with recordings (Git Issue #39, R-60), picker kept in step; focus on the status filter after a delete, on "Add language" after the last, none after a refused delete (Git Issue #150) |
 | `components/LanguageForm.spec.tsx` | 20 | Create and edit on a page of its own, return path, not-found page (R-06) |
 | `components/LanguageRowActions.spec.tsx` | 19 | One action per allowed transition from the API config, retire confirmation, 409 refusal, seed from template (R-07, R-08) |
 | `components/LanguagePage.spec.tsx` | 8 | A language's page |
@@ -579,10 +579,10 @@ references, versions). They test the mock, not the API.
 | `components/LibraryPage.spec.tsx` | 49 | Header and tabs, filter bar, table (a row's "Draft waiting" and its filter, Git Issue #83), add or upload, edit, delete (R-10, R-13, R-58) |
 | `components/LibraryPage.keyboard.spec.tsx` | 5 | The library by keyboard alone (R-46) |
 | `components/AssetDetail.spec.tsx` | 19 | Detail panel, where used, its hidden status line 1 px (Git Issue #150) (R-12, R-13) |
-| `components/AssetMediaDrafts.spec.tsx`, `model/mediaDrafts.spec.ts` | 8, 2 | An AI client's picture or recording waiting for review: in words with its file, accept, discard (confirmed), a contributor without buttons, a refusal with Reload, axe (Git Issue #83, R-58) |
-| `components/AssetRecordings.spec.tsx` | 6 | Every recording listed when opened, the served one in words, one from before versions, none, no uploader, following a removal, a failed load, axe (Git Issue #39, R-60) |
+| `components/AssetMediaDrafts.spec.tsx`, `model/mediaDrafts.spec.ts` | 8, 4 | An AI client's picture or recording waiting for review: in words with its file, accept, discard (confirmed), a contributor without buttons, a refusal with Reload, axe (Git Issue #83, R-58) |
+| `components/AssetRecordings.spec.tsx` | 7 | Every recording listed when opened, the served one in words, one from before versions, a letter's in its sounds' order with no two names alike, none, no uploader, following a removal, a failed load, axe (Git Issue #39, R-60) |
 | `components/AssetActions.spec.tsx` | 10 | Edit and delete actions, referenced refusal (R-12) |
-| `components/AssetAudio.spec.tsx`, `components/PlayButton.spec.tsx` | 13, 4 | Recordings: attach, replace, remove, play (R-11), with a note (Git Issue #39, R-60) |
+| `components/AssetAudio.spec.tsx`, `components/PlayButton.spec.tsx` | 13, 4 | Recordings: attach, replace, remove (it says the recording is kept), play (R-11), with a note, kept when typed during an upload (Git Issue #39, R-60) |
 | `components/AddAssetDialog.spec.tsx`, `components/EditAssetDialog.spec.tsx` | 9, 7 | Add and edit dialogs (R-10) |
 | `components/PhonemeForm.spec.tsx`, `components/SyllableForm.spec.tsx`, `components/SentenceForm.spec.tsx` | 7, 5, 5 | Per-type forms (R-10) |
 | `components/AssetFilterBar.spec.tsx`, `components/AssetTable.spec.tsx` | 11, 6 | Filters (the "Drafts" select) and table text, with the "Draft waiting" badge and its axe check (R-13, R-58) |
@@ -789,7 +789,7 @@ The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `
 | R-56 | `versions/DraftReview.spec.tsx`, `model/drafts.spec.ts`, the draft blocks of `ContentFormPage.spec.tsx`, `ContentsTable.spec.tsx` and `ContentVersionHistory.spec.tsx` (§25), `http/apps.spec.ts`, `http/dto.spec.ts`, mock `contentVersions.spec.ts` and `seedApps.spec.ts` |
 | R-57 | `versions/LanguageVersionPanel.spec.tsx`, `model/languageVersion.spec.ts`, the language version blocks of `ContentFormPage.spec.tsx` and `model/drafts.spec.ts` (§25), `http/apps.spec.ts`, `http/dto.spec.ts`, mock `languageVersion.spec.ts` and `seedApps.spec.ts` |
 | R-58 | `AssetMediaDrafts.spec.tsx`, `model/mediaDrafts.spec.ts` (§19), `http/library.spec.ts`, `http/libraryDto.spec.ts`, mock `library.spec.ts` |
-| R-60 | `AssetRecordings.spec.tsx`, `AssetAudio.spec.tsx`, `SoundsSection.spec.tsx` (§19, §20), `http/libraryDto.spec.ts`, `http/words.spec.ts` (the note), mock `library.spec.ts` |
+| R-60 | `AssetRecordings.spec.tsx`, `AssetAudio.spec.tsx`, `SoundsSection.spec.tsx` (§19, §20), `model/mediaDrafts.spec.ts`, `shared/ui/media-file.spec.tsx`, `LanguagesPage.spec.tsx` (a language with recordings is not deleted), `http/libraryDto.spec.ts`, `http/words.spec.ts` (the note), mock `library.spec.ts` |
 | R-62 | `ContentsTable.spec.tsx` (Launch for each role, a disabled Launch with its reason), `model/contentFlags.spec.ts` (both reasons) (§25), `launchUrl.spec.ts` (§13) |
 | R-51 | `HomePage.spec.tsx`, `model/homeWords.spec.ts` (§31.1), `http/home.spec.ts`, mock `home.spec.ts`, `a11y.<role>.spec.tsx`, `SideNav.spec.tsx`, `breadcrumbs.spec.ts`, `signInLanding.spec.tsx` |
 

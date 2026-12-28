@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   newest first, to play and compare: its number, its note, who uploaded it (editors see that) and when, with the one
   served now marked "Served to the apps". Uploading or replacing a recording takes an optional note, on the panel and on
   a letter's sounds, and an AI client's draft shows the note it came with. Removing audio or deleting an item says that
-  recordings are kept. Needs the API's part, which is released first.
+  recordings are kept, and a language that has recordings cannot be deleted. Needs the API's part, which is released first.
 - **Choose the item for another language's version** ([spec](specs/170-version-panel-fixes/spec.md), Git Issue #170,
   F7): on a document's page, "Another language's version" gives each letter, sound, word, syllable or sentence that
   several items of the other language could match a list to choose from. Once each has a choice and nothing is missing,

@@ -663,7 +663,8 @@ contents and users include only the fields being changed.
   through their URL with the session (`<audio controls preload="none">`). An upload's note is the multipart field `note`
   (`fileForm(file, note)`), left out when empty: `uploadAudio(id, file, note?)` of words, syllables and sentences and
   `uploadSoundAudio(id, soundId, file, note?)`; the field is `shared/ui/note-field.tsx`, which `MediaFile` shows when it
-  is `noted` (a letter's sounds). A media draft's `note` is null from an API without it. Needs the API's part of Git Issue
+  is `kept` (a letter's sounds; its removal then says the recording is kept). `inSoundOrder` and `versionWhats` in
+  `model/mediaDrafts.ts` order a letter's recordings as its sounds and number the names that read the same. A media draft's `note` is null from an API without it. Needs the API's part of Git Issue
   #39, which is released first: an older API answers the list with a 404, shown as a failed load.
 - **Editors only** see "Take snapshot", "Add or upload", Edit, Delete and audio buttons; contributors get a read-only
   note.
@@ -1124,7 +1125,7 @@ picture or sound at the draft's file and marks it `accepted` with the reviewer a
 asset is gone, 409 when it is not pending; `discardMediaDraft` marks it `discarded`. Recordings (Git Issue #39,
 `mock/audioVersions.ts`) are kept in `db.audioVersions`: an upload or an accepted recording is its item's or sound's next
 version, a served recording nothing recorded becomes one first with its uploader and time null, the served one is the one
-holding the item's own file, none is ever removed, and a contributor reads `uploadedBy` null. Uploads are for editors (403 for a
+holding the item's own file, none is ever removed, their language cannot be deleted (409), and a contributor reads `uploadedBy` null. Uploads are for editors (403 for a
 contributor's session, as on the API; the mock has no tokens). The mock opens no ZIP: an engine upload answers `schema: {outcome:'none'}` and `requirements` none, a book upload
 `schema: null`. Schema proposals (Git Issue #119) are kept in `db.schemaProposals`, one per app, seeded for Feed The
 Monster (revision 1's definition at 2.2.0); `schemas.proposal` checks it against the latest version when read and

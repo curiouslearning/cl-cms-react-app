@@ -34,4 +34,4 @@ task, fast mode. Source comments say "Git Issue 39", never "#" and the number.
 - [X] T012 A language that has recordings cannot be deleted: the refusal is shown. Tests: `LanguagesPage.spec.tsx`, mock
   `library.spec.ts`.
 - [X] T013 The contract snapshot refreshed from the API branch after its review (W4).
-- [ ] T014 UISPEC, DEVSPEC, PRD, TESTSPEC and their fragments; `test-plan.md`.
+- [X] T014 UISPEC, DEVSPEC, PRD, TESTSPEC and their fragments; `test-plan.md`.
