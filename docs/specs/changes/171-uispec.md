@@ -1,0 +1,1 @@
+- George Dzavashvili — Audit log page (Git Issue #171): new S38 with its filters, list, panel (closed with "Close" or Escape, scrolled into view on narrow screens), focus and states, its item under "Advanced" for admins, the guarded route, its wording file and its row in the visibility matrix.

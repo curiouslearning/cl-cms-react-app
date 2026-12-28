@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.28 (Git Issue #171) · **Last updated:** 2026-12-28
-**Trace targets:** DEVSPEC v0.39 · UISPEC v0.33 · TESTSPEC v0.41
+**Status:** v0.27 (Git Issue #170) · **Last updated:** 2026-12-28
+**Trace targets:** DEVSPEC v0.38 · UISPEC v0.32 · TESTSPEC v0.40
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -210,4 +210,3 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-28 — George Dzavashvili — Git Issue #173: the notes on R-19 and R-14 say the missing screens are by decision (#78, 2026-12-28).
 - 2026-12-28 — George Dzavashvili — Cleanup after the 23 Dec release (Git Issue #172): section 6 names the two accessibility spec files split out of `a11y.spec.tsx`.
 - 2026-12-28 — George Dzavashvili — R-57: an editor chooses the item for a reference several target items could match, and the draft is always for the language checked (Git Issue #170).
-- 2026-12-28 — George Dzavashvili — Audit log page (Git Issue #171): R-54 delivered by the new `audit-log` feature for admins, with what is not built (a record's history on its page, a lasting link to one entry, export, retention).

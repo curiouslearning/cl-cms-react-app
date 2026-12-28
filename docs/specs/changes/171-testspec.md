@@ -1,0 +1,1 @@
+- George Dzavashvili — Audit log page (Git Issue #171): new section 31.3 for the `audit-log` feature, the HTTP and mock rows, the accessibility (57 beside the per-role sweep, 29 in `a11y.spec.tsx`) and focus rows, the test environment for another time zone and R-54's coverage row.
