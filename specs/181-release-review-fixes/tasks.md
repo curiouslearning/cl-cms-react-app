@@ -48,7 +48,7 @@ independent. T001 alone is a releasable first step.
 
 ## Phase 5: Sample data
 
-- [ ] T005 A sample token's two times come from one reading of the clock (FR-006) in `src/shared/api/mock/curation.ts`.
+- [X] T005 A sample token's two times come from one reading of the clock (FR-006) in `src/shared/api/mock/curation.ts`.
   Test in `curation.spec.ts`, with a clock that moves at every reading.
 
 ## Phase 6: Living documents and delivery
