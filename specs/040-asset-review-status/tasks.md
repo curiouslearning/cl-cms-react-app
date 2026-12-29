@@ -59,7 +59,7 @@ Each has its failing test first and its own commit; UISPEC and DEVSPEC change wi
 - [X] T021 "Changed since its review" is content only (george, 29 December 2026; the API's D8): the mock follows the API's
   marker, field by field
 - [X] T022 The content marker of the API review (its M1): sent with every review, its 409 handled like the 404; the paged history
-- [ ] T023 TESTSPEC counts, the test plan and the changelog
+- [X] T023 TESTSPEC counts, the test plan and the changelog
 
 Not changed (L4): an API rolled back to before this change ignores the filter; `test-plan.md`, section 7.
 
