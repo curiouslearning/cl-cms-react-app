@@ -58,5 +58,5 @@ independent. T001 alone is a releasable first step.
 - [X] T008 `docs/specs/TESTSPEC.md` (14, 18, 29, 31.3: counts and what the cases check) and its fragment
   `docs/specs/changes/181-testspec.md`
 - [X] T009 `CHANGELOG.md` under Unreleased
-- [ ] T010 `specs/181-release-review-fixes/test-plan.md` with the full run's results, and the TESTSPEC section 7 fragment
+- [X] T010 `specs/181-release-review-fixes/test-plan.md` with the full run's results, and the TESTSPEC section 7 fragment
   `docs/specs/changes/181-testspec-7.md`
