@@ -47,7 +47,8 @@ const WAYS: Readonly<Record<AuditVia, string>> = {
 /** How a change was made. */
 export const howText = (via: AuditVia): string => WAYS[via]
 
-const sortedCodes = (held: UserAccess | null): readonly string[] => [...(held?.reviewLanguages ?? [])].sort()
+/** A person's languages as a set, in the order of their codes. */
+const sortedCodes = (held: UserAccess | null): readonly string[] => [...new Set(held?.reviewLanguages)].sort()
 
 /** What a change did to a person's access (Git Issue 178). The API does not say whether someone added had been there before. */
 export function accessText({ before, after }: AccessChange): string {

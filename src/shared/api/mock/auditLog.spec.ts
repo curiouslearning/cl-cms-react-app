@@ -52,11 +52,11 @@ describe('the mock audit log (Git Issue 171)', () => {
       status: 200,
       access: { before: reviewer(['en']), after: reviewer(['en', 'sw']) },
     })
-    await api.users.update(email, { reviewLanguages: ['sw', 'en'] })
+    await api.users.update(email, { reviewLanguages: ['sw', 'en', 'sw'] })
     expect((await latest())?.change).toMatchObject({ records: [id], access: null })
     await api.users.update(email, { role: 'user' })
     const staff = { role: 'user', reviewLanguages: [] }
-    expect((await latest())?.change?.access).toEqual({ before: reviewer(['sw', 'en']), after: staff })
+    expect((await latest())?.change?.access).toEqual({ before: reviewer(['sw', 'en', 'sw']), after: staff })
 
     await api.users.remove(email)
     expect((await latest())?.change).toMatchObject({ operation: 'DELETE /api/users/{email}', records: [id], status: 204, access: { before: staff, after: null } })

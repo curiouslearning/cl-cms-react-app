@@ -71,9 +71,9 @@ function reviewLanguagesFor(rt: MockRuntime, role: Role, given: readonly string[
 
 const accessOf = ({ role, reviewLanguages }: AllowedUser): UserAccess => ({ role, reviewLanguages })
 
-/** The access a stored change gave or took, as the API works it out; null when it did neither. The order of languages is no change. */
+/** The access a stored change gave or took, as the API works it out; null when it did neither. Languages compare as sets. */
 function accessChange(before: AllowedUser | null, after: AllowedUser | null): AccessChange | null {
-  const languagesOf = (user: AllowedUser | null) => [...(user?.reviewLanguages ?? [])].sort().join()
+  const languagesOf = (user: AllowedUser | null) => [...new Set(user?.reviewLanguages)].sort().join()
   const same = before?.role === after?.role && languagesOf(before) === languagesOf(after)
   return same ? null : { before: before && accessOf(before), after: after && accessOf(after) }
 }

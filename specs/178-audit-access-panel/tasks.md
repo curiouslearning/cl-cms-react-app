@@ -51,3 +51,5 @@ needed by the others; the stories then go in the order the panel's tests need.
 
 - [X] T010 Fix T001 (review 1): an `access` of the wrong shape is read as null instead of failing the page of the log.
   `src/shared/api/http/auditLog.ts`; each shape in `http/auditLog.spec.ts`; `spec.md` FR-005, DEVSPEC 23.1, TESTSPEC 13.
+- [X] T011 Fix T002 and T003 (review 2): languages compare as sets, a code given twice counting once, as in the API.
+  `src/features/audit-log/model/entryText.ts`, `src/shared/api/mock/curation.ts`; `entryText.spec.ts`, `mock/auditLog.spec.ts`.

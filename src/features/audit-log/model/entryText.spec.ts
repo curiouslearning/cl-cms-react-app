@@ -47,6 +47,7 @@ describe('the words of an audit entry (Git Issue 171)', () => {
     ['Languages changed', reviewer('fr'), reviewer('es')],
     ['Role and languages changed', staff, reviewer('fr')],
     ['No change', reviewer('fr', 'es'), reviewer('es', 'fr')],
+    ['No change', reviewer('fr', 'fr'), reviewer('fr')],
   ])("says what a change did to a person's access: %s (Git Issue 178)", (text, before, after) => {
     expect(accessText({ before, after })).toBe(text)
   })
@@ -55,7 +56,7 @@ describe('the words of an audit entry (Git Issue 171)', () => {
     const names = { role: (role: string) => `<${role}>`, language: (code: string) => code.toUpperCase() }
     expect(heldText(null, names)).toBe('No access')
     expect(heldText(staff, names)).toBe('<user>')
-    expect(heldText(reviewer('fr', 'es'), names)).toBe('<asset-reviewer>: ES, FR')
+    expect(heldText(reviewer('fr', 'es', 'fr'), names)).toBe('<asset-reviewer>: ES, FR')
     expect(heldText(reviewer(), names)).toBe('<asset-reviewer>, no languages')
   })
 
