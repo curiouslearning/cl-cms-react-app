@@ -93,6 +93,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-58 | An AI client's letter pictures and recordings land as drafts, never served; a signed-in editor finds them from the list ("Draft waiting") and accepts or discards each | `library` |
 | R-59 | Outside reviewers sign in with limited access: an asset reviewer reads text, pictures and recordings, a game reviewer the published games (what is live, not what staff changed since), in their languages only; an admin adds them and picks the languages, only where the server's `REVIEWERS_ENABLED` is on (off by default) | `review`, `users`, `auth` |
 | R-62 | Anyone signed in (contributors included) tries a gameplay document in its game from the app page ("Launch"), disabled with a reason when the app would get nothing | `apps` |
+| R-64 | Groups: a pilot, a study or one arm of it gets its own manifest in a language, everything else is the normal content; editors create, describe, give, take away, close and reopen; nothing reaches phones yet | `groups`; `manifests` (a manifest a group lists is not deleted) |
 
 Notes on what is partly built in the web app, as found while writing these specs:
 
@@ -110,6 +111,11 @@ Notes on what is partly built in the web app, as found while writing these specs
 - R-52: the Manifests page (Git Issues #123 and #116) lists the manifests, grouped, beside the selected one, for every
   role; editors create study, pilot and other manifests, rename and describe any, and delete all but a language
   manifest. A manifest in QA can't be changed: the page offers no change and says why (Git Issue #122).
+- R-64: the Groups page (Git Issue #65, roadmap Stage 4, F15) is slice 1: groups and the manifest each gets are
+  prepared, and every state of the page says that groups don't reach phones yet. Not built: published files for a group,
+  the lock on a study's manifest, links or QR codes for joining (slice 2, which Stephanie and Creesen confirm first) and
+  random splits (#66). A group holds nobody's name, phone number or device id (R-43): the dialogs ask not to write them,
+  and nothing checks the text. The API's part releases first.
 - R-55: the Manifests page (Git Issue #122) shows each manifest's state, and editors promote a manifest from
   Development to QA and move it back, behind confirmations, with the API's refusals in words (the cross-check lists the
   games that fail). Publish's preview names a language dropped because its language manifest is in Development. Not
