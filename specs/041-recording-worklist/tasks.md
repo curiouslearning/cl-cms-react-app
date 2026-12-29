@@ -76,7 +76,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(041-record
 - [X] T028 8: the note is read-only while a recording uploads.
 - [X] T029 The living documents.
 - [X] T030 The full `verify` again; the entry in `41-testspec-7.md`.
-- [ ] T031 `develop` with #181, #178, #40 and #182 merged in: the full `verify` again; the entry in `41-testspec-7.md`.
+- [X] T031 `develop` with #181, #178, #40 and #182 merged in: the full `verify` again; the entry in `41-testspec-7.md`.
 
 ## Dependencies and strategy
 
