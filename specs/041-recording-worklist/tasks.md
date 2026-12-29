@@ -72,7 +72,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(041-record
   belongs to the web half of Git Issue #178; the snapshot stays at `b215d530`, whose worklist schemas are the same.
 - [X] T025 6: in the mock too, a rule that only warns about a missing recording does not need it.
 - [X] T026 1: "Up to 15 more", as `short` is an upper bound.
-- [ ] T027 2: the upload's status region is there from the start, so "Uploading…" is announced.
+- [X] T027 2: the upload's status region is there from the start, so "Uploading…" is announced.
 - [ ] T028 8: the note is read-only while a recording uploads.
 - [ ] T029 The living documents.
 - [ ] T030 The full `verify` again; the entry in `41-testspec-7.md`.

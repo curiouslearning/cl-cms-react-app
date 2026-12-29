@@ -134,13 +134,14 @@ export function UploadRecordingDialog({
             />
             {problem ? <ErrorText id={`${id}-problem`}>{problem}</ErrorText> : <Muted id={`${id}-hint`}>MP3, WAV, OGG or WebM, up to 5 MB.</Muted>}
           </Field>
-          <NoteField label="Note about the recording (optional)" value={note} onChange={(next) => (busy ? undefined : setNote(next))} />
-          {failure ? <ErrorText>{failure}</ErrorText> : null}
-          {busy ? (
+          <div>
+            <NoteField label="Note about the recording (optional)" value={note} onChange={(next) => (busy ? undefined : setNote(next))} />
+            {/* Always there and only its text changes, so a screen reader announces it; empty, it takes no height. */}
             <Muted>
-              <span role="status">Uploading…</span>
+              <span role="status">{busy ? 'Uploading…' : null}</span>
             </Muted>
-          ) : null}
+          </div>
+          {failure ? <ErrorText>{failure}</ErrorText> : null}
           <DialogFooter>
             <Button type="button" variant="outline" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : onClose(attempted))}>
               Cancel

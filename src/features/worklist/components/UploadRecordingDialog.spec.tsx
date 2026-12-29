@@ -129,8 +129,11 @@ describe('UploadRecordingDialog (Git Issue 41, US2)', () => {
     const { mock, onClose } = await open()
     jest.spyOn(mock.api.words, 'uploadAudio').mockReturnValue(new Promise(() => undefined))
     await user().upload(fileField(), mp3())
+    // There before the text, so a screen reader hears the text arrive.
+    const status = within(screen.getByRole('dialog')).getByRole('status')
+    expect(status).toBeEmptyDOMElement()
     await user().click(send())
-    expect(await screen.findByRole('status')).toHaveTextContent('Uploading…')
+    await waitFor(() => expect(status).toHaveTextContent('Uploading…'))
     expect(send()).toHaveAttribute('aria-disabled', 'true')
     await user().click(screen.getByRole('button', { name: 'Cancel' }))
     await user().keyboard('{Escape}')
