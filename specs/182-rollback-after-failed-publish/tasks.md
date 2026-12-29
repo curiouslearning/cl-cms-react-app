@@ -57,7 +57,7 @@ No setup or foundational phase: nothing is installed or shared.
 ## Phase 5: The second review
 
 - [X] T016 (M1) The confirmation doesn't open when the editor left the page while it read what is live.
-- [ ] T017 (M2) "Is still running" only for the attempt the live status names; one past the API's 10-minute limit gets the
+- [X] T017 (M2) "Is still running" only for the attempt the live status names; one past the API's 10-minute limit gets the
   other reason.
 - [ ] T018 (L1) The last message goes before the page reads what is live again, so a repeated refusal is announced.
 - [ ] T019 (L2) The buttons are disabled while the page reads what is live.

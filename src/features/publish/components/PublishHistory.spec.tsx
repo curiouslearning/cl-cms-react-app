@@ -616,6 +616,17 @@ describe('PublishPage: rollback (spec 025, US3)', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
+  it('offers the live revision after an attempt that stopped without an outcome, not calling it running (Git Issue 182)', async () => {
+    const seed = withFailedAttempt(defaultSeed())
+    // Past the API's 10-minute limit: the history still has the row as running, the live status no longer names it.
+    seed.revisions.list = seed.revisions.list.map((r) => (r.number === 4 ? { ...r, state: 'running', finishedAt: null, error: null } : r))
+    renderApp({ url: '/publish', signedInAs: 'user', seed })
+    const button = await rollbackButton(3)
+    expect(button).toHaveAccessibleDescription(LATER_ATTEMPT)
+    await userEvent.click(button)
+    expect((await confirmDialog('Roll back to revision 3?')).getByText(/^Revision 4 was attempted after revision 3/)).toBeInTheDocument()
+  })
+
   it('has no accessibility violations with the live revision offered (Git Issue 182)', async () => {
     const { container } = renderApp({ url: '/publish', signedInAs: 'user', seed: withFailedAttempt(defaultSeed()) })
     await rollbackButton(3)

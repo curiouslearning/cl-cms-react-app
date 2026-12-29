@@ -52,16 +52,19 @@ export function laterAttempt(newestFirst: readonly RevisionListItem[], liveNumbe
   return newest.number > liveNumber ? newest : null
 }
 
-/** Why the live revision has "Roll back to this", shown with the button; while the attempt runs, why it waits. */
-export function laterAttemptReason(attempt: RevisionListItem): string {
+/**
+ * Why the live revision has "Roll back to this", shown with the button; while the attempt runs, why it waits. `running`
+ * is the number the live status names: past the API's 10-minute limit it names none, though the row still says running.
+ */
+export function laterAttemptReason(attempt: RevisionListItem, running: number | null): string {
   const n = String(attempt.number)
-  if (attempt.state === 'running') return `Revision ${n} is still running.`
+  if (attempt.number === running) return `Revision ${n} is still running.`
   return `Revision ${n} was attempted after this one and may have left other files live. Roll back to put this revision's files back.`
 }
 
 /** The same in the "Live revision" card, while the live revision's own row is further down the history than is loaded. */
-export function laterAttemptHint(attempt: RevisionListItem, liveNumber: number): string {
-  if (attempt.state === 'running') return laterAttemptReason(attempt)
+export function laterAttemptHint(attempt: RevisionListItem, liveNumber: number, running: number | null): string {
+  if (attempt.number === running) return laterAttemptReason(attempt, running)
   return `Revision ${String(attempt.number)} was attempted after this one and may have left other files live. To roll back to revision ${String(liveNumber)}, use "Show more revisions" in the history until it shows.`
 }
 

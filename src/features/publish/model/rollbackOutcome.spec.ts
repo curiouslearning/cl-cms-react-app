@@ -2,7 +2,7 @@ import type { Revision, RevisionListItem } from '@/shared/api'
 import type { RollbackError } from '@/shared/api/revisionErrors'
 
 import { UNCHANGED } from './publishOutcome'
-import { changedMeanwhile, describeRollbackFailure, laterAttempt, laterAttemptReason, missingApps, rollbackDescription, rolledBackSummary } from './rollbackOutcome'
+import { changedMeanwhile, describeRollbackFailure, laterAttempt, laterAttemptHint, laterAttemptReason, missingApps, rollbackDescription, rolledBackSummary } from './rollbackOutcome'
 
 const answered = { message: 'The server says no', revision: 7, written: [], liveChanged: false }
 const file = (path: string, appId: string | null, langCode: string | null) => ({ path, kind: 'lang-pack', langCode, appId, engine: 'ftm', packId: 'p1' })
@@ -56,13 +56,18 @@ describe('a rollback to the live revision (Git Issue 182)', () => {
   })
 
   it('says why next to the button, naming the attempt', () => {
-    expect(laterAttemptReason(revision(4, 'failed'))).toBe(
+    expect(laterAttemptReason(revision(4, 'failed'), null)).toBe(
       "Revision 4 was attempted after this one and may have left other files live. Roll back to put this revision's files back.",
     )
   })
 
   it('says only that the attempt is running while it is, as nothing can be rolled back then (review, WEB-3)', () => {
-    expect(laterAttemptReason(revision(4, 'running'))).toBe('Revision 4 is still running.')
+    expect(laterAttemptReason(revision(4, 'running'), 4)).toBe('Revision 4 is still running.')
+  })
+
+  it('does not call an attempt running that the live status no longer names (second review, M2)', () => {
+    expect(laterAttemptReason(revision(4, 'running'), null)).toMatch(/^Revision 4 was attempted after this one/)
+    expect(laterAttemptHint(revision(4, 'running'), 3, null)).toMatch(/^Revision 4 was attempted after this one/)
   })
 
   it('says what changed since the page was read, and nothing when nothing did (review, WEB-1)', () => {

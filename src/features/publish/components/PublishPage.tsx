@@ -67,6 +67,7 @@ export function PublishPage() {
 
   const ready = status.status === 'ready' ? status.data : null
   const liveNumber = ready?.live?.number ?? null
+  const runningNumber = ready?.running?.number ?? null
   const attemptedSince = laterAttempt(history.items, liveNumber)
   const previewed = preview.status === 'ready' ? preview.data : null
   // Spec 025 AC2: with nothing to publish the button stays focusable but does nothing (I2).
@@ -195,7 +196,7 @@ export function PublishPage() {
     if (revision.number === liveNumber && reasonFor === null) return null
     return (
       <Stack sx={{ alignItems: 'flex-start', gap: 0.5, maxWidth: '45ch' }}>
-        {reasonFor !== null ? <Muted id={laterAttemptId}>{laterAttemptReason(reasonFor)}</Muted> : null}
+        {reasonFor !== null ? <Muted id={laterAttemptId}>{laterAttemptReason(reasonFor, runningNumber)}</Muted> : null}
         <Button
           variant="outline"
           size="sm"
@@ -235,7 +236,7 @@ export function PublishPage() {
         {status.status === 'error' ? <LoadFailure message={errorMessage(status.error)} onRetry={status.reload} /> : null}
         {ready ? <LiveRevision status={ready} onCheckAgain={checkAgain} /> : null}
         {editor && liveNumber !== null && attemptedSince !== null && !history.items.some((r) => r.number === liveNumber) ? (
-          <Muted>{laterAttemptHint(attemptedSince, liveNumber)}</Muted>
+          <Muted>{laterAttemptHint(attemptedSince, liveNumber, runningNumber)}</Muted>
         ) : null}
       </SectionCard>
       <SectionCard
