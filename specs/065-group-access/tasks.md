@@ -118,6 +118,8 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
 - [X] T028 DEVSPEC 8.1 counts and lists the 27 namespaces; the TESTSPEC rows, the fragments and `test-plan.md` cover T017 to
   T027.
 
+- [X] T029 The full gates after the review: `65-testspec-7.md` and `test-plan.md` section 6.
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T013 last. Nothing runs in parallel: the page's

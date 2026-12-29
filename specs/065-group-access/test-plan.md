@@ -72,16 +72,16 @@ table of languages scrolls inside its own region, as the games table of a manife
 
 Fast mode for each commit (counts in its `Gates` line).
 
-The full gates, in the gate container (`node:22-bookworm-slim`). No single run passed from end to end:
+The full gates (`CI=true npm run verify`), in the gate container (`node:22-bookworm-slim`), on `6e543d2`, after the
+independent review's fixes: one run, passed from end to end.
 
-| Commit | Gate | Result |
-| --- | --- | --- |
-| `0c2f2fd` | lint, typecheck, build | Pass |
-| `0c2f2fd` | tests | Pass: 295 of 295 suites, 6811 of 6811 tests; coverage 94.64%, 87.66%, 96.87%, 96.34% |
-| `0c2f2fd` | size | Fail: the Groups page's chunk imported the Manifests page's lazy chunk (fixed in T015) |
-| `94cb6c4` | lint, typecheck | Pass |
-| `94cb6c4` | size (on the host) | Pass: initial JS 139.17 kB gzip (budget 150 kB) |
-| `94cb6c4` | tests | 6815 of 6817; the two failures, in files this branch does not touch, passed alone (35 of 35) |
+| Gate | Result |
+| --- | --- |
+| lint, typecheck, build | Pass |
+| tests | 296 of 296 suites, 6834 of 6834 tests; coverage 94.72%, 87.82%, 96.98%, 96.39% |
+| size | Pass: initial JS 139.18 kB gzip (budget 150 kB), 85 chunks, no cycles |
+
+The browser check above was made before the review's fixes and was not repeated.
 
 ## 7. Known Gaps & Risks
 
