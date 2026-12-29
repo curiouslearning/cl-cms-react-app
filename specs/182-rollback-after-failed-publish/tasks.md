@@ -50,7 +50,7 @@ No setup or foundational phase: nothing is installed or shared.
   changed, it opens nothing, says so and shows the current data.
 - [X] T011 (WEB-4) The live revision beyond the loaded history: the reason and where to find it, in "Live revision".
 - [X] T012 (WEB-5) UISPEC S27: T008 to T011, and the paragraph re-wrapped.
-- [ ] T013 DEVSPEC section 21, the changelog and their fragments.
+- [X] T013 DEVSPEC section 21, the changelog and their fragments.
 - [ ] T014 TESTSPEC counts and its fragment.
 - [ ] T015 The full `verify` again: `test-plan.md` and `182-testspec-7.md`.
 
