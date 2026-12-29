@@ -627,6 +627,24 @@ describe('PublishPage: rollback (spec 025, US3)', () => {
     expect((await confirmDialog('Roll back to revision 3?')).getByText(/^Revision 4 was attempted after revision 3/)).toBeInTheDocument()
   })
 
+  it('announces a repeated refusal again, and keeps no old message behind the confirmation (Git Issue 182)', async () => {
+    const { controls } = renderApp({ url: '/publish', signedInAs: 'user' })
+    const button = await rollbackButton(1)
+    controls.failNextRevisionsRead('Live is down', 'live')
+    await userEvent.click(button)
+    const first = await screen.findByRole('alert')
+    await waitFor(() => expect(button).not.toHaveAttribute('aria-disabled'))
+    controls.failNextRevisionsRead('Live is down', 'live')
+    await userEvent.click(button)
+    // A new alert, not the old one left in place: that is what a screen reader announces.
+    await waitFor(() => expect(first).not.toBeInTheDocument())
+    expect(await screen.findByText('Live is down')).toBeInTheDocument()
+    await waitFor(() => expect(button).not.toHaveAttribute('aria-disabled'))
+    await userEvent.click(button)
+    await confirmDialog('Roll back to revision 1?')
+    expect(screen.queryByText('Live is down')).not.toBeInTheDocument()
+  })
+
   it('has no accessibility violations with the live revision offered (Git Issue 182)', async () => {
     const { container } = renderApp({ url: '/publish', signedInAs: 'user', seed: withFailedAttempt(defaultSeed()) })
     await rollbackButton(3)

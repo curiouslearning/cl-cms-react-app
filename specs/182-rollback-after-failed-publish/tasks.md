@@ -59,7 +59,7 @@ No setup or foundational phase: nothing is installed or shared.
 - [X] T016 (M1) The confirmation doesn't open when the editor left the page while it read what is live.
 - [X] T017 (M2) "Is still running" only for the attempt the live status names; one past the API's 10-minute limit gets the
   other reason.
-- [ ] T018 (L1) The last message goes before the page reads what is live again, so a repeated refusal is announced.
+- [X] T018 (L1) The last message goes before the page reads what is live again, so a repeated refusal is announced.
 - [ ] T019 (L2) The buttons are disabled while the page reads what is live.
 - [ ] T020 (L4) When the refusal's reload fails and the buttons go, the focus moves to the "Live revision" heading.
 - [ ] T021 (L3) "Roll back to this" waits until the page's own last action shows in the history.

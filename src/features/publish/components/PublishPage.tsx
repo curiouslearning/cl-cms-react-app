@@ -130,6 +130,8 @@ export function PublishPage() {
   }
 
   const confirmAndRollBack = async (target: RevisionListItem) => {
+    // Before the read: the same refusal twice is a new message, and none stays behind the confirmation.
+    setOutcome(null)
     const refusal = await checkBeforeRollback()
     if (!mounted.current) return
     if (refusal !== null) {
@@ -145,7 +147,6 @@ export function PublishPage() {
     })
     if (!confirmed) return
     setRollingBack(true)
-    setOutcome(null)
     try {
       const revision = await api.revisions.rollback(target.number)
       setOutcome({ kind: 'rolled-back', revision })
