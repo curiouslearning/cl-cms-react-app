@@ -119,7 +119,7 @@ export function LanguageRowActions({ language, config, onChanged, onDelete }: La
         variant="destructive"
         size="sm"
         disabled={blocked !== null}
-        title={blocked ?? 'Delete this language (it has no content)'}
+        title={blocked ?? 'Delete this language'}
         aria-label={`Delete ${language.code}`}
         onClick={() => onDelete(language)}
       >

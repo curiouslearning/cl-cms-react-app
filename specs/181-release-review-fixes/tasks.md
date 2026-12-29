@@ -43,7 +43,7 @@ independent. T001 alone is a releasable first step.
 
 **Independent test**: press "Delete" on a language with kept recordings and read the question.
 
-- [ ] T004 [US4] The question and the tooltip no longer say the language has no content (FR-004) in
+- [X] T004 [US4] The question and the tooltip no longer say the language has no content (FR-004) in
   `src/features/languages/components/LanguagesPage.tsx` and `LanguageRowActions.tsx`. Tests in `LanguagesPage.spec.tsx`.
 
 ## Phase 5: Sample data

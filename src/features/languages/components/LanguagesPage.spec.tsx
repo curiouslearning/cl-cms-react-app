@@ -167,7 +167,7 @@ describe('LanguagesPage (US2)', () => {
     const dialog = await screen.findByRole('alertdialog', { name: 'Delete language "zu" (Zulu)?' })
     expect(
       within(dialog).getByText(
-        'It has no content. It will disappear from the upload dropdowns, and new content can no longer target this code until it is re-added.',
+        'It will disappear from the upload dropdowns, and new content can no longer target this code until it is re-added.',
       ),
     ).toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
@@ -208,15 +208,19 @@ describe('LanguagesPage (US2)', () => {
     await waitFor(() => expect(button).toHaveFocus())
   })
 
-  it('says why a language cannot be deleted when recordings of it are kept (Git Issue 39)', async () => {
+  it('says why a language cannot be deleted when recordings of it are kept, without calling it empty first (Git Issues 39 and 181)', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     const syllable = await mock.api.syllables.create({ languageCode: 'zu', text: 'ba' })
     await mock.api.syllables.uploadAudio(syllable.id, new File(['id3'], 'ba.mp3', { type: 'audio/mpeg' }))
     await mock.api.syllables.remove(syllable.id)
     renderRoute(<LanguagesPage />, { path: '/languages', role: 'user', api: mock.api, controls: mock.controls })
     await screen.findByRole('table')
-    await userEvent.click(row('zu').getByRole('button', { name: 'Delete zu' }))
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    const button = row('zu').getByRole('button', { name: 'Delete zu' })
+    expect(button).toHaveAttribute('title', 'Delete this language')
+    await userEvent.click(button)
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).not.toHaveTextContent('no content')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     expect(await screen.findByText('This language has recordings that are kept; it cannot be deleted; retire it instead')).toBeInTheDocument()
     expect(screen.getByText('zu', { selector: 'code' })).toBeInTheDocument()
   })
