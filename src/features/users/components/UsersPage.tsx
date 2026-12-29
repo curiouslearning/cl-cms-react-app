@@ -121,8 +121,9 @@ export function UsersPage() {
   const { email: me, canAddReviewers = false } = useCurrentUser()
   // Manifest v2 (spec 023, spec 044): users have no auto-add manifest, so the page loads users only.
   const result = useAsync(async () => ({ users: await api.users.list() }), [api])
-  // After a deactivation or a reactivation (or a languages dialog that closed itself) the row stays, its action now the opposite one: once the list has reloaded,
-  // focus goes back to that row's action button. Once only: a later load (after "Try again") leaves focus alone. And
+  // After a deactivation or a reactivation the row stays, its action now the opposite one: once the list has reloaded,
+  // focus goes back to that row's action button. So it does when a save of the languages finds no active reviewer any
+  // more, as their "Change languages" is gone (Git Issue 181). Once only: a later load (after "Try again") leaves focus alone. And
   // only if focus is still on that button or nowhere: an admin who moved on while the list reloaded keeps their place.
   const actions = useRef(new Map<string, HTMLButtonElement>())
   const actionRef = (email: string) => (button: HTMLButtonElement | null) => {
@@ -196,10 +197,15 @@ export function UsersPage() {
     } catch (e) {
       if (!(e instanceof ApiError && (e.status === 404 || e.status === 409))) throw e
       const users = await api.users.list().catch(() => null)
-      if (users) result.setData((d) => ({ ...d, users }))
-      // Cancelled out of meanwhile: there is no dialog to go on in, so the API's reason is what is said.
-      if (!isOpen()) throw e
       const now = users?.find((u) => u.id === user.id && u.status === 'active' && isReviewer(u.role))
+      const focusIsSomewhere = document.activeElement !== document.body
+      if (users) result.setData((d) => ({ ...d, users }))
+      if (!isOpen()) {
+        // Cancelled out of meanwhile: there is no dialog to go on in, so the reason alone is said. Focus may be on the
+        // row's "Change languages", which goes away with the reviewer: it then goes to the row's action.
+        if (users && !now && focusIsSomewhere) setChanged({ email: user.email })
+        throw e
+      }
       if (!now) {
         // No reviewer to go on with. The dialog closes, and as the row's "Change languages" may be gone, focus goes to its
         // action; both in one update, so that focus is free by then.

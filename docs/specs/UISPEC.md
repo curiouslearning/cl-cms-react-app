@@ -1401,7 +1401,8 @@ no longer offered; a deleted language they did not have is left out of what is s
 shows other languages or another role than the dialog opened with, the change is not even sent. When they are no longer an active reviewer, or the list
 cannot be loaded again, the dialog closes and a message says "Languages of <email> not saved: <reason>"; focus goes to the
 row's action button, or stays on "Change languages" when the row still has it. A save goes on
-after "Cancel", but closes no dialog opened since and leaves its ticks alone; if it fails, the same message says so.
+after "Cancel", but closes no dialog opened since and leaves its ticks alone; if it fails, the same message says so,
+and when the person is no longer an active reviewer, focus left on "Change languages" goes to the row's action button.
 Known limit: while a dialog is open, a screen reader does not reach the page behind it, the messages included.
 Known limit: when the dialog closes itself, the message is the only explanation; it shows for 2.6 seconds and may not be
 announced.
