@@ -1,0 +1,42 @@
+# Tasks: Offer the rollback to the live revision after a later attempt
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md)
+
+**Tests**: MANDATORY. Each task's `it(...)` cases are written first and seen failing before the task's code.
+
+## Commits
+
+- One task = one commit with its code, its tests and its `[X]` here: `<type>(182-rollback-after-failed-publish): <TaskID>
+  <summary>`, body `Spec: specs/182-rollback-after-failed-publish/tasks.md#<TaskID>`,
+  `Refs curiouslearning/cl-cms-express-api#182`, `Gates (fast mode): …`, then the `Co-Authored-By` trailer.
+- Source comments say "Git Issue 182", never "#" and the number.
+
+No setup or foundational phase: nothing is installed or shared.
+
+## Phase 1: User Story 2, the sample data's rule (the page's tests need it)
+
+**Independent test**: `npx jest src/shared/api/mock/revisions.spec.ts`
+
+- [ ] T001 [US2] The mock's rollback refuses the live revision only when nothing was attempted after it, and answers
+  `PUBLISH_RUNNING` while a publish runs (FR-005): `src/shared/api/mock/revisions.ts` and `revisions.spec.ts`.
+
+## Phase 2: User Story 1, the button (MVP with T001)
+
+**Independent test**: `npx jest src/features/publish`
+
+- [ ] T002 [US1] `laterAttempt`, `laterAttemptReason` and `rollbackDescription`, and the button, its reason and the
+  confirmation on the page (FR-001 to FR-004): `src/features/publish/model/rollbackOutcome.ts`,
+  `components/PublishPage.tsx`, and the cases in `model/rollbackOutcome.spec.ts` and `components/PublishHistory.spec.tsx`
+  (offered with its reason and rolled back, appears after a failed publish, not offered when newest, not for a
+  contributor, no accessibility violation). Depends on T001.
+
+## Phase 3: Polish
+
+- [ ] T003 [P] DEVSPEC: section 21's history and rollback; fragment `docs/specs/changes/182-devspec.md`.
+- [ ] T004 [P] UISPEC: S27's history, the confirmation and an acceptance criterion; fragment `182-uispec.md`.
+- [ ] T005 [P] TESTSPEC: the per-section counts and checks of the touched spec files; fragment `182-testspec.md`.
+- [ ] T006 [P] `CHANGELOG.md` under Unreleased.
+- [ ] T007 `test-plan.md`, with the full run's and the browser check's results, and TESTSPEC section 7's entry in
+  fragment `182-testspec-7.md`.
+
+The PRD is unchanged: its row for R-34 names the requirement only; the API's PRD holds the words.
