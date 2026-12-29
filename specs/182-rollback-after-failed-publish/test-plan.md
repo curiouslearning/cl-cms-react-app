@@ -46,6 +46,12 @@
 | A colleague's publish since the page was read (FR-006) | `PublishHistory.spec.tsx` → "asks nothing and shows the current data when a colleague's publish landed meanwhile (Git Issue 182)" | Pass |
 | What is live can't be read again (FR-006) | `PublishHistory.spec.tsx` → "asks nothing when what is live could not be read again, and says so (Git Issue 182)" | Pass |
 | The live revision on a later page of the history | `PublishHistory.spec.tsx` → "says where to find the live revision when many attempts failed after it, until it is loaded (Git Issue 182)" | Pass |
+| The editor leaves the page during that check | `PublishHistory.spec.tsx` → "does not ask once the editor left the page while it read what is live (Git Issue 182)" | Pass |
+| An attempt that stopped without an outcome | `PublishHistory.spec.tsx` → "offers the live revision after an attempt that stopped without an outcome, not calling it running (Git Issue 182)" | Pass |
+| The same refusal twice | `PublishHistory.spec.tsx` → "announces a repeated refusal again, and keeps no old message behind the confirmation (Git Issue 182)" | Pass |
+| The buttons during that check | `PublishHistory.spec.tsx` → "disables the buttons while it reads what is live, then asks (Git Issue 182)" | Pass |
+| The refusal's reload fails too | `PublishHistory.spec.tsx` → "moves the focus to "Live revision" when the refusal's reload fails too and takes the button away (Git Issue 182)" | Pass |
+| The history not yet read again after the page's own action | `PublishHistory.spec.tsx` → "waits with "Roll back to this" until the action just made shows in the history (Git Issue 182)" | Pass |
 | An older server | Not automated (section 7) | Not run |
 
 ## 5. Manual & Exploratory Checklist
@@ -55,7 +61,7 @@ Seen on 2026-12-29, headless, sample data, signed in as an editor, no console er
 - [x] A failed publish makes revision 4; revision 3 gets the reason and the button without a reload.
 - [x] Button (by keyboard), confirmation, "Rolled back to revision 3 as revision 5"; the reason goes, focus is on revision 3's button.
 - [x] 360px, 768px and 1280px wide: no sideways scrolling. The dark theme at 1280px.
-- [ ] The review's changes (T008 to T011), made after this check
+- [ ] The reviews' changes (T008 to T011, T016 to T021), made after this check
 - [ ] A screen reader
 - [ ] Firefox, Safari, Edge
 - [ ] Against a real API
@@ -64,22 +70,22 @@ Seen on 2026-12-29, headless, sample data, signed in as an editor, no console er
 
 ### `CI=true npm run verify`
 
-On `9dbdeff`, after the review's fixes and the merge of `develop`, in the gate container (`node:22-bookworm-slim`, `git` installed, a fresh `node_modules`), 2026-12-30. The
+On `697493e`, after both reviews' fixes and the merge of `develop`, in the gate container (`node:22-bookworm-slim`, `git` installed, a fresh `node_modules`), 2026-12-30. The
 commit after it changes documents only.
 
 | Gate | Result | Notes |
 | --- | --- | --- |
 | lint | Pass | 0 warnings, 0 errors |
 | typecheck | Pass | |
-| test | Pass | 288 of 288 suites, 6694 of 6694 tests |
-| build and size | Pass | initial JS 139.05 kB gzip (budget 150 kB) |
+| test | Pass | 288 of 288 suites, 6701 of 6701 tests |
+| build and size | Pass | initial JS 139.04 kB gzip (budget 150 kB) |
 
 ### Coverage
 
 | Scope | Statements | Branches | Functions | Lines |
 | --- | --- | --- | --- | --- |
-| All files | 94.62% | 87.65% | 96.93% | 96.31% |
-| `src/features/publish/components/` | 98.41% | 92.88% | 98.14% | 98.81% |
+| All files | 94.62% | 87.66% | 96.93% | 96.32% |
+| `src/features/publish/components/` | 98.56% | 92.85% | 98.24% | 98.92% |
 | `src/features/publish/model/` | 90.97% | 90.9% | 100% | 90.67% |
 
 ## 7. Known Gaps & Risks
