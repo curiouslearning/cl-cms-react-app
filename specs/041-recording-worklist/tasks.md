@@ -64,7 +64,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(041-record
 - [X] T020 API L3: after an upload the list is read from its first page.
 - [X] T021 L9: the paths without a test; `/library/worklist` in the reviewer's redirects.
 - [X] T022 The living documents: PRD, UISPEC (with L4 and the stale sentence of 7.2), DEVSPEC, TESTSPEC, `CHANGELOG.md`.
-- [ ] T023 The full `verify` again; `test-plan.md` and the entry in `41-testspec-7.md`.
+- [X] T023 The full `verify` again; `test-plan.md` and the entry in `41-testspec-7.md`.
 
 ## Dependencies and strategy
 
