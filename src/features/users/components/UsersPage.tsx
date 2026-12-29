@@ -31,6 +31,8 @@ const ROLE_OPTIONS: readonly { role: Role; label: string }[] = [
   { role: 'game-reviewer', label: 'Game reviewer — games of their languages only' },
 ]
 
+const CHANGED = 'This reviewer was changed meanwhile.'
+
 const roleOf = (value: string): Role => ROLES.find((r) => r === value) ?? 'user'
 
 /** The levels an admin may give: the reviewers' only where the server lets them in, and always the one `held` now. */
@@ -120,14 +122,16 @@ export function UsersPage() {
   // Manifest v2 (spec 023, spec 044): users have no auto-add manifest, so the page loads users only.
   const result = useAsync(async () => ({ users: await api.users.list() }), [api])
   // After a deactivation or a reactivation the row stays, its action now the opposite one: once the list has reloaded,
-  // focus goes back to that row's action button. Once only: a later load (after "Try again") leaves focus alone. And
+  // focus goes back to that row's action button. So it does when a save of the languages finds no active reviewer any
+  // more, as their "Change languages" is gone (Git Issue 181). Once only: a later load (after "Try again") leaves focus alone. And
   // only if focus is still on that button or nowhere: an admin who moved on while the list reloaded keeps their place.
   const actions = useRef(new Map<string, HTMLButtonElement>())
   const actionRef = (email: string) => (button: HTMLButtonElement | null) => {
     if (button) actions.current.set(email, button)
     else actions.current.delete(email)
   }
-  // The reviewer whose languages are being changed (Git Issue 61).
+  // The reviewer whose languages are being changed (Git Issue 61). A copy for each opening, so that a save still running
+  // from an earlier one is told apart from the dialog open now (Git Issue 181).
   const [languagesOf, setLanguagesOf] = useState<AllowedUser | null>(null)
   const [changed, setChanged] = useState<{ readonly email: string } | null>(null)
   const focused = useRef<{ readonly email: string } | null>(null)
@@ -181,13 +185,37 @@ export function UsersPage() {
     if (error instanceof ApiError && stale.some((status) => status === error.status)) await result.reload()
   }
   // Chosen from the role and the languages the dialog opened with, so both are sent too: a language another admin took
-  // away meanwhile is not given back (Git Issue 61).
-  const saveLanguages = async (user: AllowedUser, reviewLanguages: readonly string[]) => {
+  // away meanwhile is not given back (Git Issue 61). When the user was changed meanwhile (409, or 404 once deactivated),
+  // the dialog goes on from the reviewer as they are now, so the next save can succeed (Git Issue 181). The change can
+  // be this admin's own: an earlier save cancelled out of, or one whose answer was lost.
+  const saveLanguages = async (user: AllowedUser, reviewLanguages: readonly string[], isOpen: () => boolean) => {
+    const row = result.status === 'ready' ? result.data.users.find((u) => u.id === user.id) : undefined
     try {
+      // The row has changed since the dialog opened: the API would refuse this save, so it is not sent.
+      if (row && (row.role !== user.role || row.reviewLanguages.join() !== user.reviewLanguages.join())) throw new ApiError(CHANGED, 409)
       await save(user, { reviewLanguages, expectedRole: user.role, expectedReviewLanguages: user.reviewLanguages }, 'Languages updated')
     } catch (e) {
-      await reloadIfStale(e, 404, 409)
-      throw e
+      if (!(e instanceof ApiError && (e.status === 404 || e.status === 409))) throw e
+      const users = await api.users.list().catch(() => null)
+      const now = users?.find((u) => u.id === user.id && u.status === 'active' && isReviewer(u.role))
+      const focusIsSomewhere = document.activeElement !== document.body
+      if (users) result.setData((d) => ({ ...d, users }))
+      if (!isOpen()) {
+        // Cancelled out of meanwhile: there is no dialog to go on in, so the reason alone is said. Focus may be on the
+        // row's "Change languages", which goes away with the reviewer: it then goes to the row's action.
+        if (users && !now && focusIsSomewhere) setChanged({ email: user.email })
+        throw e
+      }
+      if (!now) {
+        // No reviewer to go on with. The dialog closes, and as the row's "Change languages" may be gone, focus goes to its
+        // action; both in one update, so that focus is free by then.
+        setLanguagesOf(null)
+        setChanged({ email: user.email })
+        toast.show(`Languages of ${user.email} not saved: ${errorMessage(e)}`, 'error')
+        return
+      }
+      setLanguagesOf((open) => (open === user ? now : open))
+      throw new Error(`${CHANGED} The languages shown are the ones they have now; choose again and save.`)
     }
   }
   const deactivate = async (user: AllowedUser) => {
@@ -315,7 +343,7 @@ export function UsersPage() {
                         <Row>
                           <Muted>{u.reviewLanguages.length > 0 ? `Languages: ${u.reviewLanguages.join(', ')}` : 'No languages: they see nothing yet'}</Muted>
                           {u.status === 'active' ? (
-                            <Button variant="link" size="sm" aria-label={`Change languages of ${u.email}`} onClick={() => setLanguagesOf(u)}>
+                            <Button variant="link" size="sm" aria-label={`Change languages of ${u.email}`} onClick={() => setLanguagesOf({ ...u })}>
                               Change languages
                             </Button>
                           ) : null}
@@ -369,7 +397,7 @@ export function UsersPage() {
       {languagesOf ? (
         <ReviewLanguagesDialog
           user={languagesOf}
-          onSave={(reviewLanguages) => saveLanguages(languagesOf, reviewLanguages)}
+          onSave={(reviewLanguages, isOpen) => saveLanguages(languagesOf, reviewLanguages, isOpen)}
           onClose={() => setLanguagesOf(null)}
         />
       ) : null}
