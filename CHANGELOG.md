@@ -21,7 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   how the change was made, which records it touched, and for a Publish or rollback its revision, languages and
   manifests. The filters are in the address, so a view can be shared; a link to one
   entry can stop finding it once newer entries have moved it to a later page. The page only reads; the log keeps no values from
-  before or after a change. Needs the API's part, which is released first.
+  before or after a change, except a person's access (next entry). Needs the API's part, which is released first.
+- **Who was given what access, in the audit log** ([spec](specs/178-audit-access-panel/spec.md), Git Issue #178, F14 and
+  F18): the entry of a change to a person says in words whether they were added, removed, or given another role or other
+  languages, with the role and languages before and after. Entries from before the API's part show as they did.
 - **Outside reviewers** ([spec](specs/061-reviewer-roles/spec.md), Git Issue #61, F18): an admin can add a reviewer on
   Users, as an asset reviewer or a game reviewer, and pick the languages they cover. A reviewer signs in to one read-only
   page, Review, with its own bar and no menu: an asset reviewer looks at and listens to the letters, words, syllables and
