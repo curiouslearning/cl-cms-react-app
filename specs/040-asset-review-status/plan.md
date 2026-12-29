@@ -4,7 +4,7 @@
 
 ## Summary
 
-The library's list, panel and recordings show the API's review states (`specs/040-asset-review-status` there), and editors
+The library's list, panel and recordings show the API's review states (`specs/174-asset-review-status` there), and editors
 set them. One new component does the history and the form for an item and for a recording.
 
 ## Technical Context

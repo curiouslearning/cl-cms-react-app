@@ -15,7 +15,7 @@
 
 ### Out of scope
 
-- What the API keeps, who may set what, and tokens: tested in cl-cms-express-api (`specs/040-asset-review-status`).
+- What the API keeps, who may set what, and tokens: tested in cl-cms-express-api (`specs/174-asset-review-status`).
 
 ## 2. Test Approach
 

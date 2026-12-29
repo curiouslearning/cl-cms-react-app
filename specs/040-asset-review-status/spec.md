@@ -8,7 +8,7 @@
 
 **Input**: Git Issue #40 in curiouslearning/cl-cms-express-api, "F20 · Asset-level review status": the library shows
 whether each item and each recording was reviewed, by whom and when, and lets editors set it. The API part is the API
-repository's `specs/040-asset-review-status`.
+repository's `specs/174-asset-review-status` (040 is taken there).
 
 **Issue**: #40 in curiouslearning/cl-cms-express-api; the folder number matches it. Roadmap Stage 1, F20. The API part is
 released first.
