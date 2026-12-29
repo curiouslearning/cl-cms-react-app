@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 
 import { errorMessage, isNotFound, REVIEW_STATES, useApi, type AssetReview, type LibraryAssetDetail, type ReviewState } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
@@ -60,27 +60,46 @@ export interface ReviewHistoryProps {
 export function ReviewHistory(props: ReviewHistoryProps) {
   const { what, editable } = props
   const [open, setOpen] = useState(false)
+  const [opened, setOpened] = useState(false)
   const id = useId()
   const label = editable ? (open ? 'Close review' : 'Review') : open ? 'Hide history' : 'Show history'
   return (
     <>
       <Row>
-        <Button variant="outline" size="sm" aria-label={`${label}: ${what}`} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={`${label}: ${what}`}
+          aria-expanded={open}
+          aria-controls={open ? id : undefined}
+          onClick={() => {
+            setOpen(!open)
+            setOpened(true)
+          }}
+        >
           {label}
         </Button>
       </Row>
-      {open ? (
-        <Box id={id} sx={{ display: 'grid', gap: 1.5, minWidth: 0 }}>
-          <Opened {...props} />
+      {/* Once opened it stays, hidden when closed: a draft, and a save still running, are there when it opens again. */}
+      {opened ? (
+        <Box id={id} sx={{ display: open ? 'grid' : 'none', gap: 1.5, minWidth: 0 }}>
+          <Opened {...props} open={open} />
         </Box>
       ) : null}
     </>
   )
 }
 
-function Opened({ assetId, versionId, what, editable, onSaved }: ReviewHistoryProps) {
+function Opened({ assetId, versionId, what, editable, onSaved, open }: ReviewHistoryProps & { readonly open: boolean }) {
   const api = useApi()
   const history = useAsync(() => api.library.reviews(assetId), [api, assetId])
+  // Read when first shown, and again each time it is opened after that.
+  const shown = useRef(open)
+  const { reload } = history
+  useEffect(() => {
+    if (open && !shown.current) reload()
+    shown.current = open
+  }, [open, reload])
   return (
     <>
       {editable ? (

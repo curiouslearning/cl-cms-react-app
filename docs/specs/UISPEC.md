@@ -530,7 +530,7 @@ cat", "Review: Version 2"). The history is newest first: the state, or "Comment"
 <email>, <time>" ("By <email> with a token, <time>"; contributors read the time, and "With a token", without the name). "No
 reviews yet" when there is none; "Couldn't load the review history: <message>" with "Try again". A recording's entries are
 under that recording, the item's under the item. Above the history, editors get a form, named for what it is about ("Review of cat", "Review of Version 2"): "State" (starts on "Comment only",
-then the four states), "Comment" (at most 500 characters; while Problem found is chosen it is required and says "Problem found needs a comment") and "Save review" ("Saving…"). Neither a state nor a comment:
+then the four states; what was typed is kept when the button closes the form and opens it again), "Comment" (at most 500 characters; while Problem found is chosen it is required and says "Problem found needs a comment") and "Save review" ("Saving…"). Neither a state nor a comment:
 "Choose a state or write a comment"; Problem found without a comment: "Say what the problem is"; both at the comment, which
 takes the focus, and nothing is sent. A refusal or an error goes when a field changes. A failed save shows the API's message and keeps what was typed; when the item is gone (a 404) it says
 "This item no longer exists." ("This recording or its item no longer exists.") with "Reload", which reads the panel and the list again. After a save: toast

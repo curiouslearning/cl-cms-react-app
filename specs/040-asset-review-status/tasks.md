@@ -50,7 +50,7 @@ Each has its failing test first and its own commit; UISPEC and DEVSPEC change wi
 - [X] T013 (M4) A 404 at save says the item or recording no longer exists and offers Reload
 - [X] T014 (L1) A changed field clears the refusal and an earlier error
 - [X] T015 (L2) "Problem found needs a comment" is said before the save
-- [ ] T016 (L3) A typed draft survives closing and reopening the form
+- [X] T016 (L3) A typed draft survives closing and reopening the form
 - [ ] T017 (L6) The list uses `ReviewChip` (`components/AssetTable.tsx`); no behaviour changes
 - [ ] T018 (L5) The row says that the item changed since its review
 - [ ] T019 (L7) DEVSPEC, the client's table: the tag of Git Issue #39 stands after its call

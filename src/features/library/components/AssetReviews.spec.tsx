@@ -175,6 +175,27 @@ describe('AssetDetail: review status (Git Issue 40)', () => {
     expect(comment).not.toHaveAccessibleDescription()
   })
 
+  it('keeps a draft when the form is closed and opened again, and a save still running with it', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    let done: (review: AssetReview) => void = () => undefined
+    const add = jest.spyOn(mock.api.library, 'addReview').mockReturnValueOnce(new Promise((resolve) => { done = resolve }))
+    open('e', { mock })
+    await press('Review: e')
+    await userEvent.selectOptions((await section()).getByRole('combobox', { name: 'State' }), 'aiChecked')
+    await userEvent.type((await section()).getByRole('textbox', { name: 'Comment' }), 'Half')
+    await press('Close review: e')
+    await press('Review: e')
+    expect((await section()).getByRole('combobox', { name: 'State' })).toHaveValue('aiChecked')
+    expect((await section()).getByRole('textbox', { name: 'Comment' })).toHaveValue('Half')
+    await press('Save review')
+    await press('Close review: e')
+    await press('Review: e')
+    await press('Saving…')
+    expect(add).toHaveBeenCalledTimes(1)
+    done({} as AssetReview)
+    await waitFor(async () => expect((await section()).getByRole('textbox', { name: 'Comment' })).toHaveValue(''))
+  })
+
   it('gives a contributor the state and the history without names, and no form', async () => {
     open('a', { role: 'contributor' })
     await press('Show history: a')
