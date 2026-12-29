@@ -74,7 +74,7 @@ Each finding of the independent review is a task and a commit of its own.
   TESTSPEC 29.
 - [X] T013 Fix T002 (review L1): when the dialog closes itself, focus goes to the row's action button. `UsersPage.tsx`,
   `UsersPage.reviewers.spec.tsx`, UISPEC S29.
-- [ ] T014 Fix T001 (review L5): the whole row is dimmed while entries load, with no hover colour. `AuditTable.tsx`,
+- [X] T014 Fix T001 (review L5): the whole row is dimmed while entries load, with no hover colour. `AuditTable.tsx`,
   `AuditLogPage.spec.tsx`, UISPEC S38.
 - [ ] T015 Fix T007 (review L4): DEVSPEC 23 says when the dialog asks for the languages again (only when the reviewer's
   differ), and what T011 to T013 changed.

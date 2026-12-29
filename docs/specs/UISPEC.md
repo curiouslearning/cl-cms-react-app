@@ -1488,8 +1488,8 @@ to Development" or "Change", and under it the operation, "Revision N", "Revision
 languages), "Kind of record" ("Not known" when the API can't tell), "Who" (the email they had then), "When" (local time)
 and "Outcome" (a chip in words: "Succeeded", green; "Failed", red; "Refused", amber). "Previous" and "Next" stay
 focusable at the ends (`aria-disabled`). While another page or a filter's entries load, the rows still on screen open
-nothing: their buttons are dimmed and `aria-disabled`, still focusable, and the rows have no hand pointer (Git Issue
-#181). A kind of entry or record this version does not know shows by the API's name.
+nothing: they are dimmed, with no hand pointer and no hover colour, and their buttons are `aria-disabled`, still
+focusable (Git Issue #181). A kind of entry or record this version does not know shows by the API's name.
 The five columns fit beside the panel from 1280px. On narrower screens they keep their width and the table scrolls
 sideways in its region, "Audit log entries", which the keyboard reaches; an email and an operation wrap between their
 words and the time stays on one line.

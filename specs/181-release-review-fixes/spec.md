@@ -30,7 +30,7 @@ Picking one opened its entry, which vanished when the new page arrived: "This en
 1. **Given** a page or a filter's result is loading, **When** an admin picks a row still on screen, by mouse or by
    keyboard, **Then** nothing opens and the address does not change.
 2. **Given** the same, **When** the admin looks at the rows or reaches one with the keyboard or a screen reader, **Then**
-   they look dimmed, with no hand pointer, and are announced as unavailable, still focusable.
+   they look dimmed, with no hand pointer or hover colour, and are announced as unavailable, still focusable.
 3. **Given** the new page has arrived, **When** a row is picked, **Then** its entry opens as before.
 
 ---

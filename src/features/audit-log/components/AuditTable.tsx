@@ -63,7 +63,14 @@ export function AuditTable({ result, page, loading, onPage, onFirstPage, filtere
   return (
     <>
       {/* Narrower gutters than the default 16px, so the five columns fit beside the panel on a 1280px screen. */}
-      <Box sx={{ '& th, & td': { px: 1 } }}>
+      <Box
+        sx={{
+          '& th, & td': { px: 1 },
+          ...(loading
+            ? { '& tbody': { opacity: 0.5 }, '& tbody .MuiTableRow-hover:not(.Mui-selected):hover': { backgroundColor: 'transparent' } }
+            : {}),
+        }}
+      >
         <Table label="Audit log entries">
           <TableHeader>
             <TableRow>
@@ -147,7 +154,7 @@ function What({ entry, selected, disabled, onSelect }: WhatProps) {
         minWidth: '9rem',
         maxWidth: '100%',
         borderRadius: 0.5,
-        '&[aria-disabled="true"]': { opacity: 0.5, cursor: 'default' },
+        '&[aria-disabled="true"]': { cursor: 'default' },
         '&:focus-visible': { outline: 2, outlineStyle: 'solid', outlineColor: 'primary.main', outlineOffset: 2 },
       }}
     >

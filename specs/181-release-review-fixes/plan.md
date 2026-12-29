@@ -46,7 +46,8 @@ file under `src/`, no API change.
 ## Design
 
 - **Audit log (FR-001)**: `AuditLogPage` passes `loading={list.status === 'loading'}` to `AuditTable`. While it is set a
-  row has no `onActivate` (so no hand pointer) and its button is `aria-disabled`, dimmed as `Pager` is, and does nothing.
+  row has no `onActivate` (so no hand pointer) and its button is `aria-disabled` and does nothing; the table's body is
+  dimmed and its rows have no hover colour.
 - **Languages dialog (FR-002)**: `UsersPage.saveLanguages`, on 404 or 409, reads the users again, puts them in the table
   and gives the open dialog the reviewer as they are now, then throws the reason. The dialog sets its ticks from the
   user whenever it is given another one, and asks for the languages again, so a deleted one is no longer offered. With

@@ -95,6 +95,8 @@ describe('AuditLogPage: the list (Git Issue 171, US1)', () => {
     await ask()
     const button = screen.getByRole('button', { name: 'Change PATCH /api/n/1' })
     expect(button).toHaveAttribute('aria-disabled', 'true')
+    const body = button.closest('tbody') as HTMLElement
+    expect(body).toHaveStyle({ opacity: '0.5' })
     await userEvent.click(button)
     await userEvent.click(screen.getAllByText('someone@example.org')[0] as HTMLElement)
     button.focus()
@@ -106,6 +108,7 @@ describe('AuditLogPage: the list (Git Issue 171, US1)', () => {
     answer()
     const name = `Change PATCH /api/n/${String(first)}`
     await waitFor(() => expect(screen.getByRole('button', { name })).not.toHaveAttribute('aria-disabled'))
+    expect(body).not.toHaveStyle({ opacity: '0.5' })
     await userEvent.click(screen.getByRole('button', { name }))
     expect(await screen.findByRole('heading', { name: 'Change' })).toBeInTheDocument()
   })
