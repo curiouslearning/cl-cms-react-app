@@ -1,1 +1,0 @@
-- George Dzavashvili — Rolling back to the live revision after a later attempt (Git Issue #182): section 21 says when the live revision has "Roll back to this" and when the rollback is refused as live, and what the page reads again before it asks.
