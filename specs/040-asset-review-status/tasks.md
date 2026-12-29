@@ -52,7 +52,7 @@ Each has its failing test first and its own commit; UISPEC and DEVSPEC change wi
 - [X] T015 (L2) "Problem found needs a comment" is said before the save
 - [X] T016 (L3) A typed draft survives closing and reopening the form
 - [X] T017 (L6) The list uses `ReviewChip` (`components/AssetTable.tsx`); no behaviour changes
-- [ ] T018 (L5) The row says that the item changed since its review
+- [X] T018 (L5) The row says that the item changed since its review
 - [X] T019 (L7) DEVSPEC, the client's table: the tag of Git Issue #39 stands after its call
 - [ ] T020 (L8) Missing tests: a double submit, a save that takes the row out of the filter and empties the last page, focus after
   the API's refusal
