@@ -15,7 +15,7 @@ needed by the others; the stories then go in the order the panel's tests need.
 
 **Independent test**: read a page without the field, and one with a role this version does not know.
 
-- [ ] T001 [US2] The client reads `change.access` (FR-005): `src/shared/api/types.ts`, `src/shared/api/http/auditLog.ts`,
+- [X] T001 [US2] The client reads `change.access` (FR-005): `src/shared/api/types.ts`, `src/shared/api/http/auditLog.ts`,
   the sample entries in `src/shared/api/mock/seedAuditLog.ts`, the snapshot `src/test/contract/openapi-schemas.json`
   refreshed from the API's `origin/develop`, and the fixture in `src/test/contractFixtures.ts`. Tests in
   `http/auditLog.spec.ts`: an entry with access whole, one side null, a missing field, an unknown role.

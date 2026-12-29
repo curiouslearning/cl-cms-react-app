@@ -24,7 +24,7 @@ const many = (count: number): AuditEntry[] =>
     languages: [],
     manifests: [],
     reason: null,
-    change: { via: 'session', operation: `PATCH /api/n/${String(i + 1)}`, path: null, records: [], status: 200, tokenId: null },
+    change: { via: 'session', operation: `PATCH /api/n/${String(i + 1)}`, path: null, records: [], status: 200, tokenId: null, access: null },
     recordType: 'language',
   }))
 

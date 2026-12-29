@@ -25,7 +25,7 @@ describe('the words of an audit entry (Git Issue 171)', () => {
   })
 
   it('says beside the action what it was about: the operation, the revision or the languages', () => {
-    const change = { via: 'mcp', operation: 'library_upsert_assets', path: null, records: [], status: null, tokenId: 't' } as const
+    const change = { via: 'mcp', operation: 'library_upsert_assets', path: null, records: [], status: null, tokenId: 't', access: null } as const
     expect(noteText({ ...publish, revision: null, change })).toBe('library_upsert_assets')
     expect(noteText(publish)).toBe('Revision 4')
     expect(noteText({ ...publish, revision: 5, rollbackOf: 3 })).toBe('Revision 5, back to revision 3')

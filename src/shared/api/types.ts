@@ -2238,6 +2238,21 @@ export interface AuditChange {
   readonly status: number | null
   /** The token's id, never its value; null when signed in. */
   readonly tokenId: string | null
+  /** What it did to a person's access; null when it did nothing to it, or the API kept none (before Git Issue 178). */
+  readonly access: AccessChange | null
+}
+
+/** Git Issue 178: a person's access before and after a change; null where they had, or have, none. */
+export interface AccessChange {
+  readonly before: UserAccess | null
+  readonly after: UserAccess | null
+}
+
+export interface UserAccess {
+  /** A `Role`; open, so a newer API's role still shows. */
+  readonly role: string
+  /** Language codes; none for staff. */
+  readonly reviewLanguages: readonly string[]
 }
 
 export interface AuditEntry {
