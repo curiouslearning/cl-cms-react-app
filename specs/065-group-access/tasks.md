@@ -67,7 +67,7 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
 - [X] T012 `CHANGELOG.md` and `specs/065-group-access/test-plan.md`, with what the browser check showed.
   (FR-014, SC-001 to SC-004)
 
-- [ ] T013 `src/test/contract/openapi-schemas.json` is taken again from the API branch, so it names the commit.
+- [X] T013 `src/test/contract/openapi-schemas.json` is taken again from the API branch, so it names the commit.
 
 - [X] T014 `src/features/auth/model/permissions.spec.ts` counts the Groups entry for a contributor. T002 was committed
   with this one test failing; its gate line is wrong about that.
