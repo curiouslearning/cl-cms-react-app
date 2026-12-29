@@ -36,7 +36,7 @@ Independent test: a state set on version 1 leaves version 2 and the item as they
 
 - [X] T005 `docs/specs/UISPEC.md` (the library's screens) and its fragment
 - [X] T006 `docs/specs/DEVSPEC.md` (client, library, mock) and its fragment
-- [ ] T007 `docs/specs/PRD.md` (R-61 for the web) and its fragment
+- [X] T007 `docs/specs/PRD.md` (R-61 for the web) and its fragment
 - [ ] T008 `docs/specs/TESTSPEC.md` and its fragment
 - [ ] T009 `CHANGELOG.md` and `test-plan.md`
 
