@@ -195,3 +195,49 @@ describe('GroupPage: give and take away (Git Issue 65, US1)', () => {
     expect(table().getByRole('link', { name: 'Swahili study' })).toBeInTheDocument()
   })
 })
+
+describe('GroupPage: close and reopen (Git Issue 65, US2)', () => {
+  const buttons = () => panel().getAllByRole('button').map((b) => b.textContent)
+
+  it('closes a group once confirmed: it keeps its code and manifests and offers only Reopen', async () => {
+    const { container, controls, group } = await open()
+    await userEvent.click(panel().getByRole('button', { name: 'Close group' }))
+    const dialog = within(await screen.findByRole('alertdialog'))
+    expect(dialog.getByText(/It takes no other change until it is reopened, and its code stays taken\./)).toBeInTheDocument()
+    await userEvent.click(dialog.getByRole('button', { name: 'Close group' }))
+    const reopen = await panel().findByRole('button', { name: 'Reopen group' })
+    expect(reopen).toHaveFocus()
+    expect(panel().getByText('Closed')).toBeInTheDocument()
+    expect(buttons()).toEqual(['Reopen group', 'Copy code'])
+    expect(table().getByRole('link', { name: 'Swahili study' })).toBeInTheDocument()
+    expect(controls.db.groups.find((g) => g.id === group.id)?.status).toBe('closed')
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('reopens without asking, with its code and manifests as they were', async () => {
+    const { api, group } = await open()
+    await userEvent.click(panel().getByRole('button', { name: 'Close group' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Close group' }))
+    await userEvent.click(await panel().findByRole('button', { name: 'Reopen group' }))
+    expect(await panel().findByRole('button', { name: 'Close group' })).toHaveFocus()
+    expect(await api.groups.get(group.id)).toMatchObject({ status: 'open', code: 'pilot-north', manifests: group.manifests })
+  })
+
+  it('shows the group closed when someone else closed it first', async () => {
+    const { api, group } = await open()
+    await api.groups.update(group.id, { status: 'closed' }, group.version)
+    await userEvent.click(panel().getByRole('button', { name: 'Close group' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Close group' }))
+    expect(await screen.findByText(/^Someone else changed this group\./)).toBeInTheDocument()
+    expect(await panel().findByRole('button', { name: 'Reopen group' })).toBeInTheDocument()
+  })
+
+  it('says why a group could not be closed', async () => {
+    const { api } = await open()
+    jest.spyOn(api.groups, 'update').mockRejectedValueOnce(new ApiError('Boom', 500))
+    await userEvent.click(panel().getByRole('button', { name: 'Close group' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Close group' }))
+    expect(await screen.findByText("Couldn't close the group: Boom")).toBeInTheDocument()
+    expect(panel().getByRole('button', { name: 'Close group' })).toBeInTheDocument()
+  })
+})

@@ -1,11 +1,11 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { panelSx, personText, purposeLabel, stateLabel } from '@/features/manifests'
-import { ApiError, errorMessage, isNotFound, useApi, type Group, type GroupChange, type GroupManifest } from '@/shared/api'
+import { ApiError, errorMessage, isNotFound, useApi, type Group, type GroupChange, type GroupManifest, type GroupStatus } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { languageNameOf, useLanguageNames } from '@/shared/hooks/useLanguageNames'
 import { Button } from '@/shared/ui/button'
@@ -161,6 +161,38 @@ function GroupView({
     else if (!written.changed) toast.show(written.reason, 'error')
   }
 
+  // The button used is gone after a close or a reopen: focus goes to the other one once the answer renders.
+  const statusButton = useRef<HTMLButtonElement>(null)
+  const focusStatus = useRef(false)
+  useEffect(() => {
+    if (!focusStatus.current) return
+    focusStatus.current = false
+    statusButton.current?.focus()
+  }, [group.status])
+
+  const setStatus = async (status: GroupStatus) => {
+    if (running.current) return
+    const closing = status === 'closed'
+    if (
+      closing &&
+      !(await confirm({
+        title: `Close ${group.name}?`,
+        description: 'Its manifests stay listed. It takes no other change until it is reopened, and its code stays taken.',
+        confirmLabel: 'Close group',
+      }))
+    ) {
+      return
+    }
+    // Set before the write, so the render of its answer finds it.
+    focusStatus.current = true
+    const written = await write(closing ? 'close the group' : 'reopen the group', closing ? 'Group closed' : 'Group reopened', (version) =>
+      api.groups.update(group.id, { status }, version),
+    )
+    if (written.ok) return
+    focusStatus.current = false
+    if (!written.changed) toast.show(written.reason, 'error')
+  }
+
   const copyCode = async () => {
     try {
       await navigator.clipboard.writeText(group.code)
@@ -175,7 +207,11 @@ function GroupView({
       title={group.name}
       chip={group.status === 'closed' ? <StatusChip tone="grey">Closed</StatusChip> : null}
       actions={
-        editable && group.status === 'open' ? (
+        !editable ? null : group.status === 'closed' ? (
+          <Button key="reopen" ref={statusButton} size="sm" aria-disabled={busy || undefined} onClick={() => void setStatus('open')}>
+            Reopen group
+          </Button>
+        ) : (
           <>
             <Button ref={giveButton} size="sm" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : setGiving(true))}>
               Give a manifest
@@ -183,8 +219,11 @@ function GroupView({
             <Button variant="outline" size="sm" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : setEditing(true))}>
               Edit name and description
             </Button>
+            <Button key="close" ref={statusButton} variant="outline" size="sm" aria-disabled={busy || undefined} onClick={() => void setStatus('closed')}>
+              Close group
+            </Button>
           </>
-        ) : null
+        )
       }
     >
       {editable ? (

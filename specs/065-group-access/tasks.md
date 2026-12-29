@@ -44,7 +44,7 @@ None: no dependency and no setting.
 
 **Independent test**: spec.md, story 2.
 
-- [ ] T005 [US2] "Close group" with its confirmation and "Reopen group", in `components/GroupPage.tsx`. Tests:
+- [X] T005 [US2] "Close group" with its confirmation and "Reopen group", in `components/GroupPage.tsx`. Tests:
   `GroupPage.spec.tsx`. (FR-005, FR-009)
 
 ## Phase 5: User story 3, not lose what a group uses (P3)
