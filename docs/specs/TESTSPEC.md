@@ -681,8 +681,8 @@ its individual rule fields have no case of their own. The Asset requirements pag
 | File (`src/features/publish/`) | Blocks | Checks |
 |---|---|---|
 | `components/PublishPage.spec.tsx` | 26 | What is live, publish with confirmation, failed publish explained (R-32, R-34) |
-| `components/PublishHistory.spec.tsx` | 43 | Preview against the live revision, history, rollback and its banner, the live revision offered with its reason after a later attempt, also while it runs and when the live row is not loaded, and nothing asked when something changed meanwhile (Git Issue #182) (R-33, R-34) |
-| `model/publishOutcome.spec.ts`, `model/rollbackOutcome.spec.ts`, `model/previewWords.spec.ts` | 13, 16, 5 | Outcome and failure wording, the later attempt, its reason and what changed meanwhile (Git Issue #182), "has no uploaded pack", the drop reason "its language manifest is in Development" (Git Issue #122) (R-32 to R-34) |
+| `components/PublishHistory.spec.tsx` | 49 | Preview against the live revision, history, rollback and its banner, the live revision offered with its reason after a later attempt, also while it runs and when the live row is not loaded, and nothing asked when something changed meanwhile or the editor left, with the buttons' state and the focus around that check (Git Issue #182) (R-33, R-34) |
+| `model/publishOutcome.spec.ts`, `model/rollbackOutcome.spec.ts`, `model/previewWords.spec.ts` | 13, 17, 5 | Outcome and failure wording, the later attempt, its reason and what changed meanwhile (Git Issue #182), "has no uploaded pack", the drop reason "its language manifest is in Development" (Git Issue #122) (R-32 to R-34) |
 | `index.spec.ts` | 1 | Feature entry stays start-up-light |
 
 ## 28. Feature `tokens` (R-04) [auto]

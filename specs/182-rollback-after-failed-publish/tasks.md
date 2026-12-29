@@ -64,7 +64,7 @@ No setup or foundational phase: nothing is installed or shared.
 - [X] T020 (L4) When the refusal's reload fails and the buttons go, the focus moves to the "Live revision" heading.
 - [X] T021 (L3) "Roll back to this" waits until the page's own last action shows in the history.
 - [X] T022 UISPEC S27 and DEVSPEC section 21.
-- [ ] T023 TESTSPEC counts.
+- [X] T023 TESTSPEC counts.
 - [ ] T024 The full `verify` again: `test-plan.md` and `182-testspec-7.md`.
 
 Left for an issue of its own: the API taking the live number the editor saw, and refusing when it changed. The page's
