@@ -63,8 +63,8 @@ export function GroupPage({ id, onListChanged }: { readonly id: string; readonly
   if (result.status === 'error') {
     return (
       <Panel title="Group">
-        {isNotFound(result.error) ? (
-          // Trying again can't help: groups are never deleted, so the address is wrong.
+        {isNotFound(result.error) || (result.error instanceof ApiError && result.error.status === 400) ? (
+          // Trying again can't help: the address holds no id (400) or no group has it, and groups are never deleted.
           <Muted>This group doesn&apos;t exist. Check the address, or choose a group from the list.</Muted>
         ) : (
           <LoadFailure message={`Couldn't load the group: ${errorMessage(result.error)}`} onRetry={result.reload} retryLabel="Try again: load the group" />

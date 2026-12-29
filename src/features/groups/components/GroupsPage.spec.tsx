@@ -70,9 +70,11 @@ describe('GroupsPage: the list (Git Issue 65, US1)', () => {
     expect(await screen.findByText('There are no groups yet.')).toBeInTheDocument()
   })
 
-  it('says so when the address names no group, and keeps the list', async () => {
-    open({ url: '/groups/nope' })
+  // The API answers 400 when the address holds no id and 404 when no group has it.
+  it.each(['nope', '91000000-0000-4000-8000-00000000ffff'])('says so when the address names no group (%s), and keeps the list', async (id) => {
+    open({ url: `/groups/${id}` })
     expect(await screen.findByText(/^This group doesn't exist\./)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again: load the group' })).not.toBeInTheDocument()
     expect(await rows()).toHaveLength(2)
   })
 })

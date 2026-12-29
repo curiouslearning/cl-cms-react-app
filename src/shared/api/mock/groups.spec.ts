@@ -44,8 +44,18 @@ describe('mock groups (Git Issue 65, API DEVSPEC 42)', () => {
     const { api, group, study } = await setup()
     const language = (await api.gameManifests.list()).find((m) => m.purpose === 'language')
     await expect(api.groups.give(group.id, language?.id ?? '', 1)).rejects.toMatchObject({ status: 422, code: 'LANGUAGE_PURPOSE' })
-    await expect(api.groups.give(group.id, 'nope', 1)).rejects.toMatchObject({ status: 404 })
-    await expect(api.groups.give('nope', study.id, 1)).rejects.toMatchObject({ status: 404 })
+    const unknown = '91000000-0000-4000-8000-00000000ffff'
+    await expect(api.groups.give(group.id, unknown, 1)).rejects.toMatchObject({ status: 404 })
+    await expect(api.groups.give(unknown, study.id, 1)).rejects.toMatchObject({ status: 404 })
+    await expect(api.groups.get(unknown)).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('answers 400 to an id that is not a UUID, as the API does', async () => {
+    const { api, group, study } = await setup()
+    await expect(api.groups.get('nope')).rejects.toMatchObject({ status: 400 })
+    await expect(api.groups.update('nope', { name: 'B' }, 1)).rejects.toMatchObject({ status: 400 })
+    await expect(api.groups.give('nope', study.id, 1)).rejects.toMatchObject({ status: 400 })
+    await expect(api.groups.take(group.id, 'nope', 1)).rejects.toMatchObject({ status: 400 })
   })
 
   it('refuses an old version first, then any change of a closed group but reopening it', async () => {

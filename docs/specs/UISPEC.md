@@ -1503,7 +1503,7 @@ ones first, then by name (the API's order). `aria-current` marks the selected on
 | Error | "Couldn't load the groups: <message>" or "Couldn't load the group: <message>", each with "Try again" (named "Try again: load the groups" / "load the group") |
 | Empty | "There are no groups yet." |
 | No match | "No group matches "<text>"." |
-| Unknown id | "This group doesn't exist. Check the address, or choose a group from the list."; the list stays |
+| Unknown id, or no id (the API's 400) | "This group doesn't exist. Check the address, or choose a group from the list."; the list stays |
 
 **Group** (a region named by its h2, the group's name, with the chip "Closed" when closed): "Code" and the code with
 "Copy code" (toast "Code copied", or "Couldn't copy the code. Select it and copy it yourself."), "Version <n> · changed

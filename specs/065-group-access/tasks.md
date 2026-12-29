@@ -91,6 +91,9 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
   saved. They pass on the code as it is; each fails with its guard taken out. `GroupPage.spec.tsx`,
   `GroupsPage.spec.tsx`.
 
+- [X] T020 An address whose id is not a UUID (the API's 400) says that the group doesn't exist, and the mock answers it so.
+  UISPEC S41. Tests: `GroupsPage.spec.tsx`, `mock/groups.spec.ts`.
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T013 last. Nothing runs in parallel: the page's

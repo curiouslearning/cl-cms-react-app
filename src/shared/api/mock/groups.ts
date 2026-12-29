@@ -6,6 +6,8 @@ import { badRequest, notFound, type MockRuntime } from './runtime'
 
 const CODE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
+const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
+
 const refused = (status: number, code: string, message: string, details?: unknown) => new ApiError(message, status, { code, details })
 
 /** The group as the API answers it: each manifest with its present name, purpose, state and version, by language. */
@@ -25,7 +27,12 @@ function view(db: MockDb, { manifests, ...record }: GroupRecord): Group {
 
 /** Git Issue 65: the API's group routes (its DEVSPEC 42) in memory. */
 export function mockGroups(rt: MockRuntime): GroupsApi {
+  /** Refuses an id in the address that is not a UUID, as the API does before it looks anything up. */
+  const checkIds = (...ids: string[]) => {
+    if (!ids.every((id) => UUID.test(id))) throw badRequest('id: Invalid UUID')
+  }
   const find = (id: string): GroupRecord => {
+    checkIds(id)
     const record = rt.db.groups.find((g) => g.id === id)
     if (!record) throw notFound(`Group "${id}" not found`)
     return record
@@ -99,6 +106,7 @@ export function mockGroups(rt: MockRuntime): GroupsApi {
       }),
     give: (id, manifestId, expectedVersion) =>
       rt.call('editor', () => {
+        checkIds(id, manifestId)
         const manifest = manifestOf(manifestId)
         if (manifest.purpose === 'language') {
           throw refused(422, 'LANGUAGE_PURPOSE', 'A group gets normal content by listing nothing for the language. Give it a study, pilot or other manifest')
@@ -115,6 +123,7 @@ export function mockGroups(rt: MockRuntime): GroupsApi {
       }),
     take: (id, manifestId, expectedVersion) =>
       rt.call('editor', () => {
+        checkIds(id, manifestId)
         const record = forWrite(id, expectedVersion)
         if (!record.manifests.some((m) => m.manifestId === manifestId)) throw notFound(`The group does not list the manifest "${manifestId}"`)
         record.manifests = record.manifests.filter((m) => m.manifestId !== manifestId)
