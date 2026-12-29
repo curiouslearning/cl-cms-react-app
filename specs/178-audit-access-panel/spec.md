@@ -88,7 +88,8 @@ A person trying the CMS on sample data changes someone on Users and finds the en
 - **FR-002**: Role names MUST be the ones the Users page uses; an unknown role shows by the API's name.
 - **FR-003**: Languages MUST show by name and code, or by code alone when the name is not known.
 - **FR-004**: The closing sentence MUST be true of the entry shown.
-- **FR-005**: A missing access field MUST be read as no access change.
+- **FR-005**: An access field that is missing, or whose shape is wrong, MUST be read as no access change; the page still
+  shows.
 - **FR-006**: The sample data's changes of people MUST add the entries the API would.
 
 ### Key Entities

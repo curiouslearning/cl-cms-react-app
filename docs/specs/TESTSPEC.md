@@ -511,7 +511,7 @@ and Git Issue #121's game manifest schemas. `GameManifestEntry`'s problem items 
 | `http/uiTexts.spec.ts` | 6 | R-47 to R-49 |
 | `http/activityLibrary.spec.ts` | 6 | R-21 (the tree, an engine, a game's and a book's language tier, refusals) |
 | `http/gameManifests.spec.ts` | 18 | R-52, R-53, R-55 (the list, a manifest with `include=checks` decoded field for field, packs as parts, a gone pin and an unknown problem code, adding, removing and moving a pin with `expectedVersion`, a malformed answer refused, `MANIFEST_CHANGED` kept with its code; Git Issue #116: creating, renaming and describing, deleting with a 204, switching and retitling a game, ordering; Git Issue #122: the state read and an unknown one refused, promoting and moving back with the shown version, the cross-check refusal with its games) |
-| `http/auditLog.spec.ts` | 3 | R-54 (a page field for field with every filter sent; unset filters left out, an unknown kind of entry or record kept; Git Issue #178: a change of a person's access with either side null, an unknown role kept, none from an older API) |
+| `http/auditLog.spec.ts` | 4 | R-54 (a page field for field with every filter sent; unset filters left out, an unknown kind of entry or record kept; Git Issue #178: a change of a person's access with either side null, an unknown role kept, none from an older API, each wrong shape read as none) |
 | `http/home.spec.ts` | 6 | R-51 (the summary field for field, the drop reason `manifest-in-development` (Git Issue #122), an unavailable preview and nothing live, an unknown app problem code kept, a malformed answer refused, an API error) |
 
 ## 14. Mock API, the test backend (supports all web R-ids) [auto]

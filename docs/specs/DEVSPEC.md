@@ -1145,8 +1145,8 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 - `model/entryText.ts` holds the words. `RECORD_TYPES` labels each of `AUDIT_RECORD_TYPES`: a kind the API adds is added
   to both for the filter, and until then its entries show by the API's name.
 - `AuditChange.access` (Git Issue #178, API DEVSPEC section 40.3) is `{ before, after }`, each `{ role, reviewLanguages }` or
-  null, and null when the change altered no one's access. The decoder reads a missing field, from an older API, as null, and
-  keeps `role` as text, as it does an entry's `kind`: a fallback would name a role the person never had. `accessText`
+  null, and null when the change altered no one's access. The decoder reads a missing field, from an older API, or
+  one whose shape is wrong, as null, so that one entry never hides the page of the log, and keeps `role` as text, as it does an entry's `kind`: a fallback would name a role the person never had. `accessText`
   compares the sides (languages as sets) and `heldText` words one side, both in `entryText.ts`; `AccessFacts`, in
   `AuditEntryDetail.tsx`, gives them `roleLabel`'s names and the languages' from `languages.list()`, read only when an entry
   that holds a language is opened. Codes show until it answers, and no error when it fails.

@@ -46,3 +46,8 @@ needed by the others; the stories then go in the order the panel's tests need.
 - [X] T008 `CHANGELOG.md` under Unreleased
 - [X] T009 `specs/178-audit-access-panel/test-plan.md` with the full run's results, and the TESTSPEC section 7 fragment
   `docs/specs/changes/178-testspec-7.md`
+
+## Phase 5: Review findings
+
+- [X] T010 Fix T001 (review 1): an `access` of the wrong shape is read as null instead of failing the page of the log.
+  `src/shared/api/http/auditLog.ts`; each shape in `http/auditLog.spec.ts`; `spec.md` FR-005, DEVSPEC 23.1, TESTSPEC 13.
