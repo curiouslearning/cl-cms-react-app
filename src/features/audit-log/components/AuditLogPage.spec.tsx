@@ -314,6 +314,10 @@ describe('AuditLogPage: an open entry (Git Issue 171, US3)', () => {
       const list = jest.spyOn(api.languages, 'list').mockRejectedValue(new Error('No languages'))
       await userEvent.click(screen.getByRole('button', { name: /PATCH \/api\/users/ }))
       await waitFor(() => expect(list).toHaveBeenCalledTimes(1))
+      // Once the failure has arrived: while the names load the codes show too.
+      await act(async () => {
+        await expect(list.mock.results[0]?.value).rejects.toThrow('No languages')
+      })
       expect(await access()).toContain('Access after: Asset reviewer: en, gone, sw')
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })

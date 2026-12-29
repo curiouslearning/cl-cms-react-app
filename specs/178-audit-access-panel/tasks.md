@@ -53,3 +53,5 @@ needed by the others; the stories then go in the order the panel's tests need.
   `src/shared/api/http/auditLog.ts`; each shape in `http/auditLog.spec.ts`; `spec.md` FR-005, DEVSPEC 23.1, TESTSPEC 13.
 - [X] T011 Fix T002 and T003 (review 2): languages compare as sets, a code given twice counting once, as in the API.
   `src/features/audit-log/model/entryText.ts`, `src/shared/api/mock/curation.ts`; `entryText.spec.ts`, `mock/auditLog.spec.ts`.
+- [X] T012 Fix T003 (review 3): the case of names that can't load asserts after the failure has arrived, not while they load.
+  `AuditLogPage.spec.tsx`.
