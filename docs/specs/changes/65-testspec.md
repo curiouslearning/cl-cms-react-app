@@ -1,0 +1,1 @@
+- George Dzavashvili — Groups (Git Issue #65, slice 1): new section 31.5 for the `groups` feature, the HTTP and mock rows, the refused manifest delete, three more addresses in the accessibility sweep and the trace of R-64.
