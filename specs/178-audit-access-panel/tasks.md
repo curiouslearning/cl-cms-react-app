@@ -24,7 +24,7 @@ needed by the others; the stories then go in the order the panel's tests need.
 
 **Independent test**: add, change and remove a person on the sample data, then read the log.
 
-- [ ] T002 [US3] The mock's changes of users add entries (FR-006) in `src/shared/api/mock/curation.ts`. Tests in
+- [X] T002 [US3] The mock's changes of users add entries (FR-006) in `src/shared/api/mock/curation.ts`. Tests in
   `src/shared/api/mock/auditLog.spec.ts`: added, role, languages, neither, removed, added back; a refused change adds none.
 
 ## Phase 3: User Story 1 - See what access a change gave or took (P1)
