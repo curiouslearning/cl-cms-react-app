@@ -68,7 +68,7 @@ Each finding of the independent review is a task and a commit of its own.
 - [X] T011 Fix T003 (review M1): a cancelled save refused as out of date gives the API's reason, not "choose again and
   save", which pointed at whatever dialog is open. `UsersPage.tsx`, `ReviewLanguagesDialog.tsx`; the whole message
   asserted in `UsersPage.reviewers.spec.tsx`.
-- [ ] T012 Fix T002 and T003 (review M2): neutral words ("This reviewer was changed meanwhile."), as the change can be
+- [X] T012 Fix T002 and T003 (review M2): neutral words ("This reviewer was changed meanwhile."), as the change can be
   the admin's own earlier save; a dialog whose row has changed since it opened sends no stale save. `UsersPage.tsx`; the
   same reviewer's dialog opened again presses "Save languages" in `UsersPage.reviewers.spec.tsx`; `spec.md`, UISPEC S29,
   TESTSPEC 29.

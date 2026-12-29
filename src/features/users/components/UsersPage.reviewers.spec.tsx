@@ -7,6 +7,7 @@ import type { Role } from '@/shared/api'
 import type { MockControls } from '@/shared/api/mock/createMockApi'
 
 const EMAIL = 'juma@partner.org'
+const CHANGED = 'This reviewer was changed meanwhile. The languages shown are the ones they have now; choose again and save.'
 const region = (name: string) => screen.findByRole('region', { name }).then((el) => within(el))
 const row = async () => within((await screen.findByRole('cell', { name: EMAIL })).closest('tr') ?? document.body)
 
@@ -83,7 +84,7 @@ describe('UsersPage: letting a reviewer in (Git Issue 61, US4)', () => {
     expect(await dialog.findByRole('checkbox', { name: 'German (de)' })).toBeChecked()
     await api.languages.remove('de')
     await userEvent.click(dialog.getByRole('button', { name: 'Save languages' }))
-    expect(await dialog.findByText(/^Someone else changed this reviewer meanwhile/)).toBeInTheDocument()
+    expect(await dialog.findByText(CHANGED)).toBeInTheDocument()
     expect(await dialog.findByRole('checkbox', { name: 'Swahili (sw)' })).toBeChecked()
     expect(dialog.queryByRole('checkbox', { name: 'German (de)' })).not.toBeInTheDocument()
     await userEvent.click(dialog.getByRole('checkbox', { name: 'English (en)' }))
@@ -198,9 +199,7 @@ describe('UsersPage: letting a reviewer in (Git Issue 61, US4)', () => {
     await userEvent.click(await dialog.findByRole('checkbox', { name: 'Hindi (hi)' }))
     controls.db.users = controls.db.users.map((u) => (u.email === EMAIL ? { ...u, reviewLanguages: ['en'] } : u))
     await userEvent.click(dialog.getByRole('button', { name: 'Save languages' }))
-    expect(
-      await dialog.findByText('Someone else changed this reviewer meanwhile. The languages shown are the ones they have now; choose again and save.'),
-    ).toBeInTheDocument()
+    expect(await dialog.findByText(CHANGED)).toBeInTheDocument()
     expect(stored(controls)?.reviewLanguages).toEqual(['en'])
     expect(await dialog.findByRole('checkbox', { name: 'English (en)' })).toBeChecked()
     expect(dialog.getByRole('checkbox', { name: 'Swahili (sw)' })).not.toBeChecked()
@@ -252,7 +251,7 @@ describe('UsersPage: letting a reviewer in (Git Issue 61, US4)', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
       const second = await openDialog(email)
       await userEvent.click(await second.findByRole('checkbox', { name: 'English (en)' }))
-      return { controls, go }
+      return { api, controls, go }
     }
     const expectUntouched = (email: string) => {
       const dialog = within(screen.getByRole('dialog', { name: `Languages of ${email}` }))
@@ -261,15 +260,30 @@ describe('UsersPage: letting a reviewer in (Git Issue 61, US4)', () => {
       expect(dialog.queryByRole('alert')).not.toBeInTheDocument()
     }
 
-    it.each([
-      ["another reviewer's dialog", OTHER],
-      ["the same reviewer's dialog, opened again,", EMAIL],
-    ])('leaves %s and its ticks alone when it succeeds', async (_which, email) => {
-      const { controls, go } = await cancelAndOpen(email)
+    it("leaves another reviewer's dialog and its ticks alone when it succeeds", async () => {
+      const { controls, go } = await cancelAndOpen(OTHER)
       go()
       expect(await screen.findByText('Languages updated')).toBeInTheDocument()
       expect(stored(controls)?.reviewLanguages).toEqual(['sw', 'hi'])
-      expectUntouched(email)
+      expectUntouched(OTHER)
+    })
+
+    it("leaves the same reviewer's dialog, opened again, alone when it succeeds; its own save then starts from what was saved", async () => {
+      const { api, controls, go } = await cancelAndOpen(EMAIL)
+      go()
+      expect(await screen.findByText('Languages updated')).toBeInTheDocument()
+      expectUntouched(EMAIL)
+      const dialog = within(screen.getByRole('dialog', { name: `Languages of ${EMAIL}` }))
+      await userEvent.click(dialog.getByRole('button', { name: 'Save languages' }))
+      expect(await dialog.findByText(CHANGED)).toBeInTheDocument()
+      // Known on the page already, so the list the dialog opened with is not sent.
+      expect(api.users.update).toHaveBeenCalledTimes(1)
+      expect(await dialog.findByRole('checkbox', { name: 'Hindi (hi)' })).toBeChecked()
+      expect(dialog.getByRole('checkbox', { name: 'English (en)' })).not.toBeChecked()
+      await userEvent.click(dialog.getByRole('checkbox', { name: 'English (en)' }))
+      await userEvent.click(dialog.getByRole('button', { name: 'Save languages' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(stored(controls)?.reviewLanguages).toEqual(['sw', 'hi', 'en'])
     })
 
     it('says whose languages were not saved, and why, when it fails', async () => {

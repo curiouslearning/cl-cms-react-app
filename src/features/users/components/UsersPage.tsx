@@ -31,6 +31,8 @@ const ROLE_OPTIONS: readonly { role: Role; label: string }[] = [
   { role: 'game-reviewer', label: 'Game reviewer — games of their languages only' },
 ]
 
+const CHANGED = 'This reviewer was changed meanwhile.'
+
 const roleOf = (value: string): Role => ROLES.find((r) => r === value) ?? 'user'
 
 /** The levels an admin may give: the reviewers' only where the server lets them in, and always the one `held` now. */
@@ -182,10 +184,14 @@ export function UsersPage() {
     if (error instanceof ApiError && stale.some((status) => status === error.status)) await result.reload()
   }
   // Chosen from the role and the languages the dialog opened with, so both are sent too: a language another admin took
-  // away meanwhile is not given back (Git Issue 61). When someone else changed the user meanwhile (409, or 404 once
-  // deactivated), the dialog goes on from the reviewer as they are now, so the next save can succeed (Git Issue 181).
+  // away meanwhile is not given back (Git Issue 61). When the user was changed meanwhile (409, or 404 once deactivated),
+  // the dialog goes on from the reviewer as they are now, so the next save can succeed (Git Issue 181). The change can
+  // be this admin's own: an earlier save cancelled out of, or one whose answer was lost.
   const saveLanguages = async (user: AllowedUser, reviewLanguages: readonly string[], isOpen: () => boolean) => {
+    const row = result.status === 'ready' ? result.data.users.find((u) => u.id === user.id) : undefined
     try {
+      // The row has changed since the dialog opened: the API would refuse this save, so it is not sent.
+      if (row && (row.role !== user.role || row.reviewLanguages.join() !== user.reviewLanguages.join())) throw new ApiError(CHANGED, 409)
       await save(user, { reviewLanguages, expectedRole: user.role, expectedReviewLanguages: user.reviewLanguages }, 'Languages updated')
     } catch (e) {
       if (!(e instanceof ApiError && (e.status === 404 || e.status === 409))) throw e
@@ -200,7 +206,7 @@ export function UsersPage() {
         return
       }
       setLanguagesOf((open) => (open === user ? now : open))
-      throw new Error('Someone else changed this reviewer meanwhile. The languages shown are the ones they have now; choose again and save.')
+      throw new Error(`${CHANGED} The languages shown are the ones they have now; choose again and save.`)
     }
   }
   const deactivate = async (user: AllowedUser) => {

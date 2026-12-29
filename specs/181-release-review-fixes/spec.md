@@ -93,7 +93,9 @@ which the API then refuses to delete.
 
 - A filter changed while a page loads: its rows are inert too, until the filter's own answer arrives.
 - A page that fails to load: the error replaces the rows, as before.
-- A's save cancelled, then A's own dialog opened again: the earlier save does not close it or change its ticks.
+- A's save cancelled, then A's own dialog opened again: the earlier save does not close it or change its ticks. Once the
+  earlier save is stored, the next "Save languages" sends nothing: it shows what A has now and says to choose again,
+  dropping the ticks made since the dialog opened.
 - A cancelled save that is refused as out of date: the list still shows the real languages, and the message says so.
 
 ## Requirements *(mandatory)*
@@ -133,9 +135,10 @@ Answered by the agent, from the issue and the living documents.
 - Q: "Previous" and "Next" while loading? → A: unchanged: pressing "Next" twice quickly is useful and loses nothing.
 - Q: After a 409, reopen or close? → A: the same dialog goes on, with the ticks set to what the reviewer has now; the
   unsaved ticks are dropped, as they were chosen from a list that was wrong, and the message says to choose again.
-- Q: What does the message say? → A: "Someone else changed this reviewer meanwhile. The languages shown are the ones they
+- Q: What does the message say? → A: "This reviewer was changed meanwhile. The languages shown are the ones they
   have now; choose again and save." The API's own words ("reload and try again") ask for something no longer needed;
-  they are kept where the dialog closes.
+  they are kept where the dialog closes or was cancelled out of. It does not say who, as the change can be the admin's
+  own earlier save (review M2).
 - Q: The button's tooltip says "it has no content" too? → A: same false claim about the same action; fixed with it.
 
 ### Analyze, 2026-12-29

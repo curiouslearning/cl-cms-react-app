@@ -1393,9 +1393,10 @@ row that is out of date is refused: "The role of <email> was changed by someone 
 "Change languages" (Git Issue #61) opens the dialog "Languages of <email>" with the same checkboxes, "Cancel" and "Save
 languages" ("Saving…" while it runs); a success shows "Languages updated", a failure shows its reason in the dialog. The save
 says which languages the dialog opened with, so one that another admin took away meanwhile is not given back: nothing is
-saved, the list loads again, and the dialog stays open with the languages the reviewer has now ticked and "Someone else
-changed this reviewer meanwhile. The languages shown are the ones they have now; choose again and save." (Git Issue
-#181). That also happens when one of the reviewer's languages was deleted meanwhile, which is then no longer offered; a
+saved, the list loads again, and the dialog stays open with the languages the reviewer has now ticked and "This reviewer
+was changed meanwhile. The languages shown are the ones they have now; choose again and save." (Git Issue #181). Ticks
+made since the dialog opened are dropped. The change can be the admin's own: an earlier save that went on after "Cancel",
+or one whose answer was lost. When the row already shows it, the save is not even sent. That also happens when one of the reviewer's languages was deleted meanwhile, which is then no longer offered; a
 deleted language they did not have is left out of what is saved. When they are no longer an active reviewer, or the list
 cannot be loaded again, the dialog closes and a message says "Languages of <email> not saved: <reason>". A save goes on
 after "Cancel", but closes no dialog opened since and leaves its ticks alone; if it fails, the same message says so.
