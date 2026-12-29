@@ -11,10 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Review status in the library** ([spec](specs/040-asset-review-status/spec.md), Git Issue #40, F20): every letter,
   sound, syllable, word and sentence says whether it is Not reviewed, AI checked, Native reviewed or Problem found, on its row and in
-  its panel, and the list filters by it. Editors set the state or leave a comment ("Problem found" needs one), and the
+  its panel, and the list filters by it, or by what changed since its review. Editors set the state or leave a comment ("Problem found" needs one), and the
   history says what was said, when, and for editors by whom. Each recording has its own state and history; a new one
   starts at Not reviewed. An item whose text, meaning, picture, sounds or pronunciation changed after its review says so, on its
-  row too, and a review of an item that changed while its panel was open is not saved: the form asks to reload it. Information only: it does not change what an app
+  row and its recordings too, and a review of an item that changed while its panel was open is not saved: the form asks to reload it and keeps what was typed. Information only: it does not change what an app
   requires or what Publish ships. Needs the API's part, which is released first.
 - **Every recording is kept** ([spec](specs/039-audio-managed-asset/spec.md), Git Issue #39, F3): a letter's, word's,
   syllable's or sentence's panel in the library has "Recordings", which lists every recording the apps were ever served,

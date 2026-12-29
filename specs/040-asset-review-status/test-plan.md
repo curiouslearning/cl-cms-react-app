@@ -41,7 +41,7 @@
 | US2-3 | The two refusals, at the field | `AssetReviews.spec.tsx` → "sends nothing without a state or a comment, nor a problem without a comment, and says why at the comment" | ✅ Pass |
 | US2-5 | A contributor reads, without names or form | `AssetReviews.spec.tsx` → "gives a contributor the state and the history without names, and no form" | ✅ Pass |
 | US2-6 | An entry a token made | `AssetReviews.spec.tsx` → "reads the history only when opened: newest first, with the comment, who, and whether a token did it" | ✅ Pass |
-| US3-1, US3-2 | Each recording's own state and history | `AssetRecordings.spec.tsx` → "sets one recording's review state, apart from the other's and the item's (Git Issue 40)" | ✅ Pass |
+| US3-1, US3-2 | Each recording's own state and history, and that its item changed since | `AssetRecordings.spec.tsx` → "sets one recording's review state, apart from the other's and the item's (Git Issue 40)", "says on a recording that its item changed since its review (Git Issue 40)" | ✅ Pass |
 
 ## 4. Edge Cases & Negative Tests
 
@@ -51,6 +51,10 @@
 | Typing while a save runs; closing and reopening the form; two presses; focus after a refusal | `AssetReviews.spec.tsx` → "keeps what is typed while a save runs: only what was sent is cleared", "keeps a draft when the form is closed and opened again, and a save still running with it", "sends one review for two presses, and keeps focus on the button after a refusal" | ✅ |
 | A save that takes the row out of the filter and empties the last page | `LibraryPage.spec.tsx` → "drops a row that no longer matches the review filter, and a last page left empty, while the panel keeps the item" | ✅ |
 | A history longer than the 200 entries read | `AssetReviews.spec.tsx` → "says when only the newest entries of a long history are shown" | ✅ |
+| Hiding the recordings with a draft, a running save and a player | `AssetRecordings.spec.tsx` → "keeps a draft and a running save when the list is hidden, stops a player, and reads the list again when shown (Git Issue 40)" | ✅ |
+| Reading the item or the recordings again fails | `AssetReviews.spec.tsx` → "keeps the item and the draft on screen when the Reload fails, until "Try again" reads it", "keeps a recording's draft when its list can't be read again" | ✅ |
+| A draft about content that was read again since | `AssetReviews.spec.tsx` → "drops the message about old content when the panel is read again by another way, and speaks of a draft only" | ✅ |
+| None of the entries read is about this item | `AssetReviews.spec.tsx` → "does not say "No reviews yet" when older entries were not read" | ✅ |
 | An API without review states; a malformed filter in the address | `libraryDto.spec.ts`, `libraryParams.spec.ts` | ✅ |
 | Accessibility of the open form with an error | `AssetReviews.spec.tsx` → "has no accessibility violations with the form open and refused"; `AssetRecordings.spec.tsx` → "has no accessibility violations with the list open" | ✅ |
 
@@ -58,7 +62,7 @@
 
 - [x] On the sample data, headless, 29 December 2026: the column, the filter, the refusal, a save, a recording's review and a
   contributor's view; light and dark at 1360 px, light at 375 px (the page does not scroll sideways, the table does)
-- [ ] The changes after the review of the branch (T010 to T022), in a browser
+- [ ] The changes after the review of the branch (T010 to T031), in a browser
 - [ ] Against the API
 - [ ] Keyboard-only and screen reader: the button's expanded state, the form's error, the toast
 - [ ] Firefox and Safari

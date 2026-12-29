@@ -83,7 +83,7 @@ stays "Not reviewed".
 ## Requirements *(mandatory)*
 
 - **FR-001**: The list MUST show each item's state in words, not by colour alone.
-- **FR-002**: The filter bar MUST offer "Any review", and the four states; the choice MUST live in the address as `review`.
+- **FR-002**: The filter bar MUST offer "Any review", the four states and "Changed since its review"; the choice MUST live in the address as `review`.
 - **FR-003**: The panel MUST have a "Review status" section: the state, when it was set, "Changed since" when it applies,
   and a button that opens the history and, for editors, the form.
 - **FR-004**: The form MUST hold a state (or "Comment only") and a comment of at most 500 characters, and refuse in the page
