@@ -76,7 +76,7 @@ export function GroupsPage() {
         </Box>
         <Box sx={{ minWidth: 0, ...(onePanel && id === null ? { display: 'none' } : {}) }}>
           {id !== null ? (
-            <GroupPage key={id} id={id} />
+            <GroupPage key={id} id={id} onListChanged={result.reload} />
           ) : result.status === 'ready' && result.data.length > 0 ? (
             <Box sx={{ ...panelSx, p: 2.5 }}>
               <Muted>Choose a group from the list.</Muted>

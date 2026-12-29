@@ -2,3 +2,5 @@
 export { ManifestsPage } from './components/ManifestsPage'
 // Git Issue 65: the Groups page shows manifests in the same words and panels.
 export { panelSx } from './components/panel'
+export { stateLabel } from './model/manifestStates'
+export { personText, purposeLabel } from './model/manifestWords'

@@ -1,7 +1,7 @@
 import Stack from '@mui/material/Stack'
 import { useState, type FormEvent } from 'react'
 
-import { ApiError, errorMessage, useApi, type Group } from '@/shared/api'
+import { ApiError, errorMessage, useApi, type Group, type GroupChange } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
@@ -111,6 +111,70 @@ function NewGroupForm({ onClose, onCreated }: { readonly onClose: () => void; re
           </Button>
           <Button type="submit" disabled={saving}>
             Create group
+          </Button>
+        </DialogFooter>
+      </Stack>
+    </DialogContent>
+  )
+}
+
+interface EditGroupProps {
+  readonly group: Group
+  readonly onClose: () => void
+  /** Saves through the page's write; answers why it was refused, or null when the dialog is done with. */
+  readonly onSave: (change: GroupChange) => Promise<string | null>
+}
+
+/** Git Issue 65 (US1): "Edit name and description" for editors. Nothing changed closes it without a request. */
+export function EditGroupDialog({ open, ...form }: EditGroupProps & { readonly open: boolean }) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && form.onClose()}>
+      {open ? <EditGroupForm {...form} /> : null}
+    </Dialog>
+  )
+}
+
+function EditGroupForm({ group, onClose, onSave }: EditGroupProps) {
+  const [name, setName] = useState(group.name)
+  const [description, setDescription] = useState(group.description)
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (saving) return
+    if (name.trim() === '') {
+      setError('Give the group a name.')
+      return
+    }
+    if (name.trim() === group.name && description === group.description) {
+      onClose()
+      return
+    }
+    setSaving(true)
+    setError(null)
+    const refused = await onSave({ name: name.trim(), description })
+    if (refused !== null) {
+      setError(refused)
+      setSaving(false)
+    }
+  }
+
+  return (
+    <DialogContent>
+      <Stack component="form" noValidate onSubmit={(e) => void submit(e)} sx={{ gap: 2 }}>
+        <DialogHeader>
+          <DialogTitle>Name and description</DialogTitle>
+          <DialogDescription>{`The code ${group.code} stays as it is.`}</DialogDescription>
+        </DialogHeader>
+        <NameFields prefix="edit-group" name={name} description={description} onName={setName} onDescription={setDescription} />
+        {error ? <ErrorText>{error}</ErrorText> : null}
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={saving}>
+            Save
           </Button>
         </DialogFooter>
       </Stack>

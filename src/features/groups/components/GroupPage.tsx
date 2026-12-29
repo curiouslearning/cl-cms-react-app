@@ -1,16 +1,27 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import { useId, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
-import { panelSx } from '@/features/manifests'
-import { errorMessage, isNotFound, useApi } from '@/shared/api'
+import { canEdit, useCurrentUser } from '@/features/auth'
+import { panelSx, personText, purposeLabel, stateLabel } from '@/features/manifests'
+import { ApiError, errorMessage, isNotFound, useApi, type Group, type GroupChange } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
+import { languageNameOf, useLanguageNames } from '@/shared/hooks/useLanguageNames'
 import { Button } from '@/shared/ui/button'
-import { Muted } from '@/shared/ui/layout'
+import { Code, Muted, Row } from '@/shared/ui/layout'
+import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
+import { LocalTime } from '@/shared/ui/local-time'
 import { LoadState } from '@/shared/ui/page'
 import { StatusChip } from '@/shared/ui/status-chip'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
+import { useToast } from '@/shared/ui/toast-context'
+
+import { EditGroupDialog } from './GroupDialogs'
+
+const CHANGED = 'Someone else changed this group. It was loaded again, so check it and try again.'
+const BUSY = 'Another change is still being saved. Try again when it is done.'
 
 /** The right panel: a region named by its `h2`, the group's name ("Group" while there is none), and the way back. */
 function Panel({ title, chip, actions, children }: { readonly title: string; readonly chip?: ReactNode; readonly actions?: ReactNode; readonly children: ReactNode }) {
@@ -37,7 +48,7 @@ function Panel({ title, chip, actions, children }: { readonly title: string; rea
 }
 
 /** Git Issue 65 (R-64): the chosen group, the right panel of the Groups page. */
-export function GroupPage({ id }: { readonly id: string }) {
+export function GroupPage({ id, onListChanged }: { readonly id: string; readonly onListChanged: () => Promise<void> }) {
   const api = useApi()
   const result = useAsync(() => api.groups.get(id), [api, id])
   if (result.status === 'loading') {
@@ -59,10 +70,157 @@ export function GroupPage({ id }: { readonly id: string }) {
       </Panel>
     )
   }
-  const group = result.data
   return (
-    <Panel title={group.name} chip={group.status === 'closed' ? <StatusChip tone="grey">Closed</StatusChip> : null}>
-      <Muted>{group.code}</Muted>
+    <GroupView
+      group={result.data}
+      onChanged={(group) => {
+        result.setData(() => group)
+        void onListChanged()
+      }}
+      reload={() => Promise.all([result.reload(), onListChanged()]).then(() => undefined)}
+    />
+  )
+}
+
+/** What a write came to: done, or refused; `changed` when the group was read again, as the page no longer showed it. */
+type Written = { readonly ok: true } | { readonly ok: false; readonly changed: boolean; readonly reason: string }
+
+function GroupView({
+  group,
+  onChanged,
+  reload,
+}: {
+  readonly group: Group
+  /** Shows the group a write answered. */
+  readonly onChanged: (group: Group) => void
+  readonly reload: () => Promise<void>
+}) {
+  const api = useApi()
+  const user = useCurrentUser()
+  const toast = useToast()
+  const names = useLanguageNames()
+  const editable = canEdit(user.role)
+  // One write at a time: a second while one runs is refused.
+  const running = useRef(false)
+  const [busy, setBusy] = useState(false)
+  const [editing, setEditing] = useState(false)
+
+  /** Runs one write with the version shown. A stale page reads the group again and says so; nothing is overwritten. */
+  const write = async (what: string, done: string, run: (expectedVersion: number) => Promise<Group>): Promise<Written> => {
+    if (running.current) return { ok: false, changed: false, reason: BUSY }
+    running.current = true
+    setBusy(true)
+    try {
+      onChanged(await run(group.version))
+      toast.show(done)
+      return { ok: true }
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'GROUP_CHANGED') {
+        toast.show(CHANGED, 'error')
+        await reload()
+        return { ok: false, changed: true, reason: CHANGED }
+      }
+      return { ok: false, changed: false, reason: `Couldn't ${what}: ${errorMessage(error)}` }
+    } finally {
+      running.current = false
+      setBusy(false)
+    }
+  }
+
+  const saveDetails = async (change: GroupChange) => {
+    const written = await write('save the name and description', 'Name and description saved', (version) => api.groups.update(group.id, change, version))
+    if (!written.ok && !written.changed) return written.reason
+    setEditing(false)
+    return null
+  }
+
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(group.code)
+      toast.show('Code copied')
+    } catch {
+      toast.show("Couldn't copy the code. Select it and copy it yourself.", 'error')
+    }
+  }
+
+  return (
+    <Panel
+      title={group.name}
+      chip={group.status === 'closed' ? <StatusChip tone="grey">Closed</StatusChip> : null}
+      actions={
+        editable && group.status === 'open' ? (
+          <Button variant="outline" size="sm" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : setEditing(true))}>
+            Edit name and description
+          </Button>
+        ) : null
+      }
+    >
+      {editable ? <EditGroupDialog group={group} open={editing} onClose={() => setEditing(false)} onSave={saveDetails} /> : null}
+      <Box sx={{ display: 'grid', gap: 1 }}>
+        <Row>
+          <Box component="span" sx={{ typography: 'body2' }}>
+            Code
+          </Box>
+          <Code>{group.code}</Code>
+          <Button variant="outline" size="sm" onClick={() => void copyCode()}>
+            Copy code
+          </Button>
+        </Row>
+        <Box sx={{ typography: 'body2', color: 'text.secondary' }}>
+          {`Version ${String(group.version)} · changed `}
+          <LocalTime value={group.updatedAt} /> {`by ${personText(group.updatedBy)}`}
+        </Box>
+        {group.description ? <Muted>{group.description}</Muted> : null}
+      </Box>
+      <GroupManifests group={group} names={names.status === 'ready' ? names.data : null} />
     </Panel>
+  )
+}
+
+/** The languages with their own content, each with its manifest. What is not listed gets the normal content. */
+function GroupManifests({ group, names }: { readonly group: Group; readonly names: ReadonlyMap<string, string> | null }) {
+  return (
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 1 }}>
+      <Typography component="h3" variant="h3">
+        What this group gets
+      </Typography>
+      {group.manifests.length === 0 ? (
+        <Muted>This group has no manifests, so it gets the normal content in every language.</Muted>
+      ) : (
+        <>
+          <Table label="Languages with their own content">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Language</TableHead>
+                <TableHead>Manifest</TableHead>
+                <TableHead>Purpose</TableHead>
+                <TableHead>State</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {group.manifests.map((m) => {
+                const purpose = purposeLabel(m.purpose)
+                const state = stateLabel(m.state)
+                return (
+                  <TableRow key={m.langCode}>
+                    <TableCell rowHeader>{`${languageNameOf(names, m.langCode)} (${m.langCode})`}</TableCell>
+                    <TableCell>
+                      <RouterLink to={`/manifests/${encodeURIComponent(m.manifestId)}`}>{m.name}</RouterLink>
+                    </TableCell>
+                    <TableCell>
+                      <StatusChip tone={purpose.tone}>{purpose.label}</StatusChip>
+                    </TableCell>
+                    <TableCell>
+                      <StatusChip tone={state.tone}>{state.label}</StatusChip>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+          <Muted>Every other language gets the normal content.</Muted>
+        </>
+      )}
+    </Box>
   )
 }

@@ -1,0 +1,116 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { axe } from 'jest-axe'
+
+import { ApiError } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
+import { renderSection } from '@/test/renderSection'
+
+import { GroupsPage } from './GroupsPage'
+
+const GROUP_ROUTES = [{ path: '/groups', element: <GroupsPage />, children: [{ index: true, element: null }, { path: ':id', element: null }] }]
+
+/** The seed's open group with a Swahili study manifest, opened as `role`. */
+async function open({ role = 'user' }: { readonly role?: 'user' | 'contributor' } = {}) {
+  const mock = createMockApi({ signedInAs: 'user' })
+  const { api } = mock
+  const study = await api.gameManifests.create({ purpose: 'study', langCode: 'sw', name: 'Swahili study' })
+  const [north] = await api.groups.list()
+  if (!north) throw new Error('the seed has a group')
+  const group = await api.groups.give(north.id, study.id, north.version)
+  mock.controls.signInAs(role)
+  const view = renderSection(GROUP_ROUTES, { url: `/groups/${group.id}`, role, mock })
+  await screen.findByRole('heading', { level: 2, name: 'Pilot schools, north' })
+  return { ...view, group, study }
+}
+
+const panel = () => within(screen.getByRole('region', { name: 'Pilot schools, north' }))
+const table = () => within(panel().getByRole('region', { name: 'Languages with their own content' }))
+
+describe('GroupPage: what a group gets (Git Issue 65, US1)', () => {
+  it('shows the code, the description, who changed it, and each language with its manifest, purpose and state', async () => {
+    const { container, study } = await open({ role: 'contributor' })
+    expect(panel().getByText('pilot-north')).toBeInTheDocument()
+    expect(panel().getByText('Ten schools, first term.')).toBeInTheDocument()
+    expect(panel().getByText(/by editor@curiouslearning\.org/)).toBeInTheDocument()
+    const row = table().getByRole('row', { name: /Swahili study/ })
+    await waitFor(() => expect(row).toHaveTextContent('Swahili (sw)'))
+    expect(within(row).getByRole('link', { name: 'Swahili study' })).toHaveAttribute('href', `/manifests/${study.id}`)
+    expect(row).toHaveTextContent('Study')
+    expect(row).toHaveTextContent('Development')
+    expect(panel().getByText('Every other language gets the normal content.')).toBeInTheDocument()
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('says a group without manifests gets the normal content in every language', async () => {
+    renderSection(GROUP_ROUTES, { url: '/groups/91000000-0000-4000-8000-000000000001' })
+    await screen.findByRole('heading', { level: 2, name: 'Pilot schools, north' })
+    expect(panel().getByText('This group has no manifests, so it gets the normal content in every language.')).toBeInTheDocument()
+    expect(panel().queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('copies the code, and says so when the browser refuses', async () => {
+    const user = userEvent.setup()
+    await open({ role: 'contributor' })
+    await user.click(panel().getByRole('button', { name: 'Copy code' }))
+    expect(await navigator.clipboard.readText()).toBe('pilot-north')
+    expect(await screen.findByText('Code copied')).toBeInTheDocument()
+    jest.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('denied'))
+    await user.click(panel().getByRole('button', { name: 'Copy code' }))
+    expect(await screen.findByText("Couldn't copy the code. Select it and copy it yourself.")).toBeInTheDocument()
+  })
+
+  it('offers a contributor nothing that changes the group', async () => {
+    await open({ role: 'contributor' })
+    expect(panel().getAllByRole('button').map((b) => b.textContent)).toEqual(['Copy code'])
+  })
+})
+
+describe('GroupPage: name and description (Git Issue 65, US1)', () => {
+  const edit = async () => {
+    await userEvent.click(panel().getByRole('button', { name: 'Edit name and description' }))
+    return within(await screen.findByRole('dialog', { name: 'Name and description' }))
+  }
+
+  it('saves a new name, in the list too, and says the code stays', async () => {
+    await open()
+    const dialog = await edit()
+    expect(dialog.getByText('The code pilot-north stays as it is.')).toBeInTheDocument()
+    const name = dialog.getByRole('textbox', { name: 'Name' })
+    expect(name).toHaveAccessibleDescription(/^Don't enter names/)
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Northern pilot')
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Northern pilot' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /^Northern pilot/ })).toBeInTheDocument()
+  })
+
+  it('sends nothing when nothing changed, and keeps the dialog open on an empty name or a refusal', async () => {
+    const { api } = await open()
+    const update = jest.spyOn(api.groups, 'update')
+    let dialog = await edit()
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(update).not.toHaveBeenCalled()
+    dialog = await edit()
+    await userEvent.clear(dialog.getByRole('textbox', { name: 'Name' }))
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
+    expect(dialog.getByRole('alert')).toHaveTextContent('Give the group a name.')
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Name' }), 'North')
+    update.mockRejectedValueOnce(new ApiError('Boom', 500))
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
+    expect(await dialog.findByRole('alert')).toHaveTextContent("Couldn't save the name and description: Boom")
+    expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue('North')
+  })
+
+  it('overwrites nothing when someone else changed the group: it says so and shows the group as it is now', async () => {
+    const { api, group } = await open()
+    const dialog = await edit()
+    await api.groups.update(group.id, { name: 'Changed by a colleague' }, group.version)
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Name' }), ' 2')
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Someone else changed this group. It was loaded again, so check it and try again.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Changed by a colleague' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})

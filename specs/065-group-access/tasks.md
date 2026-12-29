@@ -34,7 +34,7 @@ None: no dependency and no setting.
   components/GroupList.tsx,components/GroupDialogs.tsx,model/groupCode.ts,model/groupWords.ts}` and `src/app`. Tests:
   `GroupsPage.spec.tsx`, `groupCode.spec.ts`, `groupWords.spec.ts`, `SideNav.spec.tsx`, `breadcrumbs.spec.ts`,
   `prefetch.spec.ts`, `navLabels.spec.tsx`, `src/test/a11y.tsx`. (FR-001, FR-002, FR-003, FR-005, FR-006, FR-007, FR-011)
-- [ ] T003 [US1] The chosen group: its facts, the copy button, its languages with links to the manifests, "Edit name and
+- [X] T003 [US1] The chosen group: its facts, the copy button, its languages with links to the manifests, "Edit name and
   description", a changed group loaded again, in `components/GroupPage.tsx`. Tests: `GroupPage.spec.tsx`.
   (FR-004, FR-005, FR-007, FR-010, FR-011)
 - [ ] T004 [US1] "Give a manifest" and "Take away", in `components/GroupPage.tsx` and `GroupDialogs.tsx`. Tests:
