@@ -247,6 +247,9 @@ describe('LibraryPage: the table (spec 016, US1 and US2)', () => {
     await table()
     expect(rowOf('c').getByText('Problem found')).toBeInTheDocument()
     expect(rowOf('e').getByText('Not reviewed')).toBeInTheDocument()
+    // The seeded d changed after its review.
+    expect(rowOf('d').getByText('Changed since its review')).toBeInTheDocument()
+    expect(rowOf('c').queryByText('Changed since its review')).not.toBeInTheDocument()
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Review' }), 'problemFound')
     await waitFor(() => expect(assets).toHaveBeenLastCalledWith({ language: 'en', type: 'grapheme', review: 'problemFound', limit: 50, offset: 0 }))
     expect(Object.fromEntries(search(router))).toEqual({ tab: 'letters', review: 'problemFound' })

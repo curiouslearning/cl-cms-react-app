@@ -169,6 +169,7 @@ function Rows(props: AssetTableProps & { readonly result: Page<LibraryAssetSumma
                 </TableCell>
                 <TableCell>
                   <ReviewChip state={asset.review.state} />
+                  {asset.review.changedSince ? <Muted>Changed since its review</Muted> : null}
                 </TableCell>
                 <TableCell>
                   <Typography variant="body2" sx={{ whiteSpace: 'nowrap', color: asset.usedByApps.length === 0 ? 'text.secondary' : 'text.primary' }}>
