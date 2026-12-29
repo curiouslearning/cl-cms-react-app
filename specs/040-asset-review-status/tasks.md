@@ -72,7 +72,7 @@ Each has its failing test first and its own commit; UISPEC and DEVSPEC change wi
 - [X] T030 A form whose item was read again with other content drops the old message, and says so when it holds a draft
 - [X] T031 An empty history says so when only the newest entries were read
 - [X] T032 TESTSPEC counts, the test plan and the changelog
-- [ ] T033 The full gates, in the TESTSPEC fragment and the test plan
+- [X] T033 The full gates, in the TESTSPEC fragment and the test plan
 
 Not changed (L4): an API rolled back to before this change ignores the filter; `test-plan.md`, section 7.
 
