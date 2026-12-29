@@ -76,7 +76,7 @@ Each finding of the independent review is a task and a commit of its own.
   `UsersPage.reviewers.spec.tsx`, UISPEC S29.
 - [X] T014 Fix T001 (review L5): the whole row is dimmed while entries load, with no hover colour. `AuditTable.tsx`,
   `AuditLogPage.spec.tsx`, UISPEC S38.
-- [ ] T015 Fix T007 (review L4): DEVSPEC 23 says when the dialog asks for the languages again (only when the reviewer's
+- [X] T015 Fix T007 (review L4): DEVSPEC 23 says when the dialog asks for the languages again (only when the reviewer's
   differ), and what T011 to T013 changed.
 - [ ] T016 Fix T006 (review L2, L3): the two known limits in UISPEC S29.
 - [ ] T017 The full run after the review in `test-plan.md` and `docs/specs/changes/181-testspec-7.md`.

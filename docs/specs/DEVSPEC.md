@@ -1116,9 +1116,12 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   before a change between staff and reviewer, both ways.
 - Every role change sends `expectedRole`, the role the row showed; the API answers 409 when the user has another (Git
   Issue #61). After any failed role change, and after a 404 or 409 on the languages, the list loads again.
-- After that 404 or 409, `saveLanguages` hands the open dialog the reloaded reviewer; the dialog starts its ticks again
-  from any new `user` object and asks for the languages again (Git Issue #181). With no active reviewer in the answer, or
-  no answer, it shows a toast and returns, which closes the dialog. `ReviewLanguagesDialog` calls `onClose` or shows an
+- After that 404 or 409, `saveLanguages` hands the open dialog the reloaded reviewer (Git Issue #181). The dialog starts
+  its ticks again from any new `user` object, and asks for the languages again only when the reviewer's differ
+  (`LanguageChoice` is keyed on them). A row whose role or languages are no longer those the dialog opened with goes the
+  same way without a request. With no active reviewer in the answer, or no answer, the page shows a toast, closes the
+  dialog and asks for the focus as after a deactivation (`setChanged`). Once the dialog was cancelled out of (`onSave`'s
+  `isOpen`), the API's error is passed on as it came. `ReviewLanguagesDialog` calls `onClose` or shows an
   error only while it is mounted, and otherwise shows a toast. `languagesOf` is a copy of the row's user made at each
   opening, so a save left over from an earlier opening never changes the dialog open now.
 - `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the decoder ignores the field the API still
