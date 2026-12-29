@@ -81,3 +81,14 @@ Each finding of the independent review is a task and a commit of its own.
 - [X] T016 Fix T006 (review L2, L3): the two known limits in UISPEC S29; T013's other case, focus left on "Change languages" when the
   row still has it, asserted in `UsersPage.reviewers.spec.tsx`.
 - [X] T017 The full run after the review in `test-plan.md` and `docs/specs/changes/181-testspec-7.md`.
+
+## Phase 8: Second review
+
+- [X] T018 Fix T012 (second review 1): UISPEC S29's "not even sent" after the deleted-language sentence, whose "That" it
+  had changed the meaning of.
+- [ ] T019 Fix T015 (second review 2): DEVSPEC 23, a row out of date sends no update, but the lists are still read.
+- [ ] T020 Fix T011 (second review 3): focus lost with "Change languages" when a cancelled save finds no active reviewer any
+  more goes to the row's action. `UsersPage.tsx`, `UsersPage.reviewers.spec.tsx`, UISPEC S29, DEVSPEC 23, TESTSPEC 29.
+- [ ] T021 Fix T013 and T015 (second review 4): the missing case of a deactivated reviewer, focus on "Reactivate", in
+  `UsersPage.reviewers.spec.tsx`; DEVSPEC 23 on "Cancel" pressed while the languages are read for a row out of date.
+- [ ] T022 The full run after the second review in `test-plan.md` and `docs/specs/changes/181-testspec-7.md`.
