@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at f995aa89",
+  "source": "cl-cms-express-api docs/openapi.yaml at 8a24952d",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -2412,6 +2412,7 @@
         "soundsTotal",
         "usedByApps",
         "pendingMediaDrafts",
+        "review",
         "createdAt",
         "updatedAt"
       ],
@@ -2507,6 +2508,17 @@
           "type": "integer",
           "minimum": 0,
           "description": "#83: how many pictures or recordings a token sent wait for a person to accept or discard them (a letter counts its sounds' recordings)."
+        },
+        "review": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/AssetReviewState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "#40: the asset's own review state; null for a UI text, which has its own approval."
         },
         "createdAt": {
           "type": "string",
@@ -2941,7 +2953,8 @@
         "note",
         "uploadedAt",
         "uploadedBy",
-        "fileUrl"
+        "fileUrl",
+        "review"
       ],
       "properties": {
         "id": {
@@ -3013,6 +3026,152 @@
         "fileUrl": {
           "type": "string",
           "description": "The signed-in route of the file (`/api/library/audio-versions/{id}/file`); never public."
+        },
+        "review": {
+          "$ref": "#/components/schemas/CurrentReview"
+        }
+      }
+    },
+    "ReviewState": {
+      "type": "string",
+      "enum": [
+        "notReviewed",
+        "aiChecked",
+        "nativeReviewed",
+        "problemFound"
+      ],
+      "description": "#40: `notReviewed` until one is set. Only a person sets `nativeReviewed` and `problemFound`."
+    },
+    "CurrentReview": {
+      "type": "object",
+      "description": "#40: the review state of a recording and when it was set.",
+      "required": [
+        "state",
+        "reviewedAt"
+      ],
+      "properties": {
+        "state": {
+          "$ref": "#/components/schemas/ReviewState"
+        },
+        "reviewedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "Null when none was ever set."
+        }
+      }
+    },
+    "AssetReviewState": {
+      "type": "object",
+      "description": "#40: an asset's own review state.",
+      "required": [
+        "state",
+        "reviewedAt",
+        "changedSince"
+      ],
+      "properties": {
+        "state": {
+          "$ref": "#/components/schemas/ReviewState"
+        },
+        "reviewedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "Null when none was ever set."
+        },
+        "changedSince": {
+          "type": "boolean",
+          "description": "Whether the asset's content changed after its state was set (its recordings have their own states); the state stays until someone sets another."
+        }
+      }
+    },
+    "ReviewInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "At least one of the two.",
+      "properties": {
+        "state": {
+          "$ref": "#/components/schemas/ReviewState"
+        },
+        "comment": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500,
+          "description": "Trimmed; a blank one is none. Required for `problemFound`."
+        }
+      }
+    },
+    "AssetReview": {
+      "type": "object",
+      "description": "#40: one entry in the review history of an asset or of one of its recordings.",
+      "required": [
+        "id",
+        "assetId",
+        "audioVersionId",
+        "state",
+        "comment",
+        "via",
+        "createdAt",
+        "createdBy"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "assetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "audioVersionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "The recording version the entry is about; null for the asset itself."
+        },
+        "state": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/ReviewState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null for a comment that changed no state."
+        },
+        "comment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "via": {
+          "type": "string",
+          "enum": [
+            "session",
+            "bearer"
+          ],
+          "description": "A signed-in person, or a token in its owner's name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Email; null for a caller who is not an editor."
         }
       }
     },

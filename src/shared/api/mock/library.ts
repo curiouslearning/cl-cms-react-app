@@ -22,6 +22,7 @@ import { findLanguage } from './db'
 import { graphemeTargets, soundsOf } from './lexicon'
 import { ApiError } from '../errors'
 import { badRequest, notFound, type MockRuntime } from './runtime'
+import { addReview, itemReview, reviewsOf } from './reviews'
 import { usagesOf, type Target } from './usages'
 
 /**
@@ -81,15 +82,19 @@ function soundView(db: MockDb, sound: SoundRecord): SoundView {
   }
 }
 
+/** Git Issue 40: what a review of the item is about; its recordings have states of their own. */
+const contentOf = (item: Pick<LibraryAssetSummary, 'text' | 'gloss' | 'pronunciation' | 'tags'>): string => JSON.stringify([item.text, item.gloss, item.pronunciation, item.tags])
+
 /** Every live asset of a language, as the registry lists it. */
 function entries(db: MockDb, language: string, only?: AssetType): Entry[] {
   const out: Entry[] = []
   const want = (type: AssetType) => only === undefined || only === type
-  const summaryOf = (base: Omit<LibraryAssetSummary, 'usedByApps' | 'pendingMediaDrafts'>, targets: readonly Target[]) => ({
+  const summaryOf = (base: Omit<LibraryAssetSummary, 'usedByApps' | 'pendingMediaDrafts' | 'review'>, targets: readonly Target[]) => ({
     ...base,
     usedByApps: appsOf(usagesOf(db, targets)),
     // Git Issue 83: as the API, counted from the drafts kept apart.
     pendingMediaDrafts: db.mediaDrafts.filter((d) => d.assetId === base.id && d.status === 'pending').length,
+    review: itemReview(db, base.id, contentOf(base)),
   })
 
   if (want('grapheme')) {
@@ -409,6 +414,7 @@ function listAssets(rt: MockRuntime, query: LibraryQuery) {
     .filter((a) => (query.tag !== undefined && a.type === 'word' ? a.tags.includes(query.tag) : true))
     .filter((a) => (query.audio ? a.audioState === query.audio : true))
     .filter((a) => (query.mediaDrafts ? (query.mediaDrafts === 'pending') === a.pendingMediaDrafts > 0 : true))
+    .filter((a) => (query.review ? a.review.state === query.review : true))
     .filter((a) => {
       if (usedBy === undefined || usedBy === 'any') return true
       if (usedBy === 'none') return a.usedByApps.length === 0
@@ -562,5 +568,13 @@ export function mockLibrary(rt: MockRuntime): LibraryApi {
       }),
     discardMediaDraft: (id) => rt.call('editor', () => review(rt, pendingMediaDraft(rt.db, id), 'discarded')),
     audioVersions: (id) => rt.call('signed-in', () => audioVersionsOf(rt, id)),
+    reviews: (id) => rt.call('signed-in', () => reviewsOf(rt, findEntry(rt.db, id).summary.id)),
+    addReview: (id, input) => rt.call('editor', () => addReview(rt, { assetId: id, audioVersionId: null, content: contentOf(findEntry(rt.db, id).summary) }, input)),
+    addRecordingReview: (versionId, input) =>
+      rt.call('editor', () => {
+        const version = rt.db.audioVersions.find((v) => v.id === versionId)
+        if (!version) throw notFound('Recording not found')
+        return addReview(rt, { assetId: findEntry(rt.db, version.assetId).summary.id, audioVersionId: versionId, content: null }, input)
+      }),
   }
 }

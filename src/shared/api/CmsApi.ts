@@ -112,8 +112,11 @@ import type {
   GameManifestEntryChange,
   GameManifestInput,
   GameManifestSummary,
+  AssetReview,
   ReviewAssetPage,
   ReviewAssetQuery,
+  ReviewInput,
+  ReviewState,
   ReviewGame,
   ReviewLanguage,
 } from './types'
@@ -382,6 +385,8 @@ export interface LibraryQuery {
   readonly audio?: 'missing' | 'linked'
   /** Git Issue 83: the items with a picture or recording waiting for review, or those without. */
   readonly mediaDrafts?: 'pending' | 'none'
+  /** Git Issue 40: the items in this review state. */
+  readonly review?: ReviewState
   /** `'any'`, `'none'` or an app id; 400 for an id that is not an existing app. */
   readonly usedBy?: 'any' | 'none' | string
   /** Default `text`; the page does not offer it (research R9). */
@@ -425,6 +430,12 @@ export interface LibraryApi {
    * 404 for an unknown asset.
    */
   audioVersions(id: string): Promise<AudioVersion[]>
+  /** Git Issue 40: the review history of the asset and its recordings, newest first. 404 for an unknown asset. */
+  reviews(id: string): Promise<AssetReview[]>
+  /** Git Issue 40, editors: adds an entry to the asset's history. 400 without a state or a comment, or a problem without a comment. */
+  addReview(id: string, input: ReviewInput): Promise<AssetReview>
+  /** Git Issue 40, editors: the same for one recording, by its version id. */
+  addRecordingReview(versionId: string, input: ReviewInput): Promise<AssetReview>
 }
 
 /** Apps (spec 008; docs/app-management/contract.md §2). Reads: any signed-in role; writes: admins. */

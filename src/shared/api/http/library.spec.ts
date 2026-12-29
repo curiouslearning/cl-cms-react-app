@@ -72,12 +72,12 @@ describe('HTTP library (contract §2, §3)', () => {
     const page = await library.assets({ language: 'sw', type: 'word' })
     expect(page).toMatchObject({ total: 512, limit: 50, offset: 0 })
     expect(page.items[0]?.audioUrl).toBe(`https://api.test/api/words/${ID}/audio?v=${encodeURIComponent(fx.T)}`)
-    await library.assets({ language: 'sw', type: 'word', q: 'kit', audio: 'missing', mediaDrafts: 'pending', usedBy: 'none', limit: 50, offset: 100, tag: 'a', sort: 'updatedAt' })
+    await library.assets({ language: 'sw', type: 'word', q: 'kit', audio: 'missing', mediaDrafts: 'pending', review: 'aiChecked', usedBy: 'none', limit: 50, offset: 100, tag: 'a', sort: 'updatedAt' })
     await library.assets({ language: 'sw', type: 'word', q: '' })
     // The page size is always sent, so a server default that changes cannot change the page arithmetic (T028).
     expect(fake.calls.map((c) => c.query)).toEqual([
       { language: 'sw', type: 'word', limit: '50' },
-      { language: 'sw', type: 'word', q: 'kit', tag: 'a', audio: 'missing', mediaDrafts: 'pending', usedBy: 'none', sort: 'updatedAt', limit: '50', offset: '100' },
+      { language: 'sw', type: 'word', q: 'kit', tag: 'a', audio: 'missing', mediaDrafts: 'pending', review: 'aiChecked', usedBy: 'none', sort: 'updatedAt', limit: '50', offset: '100' },
       { language: 'sw', type: 'word', limit: '50' },
     ])
   })
@@ -126,6 +126,19 @@ describe('HTTP library (contract §2, §3)', () => {
     expect((await library.acceptMediaDraft('d1')).status).toBe('accepted')
     expect((await library.discardMediaDraft('d2')).status).toBe('discarded')
     expect(fake.calls.map((c) => `${c.method} ${c.path}`)).toEqual(['POST /api/library/media-drafts/d1/accept', 'POST /api/library/media-drafts/d2/discard'])
+  })
+
+  it('reads the reviews of an item, and adds one to it or to a recording, sending only what is set (Git Issue 40)', async () => {
+    const entry = { id: 'r1', assetId: ID, audioVersionId: null, state: 'problemFound', comment: 'echo', via: 'session', createdAt: fx.T, createdBy: 'ed@example.org' }
+    const { fake, library } = setup({
+      [`GET /api/library/assets/${ID}/reviews`]: { json: [entry] },
+      [`POST /api/library/assets/${ID}/reviews`]: { status: 201, json: entry },
+      'POST /api/library/audio-versions/v1/reviews': { status: 201, json: { ...entry, audioVersionId: 'v1' } },
+    })
+    await expect(library.reviews(ID)).resolves.toEqual([entry])
+    await expect(library.addReview(ID, { state: 'problemFound', comment: 'echo' })).resolves.toEqual(entry)
+    await expect(library.addRecordingReview('v1', { comment: 'echo' })).resolves.toMatchObject({ audioVersionId: 'v1' })
+    expect(fake.calls.map((c) => c.body)).toEqual([undefined, { state: 'problemFound', comment: 'echo' }, { comment: 'echo' }])
   })
 
   it('reads usages whose reference kind the client does not know, and keeps it as sent (T028)', async () => {

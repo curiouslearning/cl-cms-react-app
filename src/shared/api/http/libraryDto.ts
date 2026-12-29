@@ -6,9 +6,12 @@
 import {
   ASSET_TYPES,
   type AssetDetailPart,
+  type AssetReview,
+  type AssetReviewState,
   type AssetType,
   type AudioVersion,
   type CreatedSnapshot,
+  type CurrentReview,
   type LibraryAssetDetail,
   type LibraryAssetSummary,
   type LibrarySnapshot,
@@ -19,6 +22,8 @@ import {
   MEDIA_DRAFT_STATUSES,
   type MediaDraft,
   type Page,
+  REVIEW_STATES,
+  type ReviewState,
   type SnapshotItem,
   type SnapshotItemType,
   type SoundView,
@@ -29,6 +34,24 @@ import { integer } from './schemaDto'
 
 const optionalString = nullable(string)
 const assetType: Decoder<AssetType> = oneOf(ASSET_TYPES)
+
+const reviewState: Decoder<ReviewState> = oneOf(REVIEW_STATES)
+const NOT_REVIEWED: CurrentReview = { state: 'notReviewed', reviewedAt: null }
+/** Git Issue 40: Not reviewed from an API without review states, and for a UI text, which has none. */
+const itemReview: Decoder<AssetReviewState> = (value, path) =>
+  withDefault(nullable(object({ state: reviewState, reviewedAt: optionalString, changedSince: boolean })), null)(value, path) ?? { ...NOT_REVIEWED, changedSince: false }
+
+/** Git Issue 40: one entry of a review history. */
+export const assetReview: Decoder<AssetReview> = object({
+  id: string,
+  assetId: string,
+  audioVersionId: optionalString,
+  state: nullable(reviewState),
+  comment: optionalString,
+  via: oneOf(['session', 'bearer'] as const),
+  createdAt: string,
+  createdBy: optionalString,
+})
 
 function counts<T>(decoder: Decoder<T>): Decoder<Readonly<Record<AssetType, T>>> {
   return object({ grapheme: decoder, phoneme: decoder, syllable: decoder, word: decoder, sentence: decoder })
@@ -92,6 +115,7 @@ const summaryFields = (absolute: (path: string | null, version: string) => strin
     usedByApps: array(object({ appId: string, appName: string })),
     // Git Issue 83: 0 from an API without it.
     pendingMediaDrafts: withDefault(integer, 0),
+    review: itemReview,
     createdAt: string,
     updatedAt: string,
   })
@@ -241,6 +265,7 @@ export function libraryDecoders(baseUrl: string) {
     note: optionalString,
     uploadedAt: optionalString,
     uploadedBy: optionalString,
+    review: withDefault(object({ state: reviewState, reviewedAt: optionalString }), NOT_REVIEWED),
     fileUrl: string,
   })
   /** Git Issue 39: an asset's recordings; one whose address is not on the API's own origin is dropped, as a draft is. */

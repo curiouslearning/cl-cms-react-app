@@ -5,7 +5,7 @@ seen failing before its code. One commit per task, fast mode. Source comments sa
 
 ## Phase 1: Client and mock (blocks every story)
 
-- [ ] T001 The types, `reviews`, `addReview`, `addRecordingReview` and the list's `review` over HTTP
+- [X] T001 The types, `reviews`, `addReview`, `addRecordingReview` and the list's `review` over HTTP
   (`src/shared/api/http/library.ts`, `libraryDto.ts`) and in the mock (`src/shared/api/mock/reviews.ts`), with the contract
   snapshot from the API branch. Tests: `http/libraryDto.spec.ts`, `http/library.spec.ts`, `http/createHttpApi.spec.ts`,
   mock `library.spec.ts`

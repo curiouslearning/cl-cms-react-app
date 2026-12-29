@@ -1,5 +1,6 @@
 import type { AudioVersion } from '../types'
 import { newUuid, type AudioVersionRecord, type MockDb, type StoredFile } from './db'
+import { recordingReview } from './reviews'
 import { notFound, type MockRuntime } from './runtime'
 
 /**
@@ -69,6 +70,7 @@ export function audioVersionsOf(rt: MockRuntime, assetId: string): AudioVersion[
       contentType: file.type,
       bytes: null,
       uploadedBy: rt.user?.role === 'contributor' ? null : v.uploadedBy,
+      review: recordingReview(db, v.id),
       fileUrl: file.dataUrl,
     }))
 }

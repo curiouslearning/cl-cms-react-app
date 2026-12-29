@@ -1,7 +1,7 @@
 import type { LibraryApi, LibraryQuery } from '../CmsApi'
 import { LIBRARY_PAGE_SIZE } from '../types'
 import { array } from './decode'
-import { createdSnapshot, libraryDecoders, librarySnapshot, librarySnapshotDetail, librarySummary, page } from './libraryDto'
+import { assetReview, createdSnapshot, libraryDecoders, librarySnapshot, librarySnapshotDetail, librarySummary, page } from './libraryDto'
 import { usage } from './schemaDto'
 import type { Transport } from './transport'
 
@@ -16,6 +16,7 @@ function assetsQuery(q: LibraryQuery): Record<string, string> {
   if (q.tag !== undefined) query['tag'] = q.tag
   if (q.audio !== undefined) query['audio'] = q.audio
   if (q.mediaDrafts !== undefined) query['mediaDrafts'] = q.mediaDrafts
+  if (q.review !== undefined) query['review'] = q.review
   if (q.usedBy !== undefined) query['usedBy'] = q.usedBy
   if (q.sort !== undefined) query['sort'] = q.sort
   query['limit'] = String(q.limit ?? LIBRARY_PAGE_SIZE)
@@ -45,5 +46,8 @@ export function httpLibrary(transport: Transport, baseUrl: string): LibraryApi {
     acceptMediaDraft: (id) => transport.request('POST', `${draftPath(id)}/accept`, mediaDraft),
     discardMediaDraft: (id) => transport.request('POST', `${draftPath(id)}/discard`, mediaDraft),
     audioVersions: (id) => transport.request('GET', `${assetPath(id)}/audio-versions`, audioVersions),
+    reviews: (id) => transport.request('GET', `${assetPath(id)}/reviews`, array(assetReview)),
+    addReview: (id, input) => transport.request('POST', `${assetPath(id)}/reviews`, assetReview, { body: input }),
+    addRecordingReview: (versionId, input) => transport.request('POST', `/api/library/audio-versions/${encodeURIComponent(versionId)}/reviews`, assetReview, { body: input }),
   }
 }

@@ -32,7 +32,7 @@ describe('draftWhat', () => {
 })
 
 describe('versionWhat (Git Issue 39)', () => {
-  const version = (soundId: string | null): AudioVersion => ({ id: 'v', assetId: 'a', assetType: 'grapheme', soundId, version: 2, current: false, contentType: 'audio/mpeg', bytes: 1, note: null, uploadedAt: null, uploadedBy: null, fileUrl: '/x' })
+  const version = (soundId: string | null): AudioVersion => ({ id: 'v', assetId: 'a', assetType: 'grapheme', soundId, version: 2, current: false, contentType: 'audio/mpeg', bytes: 1, note: null, uploadedAt: null, uploadedBy: null, review: { state: 'notReviewed', reviewedAt: null }, fileUrl: '/x' })
   const sounds: SoundView[] = [{ id: 's1', graphemeId: 'a', graphemeText: 'c', phoneme: { id: 'p1', label: '/k/', ipa: null }, hasAudio: true, audioUrl: null, sortOrder: 0 }]
 
   it("numbers a recording, and names a letter's sound", () => {

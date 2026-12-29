@@ -506,6 +506,44 @@ export interface SentencePatch {
 export type AssetType = 'grapheme' | 'phoneme' | 'syllable' | 'word' | 'sentence'
 export const ASSET_TYPES: readonly AssetType[] = ['grapheme', 'phoneme', 'syllable', 'word', 'sentence']
 
+/** Git Issue 40: the review states of an item or a recording, in the order the screens offer them. */
+export const REVIEW_STATES = ['notReviewed', 'aiChecked', 'nativeReviewed', 'problemFound'] as const
+export type ReviewState = (typeof REVIEW_STATES)[number]
+
+/** A recording's review state and when it was set (`null`: never). */
+export interface CurrentReview {
+  readonly state: ReviewState
+  readonly reviewedAt: string | null
+}
+
+/** An item's own. */
+export interface AssetReviewState extends CurrentReview {
+  /** The item's content changed after its state was set. */
+  readonly changedSince: boolean
+}
+
+/** One entry of a review history: a state, a comment or both. */
+export interface AssetReview {
+  readonly id: string
+  readonly assetId: string
+  /** The recording the entry is about; `null` for the item itself. */
+  readonly audioVersionId: string | null
+  /** `null` for a comment that set no state. */
+  readonly state: ReviewState | null
+  readonly comment: string | null
+  /** `bearer`: made with a token (an AI client). */
+  readonly via: 'session' | 'bearer'
+  readonly createdAt: string
+  /** `null` for contributors, to whom the API hides the email. */
+  readonly createdBy: string | null
+}
+
+/** A state, a comment (at most 500 characters) or both; `problemFound` needs a comment. */
+export interface ReviewInput {
+  readonly state?: ReviewState
+  readonly comment?: string
+}
+
 /** A row of the library registry (contract §1). */
 export interface LibraryAssetSummary {
   /** The asset's own id: use it with `/api/words/{id}`, `/api/syllables/{id}` and so on. */
@@ -531,6 +569,8 @@ export interface LibraryAssetSummary {
   readonly usedByApps: readonly { readonly appId: string; readonly appName: string }[]
   /** Git Issue 83: how many pictures or recordings an AI client sent wait for review (a letter counts its sounds'). */
   readonly pendingMediaDrafts: number
+  /** Git Issue 40. */
+  readonly review: AssetReviewState
   readonly createdAt: string
   readonly updatedAt: string
 }
@@ -624,6 +664,8 @@ export interface AudioVersion {
   readonly uploadedAt: string | null
   /** `null` when unknown, and for contributors, to whom the API hides the email. */
   readonly uploadedBy: string | null
+  /** Git Issue 40: this recording's own; a new one starts at `notReviewed`. */
+  readonly review: CurrentReview
   readonly fileUrl: string
 }
 
