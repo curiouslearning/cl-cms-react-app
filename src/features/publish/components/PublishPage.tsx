@@ -15,8 +15,8 @@ import { Muted } from '@/shared/ui/layout'
 import { SectionCard } from '@/shared/ui/section-card'
 
 import { liveCountsText } from '../model/previewWords'
-import { countsOf, describeFailure } from '../model/publishOutcome'
-import { describeRollbackFailure } from '../model/rollbackOutcome'
+import { describeFailure } from '../model/publishOutcome'
+import { describeRollbackFailure, laterAttempt, laterAttemptReason, rollbackDescription } from '../model/rollbackOutcome'
 import { LiveRevision } from './LiveRevision'
 import { PublishFailure, PublishSuccess, type PublishOutcome } from './PublishResult'
 import { RevisionHistory } from './RevisionHistory'
@@ -39,6 +39,7 @@ export function PublishPage() {
   const preview = useAsync(() => api.revisions.preview(), [api])
   const history = useRevisionHistory(api)
   const nothingId = useId()
+  const laterAttemptId = useId()
   const [publishing, setPublishing] = useState(false)
   const [rollingBack, setRollingBack] = useState(false)
   const [outcome, setOutcome] = useState<PublishOutcome | RollbackOutcome | null>(null)
@@ -48,6 +49,8 @@ export function PublishPage() {
   const focusTitleAfterCheck = useRef(false)
 
   const ready = status.status === 'ready' ? status.data : null
+  const liveNumber = ready?.live?.number ?? null
+  const attemptedSince = laterAttempt(history.items, liveNumber)
   const previewed = preview.status === 'ready' ? preview.data : null
   // Spec 025 AC2: with nothing to publish the button stays focusable but does nothing (I2).
   const nothingToPublish = previewed !== null && !previewed.anythingToPublish
@@ -94,11 +97,9 @@ export function PublishPage() {
   }
 
   const confirmAndRollBack = async (target: RevisionListItem) => {
-    const n = String(target.number)
-    const counts = countsOf(target)
     const confirmed = await confirm({
-      title: `Roll back to revision ${n}?`,
-      description: `App users get revision ${n} again${counts ? ` (${counts})` : ''}, as a new revision. The CMS content does not change.`,
+      title: `Roll back to revision ${String(target.number)}?`,
+      description: rollbackDescription(target, target.number === liveNumber ? attemptedSince : null),
       confirmLabel: 'Roll back',
     })
     if (!confirmed) return
@@ -146,20 +147,28 @@ export function PublishPage() {
   }
 
   const editor = canEdit(user.role)
-  const liveNumber = ready?.live?.number ?? null
-  // Spec 025 AC5, I5: older published revisions, for editors.
-  const rollbackAction = (revision: RevisionListItem) =>
-    editor && revision.state === 'published' && liveNumber !== null && revision.number !== liveNumber ? (
-      <Button
-        variant="outline"
-        size="sm"
-        aria-label={`Roll back to this: revision ${String(revision.number)}`}
-        aria-disabled={acting || undefined}
-        onClick={() => void rollback(revision)}
-      >
-        Roll back to this
-      </Button>
-    ) : null
+  // Spec 025 AC5, I5: older published revisions, for editors. Git Issue 182: the live one too, with the reason, once
+  // something was attempted after it. The button keeps its place when the reason goes, so it keeps the focus.
+  const rollbackAction = (revision: RevisionListItem) => {
+    if (!editor || revision.state !== 'published' || liveNumber === null) return null
+    const reasonFor = revision.number === liveNumber ? attemptedSince : null
+    if (revision.number === liveNumber && reasonFor === null) return null
+    return (
+      <Stack sx={{ alignItems: 'flex-start', gap: 0.5, maxWidth: '45ch' }}>
+        {reasonFor !== null ? <Muted id={laterAttemptId}>{laterAttemptReason(reasonFor)}</Muted> : null}
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={`Roll back to this: revision ${String(revision.number)}`}
+          aria-describedby={reasonFor !== null ? laterAttemptId : undefined}
+          aria-disabled={acting || undefined}
+          onClick={() => void rollback(revision)}
+        >
+          Roll back to this
+        </Button>
+      </Stack>
+    )
+  }
   const action =
     editor && ready ? (
       <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>

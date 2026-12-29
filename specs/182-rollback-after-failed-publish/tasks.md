@@ -24,7 +24,7 @@ No setup or foundational phase: nothing is installed or shared.
 
 **Independent test**: `npx jest src/features/publish`
 
-- [ ] T002 [US1] `laterAttempt`, `laterAttemptReason` and `rollbackDescription`, and the button, its reason and the
+- [X] T002 [US1] `laterAttempt`, `laterAttemptReason` and `rollbackDescription`, and the button, its reason and the
   confirmation on the page (FR-001 to FR-004): `src/features/publish/model/rollbackOutcome.ts`,
   `components/PublishPage.tsx`, and the cases in `model/rollbackOutcome.spec.ts` and `components/PublishHistory.spec.tsx`
   (offered with its reason and rolled back, appears after a failed publish, not offered when newest, not for a

@@ -1,4 +1,4 @@
-import type { MissingFile, Revision } from '@/shared/api'
+import type { MissingFile, Revision, RevisionListItem } from '@/shared/api'
 import type { RollbackError } from '@/shared/api/revisionErrors'
 
 import { countsOf, describeFailure, UNCHANGED, type FailureView } from './publishOutcome'
@@ -39,6 +39,28 @@ export function rolledBackSummary(revision: Revision): string {
   const counts = countsOf(revision)
   const target = revision.rollbackOf === null ? '' : ` to revision ${String(revision.rollbackOf)}`
   return `Rolled back${target} as revision ${String(revision.number)}${counts ? `: ${counts}` : ''}.`
+}
+
+/**
+ * The newest attempt made after the live revision, or null (Git Issue 182). Such an attempt, whatever its state, may
+ * have left other files live, so the live revision can be rolled back to. `newestFirst` starts with the newest revision.
+ */
+export function laterAttempt(newestFirst: readonly RevisionListItem[], liveNumber: number | null): number | null {
+  const newest = newestFirst[0]?.number
+  return newest !== undefined && liveNumber !== null && newest > liveNumber ? newest : null
+}
+
+/** Why the live revision has "Roll back to this": shown with the button. */
+export function laterAttemptReason(attempt: number): string {
+  return `Revision ${String(attempt)} was attempted after this one and may have left other files live. Roll back to put this revision's files back.`
+}
+
+/** What the confirmation says; `attempt` is the later attempt when the target is the live revision, else null. */
+export function rollbackDescription(target: RevisionListItem, attempt: number | null): string {
+  const n = String(target.number)
+  const counts = countsOf(target)
+  const why = attempt === null ? '' : `Revision ${String(attempt)} was attempted after revision ${n} and may have left other files live. `
+  return `${why}App users get revision ${n} again${counts ? ` (${counts})` : ''}, as a new revision. The CMS content does not change.`
 }
 
 type Words = Pick<FailureView, 'headline' | 'next'>
