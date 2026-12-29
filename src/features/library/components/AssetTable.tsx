@@ -17,9 +17,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 import type { AssetTab } from '../model/assetTypes'
 import { pageCount } from '../model/libraryParams'
-import { REVIEW_LABELS, REVIEW_TONES } from '../model/reviews'
 import { hasSecondLine } from '../model/rowText'
 import type { AudioPlayback } from './useAudioPlayback'
+import { ReviewChip } from './AssetReviews'
 import { PlayButton } from './PlayButton'
 import { SecondLine } from './SecondLine'
 
@@ -168,7 +168,7 @@ function Rows(props: AssetTableProps & { readonly result: Page<LibraryAssetSumma
                   </Stack>
                 </TableCell>
                 <TableCell>
-                  <StatusChip tone={REVIEW_TONES[asset.review.state]}>{REVIEW_LABELS[asset.review.state]}</StatusChip>
+                  <ReviewChip state={asset.review.state} />
                 </TableCell>
                 <TableCell>
                   <Typography variant="body2" sx={{ whiteSpace: 'nowrap', color: asset.usedByApps.length === 0 ? 'text.secondary' : 'text.primary' }}>
