@@ -665,6 +665,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Four small fixes from the release review** ([spec](specs/181-release-review-fixes/spec.md), Git Issue #181):
+  - Audit log: rows still on screen while another page or a filter's entries load can't be opened; before, such an entry
+    opened and then vanished.
+  - Users: when a reviewer was changed by someone else while their languages were open, the dialog now shows what they
+    have and can be saved again; before, every save was refused until it was closed and opened again.
+  - Users: a save of languages cancelled out of no longer closes another reviewer's dialog, and says so if it failed.
+  - Languages: the question before a delete no longer says that the language has no content.
 - **Another language's version is always made for the language that was checked**
   ([spec](specs/170-version-panel-fixes/spec.md), Git Issue #170): when the language was switched while a check was
   running, the first language's result showed and "Create draft" made the draft for the other one. A check's answer is
