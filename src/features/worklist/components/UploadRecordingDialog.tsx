@@ -50,7 +50,8 @@ export function UploadRecordingDialog({
 }: {
   readonly recording: MissingRecording
   readonly language: Language
-  readonly onClose: () => void
+  /** `attempted`: an upload failed first, so the item may be gone, or recorded without an answer. */
+  readonly onClose: (attempted: boolean) => void
   readonly onSaved: () => void
 }) {
   const api = useApi()
@@ -60,6 +61,7 @@ export function UploadRecordingDialog({
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const [attempted, setAttempted] = useState(false)
   const { item, sound } = recording
 
   const pick = (event: ChangeEvent<HTMLInputElement>) => {
@@ -86,6 +88,7 @@ export function UploadRecordingDialog({
       onSaved()
     } catch (error) {
       setProblem(errorMessage(error))
+      setAttempted(true)
       setBusy(false)
     }
   }
@@ -94,7 +97,7 @@ export function UploadRecordingDialog({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !busy) onClose()
+        if (!open && !busy) onClose(attempted)
       }}
     >
       <DialogContent dismissOnBackdrop={false} showCloseButton={!busy}>
@@ -127,7 +130,7 @@ export function UploadRecordingDialog({
           </Field>
           <NoteField label="Note about the recording (optional)" value={note} onChange={setNote} />
           <DialogFooter>
-            <Button type="button" variant="outline" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : onClose())}>
+            <Button type="button" variant="outline" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : onClose(attempted))}>
               Cancel
             </Button>
             <Button type="submit" aria-disabled={busy || undefined}>

@@ -187,6 +187,24 @@ describe('WorklistPage: upload onto the item (Git Issue 41, US2)', () => {
     expect(screen.getByRole('button', { name: 'Upload the recording of the letter c, sound /s/' })).toBeInTheDocument()
   })
 
+  it('reads the list again when the dialog is closed after a failed upload, so a deleted item leaves', async () => {
+    const { api } = render(`${PATH}?type=word`)
+    const upload = jest.spyOn(api.words, 'uploadAudio').mockImplementationOnce(async (id) => {
+      await api.words.remove(id)
+      throw new ApiError('Word not found', 404)
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Upload the recording of the word cat' }))
+    await userEvent.upload(screen.getByLabelText('Audio file'), new File(['id3'], 'a.mp3', { type: 'audio/mpeg' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Upload recording' }))
+    expect(await screen.findByText('Word not found')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('row', { name: /^cat / })).not.toBeInTheDocument())
+    expect(await rowOf(/^dog /)).toBeInTheDocument()
+    expect(upload).toHaveBeenCalledTimes(1)
+    // The button that opened the dialog may be gone: focus goes where it goes after an upload.
+    expect(screen.getByRole('heading', { level: 2, name: 'To record' })).toHaveFocus()
+  })
+
   it('changes nothing when the dialog is cancelled, and gives focus back to the button', async () => {
     const { api } = render(`${PATH}?type=word`)
     const button = await screen.findByRole('button', { name: 'Upload the recording of the word cat' })

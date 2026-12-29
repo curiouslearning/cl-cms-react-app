@@ -76,15 +76,15 @@ function Worklist({ language }: { readonly language: Language }) {
   }, [tooFar, show, type, neededBy, lastPage])
 
   const [uploading, setUploading] = useState<MissingRecording | null>(null)
-  // After an upload its button goes away with the row: focus moves to the list's heading.
+  // After an upload, also a failed one, its button may go away with the row: focus moves to the list's heading.
   const heading = useRef<HTMLHeadingElement>(null)
-  const [saved, setSaved] = useState(0)
+  const [tried, setTried] = useState(0)
   useEffect(() => {
-    if (saved > 0) heading.current?.focus()
-  }, [saved])
-  const uploaded = () => {
+    if (tried > 0) heading.current?.focus()
+  }, [tried])
+  const readAgain = () => {
     setUploading(null)
-    setSaved((n) => n + 1)
+    setTried((n) => n + 1)
     void list.reload()
   }
 
@@ -152,7 +152,7 @@ function Worklist({ language }: { readonly language: Language }) {
         )}
         {list.status !== 'error' && total > PAGE_SIZE ? <Pages page={Math.min(page, lastPage)} lastPage={lastPage} total={total} onPage={(next) => show({ type, neededBy, page: next })} /> : null}
       </SectionCard>
-      {uploading ? <UploadRecordingDialog recording={uploading} language={language} onClose={() => setUploading(null)} onSaved={uploaded} /> : null}
+      {uploading ? <UploadRecordingDialog recording={uploading} language={language} onClose={(attempted) => (attempted ? readAgain() : setUploading(null))} onSaved={readAgain} /> : null}
     </>
   )
 }

@@ -53,7 +53,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(041-record
 
 - [X] T011 The API's contract after its review: `pendingDraft` per recording and `short` per game, in the client, the mock,
   the fixture, the snapshot and the page ("212 more").
-- [ ] T012 M1: a dialog closed after a failed attempt reads the list again.
+- [X] T012 M1: a dialog closed after a failed attempt reads the list again.
 - [ ] T013 M2: a sound's label is shown as text in the language's script, its IPA in brackets.
 - [ ] T014 M3: "Showing X of N" is always shown and announced, and never for the view before.
 - [ ] T015 L1: the file and the note keep still while a recording uploads.
