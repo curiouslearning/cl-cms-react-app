@@ -1,6 +1,6 @@
 import type { TokensApi, UsersApi } from '../CmsApi'
 import { ApiError } from '../errors'
-import { isReviewer, type Role } from '../types'
+import { isReviewer, type AccessChange, type AllowedUser, type Role, type UserAccess } from '../types'
 import { findLanguage, newId, newUuid, tokenExpiry } from './db'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 
@@ -69,6 +69,37 @@ function reviewLanguagesFor(rt: MockRuntime, role: Role, given: readonly string[
   return [...given]
 }
 
+const accessOf = ({ role, reviewLanguages }: AllowedUser): UserAccess => ({ role, reviewLanguages })
+
+/** The access a stored change gave or took, as the API works it out; null when it did neither. Languages compare as sets. */
+function accessChange(before: AllowedUser | null, after: AllowedUser | null): AccessChange | null {
+  const languagesOf = (user: AllowedUser | null) => [...new Set(user?.reviewLanguages)].sort().join()
+  const same = before?.role === after?.role && languagesOf(before) === languagesOf(after)
+  return same ? null : { before: before && accessOf(before), after: after && accessOf(after) }
+}
+
+/** The audit entry of a change of a person (Git Issue 178): it names them by id. In front, so it is the newest of its moment. */
+function recordUserChange(rt: MockRuntime, operation: string, status: number, id: string, access: AccessChange | null): void {
+  const email = rt.actor() ?? ''
+  rt.db.auditEntries = [
+    {
+      id: newId(rt.db, 'audit'),
+      kind: 'change',
+      outcome: 'succeeded',
+      at: rt.nowIso(),
+      actor: { userId: rt.db.users.find((u) => u.email === email)?.id ?? '', email },
+      revision: null,
+      rollbackOf: null,
+      languages: [],
+      manifests: [],
+      reason: null,
+      change: { via: 'session', operation, path: operation.slice(operation.indexOf(' ') + 1), records: [id], status, tokenId: null, access },
+      recordType: 'user',
+    },
+    ...rt.db.auditEntries,
+  ]
+}
+
 export function mockUsers(rt: MockRuntime): UsersApi {
   return {
     // Every user, active and deactivated, by email (Git Issue 117, as GET /api/users?status=all).
@@ -94,6 +125,7 @@ export function mockUsers(rt: MockRuntime): UsersApi {
         }
         rt.db.removedUsers = rt.db.removedUsers.filter((u) => u.email !== email)
         rt.db.users = [...rt.db.users, user]
+        recordUserChange(rt, 'POST /api/users', 201, user.id, accessChange(null, user))
       }),
     update: (email, patch) =>
       rt.call('admin', () => {
@@ -119,6 +151,7 @@ export function mockUsers(rt: MockRuntime): UsersApi {
         if (isReviewer(current.role) !== isReviewer(role)) rt.db.tokens = rt.db.tokens.filter((t) => t.ownerEmail !== email)
         const next = { ...current, role, reviewLanguages }
         rt.db.users[index] = next
+        recordUserChange(rt, 'PATCH /api/users/{email}', 200, next.id, accessChange(current, next))
         return next
       }),
     // Removing deactivates (API spec 037-user-ids): the user leaves the allowlist but keeps their id.
@@ -130,6 +163,7 @@ export function mockUsers(rt: MockRuntime): UsersApi {
         rt.db.users = rt.db.users.filter((u) => u.email !== email)
         rt.db.removedUsers = [...rt.db.removedUsers, { ...user, status: 'deactivated', deactivatedAt: rt.nowIso() }]
         rt.db.tokens = rt.db.tokens.filter((t) => t.ownerEmail !== email)
+        recordUserChange(rt, 'DELETE /api/users/{email}', 204, user.id, accessChange(user, null))
       }),
   }
 }

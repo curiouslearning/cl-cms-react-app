@@ -16,7 +16,7 @@ export function auditEntries(): AuditEntry[] {
       kind: 'change',
       at: '2026-09-08T08:15:00.000Z',
       actor: FORMER,
-      change: { via: 'session', operation: 'PATCH /api/words/{id}', path: '/api/words/w-1', records: ['w-1'], status: 200, tokenId: null },
+      change: { via: 'session', operation: 'PATCH /api/words/{id}', path: '/api/words/w-1', records: ['w-1'], status: 200, tokenId: null, access: null },
       recordType: 'library',
     },
     {
@@ -50,7 +50,7 @@ export function auditEntries(): AuditEntry[] {
       kind: 'change',
       at: '2026-09-25T14:30:00.000Z',
       actor: EDITOR,
-      change: { via: 'mcp', operation: 'library_upsert_assets', path: null, records: ['w-1', 'w-2'], status: null, tokenId: 'tok-3' },
+      change: { via: 'mcp', operation: 'library_upsert_assets', path: null, records: ['w-1', 'w-2'], status: null, tokenId: 'tok-3', access: null },
       recordType: 'library',
     },
     {
@@ -66,6 +66,7 @@ export function auditEntries(): AuditEntry[] {
         records: ['haitian-creole'],
         status: 200,
         tokenId: null,
+        access: null,
       },
       recordType: 'language',
     },
