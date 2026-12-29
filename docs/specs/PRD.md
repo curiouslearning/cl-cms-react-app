@@ -117,7 +117,9 @@ Notes on what is partly built in the web app, as found while writing these specs
   Languages Apps tab (its change refused in QA shows the API's reason). This web part and the API's part (its pull
   request #156) are released together.
 - R-54: the Audit log page (Git Issue #171) reads the API's log, for admins only and read only. An entry names the records
-  a change touched, not their values before and after, as the API keeps none. Not built: a record's history on its own
+  a change touched, not their values before and after, as the API keeps none, except one: an entry of a change to a
+  person's role or review languages, or of their being added or removed, shows the role and languages they had and have
+  (Git Issue #178; it works with an API without that part, whose entries hold none). Not built: a record's history on its own
   page (the API's `record` filter), and export; how long entries are kept is open. Also not built: an address of one
   entry. No route reads one entry, so a link to an entry names its page of the log too, and stops finding the entry once
   new entries have moved it to a later page; the page then says so. The API's part releases first.
