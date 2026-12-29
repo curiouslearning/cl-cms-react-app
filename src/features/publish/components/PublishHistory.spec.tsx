@@ -645,6 +645,20 @@ describe('PublishPage: rollback (spec 025, US3)', () => {
     expect(screen.queryByText('Live is down')).not.toBeInTheDocument()
   })
 
+  it('disables the buttons while it reads what is live, then asks (Git Issue 182)', async () => {
+    const { api } = renderApp({ url: '/publish', signedInAs: 'user' })
+    const button = await rollbackButton(1)
+    const release = holdNextLiveRead(api)
+    await userEvent.click(button)
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect(publishButton()).toHaveAttribute('aria-disabled', 'true')
+    expect(button).toHaveFocus()
+    await release()
+    await userEvent.click((await confirmDialog('Roll back to revision 1?')).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(button).not.toHaveAttribute('aria-disabled'))
+    await waitFor(() => expect(button).toHaveFocus())
+  })
+
   it('has no accessibility violations with the live revision offered (Git Issue 182)', async () => {
     const { container } = renderApp({ url: '/publish', signedInAs: 'user', seed: withFailedAttempt(defaultSeed()) })
     await rollbackButton(3)

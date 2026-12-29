@@ -51,6 +51,8 @@ export function PublishPage() {
   const laterAttemptId = useId()
   const [publishing, setPublishing] = useState(false)
   const [rollingBack, setRollingBack] = useState(false)
+  // Git Issue 182: reading what is live before a rollback asks.
+  const [checking, setChecking] = useState(false)
   const [outcome, setOutcome] = useState<PublishOutcome | RollbackOutcome | null>(null)
   // Buttons are `aria-disabled` while busy (they keep focus, T013), so this guard is what stops a second action.
   const inFlight = useRef(false)
@@ -73,7 +75,7 @@ export function PublishPage() {
   // Spec 025 AC2: with nothing to publish the button stays focusable but does nothing (I2).
   const nothingToPublish = previewed !== null && !previewed.anythingToPublish
   // Spec 025: one action at a time, and none while a publish runs.
-  const acting = publishing || rollingBack || ready === null || ready.running !== null
+  const acting = publishing || checking || rollingBack || ready === null || ready.running !== null
   const busy = acting || nothingToPublish
 
   // "Check again" unmounts itself when the running publish is over: move focus to the card's heading (T013).
@@ -132,7 +134,9 @@ export function PublishPage() {
   const confirmAndRollBack = async (target: RevisionListItem) => {
     // Before the read: the same refusal twice is a new message, and none stays behind the confirmation.
     setOutcome(null)
+    setChecking(true)
     const refusal = await checkBeforeRollback()
+    setChecking(false)
     if (!mounted.current) return
     if (refusal !== null) {
       setOutcome({ kind: 'rollback-failed', view: refusal })
