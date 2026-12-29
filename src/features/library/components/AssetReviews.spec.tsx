@@ -146,6 +146,21 @@ describe('AssetDetail: review status (Git Issue 40)', () => {
     expect(onChanged).toHaveBeenCalledTimes(1)
   })
 
+  it('clears the refusal, and an earlier error, when a field changes', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.library, 'addReview').mockRejectedValueOnce(new Error('boom'))
+    open('e', { mock })
+    await press('Review: e')
+    await press('Save review')
+    expect((await section()).getByRole('alert')).toBeInTheDocument()
+    await userEvent.selectOptions((await section()).getByRole('combobox', { name: 'State' }), 'aiChecked')
+    expect((await section()).queryByRole('alert')).not.toBeInTheDocument()
+    await press('Save review')
+    expect(await (await section()).findByRole('alert')).toHaveTextContent('boom')
+    await userEvent.type((await section()).getByRole('textbox', { name: 'Comment' }), 'x')
+    expect((await section()).queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('gives a contributor the state and the history without names, and no form', async () => {
     open('a', { role: 'contributor' })
     await press('Show history: a')

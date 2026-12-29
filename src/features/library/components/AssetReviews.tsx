@@ -137,8 +137,14 @@ function ReviewForm({ assetId, versionId, what, onSaved }: Omit<ReviewHistoryPro
   const [missing, setMissing] = useState<string | null>(null)
   const commentBox = useRef<HTMLTextAreaElement>(null)
   const [gone, setGone] = useState(false)
-  const { busy, error, run } = useFormAction()
+  const { busy, error, setError, run } = useFormAction()
 
+  /** What was said about the last try no longer holds once a field changes. */
+  const edited = () => {
+    setMissing(null)
+    setError(null)
+    setGone(false)
+  }
   const submit = (event: FormEvent) => {
     event.preventDefault()
     const text = comment.trim()
@@ -170,7 +176,14 @@ function ReviewForm({ assetId, versionId, what, onSaved }: Omit<ReviewHistoryPro
     <Box component="form" aria-label={`Review of ${what}`} noValidate onSubmit={submit} sx={{ display: 'grid', gap: 1.5, minWidth: 0 }}>
       <Field>
         <Label htmlFor={`${id}-state`}>State</Label>
-        <NativeSelect id={`${id}-state`} value={state} onChange={(e) => setState(REVIEW_STATES.find((s) => s === e.target.value) ?? '')}>
+        <NativeSelect
+          id={`${id}-state`}
+          value={state}
+          onChange={(e) => {
+            setState(REVIEW_STATES.find((s) => s === e.target.value) ?? '')
+            edited()
+          }}
+        >
           <option value="">Comment only</option>
           {REVIEW_STATES.map((s) => (
             <option key={s} value={s}>
@@ -187,7 +200,10 @@ function ReviewForm({ assetId, versionId, what, onSaved }: Omit<ReviewHistoryPro
           rows={2}
           maxLength={MAX_COMMENT}
           value={comment}
-          onChange={(e) => setComment(e.target.value)}
+          onChange={(e) => {
+            setComment(e.target.value)
+            edited()
+          }}
           aria-invalid={missing ? true : undefined}
           aria-describedby={missing ? `${id}-missing` : undefined}
         />
