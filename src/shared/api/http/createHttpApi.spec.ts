@@ -104,6 +104,9 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['library.snapshots', 'GET /api/library/snapshots', (a) => a.library.snapshots('sw')],
   ['library.acceptMediaDraft', 'POST /api/library/media-drafts/d1/accept', (a) => a.library.acceptMediaDraft('d1')],
   ['library.discardMediaDraft', 'POST /api/library/media-drafts/d1/discard', (a) => a.library.discardMediaDraft('d1')],
+  ['library.reviews', 'GET /api/library/assets/x1/reviews', (a) => a.library.reviews('x1')],
+  ['library.addReview', 'POST /api/library/assets/x1/reviews', (a) => a.library.addReview('x1', { state: 'aiChecked' })],
+  ['library.addRecordingReview', 'POST /api/library/audio-versions/v1/reviews', (a) => a.library.addRecordingReview('v1', { state: 'aiChecked' })],
   ['library.audioVersions', 'GET /api/library/assets/x1/audio-versions', (a) => a.library.audioVersions('x1')],
   ['apps.list', 'GET /api/apps', (a) => a.apps.list()],
   ['apps.get', 'GET /api/apps/a1', (a) => a.apps.get('a1')],
@@ -250,12 +253,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 174 CmsApi members: 166 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 177 CmsApi members: 169 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(174)
+    expect(names).toHaveLength(177)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(166)
+    expect(REQUESTS).toHaveLength(169)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

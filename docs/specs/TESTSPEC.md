@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.44 (Git Issue #181) · **Last updated:** 2026-12-29
-**Trace targets:** PRD v0.30 · DEVSPEC v0.42 · UISPEC v0.36
+**Status:** v0.46 (Git Issue #40) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.32 · DEVSPEC v0.44 · UISPEC v0.38
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,19 +102,19 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 138 | 1535 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 139 | 1566 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 26 | 224 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 101 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 31 | 351 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 31 | 355 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 31 | 405 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 31 | 414 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 132 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **288** | **2954** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 189 |
+| **Total** | | **289** | **2998** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 191 |
 
 Checks outside Jest:
 
@@ -218,6 +218,10 @@ and concurrency above (section 12).
   (constitution). These are written by hand and not checked by any test.
 
 ## 7. Current pass count
+
+**The full gates of Git Issue #40's branch `40-asset-review-status`, 2026-12-30.** `CI=true npm run verify` at `ba0db30`, after the second review's findings and the merge of `develop` with Git Issue #181, in the gate container (`node:22-bookworm-slim`): 289 suites, 6733 tests, all pass; 139.12 kB of the 150 kB startup budget. The commit after it changes only documents.
+
+**Gates on a person's access in the audit log's panel (Git Issue #178, `specs/178-audit-access-panel`), in the gate container, 2026-12-30.** `node:22-bookworm-slim`, `git` installed, a fresh `node_modules`: `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size), after the review's fixes and before the commit of this entry, all passing: 288 suites and 6699 tests; coverage (floor 80%) statements 94.62%, branches 87.66%, functions 96.93%, lines 96.31%; initial JS 139.04 kB gzip (budget 150 kB). The branch adds 8 blocks and removes none.
 
 **Gates on the four fixes from the 29 Dec release review (Git Issue #181, `specs/181-release-review-fixes`), in the gate container, 2026-12-29.** `node:22-bookworm-slim`, `git` installed, a fresh `node_modules`: `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size) and `npm run specs:check -- --base origin/develop`, after both reviews' fixes and before the commit of this entry, all passing: 288 suites and 6675 tests; coverage (floor 80%) statements 94.61%, branches 87.62%, functions 96.92%, lines 96.3%; initial JS 139.05 kB gzip (budget 150 kB). The branch adds 9 blocks and removes none.
 
@@ -484,8 +488,7 @@ module's exports through a name-to-schema map; an export the map does not name f
 answers (`ContentInvalid`, `SchemaFetchFailed`) point at the generic `Error` schema only, so no 422 body has a schema of
 its own to check. The snapshot is
 refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs --api <path>`; it comes from the API's
-branch `172-release-cleanup` at `72cbfde9` (Git Issue #172; before, it was merged by hand from two branches and lacked Git Issue #118's
-`AuditChange`). It holds Git Issue #55's
+`develop` at `2c41ff5a` (Git Issue #178, which adds `AccessChange` and `UserAccess`). It holds Git Issue #55's
 `LanguageVersionResult` with its review's `matched`, `needsChoice`, `pendingDraft` and `supersededDraftId`, a draft
 summary's `source` and the version source `generated`, and carries Git Issue #120's content `drafts` and `proposed`,
 `DraftContentVersion` and a version's draft status, Git Issue #114's five reference kinds
@@ -503,7 +506,7 @@ and Git Issue #121's game manifest schemas. `GameManifestEntry`'s problem items 
 | `http/users.spec.ts`, `http/tokens.spec.ts` | 6, 4 | R-03, R-04; R-59 (`users`: a reviewer's languages sent and read, the role the page showed sent with every change (Git Issue #183), and the languages) |
 | `http/review.spec.ts` | 3 | R-59 (the languages, a page of assets and the games, field for field) |
 | `http/languages.spec.ts`, `http/stateMachines.spec.ts`, `http/languageApps.spec.ts` | 10, 2, 10 | R-06 to R-09, R-07, R-29, R-30 (Git Issue #124: the list's `manifest`, present, null or left out, an unknown state refused) |
-| `http/library.spec.ts`, `http/libraryDto.spec.ts`, `http/graphemes.spec.ts`, `http/phonemes.spec.ts`, `http/syllables.spec.ts`, `http/words.spec.ts`, `http/sentences.spec.ts` | 12, 19, 17, 4, 4, 10, 3 | R-10 to R-14 (`libraryDto`: snapshot items of type `ui_text`, R-14, R-47; `library`, `libraryDto`: media drafts, their accept and discard, Git Issue #83, R-58; the recordings' list and an upload's note, Git Issue #39, R-60) |
+| `http/library.spec.ts`, `http/libraryDto.spec.ts`, `http/graphemes.spec.ts`, `http/phonemes.spec.ts`, `http/syllables.spec.ts`, `http/words.spec.ts`, `http/sentences.spec.ts` | 13, 20, 17, 4, 4, 10, 3 | R-10 to R-14 (`libraryDto`: snapshot items of type `ui_text`, R-14, R-47; `library`, `libraryDto`: media drafts, their accept and discard, Git Issue #83, R-58; the recordings' list and an upload's note, Git Issue #39, R-60; review states, their history and an API without them, Git Issue #40, R-61) |
 | `http/slugs.spec.ts`, `http/uploads.spec.ts` | 4, 24 | R-16, R-18 (the schema notice, Git Issue #119) |
 | `http/content.spec.ts` | 17 | R-17, R-19, R-20 |
 | `http/apps.spec.ts`, `http/schemas.spec.ts`, `http/schemaDto.spec.ts` | 25, 9, 5 | R-22 to R-24 (R-22: the engine link; R-23: the schema proposal, Git Issue #119); R-56 (`apps`: `?draft=true`, `?proposed=true`, accept and discard with no body); R-57 (`apps`: the language version's POST with only the fields given, its choices among them) |
@@ -512,7 +515,7 @@ and Git Issue #121's game manifest schemas. `GameManifestEntry`'s problem items 
 | `http/uiTexts.spec.ts` | 6 | R-47 to R-49 |
 | `http/activityLibrary.spec.ts` | 6 | R-21 (the tree, an engine, a game's and a book's language tier, refusals) |
 | `http/gameManifests.spec.ts` | 18 | R-52, R-53, R-55 (the list, a manifest with `include=checks` decoded field for field, packs as parts, a gone pin and an unknown problem code, adding, removing and moving a pin with `expectedVersion`, a malformed answer refused, `MANIFEST_CHANGED` kept with its code; Git Issue #116: creating, renaming and describing, deleting with a 204, switching and retitling a game, ordering; Git Issue #122: the state read and an unknown one refused, promoting and moving back with the shown version, the cross-check refusal with its games) |
-| `http/auditLog.spec.ts` | 2 | R-54 (a page field for field with every filter sent; unset filters left out, an unknown kind of entry or record kept) |
+| `http/auditLog.spec.ts` | 4 | R-54 (a page field for field with every filter sent; unset filters left out, an unknown kind of entry or record kept; Git Issue #178: a change of a person's access with either side null, an unknown role kept, none from an older API, each wrong shape read as none) |
 | `http/home.spec.ts` | 6 | R-51 (the summary field for field, the drop reason `manifest-in-development` (Git Issue #122), an unavailable preview and nothing live, an unknown app problem code kept, a malformed answer refused, an API error) |
 
 ## 14. Mock API, the test backend (supports all web R-ids) [auto]
@@ -523,7 +526,7 @@ references, versions). They test the mock, not the API.
 | Files (blocks) | R-ids |
 |---|---|
 | `createMockApi.spec.ts` (38), `db.spec.ts` (10), `fakeGoogle.spec.ts` (4) | R-01, R-02 and general |
-| `lexicon.spec.ts` (25), `library.spec.ts` (27), `phrases.spec.ts` (10), `usages.spec.ts` (5, with a syllable's and a sentence's usages and delete refusal, and the API's `REFERENCED` wording for all five kinds) | R-10 to R-14; `library.spec.ts`: the media drafts, the seeded one, accept and discard (Git Issue #83, R-58), and the audio versions (Git Issue #39, R-60) |
+| `lexicon.spec.ts` (25), `library.spec.ts` (35), `phrases.spec.ts` (10), `usages.spec.ts` (5, with a syllable's and a sentence's usages and delete refusal, and the API's `REFERENCED` wording for all five kinds) | R-10 to R-14; `library.spec.ts`: the media drafts, the seeded one, accept and discard (Git Issue #83, R-58), and the audio versions (Git Issue #39, R-60), and the review states, their rules and filter (Git Issue #40, R-61) |
 | `languageApps.spec.ts` (15) | R-29, R-30, R-55 (Git Issue #122: an Apps tab change refused with `MANIFEST_IN_QA` while the language manifest is in QA, also before it is made; Git Issue #124: the list is the language manifest, each write raises its version and names who made it, a removed game leaves with its title and comes back at the end with its default title, a change on the Manifests page shows; the three override-row cases removed with the rows) |
 | `apps.spec.ts` (34, with the engine link rules and an app's delete taking its proposed documents), `schemas.spec.ts` (18, with the schema proposals and a replaced one's 409), `contentVersions.spec.ts` (21; Git Issue #120, R-56: drafts kept apart from versions, never live or served and read with `draft`, a proposed document listed only with `proposed`, read only as its draft and kept to its app, made a content by an accept (409 once a person's document took its name) and gone after a discard or a delete, accept with its 409s and 404, accept re-checked with 422, no draft counted for a schema version or its activation, discard), `seedApps.spec.ts` (6, the seeded pending drafts and proposed documents, Feed The Monster's among them, and Git Issue #55's Hindi and Haitian Creole letters: a ready check and a missing one), `languageVersion.spec.ts` (9; Git Issue #55, R-57: what the target library lacks counted per type with nothing stored, the same-key fill with the sound by its letter and phoneme, a dry run, a proposed document reused, the draft on the target document of that name, the refusals, editors only; the review: every pairing and a shared slug needing a choice, the waiting draft named and the replaced one given, a sound's slashes, its phoneme from the source language and a deleted item never matched; Git Issue #170: a choice taken before the match and a wrong one refused), `schema/*.spec.ts` (9 files, 67; `cms-syllable` and `cms-sentence` byte for byte, their resolution and outdated flags) | R-22 to R-24 |
 | `review.spec.ts` (9) | R-59 (only the languages an admin gave, none for a reviewer nobody added, assets paged by text in the API's order on any machine, the live revision's games only: not an edit since, after a Publish and a rollback, none when nothing is live, each role refused the other's reads, staff refused, a reviewer refused everything else) |
@@ -533,7 +536,7 @@ references, versions). They test the mock, not the API.
 | `uiTexts.spec.ts` (13) | R-47 to R-49 |
 | `activityLibrary.spec.ts` (6) | R-21 (tree order, unset-up nodes, details, lists in force, 404s) |
 | `gameManifests.spec.ts` (25) | R-52, R-53, R-19, R-55 (Git Issue #148: each content version's `pinnedBy` in the list's order, none on an unpinned one, a moved pin, a new upload pinned by nothing; one language manifest per language made on first read, list order, the pins and newer versions, adding with `ENTRY_EXISTS`, removing, moving a pin with `UNKNOWN_VERSION`, `PIN_WRONG_SLOT` and no bump for the same pin, `MANIFEST_CHANGED` with the current version, a pinned version's delete refused with `VERSION_IS_PINNED`; Git Issue #116: creating a study manifest, `LANGUAGE_PURPOSE`, `LANGUAGE_RETIRED` and an unknown language, renaming with no bump when nothing changes, deleting and `LANGUAGE_MANIFEST`, switching and retitling a game, ordering and an order that misses a game; Git Issue #122: the seed's three states, a later language and a new manifest in Development, every change of a manifest in QA refused with `MANIFEST_IN_QA` before the version, Production kept on a change, promote and move back with the version kept, the refusals in the API's order with `details.state` and `details.games`, contributors refused, promote and move back answered without the per-game checks as the API does) |
-| `auditLog.spec.ts` (2) | R-54 (newest first, paged, admins only; person, kind of record and time as the API filters, 400 for an unknown kind of record) |
+| `auditLog.spec.ts` (3) | R-54 (newest first, paged, admins only; person, kind of record and time as the API filters, 400 for an unknown kind of record; Git Issue #178: an entry for each change of a person, by id and with the access before and after, none for a refused one) |
 | `home.spec.ts` (8) | R-51 (the counts, rows in code order without retired languages, library and UI text counts as their own endpoints give them, app problems and short checks, the live revision, a running publish and the preview, nothing live, a session needed) |
 
 ## 15. Shared UI, hooks and helpers (R-46 and supporting) [auto]
@@ -579,20 +582,21 @@ references, versions). They test the mock, not the API.
 | `model/appOrder.spec.ts`, `model/appRows.spec.ts`, `model/problemText.spec.ts` | 6, 11, 2 | App order, rows (Git Issue #124: `canReset`, a removed or re-added app with its default title, a reset keeping its place; Git Issue #150: "Goes live" only for an app that is on, published or not), problems in plain words (R-29, R-30) |
 | `model/languageRules.spec.ts`, `model/statusFilter.spec.ts`, `model/statusTone.spec.ts` | 4, 3, 2 | Form rules, status filter, status tone (R-06, R-07) |
 
-## 19. Feature `library` (R-10, R-11, R-12, R-13, R-14, R-58, R-60) [auto]
+## 19. Feature `library` (R-10, R-11, R-12, R-13, R-14, R-58, R-60, R-61) [auto]
 
 | File (`src/features/library/`) | Blocks | Checks |
 |---|---|---|
-| `components/LibraryPage.spec.tsx` | 49 | Header and tabs, filter bar, table (a row's "Draft waiting" and its filter, Git Issue #83), add or upload, edit, delete (R-10, R-13, R-58) |
+| `components/LibraryPage.spec.tsx` | 52 | Header and tabs, filter bar, table (a row's "Draft waiting" and its filter, Git Issue #83; its review state, that filter, and a state set in the panel, which can take the row out of the filter and empty the last page, Git Issue #40), add or upload, edit, delete (R-10, R-13, R-58, R-61) |
 | `components/LibraryPage.keyboard.spec.tsx` | 5 | The library by keyboard alone (R-46) |
 | `components/AssetDetail.spec.tsx` | 19 | Detail panel, where used, its hidden status line 1 px (Git Issue #150) (R-12, R-13) |
 | `components/AssetMediaDrafts.spec.tsx`, `model/mediaDrafts.spec.ts` | 8, 4 | An AI client's picture or recording waiting for review: in words with its file, accept, discard (confirmed), a contributor without buttons, a refusal with Reload, axe (Git Issue #83, R-58) |
-| `components/AssetRecordings.spec.tsx` | 7 | Every recording listed when opened, the served one in words, one from before versions, a letter's in its sounds' order with no two names alike, none, no uploader, following a removal, a failed load, axe (Git Issue #39, R-60) |
+| `components/AssetRecordings.spec.tsx` | 10 | Every recording listed when opened, the served one in words, one from before versions, a letter's in its sounds' order with no two names alike, none, no uploader, following a removal, a failed load, one recording's review apart from the others' and the item's, whose change it says, a draft and a running save kept while the list is hidden (Git Issue #40, R-61), axe (Git Issue #39, R-60) |
+| `components/AssetReviews.spec.tsx` | 20 | The item's state, when it was set and "Changed since its review"; the history read only when opened, by a person or a token; a state with a comment, a comment alone, the two refusals at the field, a failed save and a failed load, a contributor without names or form, axe; what is typed during a save, a draft kept over closing, one review for two presses, messages that go with an edit, an item gone (404) or changed (409) with "Reload", the item or the recordings kept with the draft when that fails, a draft about content read again since, a history longer than its page, none of it about this item (Git Issue #40, R-61) |
 | `components/AssetActions.spec.tsx` | 10 | Edit and delete actions, referenced refusal (R-12) |
 | `components/AssetAudio.spec.tsx`, `components/PlayButton.spec.tsx` | 14, 4 | Recordings: attach, replace, remove (it says the recording is kept), play (R-11), with a note, kept when typed during an upload (Git Issue #39, R-60) |
 | `components/AddAssetDialog.spec.tsx`, `components/EditAssetDialog.spec.tsx` | 9, 7 | Add and edit dialogs (R-10) |
 | `components/PhonemeForm.spec.tsx`, `components/SyllableForm.spec.tsx`, `components/SentenceForm.spec.tsx` | 7, 5, 5 | Per-type forms (R-10) |
-| `components/AssetFilterBar.spec.tsx`, `components/AssetTable.spec.tsx` | 11, 6 | Filters (the "Drafts" select) and table text, with the "Draft waiting" badge and its axe check (R-13, R-58) |
+| `components/AssetFilterBar.spec.tsx`, `components/AssetTable.spec.tsx` | 11, 6 | Filters (the "Drafts" and "Review" selects) and table text, with the "Draft waiting" badge and its axe check (R-13, R-58, R-61) |
 | `components/SnapshotAction.spec.tsx` | 5 | Take a snapshot (R-14) |
 | `model/libraryParams.spec.ts`, `model/assetTypes.spec.ts`, `model/assetRules.spec.ts`, `model/duration.spec.ts`, `model/rowText.spec.ts`, `components/useAudioPlayback.spec.tsx` | 12, 3, 4, 2, 1, 5 | URL state, tabs, field rules, durations, playback |
 
@@ -741,10 +745,10 @@ The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `
 
 | File (`src/features/audit-log/`) | Blocks | Checks |
 |---|---|---|
-| `components/AuditLogPage.spec.tsx` | 29 | The list (columns, order, outcome in words), where an email, an operation and a time may wrap and the region that scrolls, 50 a page with Next and Previous in the address, the page number of the entries on screen while the next page loads, dimmed rows that open nothing by mouse or keyboard while a page or a filter's entries load (axe; Git Issue #181), a page past the last, nothing recorded, a failed load with "Try again", not for a user or a contributor with no request sent; person (deactivated ones too) and kind of record, days and a day half typed, a day left unfinished, days reversed, back to page 1, nothing matching and a filtered load that failed with "Clear filters", people that could not load; a change, a token's change, a publish with every manifest and a failed rollback in the panel, focus by keyboard only, closed with "Close" or Escape with focus back on the row, scrolled into view on a narrow screen when a person opens it, neither focus nor scroll when Back opens it again, one step of history for an entry picked twice, loading while its page loads, an entry not on the page; focus on the filters when the button pressed goes away |
+| `components/AuditLogPage.spec.tsx` | 32 | The list (columns, order, outcome in words), where an email, an operation and a time may wrap and the region that scrolls, 50 a page with Next and Previous in the address, the page number of the entries on screen while the next page loads, dimmed rows that open nothing by mouse or keyboard while a page or a filter's entries load (axe; Git Issue #181), a page past the last, nothing recorded, a failed load with "Try again", not for a user or a contributor with no request sent; person (deactivated ones too) and kind of record, days and a day half typed, a day left unfinished, days reversed, back to page 1, nothing matching and a filtered load that failed with "Clear filters", people that could not load; a change, a token's change, a publish with every manifest and a failed rollback in the panel, focus by keyboard only, closed with "Close" or Escape with focus back on the row, scrolled into view on a narrow screen when a person opens it, neither focus nor scroll when Back opens it again, one step of history for an entry picked twice, loading while its page loads, an entry not on the page; focus on the filters when the button pressed goes away; a change of a person's access in words with its closing sentence (axe), a language gone from the CMS and an unknown role as sent, no request for languages when there are none, codes when their names can't load (Git Issue #178) |
 | `model/auditParams.spec.ts` | 7 | Reading and writing the address, values the API would refuse read as no filter, the page's offset, real days from 2000 to 2100 only, whole local days in the request, what counts as filtered |
 | `model/auditParams.zone.spec.ts` | 1 (`it.each`, 3 days) | The whole local day in `America/New_York`, the days of both clock changes included, as literal instants |
-| `model/entryText.spec.ts` | 5 | The words for kinds of entry, kinds of record (every one the API takes), the line beside them, outcomes and how a change was made, with unknown values as sent |
+| `model/entryText.spec.ts` | 7 | What a change did to a person's access and one side of it in words (Git Issue #178); the words for kinds of entry, kinds of record (every one the API takes), the line beside them, outcomes and how a change was made, with unknown values as sent |
 
 The page is also in `a11y.spec.tsx`, `focus.spec.tsx`, `navLabels.spec.tsx`, `permissions.spec.ts` and `SideNav.spec.tsx`.
 
@@ -817,6 +821,7 @@ The page is also in `a11y.spec.tsx`, `focus.spec.tsx`, `navLabels.spec.tsx`, `pe
 | R-54 | `AuditLogPage.spec.tsx`, `model/auditParams.spec.ts`, `model/auditParams.zone.spec.ts`, `model/entryText.spec.ts` (§31.3), `http/auditLog.spec.ts`, mock `auditLog.spec.ts`, `contractFixtures.spec.ts` (`auditEntryListJson`), `a11y.spec.tsx` |
 | R-59 | `ReviewPage.spec.tsx` (§31.4), `src/app/reviewer.spec.tsx` (§9), `UsersPage.reviewers.spec.tsx` (§29), `permissions.spec.ts`, `http/review.spec.ts`, `http/users.spec.ts`, mock `review.spec.ts` and `curation.spec.ts`. That the API refuses a reviewer everything else is the API's test |
 | R-60 | `AssetRecordings.spec.tsx`, `AssetAudio.spec.tsx`, `SoundsSection.spec.tsx` (§19, §20), `model/mediaDrafts.spec.ts`, `shared/ui/media-file.spec.tsx`, `LanguagesPage.spec.tsx` (a language with recordings is not deleted), `http/libraryDto.spec.ts`, `http/words.spec.ts` (the note), mock `library.spec.ts` |
+| R-61 | `AssetReviews.spec.tsx`, `AssetRecordings.spec.tsx`, `AssetFilterBar.spec.tsx`, `LibraryPage.spec.tsx`, `model/libraryParams.spec.ts` (§19), `http/library.spec.ts`, `http/libraryDto.spec.ts`, mock `library.spec.ts` |
 | R-62 | `ContentsTable.spec.tsx` (Launch for each role, a disabled Launch with its reason), `model/contentFlags.spec.ts` (both reasons) (§25), `launchUrl.spec.ts` (§13) |
 | R-51 | `HomePage.spec.tsx`, `model/homeWords.spec.ts` (§31.1), `http/home.spec.ts`, mock `home.spec.ts`, `a11y.<role>.spec.tsx`, `SideNav.spec.tsx`, `breadcrumbs.spec.ts`, `signInLanding.spec.tsx` |
 
@@ -941,3 +946,5 @@ of these checks has a matching R-id.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): sections 13, 14 and 29 count and describe the new cases for languages that are out of date.
 - 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): section 19 adds `AssetRecordings.spec.tsx`, the shared `media-file.spec.tsx` and `LanguagesPage.spec.tsx` (the refusal for a language with recordings) gain cases, sections 13, 14, 19 and 20 count the new cases of the client, the mock and the panels, and section 32 adds R-60.
 - 2026-12-29 — George Dzavashvili — Four fixes from the 29 Dec release review (Git Issue #181): section 29 counts eight more blocks in `UsersPage.reviewers.spec.tsx` (its deleted-language case now deletes a real language) and section 31.3 one more in `AuditLogPage.spec.tsx`, sections 14 and 18 say what the changed cases check, and section 7 has the branch's full run.
+- 2026-12-30 — George Dzavashvili — Audit log, a person's access (Git Issue #178): section 13 counts two more blocks in the HTTP `auditLog.spec.ts` and section 14 one more in the mock's, section 31.3 three more in `AuditLogPage.spec.tsx` and two in `entryText.spec.ts`, section 13 names the contract snapshot's new source, and section 7 has the branch's full run.
+- 2026-12-30 — George Dzavashvili — Review status of library items and recordings, the web part (Git Issue #40, `specs/040-asset-review-status`): section 19 adds `AssetReviews.spec.tsx`, sections 13, 14 and 19 count the new cases of the client, the mock, the page and the recordings, and section 32 adds R-61.

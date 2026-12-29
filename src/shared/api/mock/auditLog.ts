@@ -2,7 +2,7 @@ import type { AuditLogApi } from '../CmsApi'
 import { AUDIT_RECORD_TYPES } from '../types'
 import { badRequest, type MockRuntime } from './runtime'
 
-/** Git Issue 171: the sample entries, filtered and paged as the API does. The mock's own writes add none. */
+/** Git Issue 171: the sample entries, filtered and paged as the API does. Of the mock's own writes only changes of people add one (Git Issue 178). */
 export function mockAuditLog(rt: MockRuntime): AuditLogApi {
   return {
     list: ({ limit, offset, actor, recordType, from, to }) =>
