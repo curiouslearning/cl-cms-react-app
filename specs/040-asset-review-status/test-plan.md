@@ -66,8 +66,8 @@
 ## 6. Results
 
 Fast mode (Git Issue #143): lint, typecheck and the touched folders' specs at every commit, on the host. The full
-`CI=true npm run verify` passed in the gate container (`node:22-bookworm-slim`) on 29 December 2026 at `0aad6f2`: 289 suites,
-6699 tests, 139.07 kB of the 150 kB startup budget.
+`CI=true npm run verify` passed in the gate container (`node:22-bookworm-slim`) on 29 December 2026 at `14ef492`: 289 suites,
+6712 tests, 139.12 kB of the 150 kB startup budget.
 
 ## 7. Known Gaps & Risks
 
