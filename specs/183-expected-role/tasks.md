@@ -22,7 +22,7 @@ description: "Tasks for Git Issue 183 (web): every change of a user says which r
 
 ## Phase 3: Delivery
 
-- [ ] T004 `test-plan.md`, with the full run in Docker, and its TESTSPEC section 7 entry (`183-testspec-7.md`).
+- [X] T004 `test-plan.md`, with the full run in Docker, and its TESTSPEC section 7 entry (`183-testspec-7.md`).
 
 ## Dependencies
 
