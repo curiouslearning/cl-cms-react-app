@@ -202,6 +202,23 @@ describe('WorklistPage: upload onto the item (Git Issue 41, US2)', () => {
     expect((await api.library.asset(seedIds.word('cat'))).audioState).toBe('linked')
   })
 
+  it('offers no second upload of a recording just saved while the list is read again', async () => {
+    const { api } = render(`${PATH}?type=word`)
+    const upload = await screen.findByRole('button', { name: 'Upload the recording of the word cat' })
+    let arrive: () => void = () => undefined
+    const read = api.library.worklist.bind(api.library)
+    jest.spyOn(api.library, 'worklist').mockImplementationOnce(async (...args) => {
+      await new Promise<void>((resolve) => (arrive = resolve))
+      return read(...args)
+    })
+    await uploadFrom('Upload the recording of the word cat')
+    expect(upload).not.toBeInTheDocument()
+    expect(within(await rowOf(/^cat /)).getByText('Saved')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Upload the recording of the word dog' })).toBeInTheDocument()
+    await act(async () => arrive())
+    await waitFor(() => expect(screen.queryByRole('row', { name: /^cat / })).not.toBeInTheDocument())
+  })
+
   it('keeps a letter listed until each of its sounds is recorded', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     const phoneme = (await mock.api.phonemes.list('en')).find((p) => p.label === '/s/')

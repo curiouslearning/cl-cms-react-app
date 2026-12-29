@@ -14,13 +14,15 @@ import type { MissingRecording } from './UploadRecordingDialog'
 
 export interface WorklistTableProps {
   readonly items: readonly WorklistItem[]
+  /** Uploaded a moment ago, while the list is read again. */
+  readonly saved: readonly MissingRecording[]
   readonly language: Language
   /** Opens the upload of one missing recording; absent for a reader. */
   readonly onUpload?: ((recording: MissingRecording) => void) | undefined
 }
 
 /** One page of the worklist (Git Issue 41): the item, what is missing, with its upload, and which games need it. */
-export function WorklistTable({ items, language, onUpload }: WorklistTableProps) {
+export function WorklistTable({ items, saved, language, onUpload }: WorklistTableProps) {
   return (
     <Table label={`Items to record in ${language.displayName}`}>
       <TableHeader>
@@ -50,7 +52,7 @@ export function WorklistTable({ items, language, onUpload }: WorklistTableProps)
             </TableCell>
             <TableCell>{KINDS[item.type].one}</TableCell>
             <TableCell>
-              <ToRecord item={item} lang={language.code} onUpload={onUpload} />
+              <ToRecord item={item} saved={saved} lang={language.code} onUpload={onUpload} />
             </TableCell>
             <TableCell>{item.neededBy.length > 0 ? item.neededBy.map((game) => game.title).join(', ') : <Muted>No game</Muted>}</TableCell>
           </TableRow>
@@ -66,10 +68,12 @@ function DraftWaiting() {
 }
 
 /** The recordings an item lacks: a letter has one for each sound, every other item has one. */
-function ToRecord({ item, lang, onUpload }: { readonly item: WorklistItem; readonly lang: string } & Pick<WorklistTableProps, 'onUpload'>) {
+function ToRecord({ item, saved, lang, onUpload }: { readonly item: WorklistItem; readonly lang: string } & Pick<WorklistTableProps, 'saved' | 'onUpload'>) {
   const name = `Upload the recording of the ${KINDS[item.type].one.toLowerCase()} ${item.text}`
   const upload = (sound: MissingRecording['sound']) =>
-    onUpload ? (
+    saved.some((recording) => recording.item.id === item.id && recording.sound?.id === sound?.id) ? (
+      <Muted>Saved</Muted>
+    ) : onUpload ? (
       <Button variant="outline" size="sm" aria-label={sound ? `${name}, sound ${sound.phoneme.label}` : name} onClick={() => onUpload({ item, sound })}>
         Upload
       </Button>

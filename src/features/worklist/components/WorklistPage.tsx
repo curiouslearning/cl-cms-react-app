@@ -84,6 +84,13 @@ function Worklist({ language }: { readonly language: Language }) {
   useEffect(() => {
     if (tried > 0) heading.current?.focus()
   }, [tried])
+  // What was just saved onto the answer on screen: no second upload of it until the list is read again.
+  const [done, setDone] = useState<{ readonly answer: RecordingWorklist; readonly recordings: readonly MissingRecording[] } | null>(null)
+  const saved = list.status === 'ready' && done?.answer === list.data ? done.recordings : []
+  const uploaded = (recording: MissingRecording) => {
+    if (list.status === 'ready') setDone({ answer: list.data, recordings: [...saved, recording] })
+    readAgain()
+  }
   const readAgain = () => {
     setUploading(null)
     setTried((n) => n + 1)
@@ -150,7 +157,7 @@ function Worklist({ language }: { readonly language: Language }) {
         ) : list.status === 'error' ? (
           <LoadFailure message={`Couldn't load the worklist: ${errorMessage(list.error)}`} onRetry={list.reload} />
         ) : list.data.total > 0 ? (
-          <WorklistTable items={list.data.items} language={language} onUpload={editable ? setUploading : undefined} />
+          <WorklistTable items={list.data.items} saved={saved} language={language} onUpload={editable ? setUploading : undefined} />
         ) : filtered ? (
           <Row>
             <Muted>No item matches these filters.</Muted>
@@ -161,7 +168,7 @@ function Worklist({ language }: { readonly language: Language }) {
         )}
         {list.status !== 'error' && total > PAGE_SIZE ? <Pages page={Math.min(page, lastPage)} lastPage={lastPage} total={total} onPage={(next) => show({ type, neededBy, page: next })} /> : null}
       </SectionCard>
-      {uploading ? <UploadRecordingDialog recording={uploading} language={language} onClose={(attempted) => (attempted ? readAgain() : setUploading(null))} onSaved={readAgain} /> : null}
+      {uploading ? <UploadRecordingDialog recording={uploading} language={language} onClose={(attempted) => (attempted ? readAgain() : setUploading(null))} onSaved={() => uploaded(uploading)} /> : null}
     </>
   )
 }
