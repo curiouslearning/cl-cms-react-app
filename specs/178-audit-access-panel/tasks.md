@@ -31,7 +31,7 @@ needed by the others; the stories then go in the order the panel's tests need.
 
 **Independent test**: open the entry of a reviewer who was given a language.
 
-- [ ] T003 [US1] The panel shows the access in words and its closing sentence is true (FR-001 to FR-004):
+- [X] T003 [US1] The panel shows the access in words and its closing sentence is true (FR-001 to FR-004):
   `src/features/audit-log/model/entryText.ts`, `src/features/audit-log/components/AuditEntryDetail.tsx`. Tests in
   `entryText.spec.ts` (each kind of change, one side in words) and `AuditLogPage.spec.tsx` (the panel's facts and sentence,
   a language gone from the CMS, names that can't load, axe).

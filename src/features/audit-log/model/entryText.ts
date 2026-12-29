@@ -1,4 +1,4 @@
-import type { AuditEntry, AuditOutcome, AuditRecordType, AuditVia } from '@/shared/api'
+import { REVIEWER_ROLES, type AccessChange, type AuditEntry, type AuditOutcome, type AuditRecordType, type AuditVia, type UserAccess } from '@/shared/api'
 import type { StatusTone } from '@/shared/ui/status-tones'
 
 const ACTIONS: Readonly<Record<string, string>> = {
@@ -46,6 +46,27 @@ const WAYS: Readonly<Record<AuditVia, string>> = {
 
 /** How a change was made. */
 export const howText = (via: AuditVia): string => WAYS[via]
+
+const sortedCodes = (held: UserAccess | null): readonly string[] => [...(held?.reviewLanguages ?? [])].sort()
+
+/** What a change did to a person's access (Git Issue 178). The API does not say whether someone added had been there before. */
+export function accessText({ before, after }: AccessChange): string {
+  if (before === null && after !== null) return 'Added, or added back'
+  if (before !== null && after === null) return 'Removed'
+  const role = before?.role !== after?.role
+  const languages = sortedCodes(before).join() !== sortedCodes(after).join()
+  if (role && languages) return 'Role and languages changed'
+  if (role) return 'Role changed'
+  return languages ? 'Languages changed' : 'No change'
+}
+
+/** The access a person had or has; their languages in the order of their codes, so the two sides compare. */
+export function heldText(held: UserAccess | null, name: { readonly role: (role: string) => string; readonly language: (code: string) => string }): string {
+  if (held === null) return 'No access'
+  const role = name.role(held.role)
+  if (held.reviewLanguages.length > 0) return `${role}: ${sortedCodes(held).map(name.language).join(', ')}`
+  return REVIEWER_ROLES.some((r) => r === held.role) ? `${role}, no languages` : role
+}
 
 export const OUTCOMES: Readonly<Record<AuditOutcome, { readonly label: string; readonly tone: StatusTone }>> = {
   succeeded: { label: 'Succeeded', tone: 'green' },
