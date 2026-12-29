@@ -219,6 +219,8 @@ describe('GroupPage: give and take away (Git Issue 65, US1)', () => {
     await api.gameManifests.remove(pilot.id, pilot.version)
     await userEvent.click(dialog.getByRole('button', { name: 'Give manifest' }))
     expect(await dialog.findByRole('alert')).toHaveTextContent(/^Couldn't give the manifest: /)
+    // It is gone, so the manifests on offer are read again.
+    await waitFor(() => expect(dialog.queryByRole('option', { name: /English pilot/ })).not.toBeInTheDocument())
   })
 
   it('keeps the choice when someone else changed the group: the dialog says so, and gives it at the new version', async () => {
@@ -280,6 +282,16 @@ describe('GroupPage: give and take away (Git Issue 65, US1)', () => {
     expect(await panel().findByText(/^This group has no manifests/)).toBeInTheDocument()
     // The button used is gone with its row.
     expect(panel().getByRole('button', { name: 'Give a manifest' })).toHaveFocus()
+  })
+
+  it('loads the group again when the manifest to take away is no longer listed', async () => {
+    const { api, group, study } = await open()
+    await api.groups.take(group.id, study.id, group.version)
+    jest.spyOn(api.groups, 'take').mockRejectedValueOnce(new ApiError('The group does not list the manifest', 404))
+    await userEvent.click(table().getByRole('button', { name: 'Take away Swahili study' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Take away' }))
+    expect(await screen.findByText("Couldn't take the manifest away: The group does not list the manifest")).toBeInTheDocument()
+    expect(await panel().findByText(/^This group has no manifests/)).toBeInTheDocument()
   })
 
   it('says why a manifest could not be taken away', async () => {

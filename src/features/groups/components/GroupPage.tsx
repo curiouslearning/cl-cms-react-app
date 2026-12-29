@@ -118,10 +118,10 @@ function GroupView({
       toast.show(done)
       return null
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'GROUP_CHANGED') {
-        await reload()
-        return CHANGED
-      }
+      const changed = error instanceof ApiError && error.code === 'GROUP_CHANGED'
+      // A 404 too: the group or the manifest is no longer what the page shows.
+      if (changed || isNotFound(error)) await reload()
+      if (changed) return CHANGED
       return `Couldn't ${what}: ${errorMessage(error)}`
     } finally {
       running.current = false

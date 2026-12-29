@@ -235,6 +235,8 @@ function GiveManifestForm({ group, names, onClose, onGive }: GiveManifestProps) 
     if (refused !== null) {
       setError(refused)
       setSaving(false)
+      // The chosen one may be gone.
+      void result.reload()
     }
   }
 
