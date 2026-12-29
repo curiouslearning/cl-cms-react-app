@@ -111,6 +111,10 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
 
 - [X] T026 `src/app/navLabels.spec.tsx` checks the two addresses of Groups. They pass on the code as it is.
 
+- [X] T027 george's decision of 30 December: a closed group keeps blocking the delete of a manifest it lists. The refusal says
+  to reopen the group, take the manifest away and close it again; `spec.md`, UISPEC S37 and S41. Test:
+  `ManifestPage.spec.tsx`.
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T013 last. Nothing runs in parallel: the page's

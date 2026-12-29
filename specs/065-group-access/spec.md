@@ -136,6 +136,11 @@ An editor who tries to delete a manifest a group lists is told which groups, and
 
 ## Clarifications
 
+### Session 2026-12-30 (a person's decision: george)
+
+- Q: Does a closed group keep blocking the delete of a manifest it lists? → A: Yes, confirmed. The refusal and S41 say
+  what to do: reopen the group, take the manifest away and close it again.
+
 ### Session 2026-12-29 (a person's decision: george)
 
 - Build slice 1 now on the recommended answers of the API repository's spec. The screen says plainly that groups do not

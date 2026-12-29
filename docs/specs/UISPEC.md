@@ -1236,7 +1236,8 @@ the games staying on screen.
   destructive "Delete"); toast "Manifest deleted"; the list drops it, and the page goes to `/manifests` with focus on
   the manifests list (unless the person chose another manifest while the delete ran: then the address stays). A manifest
   groups list stays (Git Issue #65), with an alert in the panel until the next change: "This manifest wasn't deleted:
-  groups get it. Take it away from each one first. A closed group must be reopened for that." and a list named "Groups
+  groups get it. Take it away from each one first. If a group is closed, reopen it, take the manifest away and close it
+  again." and a list named "Groups
   that get this manifest", each a link to S41. A
   language manifest offers no delete (the API refuses it).
 - Every change sends the version shown. When someone else changed the manifest first, the error toast says "Someone
@@ -1530,6 +1531,8 @@ content in every language."
 - "Close group" asks "Close <group>?" ("Its manifests stay listed. It takes no other change until it is reopened, and its
   code stays taken.", "Close group"); toast "Group closed". A closed group offers only "Reopen group", which asks nothing;
   toast "Group reopened". Focus goes to the other of the two.
+- A closed group keeps the manifests it lists from being deleted, as an open one does (decided by george, 30 Dec 2026):
+  reopen the group, take the manifest away and close it again. S37's refusal says so.
 - Every change sends the version on screen. When someone else changed the group, the group and the list are read again
   and "Someone else changed this group. It was loaded again, so check it and try again." shows. Any other refusal is
   "Couldn't <action>: <reason>"; when the group or the manifest was not found (404), they are read again too, and after

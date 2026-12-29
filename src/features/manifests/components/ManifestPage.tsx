@@ -521,7 +521,7 @@ function ManifestView({
         ) : null}
         {keptBy ? (
           <Notice tone="error" role="alert">
-            This manifest wasn&apos;t deleted: groups get it. Take it away from each one first. A closed group must be reopened for that.
+            This manifest wasn&apos;t deleted: groups get it. Take it away from each one first. If a group is closed, reopen it, take the manifest away and close it again.
             <Box component="ul" aria-label="Groups that get this manifest" sx={{ my: 0.5, pl: 2.5 }}>
               {keptBy.map((group) => (
                 <li key={group.id}>

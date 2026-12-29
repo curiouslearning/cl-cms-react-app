@@ -610,7 +610,7 @@ describe('ManifestPage: deleting a manifest (Git Issue 116, US2)', () => {
     }
     await remove()
     const alert = within(await screen.findByRole('alert'))
-    expect(alert.getByText(/^This manifest wasn't deleted: groups get it\. Take it away from each one first\. A closed group must be reopened for that\./)).toBeInTheDocument()
+    expect(alert.getByText(/^This manifest wasn't deleted: groups get it\. Take it away from each one first\. If a group is closed, reopen it, take the manifest away and close it again\./)).toBeInTheDocument()
     expect(alert.getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
       ['Pilot schools, north', `/groups/${north.id}`],
       ['Arm A', `/groups/${arm.id}`],

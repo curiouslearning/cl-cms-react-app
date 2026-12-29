@@ -142,6 +142,6 @@ export function mockGroups(rt: MockRuntime): GroupsApi {
 export function assertInNoGroup(db: MockDb, manifestId: string): void {
   const groups = groupsListing(db, manifestId)
   if (groups.length > 0) {
-    throw refused(409, 'MANIFEST_IN_GROUPS', `The manifest is given to ${groups.map((g) => `"${g.code}"`).join(', ')}. Take it away there first; a closed group must be reopened for that`, { groups })
+    throw refused(409, 'MANIFEST_IN_GROUPS', `The manifest is given to ${groups.map((g) => `"${g.code}"`).join(', ')}. Take it away there first; if a group is closed, reopen it, take the manifest away and close it again`, { groups })
   }
 }
