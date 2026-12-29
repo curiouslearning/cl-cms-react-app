@@ -12,13 +12,23 @@ import { LoadState } from '@/shared/ui/page'
 import { StatusChip } from '@/shared/ui/status-chip'
 
 import { inSoundOrder, versionWhats } from '../model/mediaDrafts'
+import { ReviewChip, ReviewHistory } from './AssetReviews'
 import { PanelSection } from './PanelSection'
+
+interface RecordingsProps {
+  readonly asset: LibraryAssetDetail
+  /** Shows the review form (editors). */
+  readonly editable: boolean
+  /** A recording was reviewed: reload the panel, which reads the recordings again. */
+  readonly onReviewed: () => void
+}
 
 /**
  * Git Issue 39: every recording the item ever had, newest first, to play and compare; the one the apps get is marked in
- * words. The list is read only when it is opened, and again when the panel reads the item again.
+ * words, and each has its own review state (Git Issue 40). The list is read only when it is opened, and again when the panel reads the item again.
  */
-export function AssetRecordings({ asset }: { readonly asset: LibraryAssetDetail }) {
+export function AssetRecordings(props: RecordingsProps) {
+  const { asset } = props
   const [open, setOpen] = useState(false)
   const listId = useId()
   if (asset.type === 'phoneme') return null
@@ -31,14 +41,14 @@ export function AssetRecordings({ asset }: { readonly asset: LibraryAssetDetail 
       </Row>
       {open ? (
         <Box id={listId}>
-          <Recordings asset={asset} />
+          <Recordings {...props} />
         </Box>
       ) : null}
     </PanelSection>
   )
 }
 
-function Recordings({ asset }: { readonly asset: LibraryAssetDetail }) {
+function Recordings({ asset, editable, onReviewed }: RecordingsProps) {
   const api = useApi()
   const result = useAsync(() => api.library.audioVersions(asset.id), [api, asset.id])
   const seen = useRef(asset)
@@ -59,6 +69,7 @@ function Recordings({ asset }: { readonly asset: LibraryAssetDetail }) {
       {versions.map((version, index) => (
         <Box component="li" key={version.id} sx={{ display: 'grid', gap: 0.5, minWidth: 0, overflowWrap: 'anywhere' }}>
           <Recording version={version} what={names[index] ?? ''} />
+          <ReviewHistory assetId={asset.id} versionId={version.id} what={names[index] ?? ''} editable={editable} onSaved={onReviewed} />
         </Box>
       ))}
     </Box>
@@ -73,6 +84,7 @@ function Recording({ version, what }: { readonly version: AudioVersion; readonly
           {what}
         </Typography>
         {version.current ? <StatusChip tone="green">Served to the apps</StatusChip> : null}
+        <ReviewChip state={version.review.state} />
       </Row>
       {version.note === null ? null : <Typography variant="body2">{version.note}</Typography>}
       <Box component="audio" controls preload="none" src={version.fileUrl} aria-label={what} sx={{ width: '100%', maxWidth: 320 }} />

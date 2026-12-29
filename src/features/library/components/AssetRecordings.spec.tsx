@@ -108,6 +108,25 @@ describe('AssetDetail: recordings (Git Issue 39)', () => {
     expect((await section()).getAllByRole('listitem')).toHaveLength(2)
   })
 
+  it("sets one recording's review state, apart from the other's and the item's (Git Issue 40)", async () => {
+    const mock = await twice()
+    open(mock)
+    await show()
+    const item = async (index: number) => within((await (await section()).findAllByRole('listitem')).filter((li) => li.querySelector('audio'))[index] ?? document.body)
+    expect((await item(1)).getByText('Not reviewed')).toBeInTheDocument()
+    await userEvent.click((await item(1)).getByRole('button', { name: 'Review: Version 1' }))
+    await userEvent.selectOptions((await item(1)).getByRole('combobox', { name: 'State' }), 'problemFound')
+    await userEvent.type((await item(1)).getByRole('textbox', { name: 'Comment' }), 'echo')
+    await userEvent.click((await item(1)).getByRole('button', { name: 'Save review' }))
+    // The recording's state, and its first entry.
+    await waitFor(async () => expect((await item(1)).getAllByText('Problem found', { selector: ':not(option)' })).toHaveLength(2))
+    expect((await item(0)).getByText('Not reviewed')).toBeInTheDocument()
+    const own = within(screen.getByRole('region', { name: 'Review status' }))
+    expect(own.getByText('Not reviewed')).toBeInTheDocument()
+    await userEvent.click(own.getByRole('button', { name: 'Review: cat' }))
+    expect(await own.findByText('No reviews yet')).toBeInTheDocument()
+  })
+
   it('shows a failed load with "Try again", and the rest of the panel works', async () => {
     const mock = await twice()
     jest.spyOn(mock.api.library, 'audioVersions').mockRejectedValueOnce(new Error('boom'))
@@ -121,7 +140,8 @@ describe('AssetDetail: recordings (Git Issue 39)', () => {
   it('has no accessibility violations with the list open', async () => {
     const { view } = open(await twice())
     await show()
-    await (await section()).findByText('Version 2')
+    await userEvent.click(await (await section()).findByRole('button', { name: 'Review: Version 2' }))
+    await (await section()).findByText('No reviews yet')
     expect(await axe(view.container)).toHaveNoViolations()
   })
 })

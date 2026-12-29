@@ -29,7 +29,7 @@ Independent test: a state set on a word shows in the panel, the row and the hist
 
 Independent test: a state set on version 1 leaves version 2 and the item as they were.
 
-- [ ] T004 [US3] Each recording's state, history and form (`components/AssetRecordings.tsx`). Tests:
+- [X] T004 [US3] Each recording's state, history and form (`components/AssetRecordings.tsx`). Tests:
   `AssetRecordings.spec.tsx`
 
 ## Phase 5: Documents

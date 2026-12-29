@@ -109,7 +109,7 @@ function Loaded({ assetId, refresh = 0, playback, focusRequest = null, onAnnounc
       {asset.type === 'word' || asset.type === 'syllable' || asset.type === 'sentence' ? <AssetAudio asset={asset} playback={playback} editable={editable} {...(onChanged ? { onChanged } : {})} /> : null}
       <AssetSounds asset={asset} playback={playback} />
       <AssetReviewStatus asset={asset} editable={editable} onSaved={changed} />
-      <AssetRecordings asset={asset} />
+      <AssetRecordings asset={asset} editable={editable} onReviewed={changed} />
       <AssetMediaDrafts
         asset={asset}
         editable={editable}
