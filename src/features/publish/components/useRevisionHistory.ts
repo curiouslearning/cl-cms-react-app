@@ -25,7 +25,7 @@ export interface RevisionHistory {
   readonly moreError: string | null
   readonly showMore: () => void
   /** Reads the history again with as many revisions as are loaded now, so the pages shown stay (T013). */
-  readonly reload: () => void
+  readonly reload: () => Promise<void>
 }
 
 /**
@@ -64,7 +64,7 @@ export function useRevisionHistory(api: CmsApi): RevisionHistory {
   const reload = () => {
     // One more than loaded, so a revision the action just made doesn't push the last one shown off the page.
     firstLimit.current = Math.min(MAX_PAGE, Math.max(HISTORY_PAGE, items.length + 1))
-    first.reload()
+    return first.reload()
   }
 
   return { first, items, total: page?.total ?? 0, loadingMore, moreError, showMore, reload }
