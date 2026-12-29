@@ -1477,7 +1477,8 @@ is chosen, and the choice is not remembered).
 
 ### S38. Audit log (`src/features/audit-log/components/AuditLogPage.tsx` and siblings)
 
-**Route:** `/audit-log` (under "Advanced"). **Who:** admin (others get S6). **Serves:** R-54 (Git Issue #171).
+**Route:** `/audit-log` (under "Advanced"). **Who:** admin (others get S6). **Serves:** R-54 (Git Issues #171 and
+#178).
 
 h1 "Audit log", with "Every change made in the CMS: who made it, when and to which records. Entries are never edited or
 removed." The page only reads: it has no action on an entry.
@@ -1506,8 +1507,21 @@ until one is opened; then what was done as its heading and the facts "Who", "Whe
 "Reason" (the message and its code), "Revision", "Put back revision", "Languages" (their codes) and "Manifests" (each
 "<language> · version N · <manifest id>"); for a change "How" ("Signed in to the CMS", "With a token, through the API",
 "With a token, by an AI client (MCP)"), "Token" (its id), "Operation", "Address", "Records" and "Status". A fact the
-entry does not have is left out. A change ends with "The log says which records a change touched. It does not keep the
-values from before or after it." "Close" beside the heading, or Escape in the list or the panel, closes the entry and
+entry does not have is left out. A change ends with "The log says which records this change touched. It does not keep the
+values from before or after it."
+
+A change that gave a person access, changed it or took it (Git Issue #178) has three more facts, before "How". "Access"
+says what it was: "Added, or added back" (the log does not say which), "Removed", "Role changed", "Languages changed" or
+"Role and languages changed"; the same languages in another order are not a change. "Access before" and "Access after" say
+what the person had and has: "No access", the role by the name the Users page gives it (S29), or the role and a reviewer's
+languages, "Asset reviewer: English (en), Swahili (sw)", in the order of their codes; "Asset reviewer, no languages" when
+there is none. A language that is gone from the CMS shows by its code, as all do until their names have loaded or when
+they can't be; a role this version does not know shows by the API's name. Such an entry ends with "The log keeps the role
+and languages shown here, and no other values from before or after this change." The person is named by their user id under
+"Records". An entry about a user without these facts altered neither, or is from before the log kept them. A language's
+delete has none either: its "Records" name the reviewers it was taken from.
+
+"Close" beside the heading, or Escape in the list or the panel, closes the entry and
 puts focus back on its row's button.
 
 An entry opened with the keyboard moves focus to the panel's heading. On narrow screens an entry a person opens, by
@@ -1537,6 +1551,9 @@ page of the log." with "Clear selection".
 - AC5. Given a user or a contributor, then the menu has no "Audit log", and the address shows S6 and reads nothing.
 - AC6. Given a page or a filter's entries still loading, when a row on screen is picked, then nothing opens and the
   address stays as it is (Git Issue #181).
+- AC7. Given a change to a person's role or review languages, or their being added or removed, when its entry is opened,
+  then the panel says in words what changed and the access before and after, and that no other value is kept (Git Issue
+  #178).
 
 ### S30. Current-language picker (`src/features/current-language/components/LanguageSelector.tsx`)
 
