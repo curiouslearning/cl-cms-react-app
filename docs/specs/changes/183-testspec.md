@@ -1,0 +1,1 @@
+- George Dzavashvili — A change of a user says which role the page showed (Git Issue #183): section 13 counts one block fewer in `http/users.spec.ts`, whose case of an empty change can no longer be written.
