@@ -61,7 +61,9 @@ export function UploadRecordingDialog({
   const [file, setFile] = useState<File | null>(null)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+  /** What is wrong with the file, said at its field; `failure` is why the request failed. */
   const [problem, setProblem] = useState<string | null>(null)
+  const [failure, setFailure] = useState<string | null>(null)
   const [attempted, setAttempted] = useState(false)
   const { item, sound } = recording
 
@@ -82,13 +84,14 @@ export function UploadRecordingDialog({
       return
     }
     setProblem(null)
+    setFailure(null)
     setBusy(true)
     try {
       await upload(api, recording, file, note.trim() || undefined)
       toast.show('Audio saved')
       onSaved()
     } catch (error) {
-      setProblem(errorMessage(error))
+      setFailure(errorMessage(error))
       setAttempted(true)
       setBusy(false)
     }
@@ -132,6 +135,7 @@ export function UploadRecordingDialog({
             {problem ? <ErrorText id={`${id}-problem`}>{problem}</ErrorText> : <Muted id={`${id}-hint`}>MP3, WAV, OGG or WebM, up to 5 MB.</Muted>}
           </Field>
           <NoteField label="Note about the recording (optional)" value={note} onChange={(next) => (busy ? undefined : setNote(next))} />
+          {failure ? <ErrorText>{failure}</ErrorText> : null}
           <DialogFooter>
             <Button type="button" variant="outline" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : onClose(attempted))}>
               Cancel

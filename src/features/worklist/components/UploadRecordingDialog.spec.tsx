@@ -93,8 +93,11 @@ describe('UploadRecordingDialog (Git Issue 41, US2)', () => {
     await user().upload(fileField(), mp3())
     await user().type(screen.getByLabelText('Note about the recording (optional)'), 'take 2')
     await user().click(send())
-    expect(await screen.findByText('Storage is full')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Storage is full')
     expect(onSaved).not.toHaveBeenCalled()
+    // The request failed, not the file: its field is not marked, and keeps its hint.
+    expect(fileField()).not.toHaveAttribute('aria-invalid')
+    expect(fileField()).toHaveAccessibleDescription('MP3, WAV, OGG or WebM, up to 5 MB.')
     await user().click(send())
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
     expect(upload).toHaveBeenLastCalledWith(seedIds.word('cat'), expect.any(File), 'take 2')
