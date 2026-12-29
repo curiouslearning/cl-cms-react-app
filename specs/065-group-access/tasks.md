@@ -1,0 +1,75 @@
+---
+description: "Tasks for Git Issue 65 (web): the Groups screen"
+---
+
+# Tasks: Groups screen (Git Issue #65, web, slice 1)
+
+**Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](research.md), [data-model.md](data-model.md)
+
+**Tests**: MANDATORY, written first and seen failing.
+
+## Commits
+
+One task = one commit with its code, its tests and its `[X]`: `<type>(065-group-access): <TaskID> <summary>`, body
+`Spec: specs/065-group-access/tasks.md#<TaskID>` and `Gates (fast mode): …`. Source comments say "Git Issue 65".
+
+## Phase 1: Setup
+
+None: no dependency and no setting.
+
+## Phase 2: Foundational
+
+- [ ] T001 The client: `Group`, `GroupManifest`, `GroupInput`, `GroupChange` in `src/shared/api/types.ts`, `GroupsApi`
+  in `CmsApi.ts`, `http/groups.ts`, `mock/groups.ts` with sample groups in `mock/seed.ts`, the session guard, fixtures and
+  the refreshed contract snapshot; the mock's manifest delete refuses a listed manifest. Tests: `http/groups.spec.ts`,
+  `mock/groups.spec.ts`, `contractFixtures.spec.ts`, `createHttpApi.spec.ts`. (FR-006 to FR-012, the API's rules)
+
+## Phase 3: User story 1, say which content a group gets (P1)
+
+**Goal**: make a group and give it a manifest. **Independent test**: spec.md, story 1.
+
+- [ ] T002 [US1] The page: menu item, route, chunk, icon, prefetch; the notice; the list with search, "Closed" and the
+  number of languages; "New group" with the code's check, in `src/features/groups/{index.ts,components/GroupsPage.tsx,
+  components/GroupList.tsx,components/GroupDialogs.tsx,model/groupCode.ts,model/groupWords.ts}` and `src/app`. Tests:
+  `GroupsPage.spec.tsx`, `groupCode.spec.ts`, `groupWords.spec.ts`, `SideNav.spec.tsx`, `breadcrumbs.spec.ts`,
+  `prefetch.spec.ts`, `navLabels.spec.tsx`, `src/test/a11y.tsx`. (FR-001, FR-002, FR-003, FR-005, FR-006, FR-007, FR-011)
+- [ ] T003 [US1] The chosen group: its facts, the copy button, its languages with links to the manifests, "Edit name and
+  description", a changed group loaded again, in `components/GroupPage.tsx`. Tests: `GroupPage.spec.tsx`.
+  (FR-004, FR-005, FR-007, FR-010, FR-011)
+- [ ] T004 [US1] "Give a manifest" and "Take away", in `components/GroupPage.tsx` and `GroupDialogs.tsx`. Tests:
+  `GroupPage.spec.tsx`, `groupWords.spec.ts`. (FR-008, FR-009, FR-010)
+
+## Phase 4: User story 2, end a study (P2)
+
+**Independent test**: spec.md, story 2.
+
+- [ ] T005 [US2] "Close group" with its confirmation and "Reopen group", in `components/GroupPage.tsx`. Tests:
+  `GroupPage.spec.tsx`. (FR-005, FR-009)
+
+## Phase 5: User story 3, not lose what a group uses (P3)
+
+**Independent test**: spec.md, story 3.
+
+- [ ] T006 [US3] A refused manifest delete names the groups, with links, in
+  `src/features/manifests/components/ManifestPage.tsx`. Test: `ManifestPage.spec.tsx`. (FR-012)
+- [ ] T007 [US3] The audit log's kind of record "Groups", in `src/features/audit-log/model/entryText.ts` and
+  `src/shared/api/types.ts`. Test: `entryText.spec.ts`. (FR-013)
+
+## Phase 6: The browser check and the documents
+
+- [ ] T008 `docs/specs/PRD.md`: the web row of R-64, with `docs/specs/changes/65-prd.md`.
+- [ ] T009 `docs/specs/UISPEC.md`: S41 Groups, the menu, S37's refused delete, S38's kind, the visibility matrix, with
+  `65-uispec.md`.
+- [ ] T010 `docs/specs/DEVSPEC.md`: the route, the client, the feature, with `65-devspec.md`.
+- [ ] T011 `docs/specs/TESTSPEC.md`: the new spec files, with `65-testspec.md`.
+- [ ] T012 `CHANGELOG.md` and `specs/065-group-access/test-plan.md`, with what the browser check showed.
+  (FR-014, SC-001 to SC-004)
+
+## Dependencies
+
+T001 → T002 → T003 → T004 → T005; T006 and T007 need T001 only. T008 to T012 last. Nothing runs in parallel: the page's
+tasks share its files.
+
+## Implementation strategy
+
+T001 to T004 are the MVP. Stories 2 and 3 follow in order.
