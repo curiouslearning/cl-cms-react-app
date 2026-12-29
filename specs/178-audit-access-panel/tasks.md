@@ -44,5 +44,5 @@ needed by the others; the stories then go in the order the panel's tests need.
 - [X] T007 `docs/specs/TESTSPEC.md` (13, 14, 31.3: counts and what the cases check) and its fragment
   `docs/specs/changes/178-testspec.md`
 - [X] T008 `CHANGELOG.md` under Unreleased
-- [ ] T009 `specs/178-audit-access-panel/test-plan.md` with the full run's results, and the TESTSPEC section 7 fragment
+- [X] T009 `specs/178-audit-access-panel/test-plan.md` with the full run's results, and the TESTSPEC section 7 fragment
   `docs/specs/changes/178-testspec-7.md`
