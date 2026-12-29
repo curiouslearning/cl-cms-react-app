@@ -1119,7 +1119,7 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 - After that 404 or 409, `saveLanguages` hands the open dialog the reloaded reviewer (Git Issue #181). The dialog starts
   its ticks again from any new `user` object, and asks for the languages again only when the reviewer's differ
   (`LanguageChoice` is keyed on them). A row whose role or languages are no longer those the dialog opened with goes the
-  same way without a request. With no active reviewer in the answer, or no answer, the page shows a toast, closes the
+  same way without sending the update; the lists are still read. With no active reviewer in the answer, or no answer, the page shows a toast, closes the
   dialog and asks for the focus as after a deactivation (`setChanged`). Once the dialog was cancelled out of (`onSave`'s
   `isOpen`), the API's error is passed on as it came. `ReviewLanguagesDialog` calls `onClose` or shows an
   error only while it is mounted, and otherwise shows a toast. `languagesOf` is a copy of the row's user made at each
