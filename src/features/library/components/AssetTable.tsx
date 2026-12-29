@@ -19,6 +19,7 @@ import type { AssetTab } from '../model/assetTypes'
 import { pageCount } from '../model/libraryParams'
 import { hasSecondLine } from '../model/rowText'
 import type { AudioPlayback } from './useAudioPlayback'
+import { ReviewChip } from './AssetReviews'
 import { PlayButton } from './PlayButton'
 import { SecondLine } from './SecondLine'
 
@@ -50,7 +51,7 @@ const appsText = (n: number) => (n === 0 ? 'Not used yet' : `${String(n)} ${n ==
 
 /**
  * The library's list (spec 016, FR-010 to FR-013): a compact card with a table of the page's items, a button in each
- * first cell that selects it, a play button and audio chip, "N apps", and Previous/Next. A row is not focusable, so the
+ * first cell that selects it, a play button and audio chip, the review state (Git Issue 40), "N apps", and Previous/Next. A row is not focusable, so the
  * keyboard acts through its first-cell button; clicking the row is a shortcut to the same action.
  */
 export function AssetTable(props: AssetTableProps) {
@@ -107,6 +108,7 @@ function Rows(props: AssetTableProps & { readonly result: Page<LibraryAssetSumma
           <TableRow>
             <TableHead>{tab.noun}</TableHead>
             <TableHead>Audio</TableHead>
+            <TableHead>Review</TableHead>
             <TableHead>Used by</TableHead>
           </TableRow>
         </TableHeader>
@@ -164,6 +166,10 @@ function Rows(props: AssetTableProps & { readonly result: Page<LibraryAssetSumma
                       {asset.audioState === 'linked' ? 'Audio linked' : 'Audio missing'}
                     </StatusChip>
                   </Stack>
+                </TableCell>
+                <TableCell>
+                  <ReviewChip state={asset.review.state} />
+                  {asset.review.changedSince ? <Muted>Changed since its review</Muted> : null}
                 </TableCell>
                 <TableCell>
                   <Typography variant="body2" sx={{ whiteSpace: 'nowrap', color: asset.usedByApps.length === 0 ? 'text.secondary' : 'text.primary' }}>

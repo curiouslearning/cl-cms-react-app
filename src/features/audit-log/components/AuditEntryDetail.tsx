@@ -3,13 +3,15 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, type ReactNode } from 'react'
 
-import type { AuditChange, AuditEntry } from '@/shared/api'
+import { roleLabel } from '@/features/auth'
+import { ROLES, useApi, type AccessChange, type AuditChange, type AuditEntry } from '@/shared/api'
+import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { Muted } from '@/shared/ui/layout'
 import { LocalTime } from '@/shared/ui/local-time'
 import { StatusChip } from '@/shared/ui/status-chip'
 
-import { actionText, howText, OUTCOMES, recordText } from '../model/entryText'
+import { accessText, actionText, heldText, howText, OUTCOMES, recordText } from '../model/entryText'
 
 /** An entry a person opened from the list. Each pick is a new object, so picking the same entry again counts. */
 export interface OpenRequest {
@@ -99,7 +101,13 @@ function Entry({ entry, opened, onShown, onClose }: EntryProps) {
         )}
         {change ? <ChangeFacts change={change} /> : null}
       </Box>
-      {change ? <Muted>The log says which records a change touched. It does not keep the values from before or after it.</Muted> : null}
+      {change ? (
+        <Muted>
+          {change.access
+            ? 'The log keeps the role and languages shown here, and no other values from before or after this change.'
+            : 'The log says which records this change touched. It does not keep the values from before or after it.'}
+        </Muted>
+      ) : null}
     </Stack>
   )
 }
@@ -107,6 +115,7 @@ function Entry({ entry, opened, onShown, onClose }: EntryProps) {
 function ChangeFacts({ change }: { readonly change: AuditChange }) {
   return (
     <>
+      {change.access ? <AccessFacts access={change.access} /> : null}
       <Fact name="How">{howText(change.via)}</Fact>
       {change.tokenId === null ? null : (
         <Fact name="Token" mono>
@@ -127,6 +136,31 @@ function ChangeFacts({ change }: { readonly change: AuditChange }) {
         </Fact>
       )}
       {change.status === null ? null : <Fact name="Status">{String(change.status)}</Fact>}
+    </>
+  )
+}
+
+const roleName = (role: string): string => {
+  const known = ROLES.find((r) => r === role)
+  return known ? roleLabel(known) : role
+}
+
+/** A change of a person's access (Git Issue 178). A language shows by its code until its name is loaded, and when it has none: it may be gone. */
+function AccessFacts({ access }: { readonly access: AccessChange }) {
+  const api = useApi()
+  const { before, after } = access
+  const holdsLanguages = [before, after].some((held) => held !== null && held.reviewLanguages.length > 0)
+  const languages = useAsync(() => (holdsLanguages ? api.languages.list() : Promise.resolve([])), [api, holdsLanguages])
+  const language = (code: string): string => {
+    const known = languages.status === 'ready' ? languages.data.find((l) => l.code === code) : undefined
+    return known ? `${known.displayName} (${code})` : code
+  }
+  const name = { role: roleName, language }
+  return (
+    <>
+      <Fact name="Access">{accessText(access)}</Fact>
+      <Fact name="Access before">{heldText(before, name)}</Fact>
+      <Fact name="Access after">{heldText(after, name)}</Fact>
     </>
   )
 }

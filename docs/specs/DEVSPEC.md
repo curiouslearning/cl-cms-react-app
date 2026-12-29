@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.42 (Git Issue #181) · **Last updated:** 2026-12-29
-**Trace targets:** PRD v0.30 (R-01…R-51) · UISPEC v0.36 · TESTSPEC v0.44
+**Status:** v0.44 (Git Issue #40) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.32 (R-01…R-51) · UISPEC v0.38 · TESTSPEC v0.46
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -442,7 +442,9 @@ Git Issue #122 from the API's pull request #156 at `23677c4`, not yet on its `de
 `state` on manifests and the drop reason `manifest-in-development`: the two parts are released together; refreshed for
 Git Issue #172 from the API's branch `172-release-cleanup` at `72cbfde9`, with the audit log's change entries and the
 descriptions that YAML cut at a comma made whole; and for Git Issue #61 from the API's branch at `beb35397` (after #171), which adds
-the review schemas, the two roles, `reviewLanguages`, `expectedRole`, `expectedReviewLanguages` and the session's `canAddReviewers`). Its
+the review schemas, the two roles, `reviewLanguages`, `expectedRole`, `expectedReviewLanguages` and the session's `canAddReviewers`;
+and for Git Issue #178 from the API's `develop` at `2c41ff5a` (contract last changed at `1731d814`), which adds `AccessChange`,
+`UserAccess` and `AuditChange.access`). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
@@ -508,7 +510,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `languages` | `GET /api/languages[?status=a,b]`; `POST /api/languages`; `PATCH /api/languages/:code`; `POST /api/languages/:code/status`; `POST /api/languages/:code/seed-from-template`; `DELETE /api/languages/:code` |
 | `stateMachines` | `GET /api/languages/_states` |
 | `languageApps` | `GET /api/languages/:code/apps`; `PUT …/apps/:appKey/state`; `PUT …/apps/:appKey/title`; `PUT …/apps/order`; `DELETE …/apps/:appKey/override` |
-| `library` | `GET /api/library/summary`; `GET /api/library/assets`; `GET /api/library/assets/:id`; `GET …/:id/usages`; `POST /api/library/snapshots`; `GET /api/library/snapshots[/latest|/:id]`; `GET /api/library/assets/:id/audio-versions` (Git Issue #39) |
+| `library` | `GET /api/library/summary`; `GET /api/library/assets`; `GET /api/library/assets/:id`; `GET …/:id/usages`; `POST /api/library/snapshots`; `GET /api/library/snapshots[/latest|/:id]`; `GET /api/library/assets/:id/audio-versions` (Git Issue #39); `GET` and `POST /api/library/assets/:id/reviews`, `POST /api/library/audio-versions/:versionId/reviews` (Git Issue #40) |
 | `graphemes` | `GET /api/graphemes?language=`; `GET/PATCH/DELETE /api/graphemes/:id`; `POST /api/graphemes`; `PUT/DELETE …/image`; `POST …/sounds`; `PATCH/DELETE …/sounds/:soundId`; `PUT/DELETE …/sounds/:soundId/audio`; `GET …/usages`; `GET …/sounds/:soundId/usages` |
 | `phonemes` | `GET /api/phonemes?language=`; `POST`; `PATCH/DELETE /api/phonemes/:id` |
 | `words`, `syllables`, `sentences` | `GET /api/<type>?language=`; `GET/PATCH/DELETE /api/<type>/:id`; `POST /api/<type>`; `PUT/DELETE …/:id/audio`; `GET …/:id/usages` |
@@ -667,7 +669,7 @@ contents and users include only the fields being changed.
 
 - **View in the URL** (`model/libraryParams.ts`): `tab` (`letters`, `phonemes`, `syllables`, `words`, `sentences`;
   default `letters`), `audio` (`any`, `missing`, `linked`), `mediaDrafts` (`any`, `pending`, `none`; Git Issue #83,
-  sent as the list's `mediaDrafts`), `usedBy` (`any`, `none` or an app id), `q` (at most 100
+  sent as the list's `mediaDrafts`), `review` (`any` or a review state; Git Issue #40, sent as the list's `review`), `usedBy` (`any`, `none` or an app id), `q` (at most 100
   characters), `page` (1-based, at most 1 000 000), `asset` (selected id). Unknown values fall back to defaults. A tab
   change or selection pushes a history entry; other changes replace it. Switching tab clears filters, page and
   selection. Switching language resets to page 1 with nothing selected.
@@ -691,6 +693,14 @@ contents and users include only the fields being changed.
   is `kept` (a letter's sounds; its removal then says the recording is kept). `inSoundOrder` and `versionWhats` in
   `model/mediaDrafts.ts` order a letter's recordings as its sounds and number the names that read the same. A media draft's `note` is null from an API without it. Needs the API's part of Git Issue
   #39, which is released first: an older API answers the list with a 404, shown as a failed load.
+- **Review status** (Git Issue #40, R-61; `AssetReviews.tsx`, the words and tones in `model/reviews.ts`): the current state
+  comes with the asset, on the list and the detail, and with each audio version (`review`: `state`, `reviewedAt`, and for an
+  asset `changedSince`), so no extra read shows it. The history, `GET /api/library/assets/:id/reviews`, holds the item's
+  entries and its recordings' together; it loads when a section is opened and each shows its own by `audioVersionId`. It is read as one page of the newest 200. A
+  save posts to the asset or to the recording (`api.library.addReview`, `addRecordingReview`) with the asset's `contentMarker`
+  as the panel read it (omitted for an API without it), so a 409 `REVIEW_CONTENT_CHANGED` (`isReviewedContentChanged`) keeps a review off content its writer never saw; then it reloads the history, the
+  panel and the row. The page refuses what the API would (neither a state nor a comment, `problemFound` without one). An
+  API from before Git Issue #40 sends no `review`: it reads as `notReviewed`. Needs the API's part, which is released first.
 - **Editors only** see "Take snapshot", "Add or upload", Edit, Delete and audio buttons; contributors get a read-only
   note.
 - **Add** (`AddAssetDialog`) uses the type's form: `GraphemeForm` (graphemes feature), `PhonemeForm`, `SyllableForm`,
@@ -1148,6 +1158,15 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   last sends no request.
 - `model/entryText.ts` holds the words. `RECORD_TYPES` labels each of `AUDIT_RECORD_TYPES`: a kind the API adds is added
   to both for the filter, and until then its entries show by the API's name.
+- `AuditChange.access` (Git Issue #178, API DEVSPEC section 40.3) is `{ before, after }`, each `{ role, reviewLanguages }` or
+  null, and null when the change altered no one's access. The decoder reads a missing field, from an older API, or
+  one whose shape is wrong, as null, so that one entry never hides the page of the log, and keeps `role` as text, as it does an entry's `kind`: a fallback would name a role the person never had. `accessText`
+  compares the sides (languages as sets) and `heldText` words one side, both in `entryText.ts`; `AccessFacts`, in
+  `AuditEntryDetail.tsx`, gives them `roleLabel`'s names and the languages' from `languages.list()`, read only when an entry
+  that holds a language is opened. Codes show until it answers, and no error when it fails.
+- The page's "Person" is the API's `actor`, who made a change. No view asks for the entries about one record (the API's
+  `record` filter). One about a person must ask by their id without `recordType=user`: a language's delete that took the
+  language from them is an entry of type `language` with their id among its `records`.
 - The API has no route for one entry, and the list sends whole entries, so the panel shows the one on the page.
 - `AuditLogPage` keeps what a person has just opened (`OpenRequest`): the panel moves focus to the heading after a
   keyboard pick and scrolls it into view when the panel is stacked under the list, and then uses the pick up
@@ -1159,7 +1178,8 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 - The previous page stays, marked busy, while the next loads; the page number shown is worked out from the answer's
   `offset` (`pageAt`). The people come from `users.list()`; its failure leaves the entries usable.
 - The mock serves sample entries (`mock/seedAuditLog.ts`) with the API's filters, and 400 for a kind of record the API
-  does not take; the mock's writes add none.
+  does not take. Of the mock's writes only the changes of people add entries (`recordUserChange` in `mock/curation.ts`, Git
+  Issue #178): the person's id, never their email, and the access by the API's rules.
 
 ## 24. Delivery status, old model (R-37)
 
@@ -1204,7 +1224,10 @@ picture or sound at the draft's file and marks it `accepted` with the reviewer a
 asset is gone, 409 when it is not pending; `discardMediaDraft` marks it `discarded`. Recordings (Git Issue #39,
 `mock/audioVersions.ts`) are kept in `db.audioVersions`: an upload or an accepted recording is its item's or sound's next
 version, a served recording nothing recorded becomes one first with its uploader and time null, the served one is the one
-holding the item's own file, none is ever removed, their language cannot be deleted (409), and a contributor reads `uploadedBy` null. Uploads are for editors (403 for a
+holding the item's own file, none is ever removed, their language cannot be deleted (409), and a contributor reads `uploadedBy` null.
+Reviews (Git Issue #40, `mock/reviews.ts`) are kept in `db.reviews` and only added to; one that names another `contentMarker` than its item's now is a 409; the letters a, b, c and d are seeded in
+different states, a contributor reads `createdBy` null, and `changedSince` compares the fields of the API's review
+marker for each type (text, gloss, a letter's picture and sounds, a word's segments, and the pronunciation of its phonemes; not tags, notes or recordings). Uploads are for editors (403 for a
 contributor's session, as on the API; the mock has no tokens). The mock opens no ZIP: an engine upload answers `schema: {outcome:'none'}` and `requirements` none, a book upload
 `schema: null`. Schema proposals (Git Issue #119) are kept in `db.schemaProposals`, one per app, seeded for Feed The
 Monster (revision 1's definition at 2.2.0); `schemas.proposal` checks it against the latest version when read and
@@ -1508,3 +1531,5 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): `expectedReviewLanguages` on the Users page (23) and the refreshed contract snapshot.
 - 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): 13 adds the recordings' list and the note sent with an upload, the client's table names the new call, and the mock keeps every recording that was served.
 - 2026-12-29 — George Dzavashvili — Four fixes from the 29 Dec release review (Git Issue #181): section 23 on the languages dialog after a 404 or 409 and after Cancel, and section 23.1 on the rows that open nothing while entries load.
+- 2026-12-30 — George Dzavashvili — Audit log, a person's access (Git Issue #178): section 23.1 on `AuditChange.access`, how it is read and worded, what a person's history must ask for, and the mock's entries for changes of people, and section 8.1 on the contract snapshot.
+- 2026-12-30 — George Dzavashvili — Review status of library items and recordings, the web part (Git Issue #40, `specs/040-asset-review-status`): 13 adds the review state, its calls and its filter, the client's table names the three new calls, a review carries the content marker the panel read (409 `REVIEW_CONTENT_CHANGED`), the history is read as one page, and the mock keeps reviews with four seeded letters.

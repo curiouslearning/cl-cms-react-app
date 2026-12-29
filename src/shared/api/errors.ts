@@ -95,3 +95,8 @@ export function errorMessage(error: unknown): string {
 export function isNotFound(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404
 }
+
+/** Git Issue 40: the content a review names changed since it was read (409). */
+export function isReviewedContentChanged(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'REVIEW_CONTENT_CHANGED'
+}

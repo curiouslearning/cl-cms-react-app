@@ -375,3 +375,104 @@ describe('mock library: audio versions (Git Issue 39)', () => {
     expect(await mock.api.library.audioVersions(cat)).toMatchObject([{ uploadedAt: '2026-11-01T10:00:00.000Z', uploadedBy: null }])
   })
 })
+
+// Git Issue 40: the review states and history of items and recordings.
+describe('mock library: review states (Git Issue 40)', () => {
+  const cat = seedIds.word('cat')
+  const states = async (api: ReturnType<typeof editor>['api'], id: string) => (await api.library.audioVersions(id)).map((v) => v.review.state)
+
+  it('sets a state with a comment, newest first, and lists by it; an edit marks it changed since', async () => {
+    const { api } = editor()
+    await api.library.addReview(cat, { state: 'nativeReviewed', comment: ' clear ' })
+    await api.library.addReview(cat, { comment: 'said twice' })
+    expect((await api.library.reviews(cat)).items).toMatchObject([
+      { state: null, comment: 'said twice', via: 'session' },
+      { state: 'nativeReviewed', comment: 'clear', audioVersionId: null, createdBy: expect.any(String), createdAt: '2026-11-06T10:00:00.000Z' },
+    ])
+    const listed = await api.library.assets({ language: 'en', type: 'word', review: 'nativeReviewed' })
+    expect(listed.items).toMatchObject([{ id: cat, review: { state: 'nativeReviewed', reviewedAt: '2026-11-06T10:00:00.000Z', changedSince: false } }])
+    await api.words.update(cat, { gloss: 'another pet' })
+    expect((await api.library.asset(cat)).review).toMatchObject({ state: 'nativeReviewed', changedSince: true })
+    // The two filters are apart: the state, changed or not, and the change, in any state.
+    expect((await api.library.assets({ language: 'en', type: 'word', review: 'changed' })).items.map((a) => a.id)).toEqual([cat])
+    expect((await api.library.assets({ language: 'en', type: 'word', review: 'nativeReviewed' })).total).toBe(1)
+  })
+
+  it("counts a letter as changed for its picture and sounds, not for its notes or a sound's recording", async () => {
+    const [e, f, g, h] = [seedIds.grapheme('e'), seedIds.grapheme('f'), seedIds.grapheme('g'), seedIds.grapheme('h')]
+    const { api } = editor()
+    for (const id of [e, f, g, h]) await api.library.addReview(id, { state: 'nativeReviewed' })
+    await api.graphemes.update(e, { notes: 'as in egg' })
+    await api.graphemes.uploadImage(f, new File(['png'], 'f.png', { type: 'image/png' }))
+    await api.graphemes.addSound(g, (await api.phonemes.list('en')).find((p) => p.label === '/k/')?.id ?? '')
+    await api.graphemes.uploadSoundAudio(h, seedIds.sound('h'), file())
+    const changed = await Promise.all([e, f, g, h].map(async (id) => (await api.library.asset(id)).review.changedSince))
+    expect(changed).toEqual([false, true, true, false])
+  })
+
+  it("counts a phoneme's IPA for the phoneme, and for the letters and words that show it", async () => {
+    const { api } = editor()
+    const k = (await api.phonemes.list('en')).find((p) => p.label === '/k/')?.id ?? ''
+    const ids = [k, seedIds.grapheme('c'), cat, seedIds.grapheme('b')]
+    for (const id of ids) await api.library.addReview(id, { state: 'aiChecked' })
+    await api.phonemes.update(k, { ipa: 'kʰ' })
+    const changed = await Promise.all(ids.map(async (id) => (await api.library.asset(id)).review.changedSince))
+    expect(changed).toEqual([true, true, true, false])
+  })
+
+  it('counts a word as changed for its segments, not for its tags', async () => {
+    const { api } = editor()
+    await api.library.addReview(cat, { state: 'aiChecked' })
+    await api.words.update(cat, { tags: ['pets'] })
+    expect((await api.library.asset(cat)).review.changedSince).toBe(false)
+    await api.words.update(cat, { segments: [seedIds.sound('c')] })
+    expect((await api.library.asset(cat)).review.changedSince).toBe(true)
+  })
+
+  it("keeps a recording's state apart from the item's and from the next recording's", async () => {
+    const { api } = editor()
+    await api.words.uploadAudio(cat, file())
+    const [first] = await api.library.audioVersions(cat)
+    await api.library.addRecordingReview(first?.id ?? '', { state: 'problemFound', comment: 'echo' })
+    await api.words.uploadAudio(cat, file())
+    expect(await states(api, cat)).toEqual(['notReviewed', 'problemFound'])
+    expect((await api.library.asset(cat)).review).toEqual({ state: 'notReviewed', reviewedAt: null, changedSince: false })
+    // Each says when the item changed since its own review.
+    const changed = async () => (await api.library.audioVersions(cat)).map((v) => v.review.changedSince)
+    expect(await changed()).toEqual([false, false])
+    await api.words.update(cat, { gloss: 'another pet' })
+    expect(await changed()).toEqual([false, true])
+  })
+
+  it('refuses a review of an item or a recording whose content is not the one it names', async () => {
+    const { api } = editor()
+    await api.words.uploadAudio(cat, file())
+    const [recording] = await api.library.audioVersions(cat)
+    const contentMarker = (await api.library.asset(cat)).contentMarker ?? ''
+    await api.library.addReview(cat, { state: 'aiChecked', contentMarker })
+    await api.words.update(cat, { tags: ['pets'] })
+    await api.library.addRecordingReview(recording?.id ?? '', { state: 'aiChecked', contentMarker })
+    await api.words.update(cat, { gloss: 'another pet' })
+    const changed = { status: 409, code: 'REVIEW_CONTENT_CHANGED' }
+    await expect(api.library.addReview(cat, { state: 'aiChecked', contentMarker })).rejects.toMatchObject(changed)
+    await expect(api.library.addRecordingReview(recording?.id ?? '', { state: 'aiChecked', contentMarker })).rejects.toMatchObject(changed)
+    expect((await api.library.reviews(cat)).total).toBe(2)
+  })
+
+  it('refuses nothing said, a problem without a comment, an unknown item or recording, and a contributor', async () => {
+    const { api } = editor()
+    expect(await status(api.library.addReview(cat, {}))).toBe(400)
+    expect(await status(api.library.addReview(cat, { state: 'problemFound', comment: ' ' }))).toBe(400)
+    expect(await status(api.library.addReview('nope', { state: 'aiChecked' }))).toBe(404)
+    expect(await status(api.library.addRecordingReview('nope', { state: 'aiChecked' }))).toBe(404)
+    const reader = createMockApi({ signedInAs: 'contributor' })
+    expect(await status(reader.api.library.addReview(cat, { state: 'aiChecked' }))).toBe(403)
+  })
+
+  it("has sample states in the seed, a token's among them, and hides the authors from a contributor", async () => {
+    const { api } = createMockApi({ signedInAs: 'contributor' })
+    const entries = await api.library.reviews(seedIds.grapheme('b'))
+    expect(entries).toMatchObject({ total: 1, limit: 200, offset: 0 })
+    expect(entries.items).toMatchObject([{ state: 'aiChecked', via: 'bearer', createdBy: null }])
+  })
+})

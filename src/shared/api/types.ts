@@ -506,6 +506,43 @@ export interface SentencePatch {
 export type AssetType = 'grapheme' | 'phoneme' | 'syllable' | 'word' | 'sentence'
 export const ASSET_TYPES: readonly AssetType[] = ['grapheme', 'phoneme', 'syllable', 'word', 'sentence']
 
+/** Git Issue 40: the review states of an item or a recording, in the order the screens offer them. */
+export const REVIEW_STATES = ['notReviewed', 'aiChecked', 'nativeReviewed', 'problemFound'] as const
+export type ReviewState = (typeof REVIEW_STATES)[number]
+
+/** The review state of an item or of one of its recordings. */
+export interface CurrentReview {
+  readonly state: ReviewState
+  /** When it was set; `null`: never. */
+  readonly reviewedAt: string | null
+  /** The item's content changed after the state was set. */
+  readonly changedSince: boolean
+}
+
+/** One entry of a review history: a state, a comment or both. */
+export interface AssetReview {
+  readonly id: string
+  readonly assetId: string
+  /** The recording the entry is about; `null` for the item itself. */
+  readonly audioVersionId: string | null
+  /** `null` for a comment that set no state. */
+  readonly state: ReviewState | null
+  readonly comment: string | null
+  /** `bearer`: made with a token (an AI client). */
+  readonly via: 'session' | 'bearer'
+  readonly createdAt: string
+  /** `null` for contributors, to whom the API hides the email. */
+  readonly createdBy: string | null
+}
+
+/** A state, a comment (at most 500 characters) or both; `problemFound` needs a comment. */
+export interface ReviewInput {
+  readonly state?: ReviewState
+  readonly comment?: string
+  /** The `contentMarker` of the item as it was read: the API answers 409 when its content is another one now. */
+  readonly contentMarker?: string
+}
+
 /** A row of the library registry (contract §1). */
 export interface LibraryAssetSummary {
   /** The asset's own id: use it with `/api/words/{id}`, `/api/syllables/{id}` and so on. */
@@ -531,6 +568,8 @@ export interface LibraryAssetSummary {
   readonly usedByApps: readonly { readonly appId: string; readonly appName: string }[]
   /** Git Issue 83: how many pictures or recordings an AI client sent wait for review (a letter counts its sounds'). */
   readonly pendingMediaDrafts: number
+  /** Git Issue 40. */
+  readonly review: CurrentReview
   readonly createdAt: string
   readonly updatedAt: string
 }
@@ -624,10 +663,14 @@ export interface AudioVersion {
   readonly uploadedAt: string | null
   /** `null` when unknown, and for contributors, to whom the API hides the email. */
   readonly uploadedBy: string | null
+  /** Git Issue 40: this recording's own; a new one starts at `notReviewed`. */
+  readonly review: CurrentReview
   readonly fileUrl: string
 }
 
 export interface LibraryAssetDetail extends LibraryAssetSummary {
+  /** Git Issue 40: names the content as read, to send back with a review; `null` from an API without it. */
+  readonly contentMarker: string | null
   readonly detail: AssetDetailPart
   readonly usedBy: readonly AssetUsedBy[]
   /** Git Issue 83: the pending media drafts, newest first (`[]` from an API without them). */
@@ -2238,6 +2281,21 @@ export interface AuditChange {
   readonly status: number | null
   /** The token's id, never its value; null when signed in. */
   readonly tokenId: string | null
+  /** What it did to a person's access; null when it did nothing to it, or the API kept none (before Git Issue 178). */
+  readonly access: AccessChange | null
+}
+
+/** Git Issue 178: a person's access before and after a change; null where they had, or have, none. */
+export interface AccessChange {
+  readonly before: UserAccess | null
+  readonly after: UserAccess | null
+}
+
+export interface UserAccess {
+  /** A `Role`; open, so a newer API's role still shows. */
+  readonly role: string
+  /** Language codes; none for staff. */
+  readonly reviewLanguages: readonly string[]
 }
 
 export interface AuditEntry {

@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.36 (Git Issue #181) · **Last updated:** 2026-12-29
-**Trace targets:** PRD v0.30 (R-01 to R-51) · DEVSPEC v0.42 · TESTSPEC v0.44
+**Status:** v0.38 (Git Issue #40) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.32 (R-01 to R-51) · DEVSPEC v0.44 · TESTSPEC v0.46
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -490,14 +490,15 @@ left, panel named "Asset detail" right).
 | Empty type | "No <plural> in <language> yet"; editors also see "Add or upload to create one." |
 | No match | "No items match these filters" with a way to clear filters |
 | Filter refused (unknown "Used by") | The API's message in the filter bar; no list |
-| Populated | Table "<Noun>" (with a "Draft waiting" badge under the item when an AI client's picture or recording waits for review, Git Issue #83, which also describes the row's button), "Audio" ("Audio linked" or "Audio missing", play button), "Used by" ("Not used yet" or "<n> app(s)"); pager "Previous", "Page <p> of <n>", next; 50 per page |
+| Populated | Table "<Noun>" (with a "Draft waiting" badge under the item when an AI client's picture or recording waits for review, Git Issue #83, which also describes the row's button), "Audio" ("Audio linked" or "Audio missing", play button), "Review" (the item's state in words: "Not reviewed", "AI checked", "Native reviewed" or "Problem found", with "Changed since its review" under it when it is out of date; Git Issue #40), "Used by" ("Not used yet" or "<n> app(s)"); pager "Previous", "Page <p> of <n>", next; 50 per page |
 | Nothing selected | Panel: "Select an item to see its details." |
-| Item selected | Panel: "<Noun> · …", key (mono), tags, sections "Audio", "Sounds" (letters), "Sounds that use it" (phonemes), "Segments" (words), "Recordings" (all but phonemes, Git Issue #39), "Waiting for review" (when an AI client sent a picture or recording, Git Issue #83), "Used by", and "Actions" for editors |
+| Item selected | Panel: "<Noun> · …", key (mono), tags, sections "Audio", "Sounds" (letters), "Sounds that use it" (phonemes), "Segments" (words), "Review status" (Git Issue #40), "Recordings" (all but phonemes, Git Issue #39), "Waiting for review" (when an AI client sent a picture or recording, Git Issue #83), "Used by", and "Actions" for editors |
 | Item gone | "This item no longer exists" |
-| Item failed | "Couldn't load the item: <message>" with "Try again" |
+| Item failed | "Couldn't load the item: <message>" with "Try again"; above the item as it was last read when reading it again failed, so what was typed stays |
 
 **Filter bar** (`AssetFilterBar.tsx`): Audio select ("Any audio", "Audio missing", "Audio linked"), "Drafts" select
-("Any drafts", "Draft waiting", "No draft waiting"; Git Issue #83), "Used by"
+("Any drafts", "Draft waiting", "No draft waiting"; Git Issue #83), "Review" select ("Any review", the four states, each out of date or not, and
+"Changed since its review", in any state; Git Issue #40), "Used by"
 select ("Used by any app", one per app, "Not used yet"), search field "Search by text" (placeholder "Search",
 debounced), and a polite summary "Showing <x> of <n> · Page <p> of <n> · snapshot <id>" (or "· no snapshot yet").
 
@@ -512,15 +513,33 @@ audio of "<text>"?", "The apps stop getting it. The recording is kept.", destruc
 "No audio yet" when none, and "Couldn't play the audio" on a playback failure.
 
 **Recordings** (Git Issue #39, R-60, `AssetRecordings.tsx`, every role): "Show recordings" ("Hide recordings", with its
-expanded state), which loads the list only then. Every recording the item was ever served, newest first (a letter's by
+expanded state), which loads the list only then, and again each time it is shown. Hiding it stops a player and keeps what was typed in a review form. Every recording the item was ever served, newest first (a letter's by
 sound, in the order the panel lists its sounds, removed sounds last): "Version 2" ("Sound /k/, version 2" for a letter, "A
 removed sound, version 2" once the sound is gone; those that read the same are numbered, "A removed sound, version 1 (1 of
 2)"), the green
 label "Served to the apps" on the one the apps get, its note, a native player named as the recording, and "Uploaded by
 <email>, <time>" ("Uploaded <time>" for contributors; "From before versions were kept" when nobody knows). "No recordings
-yet" when there is none; "Couldn't load the recordings: <message>" with "Try again". The list follows an upload, a removal
+yet" when there is none; "Couldn't load the recordings: <message>" with "Try again", above the list as it was last read when there is one. The list follows an upload, a removal
 or an accepted draft. After a removal no recording is marked. There is no control to serve an old one again: it is
-uploaded again.
+uploaded again. Each recording says its own review state in words, with "Its item changed since this review" when it did, and has its own review button ("Review status" below).
+
+**Review status** (Git Issue #40, R-61, `AssetReviews.tsx`, every role): the item's state in words, "Set <time>" once it was
+reviewed, and "Changed since its review" when what a learner sees or hears described changed after it: text, gloss, picture, sounds, segments or pronunciation, not
+tags, notes or recordings (the state stays). Information only: what the
+apps get and what Publish ships do not depend on it. One button, with its expanded state, opens the history, read only then:
+"Review" ("Close review") for editors, "Show history" ("Hide history") for contributors, named for what it is about ("Review:
+cat", "Review: Version 2"). The history is newest first: the state, or "Comment" for a comment alone, the comment, and "By
+<email>, <time>" ("By <email> with a token, <time>"; contributors read the time, and "With a token", without the name). "No
+reviews yet" when there is none; "Couldn't load the review history: <message>" with "Try again". A recording's entries are
+under that recording, the item's under the item. Of a history longer than 200 entries: "Only the newest 200 of <n> entries, this item’s and its recordings’, are read.", and "None among the newest 200" in place of "No reviews yet" when none of them is about it. Above the history, editors get a form, named for what it is about ("Review of cat", "Review of Version 2"): "State" (starts on "Comment only",
+then the four states; what was typed is kept when the button closes the form and opens it again), "Comment" (at most 500 characters; while Problem found is chosen it is required and says "Problem found needs a comment") and "Save review" ("Saving…"). Neither a state nor a comment:
+"Choose a state or write a comment"; Problem found without a comment: "Say what the problem is"; both at the comment, which
+takes the focus, and nothing is sent. A refusal or an error goes when a field changes. A failed save shows the API's message and keeps what was typed; when the item is gone (a 404) it says
+"This item no longer exists." ("This recording or its item no longer exists.") with "Reload", which reads the panel and the list again. A review is about the content on the panel: when that changed meanwhile
+(a 409), nothing is saved and it says "This item changed after you opened it. Reload it and check it again." with the same "Reload", which moves the focus to
+"Comment" and keeps what was typed. However the item is read again with other content, that message goes, and a form that holds a
+state or a comment says beside its button "The item changed since you started this review. Check it again before you save.", until it is saved or emptied. After a save: toast
+"Review saved", an empty form (what was typed while it saved stays), focus still on the button, and the section, the history and the list's row show the new state.
 
 **Waiting for review** (Git Issue #83, R-58, `AssetMediaDrafts.tsx`): one bordered item per pending media draft, newest
 first: what it is ("Picture", "Recording", or "Recording of the sound /k/"), the words "Not served to the apps until
@@ -552,6 +571,8 @@ then they are read through MCP or the REST API (decided 2026-12-28, #78).
 - AC5. Given "Audio missing" is chosen, when the list reloads, then the URL carries it and the page returns to 1.
 - AC6. Given a word whose recording was replaced, when "Show recordings" is pressed, then both recordings are listed and
   play, the newer one marked "Served to the apps" (Git Issue #39).
+- AC7. Given an editor on an item, when they pick "Problem found" without a comment and save, then nothing is sent and the
+  form asks what the problem is; with a comment, the panel, the history and the row say "Problem found" (Git Issue #40).
 
 ### S11. Add or upload dialog (`src/features/library/components/AddAssetDialog.tsx`)
 
@@ -1499,7 +1520,8 @@ is chosen, and the choice is not remembered).
 
 ### S38. Audit log (`src/features/audit-log/components/AuditLogPage.tsx` and siblings)
 
-**Route:** `/audit-log` (under "Advanced"). **Who:** admin (others get S6). **Serves:** R-54 (Git Issue #171).
+**Route:** `/audit-log` (under "Advanced"). **Who:** admin (others get S6). **Serves:** R-54 (Git Issues #171 and
+#178).
 
 h1 "Audit log", with "Every change made in the CMS: who made it, when and to which records. Entries are never edited or
 removed." The page only reads: it has no action on an entry.
@@ -1528,8 +1550,21 @@ until one is opened; then what was done as its heading and the facts "Who", "Whe
 "Reason" (the message and its code), "Revision", "Put back revision", "Languages" (their codes) and "Manifests" (each
 "<language> · version N · <manifest id>"); for a change "How" ("Signed in to the CMS", "With a token, through the API",
 "With a token, by an AI client (MCP)"), "Token" (its id), "Operation", "Address", "Records" and "Status". A fact the
-entry does not have is left out. A change ends with "The log says which records a change touched. It does not keep the
-values from before or after it." "Close" beside the heading, or Escape in the list or the panel, closes the entry and
+entry does not have is left out. A change ends with "The log says which records this change touched. It does not keep the
+values from before or after it."
+
+A change that gave a person access, changed it or took it (Git Issue #178) has three more facts, before "How". "Access"
+says what it was: "Added, or added back" (the log does not say which), "Removed", "Role changed", "Languages changed" or
+"Role and languages changed"; the same languages in another order are not a change. "Access before" and "Access after" say
+what the person had and has: "No access", the role by the name the Users page gives it (S29), or the role and a reviewer's
+languages, "Asset reviewer: English (en), Swahili (sw)", in the order of their codes; "Asset reviewer, no languages" when
+there is none. A language that is gone from the CMS shows by its code, as all do until their names have loaded or when
+they can't be; a role this version does not know shows by the API's name. Such an entry ends with "The log keeps the role
+and languages shown here, and no other values from before or after this change." The person is named by their user id under
+"Records". An entry about a user without these facts altered neither, or is from before the log kept them. A language's
+delete has none either: its "Records" name the reviewers it was taken from.
+
+"Close" beside the heading, or Escape in the list or the panel, closes the entry and
 puts focus back on its row's button.
 
 An entry opened with the keyboard moves focus to the panel's heading. On narrow screens an entry a person opens, by
@@ -1559,6 +1594,9 @@ page of the log." with "Clear selection".
 - AC5. Given a user or a contributor, then the menu has no "Audit log", and the address shows S6 and reads nothing.
 - AC6. Given a page or a filter's entries still loading, when a row on screen is picked, then nothing opens and the
   address stays as it is (Git Issue #181).
+- AC7. Given a change to a person's role or review languages, or their being added or removed, when its entry is opened,
+  then the panel says in words what changed and the access before and after, and that no other value is kept (Git Issue
+  #178).
 
 ### S30. Current-language picker (`src/features/current-language/components/LanguageSelector.tsx`)
 
@@ -1879,3 +1917,5 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): S29's "Change languages" does not give back a language another admin took away meanwhile, and shows the real list.
 - 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): S10 adds the "Recordings" section and the note beside "Upload audio" and "Replace audio", shows a draft's note, and its delete confirmations say recordings are kept; S12's sounds take a note and its sound and recording removals say the same; the Languages page shows why a language with recordings is not deleted.
 - 2026-12-29 — George Dzavashvili — Four fixes from the 29 Dec release review (Git Issue #181): S38's rows open nothing while another page or a filter's entries load (AC6), S29's languages dialog goes on from the reviewer as they are now after a conflict and a cancelled save touches no other dialog and says when it failed, and S7's delete question and tooltip no longer say the language has no content.
+- 2026-12-30 — George Dzavashvili — Audit log, a person's access (Git Issue #178): S38's panel says what a change to a person's access was, with the role and languages before and after, and its closing sentence now speaks of the entry's own change, with another wording where these values are kept (AC7).
+- 2026-12-30 — George Dzavashvili — Review status of library items and recordings, the web part (Git Issue #40, `specs/040-asset-review-status`): S10 adds the "Review" column and filter, the "Review status" section with its history and the editors' form, each recording's own state, and AC7; a review is about the content on the panel, so an item that changed or went meanwhile is said in a sentence with "Reload".
