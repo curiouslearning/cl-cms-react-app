@@ -25,7 +25,7 @@ independent. T001 alone is a releasable first step.
 
 **Independent test**: open the dialog, change the stored languages, save twice.
 
-- [ ] T002 [US2] After a 404 or 409 the dialog goes on from the reviewer as they are now, or closes with the reason
+- [X] T002 [US2] After a 404 or 409 the dialog goes on from the reviewer as they are now, or closes with the reason
   (FR-002, FR-005) in `src/features/users/components/UsersPage.tsx` and `ReviewLanguagesDialog.tsx`. Tests in
   `UsersPage.reviewers.spec.tsx`: the conflict case ends in a second save that works; a language really deleted while
   the page is open (replaces the case that planted a code that never existed); staff by now, and a list that cannot be

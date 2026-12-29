@@ -8,6 +8,7 @@ import { ErrorText } from '@/shared/ui/layout'
 import { LanguageChoice } from './LanguageChoice'
 
 interface ReviewLanguagesDialogProps {
+  /** Another object for the same dialog is the user as someone else left them: the ticks start again from it. */
   readonly user: AllowedUser
   /** Saves the choice; a rejection is shown in the dialog, which stays open. */
   readonly onSave: (codes: readonly string[]) => Promise<void>
@@ -18,6 +19,11 @@ interface ReviewLanguagesDialogProps {
 export function ReviewLanguagesDialog({ user, onSave, onClose }: ReviewLanguagesDialogProps) {
   const api = useApi()
   const [codes, setCodes] = useState(user.reviewLanguages)
+  const [shown, setShown] = useState(user)
+  if (user !== shown) {
+    setShown(user)
+    setCodes(user.reviewLanguages)
+  }
   const [error, setError] = useState<string | null>(null)
   // One save at a time: a second press while one is in flight sends nothing.
   const inFlight = useRef(false)
@@ -48,7 +54,8 @@ export function ReviewLanguagesDialog({ user, onSave, onClose }: ReviewLanguages
           <DialogTitle>Languages of {user.email}</DialogTitle>
           <DialogDescription>They see only these languages on their review page, from their next request.</DialogDescription>
         </DialogHeader>
-        <LanguageChoice value={codes} onChange={setCodes} />
+        {/* Its list is asked for again with the languages of a changed user, which one deleted meanwhile may have changed. */}
+        <LanguageChoice key={user.reviewLanguages.join()} value={codes} onChange={setCodes} />
         {error ? <ErrorText>{error}</ErrorText> : null}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>

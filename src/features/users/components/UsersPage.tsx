@@ -181,13 +181,23 @@ export function UsersPage() {
     if (error instanceof ApiError && stale.some((status) => status === error.status)) await result.reload()
   }
   // Chosen from the role and the languages the dialog opened with, so both are sent too: a language another admin took
-  // away meanwhile is not given back (Git Issue 61).
+  // away meanwhile is not given back (Git Issue 61). When someone else changed the user meanwhile (409, or 404 once
+  // deactivated), the dialog goes on from the reviewer as they are now, so the next save can succeed (Git Issue 181).
   const saveLanguages = async (user: AllowedUser, reviewLanguages: readonly string[]) => {
     try {
       await save(user, { reviewLanguages, expectedRole: user.role, expectedReviewLanguages: user.reviewLanguages }, 'Languages updated')
     } catch (e) {
-      await reloadIfStale(e, 404, 409)
-      throw e
+      if (!(e instanceof ApiError && (e.status === 404 || e.status === 409))) throw e
+      const users = await api.users.list().catch(() => null)
+      if (users) result.setData((d) => ({ ...d, users }))
+      const now = users?.find((u) => u.id === user.id && u.status === 'active' && isReviewer(u.role))
+      if (!now) {
+        // No reviewer to go on with: returning closes the dialog.
+        toast.show(errorMessage(e), 'error')
+        return
+      }
+      setLanguagesOf((open) => (open === user ? now : open))
+      throw new Error('Someone else changed this reviewer meanwhile. The languages shown are the ones they have now; choose again and save.')
     }
   }
   const deactivate = async (user: AllowedUser) => {
