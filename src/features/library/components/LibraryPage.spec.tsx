@@ -259,6 +259,26 @@ describe('LibraryPage: the table (spec 016, US1 and US2)', () => {
     await waitFor(() => expect(Object.fromEntries(search(router))).toEqual({ tab: 'letters' }))
   })
 
+  it('drops a row that no longer matches the review filter, and a last page left empty, while the panel keeps the item', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const { items, total } = await mock.api.library.assets({ language: 'en', type: 'word' })
+    for (let n = total; n <= 50; n += 1) await mock.api.words.create({ languageCode: 'en', text: `zz ${String(n).padStart(2, '0')}`, segments: [] })
+    expect(items.length).toBeLessThan(50)
+    const { router } = render('/library?tab=words&review=notReviewed&page=2', 'user', mock)
+    await table()
+    await waitFor(() => expect(shown()).toHaveTextContent(/^Showing 1 of 51.*Page 2 of 2$/))
+    await userEvent.click(rowOf('zz 50').getByRole('button', { name: 'zz 50' }))
+    const review = within(await screen.findByRole('region', { name: 'Review status' }))
+    await userEvent.click(review.getByRole('button', { name: 'Review: zz 50' }))
+    await userEvent.selectOptions(review.getByRole('combobox', { name: 'State' }), 'aiChecked')
+    await userEvent.click(review.getByRole('button', { name: 'Save review' }))
+    await waitFor(() => expect(shown()).toHaveTextContent(/^Showing 50 of 50.*Page 1 of 1$/))
+    expect(search(router).get('page')).toBeNull()
+    expect(within(await table()).queryByRole('button', { name: 'zz 50' })).not.toBeInTheDocument()
+    expect(review.getAllByText('AI checked', { selector: ':not(option)' })).toHaveLength(2)
+    expect(review.getByRole('button', { name: 'Save review' })).toHaveFocus()
+  })
+
   it('shows a state set in the panel on the row too (Git Issue 40)', async () => {
     render('/library?tab=words')
     await table()

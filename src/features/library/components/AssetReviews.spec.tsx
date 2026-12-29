@@ -196,6 +196,23 @@ describe('AssetDetail: review status (Git Issue 40)', () => {
     await waitFor(async () => expect((await section()).getByRole('textbox', { name: 'Comment' })).toHaveValue(''))
   })
 
+  it('sends one review for two presses, and keeps focus on the button after a refusal', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    let fail: (error: Error) => void = () => undefined
+    const add = jest.spyOn(mock.api.library, 'addReview').mockReturnValueOnce(new Promise((_resolve, reject) => { fail = reject }))
+    open('e', { mock })
+    await press('Review: e')
+    await userEvent.type((await section()).getByRole('textbox', { name: 'Comment' }), 'Hm')
+    const save = (await section()).getByRole('button', { name: 'Save review' })
+    await userEvent.dblClick(save)
+    expect(add).toHaveBeenCalledTimes(1)
+    save.focus()
+    fail(new Error('no'))
+    expect(await (await section()).findByText('no')).toBeInTheDocument()
+    expect(save).toHaveFocus()
+    expect(save).toHaveAccessibleName('Save review')
+  })
+
   it('gives a contributor the state and the history without names, and no form', async () => {
     open('a', { role: 'contributor' })
     await press('Show history: a')

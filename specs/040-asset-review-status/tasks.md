@@ -54,7 +54,7 @@ Each has its failing test first and its own commit; UISPEC and DEVSPEC change wi
 - [X] T017 (L6) The list uses `ReviewChip` (`components/AssetTable.tsx`); no behaviour changes
 - [X] T018 (L5) The row says that the item changed since its review
 - [X] T019 (L7) DEVSPEC, the client's table: the tag of Git Issue #39 stands after its call
-- [ ] T020 (L8) Missing tests: a double submit, a save that takes the row out of the filter and empties the last page, focus after
+- [X] T020 (L8) Missing tests: a double submit, a save that takes the row out of the filter and empties the last page, focus after
   the API's refusal
 - [ ] T021 The content marker of the API review (its M1): sent with every review, its 409 handled like the 404
 - [ ] T022 TESTSPEC counts, the test plan and the changelog
