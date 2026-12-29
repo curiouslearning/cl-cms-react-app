@@ -106,6 +106,7 @@ export function AssetFilterBar({ view, languageCode, apps, onChange, onClear, re
               {REVIEW_LABELS[state]}
             </option>
           ))}
+          <option value="changed">Changed since its review</option>
         </NativeSelect>
         <NativeSelect compact aria-label="Used by" value={view.usedBy} onChange={(e) => onChange({ usedBy: e.target.value })}>
           <option value="any">Used by any app</option>

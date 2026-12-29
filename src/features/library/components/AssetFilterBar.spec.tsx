@@ -70,6 +70,7 @@ describe('AssetFilterBar (spec 016, US2)', () => {
       ['aiChecked', 'AI checked'],
       ['nativeReviewed', 'Native reviewed'],
       ['problemFound', 'Problem found'],
+      ['changed', 'Changed since its review'],
     ])
     const usedBy = screen.getByRole('combobox', { name: 'Used by' })
     expect(Array.from(usedBy.querySelectorAll('option')).map((o) => [o.value, o.textContent])).toEqual([

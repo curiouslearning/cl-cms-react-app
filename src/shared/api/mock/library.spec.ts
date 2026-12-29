@@ -393,6 +393,9 @@ describe('mock library: review states (Git Issue 40)', () => {
     expect(listed.items).toMatchObject([{ id: cat, review: { state: 'nativeReviewed', reviewedAt: '2026-11-06T10:00:00.000Z', changedSince: false } }])
     await api.words.update(cat, { gloss: 'another pet' })
     expect((await api.library.asset(cat)).review).toMatchObject({ state: 'nativeReviewed', changedSince: true })
+    // The two filters are apart: the state, changed or not, and the change, in any state.
+    expect((await api.library.assets({ language: 'en', type: 'word', review: 'changed' })).items.map((a) => a.id)).toEqual([cat])
+    expect((await api.library.assets({ language: 'en', type: 'word', review: 'nativeReviewed' })).total).toBe(1)
   })
 
   it("counts a letter as changed for its picture and sounds, not for its notes or a sound's recording", async () => {

@@ -11,8 +11,8 @@ export interface LibraryView {
   readonly audio: 'any' | 'missing' | 'linked'
   /** Git Issue 83: the items with a picture or recording waiting for review (`pending`), or without (`none`). */
   readonly mediaDrafts: 'any' | 'pending' | 'none'
-  /** Git Issue 40: the items in this review state. */
-  readonly review: 'any' | ReviewState
+  /** Git Issue 40: the items in this review state, or (`changed`) those that changed since their review. */
+  readonly review: 'any' | ReviewState | 'changed'
   /** `'any'`, `'none'` or an app id. */
   readonly usedBy: 'any' | 'none' | string
   /** At most 100 characters. */
@@ -30,8 +30,8 @@ export const MAX_PAGE = 1_000_000
 
 export const DEFAULT_VIEW: LibraryView = { tab: DEFAULT_TAB, audio: 'any', mediaDrafts: 'any', review: 'any', usedBy: 'any', q: '', page: 1, asset: null }
 
-/** A review state, or `any` for every other value. */
-export const reviewOf = (value: string | null): LibraryView['review'] => REVIEW_STATES.find((state) => state === value) ?? 'any'
+/** A review state or `changed`, or `any` for every other value. */
+export const reviewOf = (value: string | null): LibraryView['review'] => (value === 'changed' ? value : (REVIEW_STATES.find((state) => state === value) ?? 'any'))
 
 /** Reads the view from the URL; an unknown or malformed value falls back to its default. */
 export function parseView(params: URLSearchParams): LibraryView {

@@ -497,8 +497,8 @@ left, panel named "Asset detail" right).
 | Item failed | "Couldn't load the item: <message>" with "Try again" |
 
 **Filter bar** (`AssetFilterBar.tsx`): Audio select ("Any audio", "Audio missing", "Audio linked"), "Drafts" select
-("Any drafts", "Draft waiting", "No draft waiting"; Git Issue #83), "Review" select ("Any review" and the four states; it matches the state, out of date or not;
-Git Issue #40), "Used by"
+("Any drafts", "Draft waiting", "No draft waiting"; Git Issue #83), "Review" select ("Any review", the four states, each out of date or not, and
+"Changed since its review", in any state; Git Issue #40), "Used by"
 select ("Used by any app", one per app, "Not used yet"), search field "Search by text" (placeholder "Search",
 debounced), and a polite summary "Showing <x> of <n> · Page <p> of <n> · snapshot <id>" (or "· no snapshot yet").
 

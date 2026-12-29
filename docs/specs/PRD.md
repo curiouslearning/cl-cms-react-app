@@ -129,7 +129,8 @@ Notes on what is partly built in the web app, as found while writing these specs
   "Waiting for review", in words, with its file; editors accept or discard it. The sample data holds one, on the word
   "map". Not built: a list of every media draft across the library, and a mark on the list's rows. The API's part
   releases first.
-- R-61: the library (Git Issue #40) shows each item's state on its row and panel and each recording's in "Recordings", with
+- R-61: the library (Git Issue #40) shows each item's state on its row and panel and each recording's in "Recordings", filters
+  by state and by what changed since its review, with
   the history of who set what and when (names for editors only). Not built: anything that depends on the state (the asset
   requirements and Publish do not read it), a state for UI text, and reviewers setting it for their languages (#62; their
   roles are off). The API's part releases first.

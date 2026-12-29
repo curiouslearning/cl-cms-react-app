@@ -439,7 +439,7 @@ function listAssets(rt: MockRuntime, query: LibraryQuery) {
     .filter((a) => (query.tag !== undefined && a.type === 'word' ? a.tags.includes(query.tag) : true))
     .filter((a) => (query.audio ? a.audioState === query.audio : true))
     .filter((a) => (query.mediaDrafts ? (query.mediaDrafts === 'pending') === a.pendingMediaDrafts > 0 : true))
-    .filter((a) => (query.review ? a.review.state === query.review : true))
+    .filter((a) => (query.review === 'changed' ? a.review.changedSince : query.review ? a.review.state === query.review : true))
     .filter((a) => {
       if (usedBy === undefined || usedBy === 'any') return true
       if (usedBy === 'none') return a.usedByApps.length === 0

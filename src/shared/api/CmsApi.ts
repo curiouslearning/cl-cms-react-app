@@ -385,8 +385,8 @@ export interface LibraryQuery {
   readonly audio?: 'missing' | 'linked'
   /** Git Issue 83: the items with a picture or recording waiting for review, or those without. */
   readonly mediaDrafts?: 'pending' | 'none'
-  /** Git Issue 40: the items in this review state. */
-  readonly review?: ReviewState
+  /** Git Issue 40: the items in this review state, or (`changed`) those that changed since their review. */
+  readonly review?: ReviewState | 'changed'
   /** `'any'`, `'none'` or an app id; 400 for an id that is not an existing app. */
   readonly usedBy?: 'any' | 'none' | string
   /** Default `text`; the page does not offer it (research R9). */

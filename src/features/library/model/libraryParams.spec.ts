@@ -20,6 +20,7 @@ describe('library view <-> URL (spec 016, FR-004)', () => {
       asset: 'abc',
     })
     expect(parse('usedBy=app-1&audio=linked')).toMatchObject({ usedBy: 'app-1', audio: 'linked' })
+    expect(parse('review=changed').review).toBe('changed')
   })
 
   it('falls back to the defaults for unknown values', () => {

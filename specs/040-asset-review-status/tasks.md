@@ -63,6 +63,17 @@ Each has its failing test first and its own commit; UISPEC and DEVSPEC change wi
 - [X] T024 References to the API's folder follow its new number, 174
 - [X] T025 The full gates after the review, in the TESTSPEC fragment and the test plan
 
+## The second review of the branch
+
+- [X] T026 The filter offers "Changed since its review" (`review=changed`)
+- [ ] T027 A recording says that its item changed since its review, as the API does
+- [ ] T028 Drafts and a running save survive "Hide recordings"
+- [ ] T029 The item stays on screen when reading it again fails, so a draft survives
+- [ ] T030 A form whose item was read again with other content drops the old message, and says so when it holds a draft
+- [ ] T031 An empty history says so when only the newest entries were read
+- [ ] T032 TESTSPEC counts, the test plan and the changelog
+- [ ] T033 The full gates, in the TESTSPEC fragment and the test plan
+
 Not changed (L4): an API rolled back to before this change ignores the filter; `test-plan.md`, section 7.
 
 ## Dependencies
