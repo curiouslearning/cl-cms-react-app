@@ -1121,7 +1121,8 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   (`LanguageChoice` is keyed on them). A row whose role or languages are no longer those the dialog opened with goes the
   same way without sending the update; the lists are still read. With no active reviewer in the answer, or no answer, the page shows a toast, closes the
   dialog and asks for the focus as after a deactivation (`setChanged`). Once the dialog was cancelled out of (`onSave`'s
-  `isOpen`), the API's error is passed on as it came; with no active reviewer in the answer, `setChanged` takes the
+  `isOpen`), the error is passed on as it came: the API's or, when "Cancel" was pressed while the languages were read and the row
+  was already out of date, the page's own "This reviewer was changed meanwhile."; with no active reviewer in the answer, `setChanged` takes the
   focus that was lost with "Change languages" to the row's action button. `ReviewLanguagesDialog` calls `onClose` or shows an
   error only while it is mounted, and otherwise shows a toast. `languagesOf` is a copy of the row's user made at each
   opening, so a save left over from an earlier opening never changes the dialog open now.

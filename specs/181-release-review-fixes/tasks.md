@@ -89,6 +89,6 @@ Each finding of the independent review is a task and a commit of its own.
 - [X] T019 Fix T015 (second review 2): DEVSPEC 23, a row out of date sends no update, but the lists are still read.
 - [X] T020 Fix T011 (second review 3): focus lost with "Change languages" when a cancelled save finds no active reviewer any
   more goes to the row's action. `UsersPage.tsx`, `UsersPage.reviewers.spec.tsx`, UISPEC S29, DEVSPEC 23, TESTSPEC 29.
-- [ ] T021 Fix T013 and T015 (second review 4): the missing case of a deactivated reviewer, focus on "Reactivate", in
+- [X] T021 Fix T013 and T015 (second review 4): the missing case of a deactivated reviewer, focus on "Reactivate", in
   `UsersPage.reviewers.spec.tsx`; DEVSPEC 23 on "Cancel" pressed while the languages are read for a row out of date.
 - [ ] T022 The full run after the second review in `test-plan.md` and `docs/specs/changes/181-testspec-7.md`.

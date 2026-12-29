@@ -199,6 +199,17 @@ describe('UsersPage: letting a reviewer in (Git Issue 61, US4)', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: `Deactivate ${EMAIL}` })).toHaveFocus())
   })
 
+  it('puts the focus on "Reactivate" when the dialog closes itself because the reviewer was deactivated (Git Issue 181)', async () => {
+    const { controls } = renderApp({ url: '/users', signedInAs: 'admin', beforeRender: withReviewer('game-reviewer', ['sw']) })
+    await userEvent.click((await row()).getByRole('button', { name: `Change languages of ${EMAIL}` }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await dialog.findByRole('checkbox', { name: 'Swahili (sw)' })
+    deactivated(controls)
+    await userEvent.click(dialog.getByRole('button', { name: 'Save languages' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('button', { name: `Reactivate ${EMAIL}` })).toHaveFocus())
+  })
+
   it('does not give back a language another admin took away while the dialog was open: it says why, shows the real list and saves from there (Git Issue 181)', async () => {
     const { controls } = renderApp({ url: '/users', signedInAs: 'admin', beforeRender: withReviewer('game-reviewer', ['sw', 'en']) })
     await userEvent.click((await row()).getByRole('button', { name: `Change languages of ${EMAIL}` }))
