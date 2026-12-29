@@ -305,7 +305,7 @@ describe('WorklistPage: what each game needs (Git Issue 41, US3)', () => {
 
   it('says how many more items each game needs, how many to record and how many the library lacks', async () => {
     renderAnswer(answer([], { games: [game({ short: 15, toRecord: 3, notInLibrary: 12 }), game({ appId: 'b::en', title: 'Sight Words', status: 'complete' })] }))
-    expect((await table()).map((row) => row.textContent)).toEqual(['The Fox15 more3Up to 12', 'Sight WordsNothing more00'])
+    expect((await table()).map((row) => row.textContent)).toEqual(['The FoxUp to 15 more3Up to 12', 'Sight WordsNothing more00'])
   })
 
   it('says why a check could not run, and that a game without a list is not checked', async () => {

@@ -46,9 +46,9 @@ function GameNeeds({ game }: { readonly game: WorklistGame }) {
   }
   return (
     <>
-      <TableCell>{game.short === 0 ? 'Nothing more' : `${String(game.short)} more`}</TableCell>
+      {/* Upper bounds, both: one item can count for two rules. */}
+      <TableCell>{game.short === 0 ? 'Nothing more' : `Up to ${String(game.short)} more`}</TableCell>
       <TableCell>{game.toRecord}</TableCell>
-      {/* An upper bound: two rules may ask for the same missing item. */}
       <TableCell>{game.notInLibrary === 0 ? 0 : `Up to ${String(game.notInLibrary)}`}</TableCell>
     </>
   )
