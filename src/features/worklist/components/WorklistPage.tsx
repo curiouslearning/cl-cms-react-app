@@ -124,7 +124,7 @@ function Worklist({ language }: { readonly language: Language }) {
         summary={
           // In the page from the start and emptied while a view loads, so a screen reader hears each new count.
           <span role="status">
-            {list.status === 'ready' ? `Showing ${String(list.data.items.length)} of ${String(list.data.total)}${lastPage > 1 ? ` · Page ${String(page)} of ${String(lastPage)}` : ''}` : null}
+            {list.status === 'ready' && !tooFar ? `Showing ${String(list.data.items.length)} of ${String(list.data.total)}${lastPage > 1 ? ` · Page ${String(page)} of ${String(lastPage)}` : ''}` : null}
           </span>
         }
       >

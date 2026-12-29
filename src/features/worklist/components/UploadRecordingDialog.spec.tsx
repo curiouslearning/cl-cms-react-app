@@ -95,6 +95,8 @@ describe('UploadRecordingDialog (Git Issue 41, US2)', () => {
     await user().click(send())
     expect(await screen.findByRole('alert')).toHaveTextContent('Storage is full')
     expect(onSaved).not.toHaveBeenCalled()
+    // Focus stays where the next try is.
+    expect(send()).toHaveFocus()
     // The request failed, not the file: its field is not marked, and keeps its hint.
     expect(fileField()).not.toHaveAttribute('aria-invalid')
     expect(fileField()).toHaveAccessibleDescription('MP3, WAV, OGG or WebM, up to 5 MB.')

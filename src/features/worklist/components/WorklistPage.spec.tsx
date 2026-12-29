@@ -115,8 +115,14 @@ describe('WorklistPage: the list (Git Issue 41, US1)', () => {
       .spyOn(mock.api.library, 'worklist')
       .mockImplementation((_language, query) => Promise.resolve(answer((query?.offset ?? 0) >= 60 ? [] : [item('cat')], { total: 60, offset: query?.offset ?? 0 })))
     const { router } = render(`${PATH}?page=3`, 'user', mock)
+    const counts: string[] = []
+    const watch = new MutationObserver(() => counts.push(screen.queryByText(/^Showing/)?.textContent ?? ''))
+    watch.observe(document.body, { childList: true, subtree: true, characterData: true })
     expect(await screen.findByText('51 to 60 of 60')).toBeInTheDocument()
     expect(search(router)).toBe('?page=2')
+    watch.disconnect()
+    // The empty page past the end is not announced on the way.
+    expect(counts.filter((text) => text.startsWith('Showing 0'))).toEqual([])
     expect(screen.getByRole('button', { name: 'Next' })).toHaveAttribute('aria-disabled', 'true')
     await userEvent.click(screen.getByRole('button', { name: 'Previous' }))
     expect(await screen.findByText('1 to 50 of 60')).toBeInTheDocument()
@@ -268,6 +274,19 @@ describe('WorklistPage: upload onto the item (Git Issue 41, US2)', () => {
     expect(upload).toHaveBeenCalledTimes(1)
     // The button that opened the dialog may be gone: focus goes where it goes after an upload.
     expect(screen.getByRole('heading', { level: 2, name: 'To record' })).toHaveFocus()
+  })
+
+  it('says so when the list cannot be read again after an upload, and offers another try', async () => {
+    const { api } = render(`${PATH}?type=word`)
+    await rowOf(/^cat /)
+    jest.spyOn(api.library, 'worklist').mockRejectedValueOnce(new ApiError('Server down', 500))
+    await uploadFrom('Upload the recording of the word cat')
+    expect(await screen.findByText("Couldn't load the worklist: Server down")).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'To record' })).toHaveFocus()
+    expect((await api.library.asset(seedIds.word('cat'))).audioState).toBe('linked')
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await rowOf(/^dog /)).toBeInTheDocument()
+    expect(screen.queryByRole('row', { name: /^cat / })).not.toBeInTheDocument()
   })
 
   it('changes nothing when the dialog is cancelled, and gives focus back to the button', async () => {
