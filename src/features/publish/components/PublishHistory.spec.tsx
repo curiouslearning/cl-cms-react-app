@@ -669,6 +669,28 @@ describe('PublishPage: rollback (spec 025, US3)', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Live revision' })).toHaveFocus())
   })
 
+  it('waits with "Roll back to this" until the action just made shows in the history (Git Issue 182)', async () => {
+    const { api, controls } = renderApp({ url: '/publish', signedInAs: 'user' })
+    const button = await rollbackButton(1)
+    const real = api.revisions.list.bind(api.revisions)
+    let release: () => void = () => undefined
+    jest.spyOn(api.revisions, 'list').mockImplementationOnce(
+      (page) => new Promise((resolve, reject) => {
+        release = () => void real(page).then(resolve, reject)
+      }),
+    )
+    controls.failNextRevision({ status: 503, code: 'PUBLISH_NOT_RECORDED', message: 'Not recorded.', details: {} })
+    await userEvent.click(publishButton())
+    await userEvent.click((await confirmDialog('Publish to app users?')).getByRole('button', { name: 'Publish' }))
+    await screen.findByRole('alert')
+    await waitFor(() => expect(publishButton()).not.toHaveAttribute('aria-disabled'))
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    await act(async () => release())
+    await waitFor(() => expect(button).not.toHaveAttribute('aria-disabled'))
+    await userEvent.click(button)
+    expect(await confirmDialog('Roll back to revision 1?')).toBeDefined()
+  })
+
   it('has no accessibility violations with the live revision offered (Git Issue 182)', async () => {
     const { container } = renderApp({ url: '/publish', signedInAs: 'user', seed: withFailedAttempt(defaultSeed()) })
     await rollbackButton(3)

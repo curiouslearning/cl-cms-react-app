@@ -53,6 +53,8 @@ export function PublishPage() {
   const [rollingBack, setRollingBack] = useState(false)
   // Git Issue 182: reading what is live before a rollback asks.
   const [checking, setChecking] = useState(false)
+  // Until the page's own last action shows in the history, a rollback would take it for someone else's.
+  const [settling, setSettling] = useState(false)
   const [outcome, setOutcome] = useState<PublishOutcome | RollbackOutcome | null>(null)
   // Buttons are `aria-disabled` while busy (they keep focus, T013), so this guard is what stops a second action.
   const inFlight = useRef(false)
@@ -77,6 +79,7 @@ export function PublishPage() {
   // Spec 025: one action at a time, and none while a publish runs.
   const acting = publishing || checking || rollingBack || ready === null || ready.running !== null
   const busy = acting || nothingToPublish
+  const rollbackWaits = acting || settling
 
   // "Check again" unmounts itself when the running publish is over: move focus to the card's heading (T013).
   useEffect(() => {
@@ -111,13 +114,15 @@ export function PublishPage() {
   }
 
   /** Reads everything an action changes (spec 021 D4, spec 025 I11). */
-  const readAgain = () => {
+  const readAgain = async () => {
+    setSettling(true)
     preview.reload()
-    history.reload()
+    await Promise.all([status.reload(), history.reload()])
+    setSettling(false)
   }
 
   const rollback = async (target: RevisionListItem) => {
-    if (acting || inFlight.current) return
+    if (rollbackWaits || inFlight.current) return
     inFlight.current = true
     try {
       await confirmAndRollBack(target)
@@ -150,8 +155,7 @@ export function PublishPage() {
     if (refusal !== null) {
       refusedButton.current = document.activeElement
       setOutcome({ kind: 'rollback-failed', view: refusal })
-      status.reload()
-      readAgain()
+      void readAgain()
       return
     }
     const confirmed = await confirm({
@@ -168,8 +172,7 @@ export function PublishPage() {
     } catch (error) {
       setOutcome({ kind: 'rollback-failed', view: describeRollbackFailure(readRollbackError(error), target.number) })
     } finally {
-      status.reload()
-      readAgain()
+      void readAgain()
       setRollingBack(false)
     }
   }
@@ -187,17 +190,15 @@ export function PublishPage() {
     try {
       const revision = await api.revisions.publish()
       setOutcome({ kind: 'published', revision })
-      // D4: the answer is the new live revision; nothing runs any more. Reading the status again also drops a read
-      // still out from before this publish (a refused one's), which would otherwise bring the old revision back (T014).
+      // D4: the answer is the new live revision; nothing runs any more. Reading the status again (below) also drops a
+      // read still out from before this publish (a refused one's), which would bring the old revision back (T014).
       status.setData(() => ({ live: revision, running: null }))
-      status.reload()
     } catch (error) {
       setOutcome({ kind: 'failed', view: describeFailure(readPublishError(error)) })
-      // D4: show what is live and running now.
-      status.reload()
     } finally {
-      // Spec 025 I11: what a publish would change, and the history, are different now, whatever happened.
-      readAgain()
+      // D4, spec 025 I11: what is live and running, what a publish would change, and the history are different now,
+      // whatever happened.
+      void readAgain()
       setPublishing(false)
     }
   }
@@ -217,7 +218,7 @@ export function PublishPage() {
           size="sm"
           aria-label={`Roll back to this: revision ${String(revision.number)}`}
           aria-describedby={reasonFor !== null ? laterAttemptId : undefined}
-          aria-disabled={acting || undefined}
+          aria-disabled={rollbackWaits || undefined}
           onClick={() => void rollback(revision)}
         >
           Roll back to this
