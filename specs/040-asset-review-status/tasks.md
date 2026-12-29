@@ -40,6 +40,27 @@ Independent test: a state set on version 1 leaves version 2 and the item as they
 - [X] T008 `docs/specs/TESTSPEC.md` and its fragment
 - [X] T009 `CHANGELOG.md` and `test-plan.md`
 
+## Phase 6: The web review's findings (29 December 2026)
+
+Each has its failing test first and its own commit; UISPEC and DEVSPEC change with the behaviour.
+
+- [X] T010 (M3) The mock's "changed since" follows the API's content fields per type (`src/shared/api/mock/library.ts`)
+- [ ] T011 (M1) What is typed while a save runs stays (`components/AssetReviews.tsx`)
+- [ ] T012 (M2) Each review form is named for what it is about
+- [ ] T013 (M4) A 404 at save says the item or recording no longer exists and offers Reload
+- [ ] T014 (L1) A changed field clears the refusal and an earlier error
+- [ ] T015 (L2) "Problem found needs a comment" is said before the save
+- [ ] T016 (L3) A typed draft survives closing and reopening the form
+- [ ] T017 (L6) The list uses `ReviewChip` (`components/AssetTable.tsx`); no behaviour changes
+- [ ] T018 (L5) The row says that the item changed since its review
+- [ ] T019 (L7) DEVSPEC, the client's table: the tag of Git Issue #39 stands after its call
+- [ ] T020 (L8) Missing tests: a double submit, a save that takes the row out of the filter and empties the last page, focus after
+  the API's refusal
+- [ ] T021 The content marker of the API review (its M1): sent with every review, its 409 handled like the 404
+- [ ] T022 TESTSPEC counts, the test plan and the changelog
+
+Not changed (L4): an API rolled back to before this change ignores the filter; `test-plan.md`, section 7.
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005 to T009. MVP: T001 to T003. No task runs in parallel with another: they share the

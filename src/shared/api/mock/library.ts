@@ -82,8 +82,22 @@ function soundView(db: MockDb, sound: SoundRecord): SoundView {
   }
 }
 
-/** Git Issue 40: what a review of the item is about; its recordings have states of their own. */
-const contentOf = (item: Pick<LibraryAssetSummary, 'text' | 'gloss' | 'pronunciation' | 'tags'>): string => JSON.stringify([item.text, item.gloss, item.pronunciation, item.tags])
+/**
+ * Git Issue 40: what a review of the item is about, the fields the API's content fingerprint takes for each type: not a
+ * word's pronunciation, which comes from its sounds, nor any recording, which has a state of its own.
+ */
+function contentOf(db: MockDb, id: string): string {
+  const of = (...fields: readonly unknown[]) => JSON.stringify(fields)
+  const g = db.graphemes.find((x) => x.id === id)
+  if (g) return of(g.text, g.notes, g.image, soundsOf(db, id).map((s) => [s.id, s.phonemeId, s.sortOrder]))
+  const p = db.phonemes.find((x) => x.id === id)
+  if (p) return of(p.label, p.ipa)
+  const w = db.words.find((x) => x.id === id)
+  if (w) return of(w.text, w.gloss, w.tags, w.segments)
+  const s = db.sentences.find((x) => x.id === id)
+  if (s) return of(s.text, s.gloss)
+  return of(db.syllables.find((x) => x.id === id)?.text)
+}
 
 /** Every live asset of a language, as the registry lists it. */
 function entries(db: MockDb, language: string, only?: AssetType): Entry[] {
@@ -94,7 +108,7 @@ function entries(db: MockDb, language: string, only?: AssetType): Entry[] {
     usedByApps: appsOf(usagesOf(db, targets)),
     // Git Issue 83: as the API, counted from the drafts kept apart.
     pendingMediaDrafts: db.mediaDrafts.filter((d) => d.assetId === base.id && d.status === 'pending').length,
-    review: itemReview(db, base.id, contentOf(base)),
+    review: itemReview(db, base.id, contentOf(db, base.id)),
   })
 
   if (want('grapheme')) {
@@ -569,7 +583,7 @@ export function mockLibrary(rt: MockRuntime): LibraryApi {
     discardMediaDraft: (id) => rt.call('editor', () => review(rt, pendingMediaDraft(rt.db, id), 'discarded')),
     audioVersions: (id) => rt.call('signed-in', () => audioVersionsOf(rt, id)),
     reviews: (id) => rt.call('signed-in', () => reviewsOf(rt, findEntry(rt.db, id).summary.id)),
-    addReview: (id, input) => rt.call('editor', () => addReview(rt, { assetId: id, audioVersionId: null, content: contentOf(findEntry(rt.db, id).summary) }, input)),
+    addReview: (id, input) => rt.call('editor', () => addReview(rt, { assetId: id, audioVersionId: null, content: contentOf(rt.db, findEntry(rt.db, id).summary.id) }, input)),
     addRecordingReview: (versionId, input) =>
       rt.call('editor', () => {
         const version = rt.db.audioVersions.find((v) => v.id === versionId)

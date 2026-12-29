@@ -395,6 +395,30 @@ describe('mock library: review states (Git Issue 40)', () => {
     expect((await api.library.asset(cat)).review).toMatchObject({ state: 'nativeReviewed', changedSince: true })
   })
 
+  it("counts a letter as changed for its notes, picture and sounds, not for a sound's recording", async () => {
+    const [e, f, g, h] = [seedIds.grapheme('e'), seedIds.grapheme('f'), seedIds.grapheme('g'), seedIds.grapheme('h')]
+    const { api } = editor()
+    for (const id of [e, f, g, h]) await api.library.addReview(id, { state: 'nativeReviewed' })
+    await api.graphemes.update(e, { notes: 'as in egg' })
+    await api.graphemes.uploadImage(f, new File(['png'], 'f.png', { type: 'image/png' }))
+    await api.graphemes.addSound(g, (await api.phonemes.list('en')).find((p) => p.label === '/k/')?.id ?? '')
+    await api.graphemes.uploadSoundAudio(h, seedIds.sound('h'), file())
+    const changed = await Promise.all([e, f, g, h].map(async (id) => (await api.library.asset(id)).review.changedSince))
+    expect(changed).toEqual([true, true, true, false])
+  })
+
+  it("counts a phoneme as changed for its IPA, a word for its segments but not for a phoneme's IPA", async () => {
+    const { api } = editor()
+    const k = (await api.phonemes.list('en')).find((p) => p.label === '/k/')?.id ?? ''
+    await api.library.addReview(k, { state: 'aiChecked' })
+    await api.library.addReview(cat, { state: 'aiChecked' })
+    await api.phonemes.update(k, { ipa: 'kʰ' })
+    expect((await api.library.asset(k)).review.changedSince).toBe(true)
+    expect((await api.library.asset(cat)).review.changedSince).toBe(false)
+    await api.words.update(cat, { segments: [seedIds.sound('c')] })
+    expect((await api.library.asset(cat)).review.changedSince).toBe(true)
+  })
+
   it("keeps a recording's state apart from the item's and from the next recording's", async () => {
     const { api } = editor()
     await api.words.uploadAudio(cat, file())

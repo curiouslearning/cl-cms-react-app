@@ -1195,7 +1195,8 @@ asset is gone, 409 when it is not pending; `discardMediaDraft` marks it `discard
 version, a served recording nothing recorded becomes one first with its uploader and time null, the served one is the one
 holding the item's own file, none is ever removed, their language cannot be deleted (409), and a contributor reads `uploadedBy` null.
 Reviews (Git Issue #40, `mock/reviews.ts`) are kept in `db.reviews` and only added to; the letters a, b, c and d are seeded in
-different states, and a contributor reads `createdBy` null. Uploads are for editors (403 for a
+different states, a contributor reads `createdBy` null, and `changedSince` compares the fields the API's content fingerprint
+takes for each type (a letter's notes, picture and sounds, a word's segments; not a pronunciation that comes from the sounds). Uploads are for editors (403 for a
 contributor's session, as on the API; the mock has no tokens). The mock opens no ZIP: an engine upload answers `schema: {outcome:'none'}` and `requirements` none, a book upload
 `schema: null`. Schema proposals (Git Issue #119) are kept in `db.schemaProposals`, one per app, seeded for Feed The
 Monster (revision 1's definition at 2.2.0); `schemas.proposal` checks it against the latest version when read and
