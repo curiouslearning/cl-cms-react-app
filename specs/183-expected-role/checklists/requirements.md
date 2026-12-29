@@ -31,4 +31,4 @@
 
 ## Notes
 
-- FR-002 names the API's answers (409, 404) and the Assumptions name files, as the issue does; the scenarios do not.
+- FR-001 and FR-002 name the field and the answer (409), as the issue does; the scenarios do not.

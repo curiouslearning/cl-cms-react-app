@@ -12,7 +12,7 @@ description: "Tasks for Git Issue 183 (web): every change of a user says which r
 
 **Independent test**: change a role and a reviewer's languages on Users.
 
-- [ ] T001 [US1] `expectedRole` is required in the client (FR-001, FR-002): `src/shared/api/types.ts`, `http/users.ts`,
+- [X] T001 [US1] `expectedRole` is required in the client (FR-001, FR-002): `src/shared/api/types.ts`, `http/users.ts`,
   `mock/curation.ts`; tests `http/users.spec.ts`, `http/createHttpApi.spec.ts`, `mock/curation.spec.ts`.
 
 ## Phase 2: Living documents (fragments in `docs/specs/changes/`)
