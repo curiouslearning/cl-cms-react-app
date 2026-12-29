@@ -91,6 +91,9 @@ stays "Not reviewed".
 - **FR-005**: Each recording MUST show its state and have the same button, named after that recording.
 - **FR-006**: The history MUST be read only when opened, newest first: the state or "Comment", the comment, who (editors
   only) and when, and whether a token made it.
+- **FR-008** (review of the branch): a review MUST be sent with the marker of the content on the panel. When the API answers that
+  the content changed since (409), or that the item or recording is gone (404), the form MUST say so in a sentence, keep what was
+  typed and offer Reload.
 - **FR-007**: The page MUST have zero automated accessibility violations, and focus MUST NOT be lost on a save.
 
 ### Key Entities

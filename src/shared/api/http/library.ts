@@ -46,7 +46,7 @@ export function httpLibrary(transport: Transport, baseUrl: string): LibraryApi {
     acceptMediaDraft: (id) => transport.request('POST', `${draftPath(id)}/accept`, mediaDraft),
     discardMediaDraft: (id) => transport.request('POST', `${draftPath(id)}/discard`, mediaDraft),
     audioVersions: (id) => transport.request('GET', `${assetPath(id)}/audio-versions`, audioVersions),
-    reviews: (id) => transport.request('GET', `${assetPath(id)}/reviews`, array(assetReview)),
+    reviews: (id) => transport.request('GET', `${assetPath(id)}/reviews`, page(assetReview), { query: { limit: '200' } }),
     addReview: (id, input) => transport.request('POST', `${assetPath(id)}/reviews`, assetReview, { body: input }),
     addRecordingReview: (versionId, input) => transport.request('POST', `/api/library/audio-versions/${encodeURIComponent(versionId)}/reviews`, assetReview, { body: input }),
   }

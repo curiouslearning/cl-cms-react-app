@@ -69,7 +69,7 @@ function Recordings({ asset, editable, onReviewed }: RecordingsProps) {
       {versions.map((version, index) => (
         <Box component="li" key={version.id} sx={{ display: 'grid', gap: 0.5, minWidth: 0, overflowWrap: 'anywhere' }}>
           <Recording version={version} what={names[index] ?? ''} />
-          <ReviewHistory assetId={asset.id} versionId={version.id} what={names[index] ?? ''} editable={editable} onSaved={onReviewed} />
+          <ReviewHistory assetId={asset.id} versionId={version.id} contentMarker={asset.contentMarker} what={names[index] ?? ''} editable={editable} onSaved={onReviewed} />
         </Box>
       ))}
     </Box>

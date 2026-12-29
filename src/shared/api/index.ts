@@ -24,6 +24,7 @@ export {
   ApiError,
   errorMessage,
   isNotFound,
+  isReviewedContentChanged,
   NetworkError,
   NotImplementedError,
   SessionExpiredError,

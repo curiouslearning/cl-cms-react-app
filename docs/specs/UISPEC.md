@@ -530,11 +530,13 @@ apps get and what Publish ships do not depend on it. One button, with its expand
 cat", "Review: Version 2"). The history is newest first: the state, or "Comment" for a comment alone, the comment, and "By
 <email>, <time>" ("By <email> with a token, <time>"; contributors read the time, and "With a token", without the name). "No
 reviews yet" when there is none; "Couldn't load the review history: <message>" with "Try again". A recording's entries are
-under that recording, the item's under the item. Above the history, editors get a form, named for what it is about ("Review of cat", "Review of Version 2"): "State" (starts on "Comment only",
+under that recording, the item's under the item. Of a history longer than 200 entries: "Only the newest 200 of <n> entries, this item’s and its recordings’, are read." Above the history, editors get a form, named for what it is about ("Review of cat", "Review of Version 2"): "State" (starts on "Comment only",
 then the four states; what was typed is kept when the button closes the form and opens it again), "Comment" (at most 500 characters; while Problem found is chosen it is required and says "Problem found needs a comment") and "Save review" ("Saving…"). Neither a state nor a comment:
 "Choose a state or write a comment"; Problem found without a comment: "Say what the problem is"; both at the comment, which
 takes the focus, and nothing is sent. A refusal or an error goes when a field changes. A failed save shows the API's message and keeps what was typed; when the item is gone (a 404) it says
-"This item no longer exists." ("This recording or its item no longer exists.") with "Reload", which reads the panel and the list again. After a save: toast
+"This item no longer exists." ("This recording or its item no longer exists.") with "Reload", which reads the panel and the list again. A review is about the content on the panel: when that changed meanwhile
+(a 409), nothing is saved and it says "This item changed after you opened it. Reload it and check it again." with the same "Reload", which moves the focus to
+"Comment" and keeps what was typed. After a save: toast
 "Review saved", an empty form (what was typed while it saved stays), focus still on the button, and the section, the history and the list's row show the new state.
 
 **Waiting for review** (Git Issue #83, R-58, `AssetMediaDrafts.tsx`): one bordered item per pending media draft, newest

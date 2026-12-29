@@ -280,6 +280,7 @@ export function libraryDecoders(baseUrl: string) {
     if (!isRecord(value)) throw new DecodeError(path, 'an object')
     return {
       ...summary,
+      contentMarker: withDefault(optionalString, null)(value['contentMarker'], `${path}.contentMarker`),
       detail: detailPart(summary.updatedAt)(value['detail'], `${path}.detail`),
       usedBy: usedBy(value['usedBy'], `${path}.usedBy`),
       mediaDrafts: mediaDrafts(value['mediaDrafts'], `${path}.mediaDrafts`),

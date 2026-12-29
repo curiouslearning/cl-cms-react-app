@@ -2,7 +2,7 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 
-import { errorMessage, isNotFound, REVIEW_STATES, useApi, type AssetReview, type LibraryAssetDetail, type ReviewState } from '@/shared/api'
+import { errorMessage, isNotFound, isReviewedContentChanged, REVIEW_STATES, useApi, type AssetReview, type LibraryAssetDetail, type ReviewState } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { Label } from '@/shared/ui/label'
@@ -36,7 +36,7 @@ export function AssetReviewStatus({ asset, editable, onSaved }: { readonly asset
         )}
       </Row>
       {changedSince ? <Typography variant="body2">Changed since its review</Typography> : null}
-      <ReviewHistory assetId={asset.id} versionId={null} what={asset.text} editable={editable} onSaved={onSaved} />
+      <ReviewHistory assetId={asset.id} versionId={null} contentMarker={asset.contentMarker} what={asset.text} editable={editable} onSaved={onSaved} />
     </PanelSection>
   )
 }
@@ -49,6 +49,8 @@ export interface ReviewHistoryProps {
   readonly assetId: string
   /** The recording the entries are about; `null` for the item itself. */
   readonly versionId: string | null
+  /** The item's content as it is on the panel, sent with a review of the item or of a recording of it. */
+  readonly contentMarker: string | null
   /** Names the button and the form: several are on the panel. */
   readonly what: string
   /** Shows the form (editors). */
@@ -90,7 +92,7 @@ export function ReviewHistory(props: ReviewHistoryProps) {
   )
 }
 
-function Opened({ assetId, versionId, what, editable, onSaved, open }: ReviewHistoryProps & { readonly open: boolean }) {
+function Opened({ assetId, versionId, contentMarker, what, editable, onSaved, open }: ReviewHistoryProps & { readonly open: boolean }) {
   const api = useApi()
   const history = useAsync(() => api.library.reviews(assetId), [api, assetId])
   // Read when first shown, and again each time it is opened after that.
@@ -106,6 +108,7 @@ function Opened({ assetId, versionId, what, editable, onSaved, open }: ReviewHis
         <ReviewForm
           assetId={assetId}
           versionId={versionId}
+          contentMarker={contentMarker}
           what={what}
           onSaved={() => {
             history.reload()
@@ -118,7 +121,12 @@ function Opened({ assetId, versionId, what, editable, onSaved, open }: ReviewHis
       ) : history.status === 'error' ? (
         <LoadFailure message={`Couldn't load the review history: ${errorMessage(history.error)}`} onRetry={history.reload} />
       ) : (
-        <Entries entries={history.data.filter((entry) => entry.audioVersionId === versionId)} />
+        <>
+          <Entries entries={history.data.items.filter((entry) => entry.audioVersionId === versionId)} />
+          {history.data.total > history.data.limit ? (
+            <Muted>{`Only the newest ${String(history.data.limit)} of ${String(history.data.total)} entries, this item’s and its recordings’, are read.`}</Muted>
+          ) : null}
+        </>
       )}
     </>
   )
@@ -147,7 +155,7 @@ function Entries({ entries }: { readonly entries: readonly AssetReview[] }) {
   )
 }
 
-function ReviewForm({ assetId, versionId, what, onSaved }: Omit<ReviewHistoryProps, 'editable'>) {
+function ReviewForm({ assetId, versionId, contentMarker, what, onSaved }: Omit<ReviewHistoryProps, 'editable'>) {
   const api = useApi()
   const toast = useToast()
   const id = useId()
@@ -155,7 +163,8 @@ function ReviewForm({ assetId, versionId, what, onSaved }: Omit<ReviewHistoryPro
   const [comment, setComment] = useState('')
   const [missing, setMissing] = useState<string | null>(null)
   const commentBox = useRef<HTMLTextAreaElement>(null)
-  const [gone, setGone] = useState(false)
+  /** What the API refused was about something that is no longer there: the item or recording, or its content as read. */
+  const [stale, setStale] = useState<'gone' | 'changed' | null>(null)
   const { busy, error, setError, run } = useFormAction()
 
   const needsComment = state === 'problemFound'
@@ -164,7 +173,7 @@ function ReviewForm({ assetId, versionId, what, onSaved }: Omit<ReviewHistoryPro
   const edited = () => {
     setMissing(null)
     setError(null)
-    setGone(false)
+    setStale(null)
   }
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -175,14 +184,14 @@ function ReviewForm({ assetId, versionId, what, onSaved }: Omit<ReviewHistoryPro
       commentBox.current?.focus()
       return
     }
-    const input = { ...(state === '' ? {} : { state }), ...(text === '' ? {} : { comment: text }) }
-    setGone(false)
+    const input = { ...(state === '' ? {} : { state }), ...(text === '' ? {} : { comment: text }), ...(contentMarker === null ? {} : { contentMarker }) }
+    setStale(null)
     void run(async () => {
       try {
         await (versionId === null ? api.library.addReview(assetId, input) : api.library.addRecordingReview(versionId, input))
       } catch (e) {
-        if (!isNotFound(e)) throw e
-        setGone(true)
+        if (!isNotFound(e) && !isReviewedContentChanged(e)) throw e
+        setStale(isNotFound(e) ? 'gone' : 'changed')
         return
       }
       // What was typed while it saved is kept for the next one.
@@ -232,11 +241,20 @@ function ReviewForm({ assetId, versionId, what, onSaved }: Omit<ReviewHistoryPro
         {missing ? <ErrorText id={`${id}-missing`}>{missing}</ErrorText> : needsComment ? <Muted id={`${id}-needed`}>Problem found needs a comment</Muted> : null}
       </Field>
       {error ? <ErrorText>{error}</ErrorText> : null}
-      {gone ? (
+      {stale ? (
         <>
-          <ErrorText>{versionId === null ? 'This item no longer exists.' : 'This recording or its item no longer exists.'}</ErrorText>
+          <ErrorText>{stale === 'changed' ? 'This item changed after you opened it. Reload it and check it again.' : versionId === null ? 'This item no longer exists.' : 'This recording or its item no longer exists.'}</ErrorText>
           <Row>
-            <Button variant="outline" size="sm" onClick={onSaved}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                // This button goes with the message; what was typed stays for the content read again.
+                commentBox.current?.focus()
+                setStale(null)
+                onSaved()
+              }}
+            >
               Reload
             </Button>
           </Row>

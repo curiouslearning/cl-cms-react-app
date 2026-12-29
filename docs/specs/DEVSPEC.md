@@ -694,8 +694,9 @@ contents and users include only the fields being changed.
 - **Review status** (Git Issue #40, R-61; `AssetReviews.tsx`, the words and tones in `model/reviews.ts`): the current state
   comes with the asset, on the list and the detail, and with each audio version (`review`: `state`, `reviewedAt`, and for an
   asset `changedSince`), so no extra read shows it. The history, `GET /api/library/assets/:id/reviews`, holds the item's
-  entries and its recordings' together; it loads when a section is opened and each shows its own by `audioVersionId`. A
-  save posts to the asset or to the recording (`api.library.addReview`, `addRecordingReview`), then reloads the history, the
+  entries and its recordings' together; it loads when a section is opened and each shows its own by `audioVersionId`. It is read as one page of the newest 200. A
+  save posts to the asset or to the recording (`api.library.addReview`, `addRecordingReview`) with the asset's `contentMarker`
+  as the panel read it (omitted for an API without it), so a 409 `REVIEW_CONTENT_CHANGED` (`isReviewedContentChanged`) keeps a review off content its writer never saw; then it reloads the history, the
   panel and the row. The page refuses what the API would (neither a state nor a comment, `problemFound` without one). An
   API from before Git Issue #40 sends no `review`: it reads as `notReviewed`. Needs the API's part, which is released first.
 - **Editors only** see "Take snapshot", "Add or upload", Edit, Delete and audio buttons; contributors get a read-only
@@ -1194,7 +1195,7 @@ asset is gone, 409 when it is not pending; `discardMediaDraft` marks it `discard
 `mock/audioVersions.ts`) are kept in `db.audioVersions`: an upload or an accepted recording is its item's or sound's next
 version, a served recording nothing recorded becomes one first with its uploader and time null, the served one is the one
 holding the item's own file, none is ever removed, their language cannot be deleted (409), and a contributor reads `uploadedBy` null.
-Reviews (Git Issue #40, `mock/reviews.ts`) are kept in `db.reviews` and only added to; the letters a, b, c and d are seeded in
+Reviews (Git Issue #40, `mock/reviews.ts`) are kept in `db.reviews` and only added to; one that names another `contentMarker` than its item's now is a 409; the letters a, b, c and d are seeded in
 different states, a contributor reads `createdBy` null, and `changedSince` compares the fields of the API's review
 marker for each type (text, gloss, a letter's picture and sounds, a word's segments, and the pronunciation of its phonemes; not tags, notes or recordings). Uploads are for editors (403 for a
 contributor's session, as on the API; the mock has no tokens). The mock opens no ZIP: an engine upload answers `schema: {outcome:'none'}` and `requirements` none, a book upload

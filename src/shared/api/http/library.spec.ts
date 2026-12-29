@@ -131,14 +131,14 @@ describe('HTTP library (contract §2, §3)', () => {
   it('reads the reviews of an item, and adds one to it or to a recording, sending only what is set (Git Issue 40)', async () => {
     const entry = { id: 'r1', assetId: ID, audioVersionId: null, state: 'problemFound', comment: 'echo', via: 'session', createdAt: fx.T, createdBy: 'ed@example.org' }
     const { fake, library } = setup({
-      [`GET /api/library/assets/${ID}/reviews`]: { json: [entry] },
+      [`GET /api/library/assets/${ID}/reviews`]: { json: { items: [entry], total: 1, limit: 200, offset: 0 } },
       [`POST /api/library/assets/${ID}/reviews`]: { status: 201, json: entry },
       'POST /api/library/audio-versions/v1/reviews': { status: 201, json: { ...entry, audioVersionId: 'v1' } },
     })
-    await expect(library.reviews(ID)).resolves.toEqual([entry])
-    await expect(library.addReview(ID, { state: 'problemFound', comment: 'echo' })).resolves.toEqual(entry)
+    await expect(library.reviews(ID)).resolves.toEqual({ items: [entry], total: 1, limit: 200, offset: 0 })
+    await expect(library.addReview(ID, { state: 'problemFound', comment: 'echo', contentMarker: 'm1' })).resolves.toEqual(entry)
     await expect(library.addRecordingReview('v1', { comment: 'echo' })).resolves.toMatchObject({ audioVersionId: 'v1' })
-    expect(fake.calls.map((c) => c.body)).toEqual([undefined, { state: 'problemFound', comment: 'echo' }, { comment: 'echo' }])
+    expect(fake.calls.map((c) => c.body)).toEqual([undefined, { state: 'problemFound', comment: 'echo', contentMarker: 'm1' }, { comment: 'echo' }])
   })
 
   it('reads usages whose reference kind the client does not know, and keeps it as sent (T028)', async () => {

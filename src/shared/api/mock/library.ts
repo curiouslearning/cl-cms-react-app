@@ -10,6 +10,7 @@ import {
   type LibrarySnapshotDetail,
   type LibrarySummary,
   type MediaDraft,
+  type ReviewInput,
   type SnapshotItem,
   type SnapshotItemType,
   type SoundView,
@@ -101,6 +102,12 @@ function contentOf(db: MockDb, id: string): string {
   const s = db.sentences.find((x) => x.id === id)
   if (s) return of(s.text, s.gloss)
   return of(db.syllables.find((x) => x.id === id)?.text)
+}
+
+/** A review that names another content than the item's now is a 409, as on the API. */
+function refuseChanged(content: string, { contentMarker }: ReviewInput) {
+  if (contentMarker === undefined || contentMarker === fingerprint(content)) return
+  throw new ApiError('The content of this asset changed since it was read. Read it again before reviewing it', 409, { code: 'REVIEW_CONTENT_CHANGED' })
 }
 
 /** Every live asset of a language, as the registry lists it. */
@@ -316,7 +323,7 @@ function detailOf(db: MockDb, entry: Entry): LibraryAssetDetail {
     .filter((d) => d.assetId === summary.id && d.status === 'pending')
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map(toMediaDraft)
-  const base = { ...summary, usedBy: usedByOf(usagesOf(db, entry.targets)), mediaDrafts }
+  const base = { ...summary, contentMarker: fingerprint(contentOf(db, summary.id)), usedBy: usedByOf(usagesOf(db, entry.targets)), mediaDrafts }
   switch (summary.type) {
     case 'grapheme': {
       const record = db.graphemes.find((g) => g.id === summary.id)
@@ -586,13 +593,23 @@ export function mockLibrary(rt: MockRuntime): LibraryApi {
       }),
     discardMediaDraft: (id) => rt.call('editor', () => review(rt, pendingMediaDraft(rt.db, id), 'discarded')),
     audioVersions: (id) => rt.call('signed-in', () => audioVersionsOf(rt, id)),
-    reviews: (id) => rt.call('signed-in', () => reviewsOf(rt, findEntry(rt.db, id).summary.id)),
-    addReview: (id, input) => rt.call('editor', () => addReview(rt, { assetId: id, audioVersionId: null, content: contentOf(rt.db, findEntry(rt.db, id).summary.id) }, input)),
+    reviews: (id) => rt.call('signed-in', () => {
+      const all = reviewsOf(rt, findEntry(rt.db, id).summary.id)
+      return { items: all.slice(0, MAX_LIMIT), total: all.length, limit: MAX_LIMIT, offset: 0 }
+    }),
+    addReview: (id, input) =>
+      rt.call('editor', () => {
+        const content = contentOf(rt.db, findEntry(rt.db, id).summary.id)
+        refuseChanged(content, input)
+        return addReview(rt, { assetId: id, audioVersionId: null, content }, input)
+      }),
     addRecordingReview: (versionId, input) =>
       rt.call('editor', () => {
         const version = rt.db.audioVersions.find((v) => v.id === versionId)
         if (!version) throw notFound('Recording not found')
-        return addReview(rt, { assetId: findEntry(rt.db, version.assetId).summary.id, audioVersionId: versionId, content: null }, input)
+        const assetId = findEntry(rt.db, version.assetId).summary.id
+        refuseChanged(contentOf(rt.db, assetId), input)
+        return addReview(rt, { assetId, audioVersionId: versionId, content: null }, input)
       }),
   }
 }

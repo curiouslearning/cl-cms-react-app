@@ -542,6 +542,8 @@ export interface AssetReview {
 export interface ReviewInput {
   readonly state?: ReviewState
   readonly comment?: string
+  /** The `contentMarker` of the item as it was read: the API answers 409 when its content is another one now. */
+  readonly contentMarker?: string
 }
 
 /** A row of the library registry (contract §1). */
@@ -670,6 +672,8 @@ export interface AudioVersion {
 }
 
 export interface LibraryAssetDetail extends LibraryAssetSummary {
+  /** Git Issue 40: names the content as read, to send back with a review; `null` from an API without it. */
+  readonly contentMarker: string | null
   readonly detail: AssetDetailPart
   readonly usedBy: readonly AssetUsedBy[]
   /** Git Issue 83: the pending media drafts, newest first (`[]` from an API without them). */

@@ -385,7 +385,7 @@ describe('mock library: review states (Git Issue 40)', () => {
     const { api } = editor()
     await api.library.addReview(cat, { state: 'nativeReviewed', comment: ' clear ' })
     await api.library.addReview(cat, { comment: 'said twice' })
-    expect(await api.library.reviews(cat)).toMatchObject([
+    expect((await api.library.reviews(cat)).items).toMatchObject([
       { state: null, comment: 'said twice', via: 'session' },
       { state: 'nativeReviewed', comment: 'clear', audioVersionId: null, createdBy: expect.any(String), createdAt: '2026-11-06T10:00:00.000Z' },
     ])
@@ -436,6 +436,21 @@ describe('mock library: review states (Git Issue 40)', () => {
     expect((await api.library.asset(cat)).review).toEqual({ state: 'notReviewed', reviewedAt: null, changedSince: false })
   })
 
+  it('refuses a review of an item or a recording whose content is not the one it names', async () => {
+    const { api } = editor()
+    await api.words.uploadAudio(cat, file())
+    const [recording] = await api.library.audioVersions(cat)
+    const contentMarker = (await api.library.asset(cat)).contentMarker ?? ''
+    await api.library.addReview(cat, { state: 'aiChecked', contentMarker })
+    await api.words.update(cat, { tags: ['pets'] })
+    await api.library.addRecordingReview(recording?.id ?? '', { state: 'aiChecked', contentMarker })
+    await api.words.update(cat, { gloss: 'another pet' })
+    const changed = { status: 409, code: 'REVIEW_CONTENT_CHANGED' }
+    await expect(api.library.addReview(cat, { state: 'aiChecked', contentMarker })).rejects.toMatchObject(changed)
+    await expect(api.library.addRecordingReview(recording?.id ?? '', { state: 'aiChecked', contentMarker })).rejects.toMatchObject(changed)
+    expect((await api.library.reviews(cat)).total).toBe(2)
+  })
+
   it('refuses nothing said, a problem without a comment, an unknown item or recording, and a contributor', async () => {
     const { api } = editor()
     expect(await status(api.library.addReview(cat, {}))).toBe(400)
@@ -449,6 +464,7 @@ describe('mock library: review states (Git Issue 40)', () => {
   it("has sample states in the seed, a token's among them, and hides the authors from a contributor", async () => {
     const { api } = createMockApi({ signedInAs: 'contributor' })
     const entries = await api.library.reviews(seedIds.grapheme('b'))
-    expect(entries).toMatchObject([{ state: 'aiChecked', via: 'bearer', createdBy: null }])
+    expect(entries).toMatchObject({ total: 1, limit: 200, offset: 0 })
+    expect(entries.items).toMatchObject([{ state: 'aiChecked', via: 'bearer', createdBy: null }])
   })
 })

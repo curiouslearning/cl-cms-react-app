@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 8a24952d",
+  "source": "cl-cms-express-api docs/openapi.yaml at 323f52e7",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -2810,11 +2810,19 @@
         {
           "type": "object",
           "required": [
+            "contentMarker",
             "detail",
             "usedBy",
             "mediaDrafts"
           ],
           "properties": {
+            "contentMarker": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "#40: opaque; names the content as it is now, to send back with a review of it. Null for a UI text."
+            },
             "detail": {
               "$ref": "#/components/schemas/LibraryAssetDetailPart"
             },
@@ -2954,6 +2962,7 @@
         "uploadedAt",
         "uploadedBy",
         "fileUrl",
+        "contentMarker",
         "review"
       ],
       "properties": {
@@ -3027,6 +3036,13 @@
           "type": "string",
           "description": "The signed-in route of the file (`/api/library/audio-versions/{id}/file`); never public."
         },
+        "contentMarker": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "#40: the marker of its asset's content now (as on the asset), to send back with a review of this recording. Null when the asset is deleted."
+        },
         "review": {
           "$ref": "#/components/schemas/CurrentReview"
         }
@@ -3085,14 +3101,14 @@
         },
         "changedSince": {
           "type": "boolean",
-          "description": "Whether the asset's content changed after its state was set (its recordings have their own states); the state stays until someone sets another."
+          "description": "Whether what a learner sees or hears described changed after the state was set: the text, gloss, picture, a letter's sounds, a word's segments, or the pronunciation derived from the phonemes. Tags, internal notes and recordings (which have their own states) do not count. The state stays until someone sets another."
         }
       }
     },
     "ReviewInput": {
       "type": "object",
       "additionalProperties": false,
-      "description": "At least one of the two.",
+      "description": "A state, a comment or both.",
       "properties": {
         "state": {
           "$ref": "#/components/schemas/ReviewState"
@@ -3104,6 +3120,12 @@
           ],
           "maxLength": 500,
           "description": "Trimmed; a blank one is none. Required for `problemFound`."
+        },
+        "contentMarker": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The marker read with the content (or the recording) under review; 409 when the content is another one now. Not checked when absent."
         }
       }
     },
@@ -3172,6 +3194,34 @@
             "null"
           ],
           "description": "Email; null for a caller who is not an editor."
+        }
+      }
+    },
+    "AssetReviewPage": {
+      "type": "object",
+      "required": [
+        "items",
+        "total",
+        "limit",
+        "offset"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/AssetReview"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "All entries of the asset and its recordings."
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
         }
       }
     },
@@ -3550,6 +3600,7 @@
                 "SCHEMA_VERSION_TAKEN",
                 "SCHEMA_VERSION_NOT_GREATER",
                 "SCHEMA_PROPOSAL_REPLACED",
+                "REVIEW_CONTENT_CHANGED",
                 "ACTIVATION_BLOCKED",
                 "REQUIREMENTS_REVISION_CONFLICT",
                 "LANGUAGE_RETIRED",

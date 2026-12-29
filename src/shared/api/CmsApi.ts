@@ -430,8 +430,8 @@ export interface LibraryApi {
    * 404 for an unknown asset.
    */
   audioVersions(id: string): Promise<AudioVersion[]>
-  /** Git Issue 40: the review history of the asset and its recordings, newest first. 404 for an unknown asset. */
-  reviews(id: string): Promise<AssetReview[]>
+  /** Git Issue 40: the review history of the asset and its recordings, newest first, at most the newest 200. 404 for an unknown asset. */
+  reviews(id: string): Promise<Page<AssetReview>>
   /** Git Issue 40, editors: adds an entry to the asset's history. 400 without a state or a comment, or a problem without a comment. */
   addReview(id: string, input: ReviewInput): Promise<AssetReview>
   /** Git Issue 40, editors: the same for one recording, by its version id. */

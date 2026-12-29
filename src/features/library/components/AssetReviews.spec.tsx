@@ -146,6 +146,35 @@ describe('AssetDetail: review status (Git Issue 40)', () => {
     expect(onChanged).toHaveBeenCalledTimes(1)
   })
 
+  it('sends the marker of the content on screen, and says so and offers Reload when it changed since', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const add = jest.spyOn(mock.api.library, 'addReview')
+    open('e', { mock })
+    await press('Review: e')
+    const seen = (await mock.api.library.asset(seedIds.grapheme('e'))).contentMarker
+    await mock.api.graphemes.update(seedIds.grapheme('e'), { text: 'é' })
+    await userEvent.selectOptions((await section()).getByRole('combobox', { name: 'State' }), 'nativeReviewed')
+    await press('Save review')
+    expect(await (await section()).findByRole('alert')).toHaveTextContent('This item changed after you opened it. Reload it and check it again.')
+    expect(add).toHaveBeenLastCalledWith(seedIds.grapheme('e'), { state: 'nativeReviewed', contentMarker: seen })
+    await press('Reload')
+    expect(await screen.findByRole('button', { name: 'Close review: é' })).toBeInTheDocument()
+    expect((await section()).queryByRole('alert')).not.toBeInTheDocument()
+    expect((await section()).getByRole('textbox', { name: 'Comment' })).toHaveFocus()
+    expect((await section()).getByRole('combobox', { name: 'State' })).toHaveValue('nativeReviewed')
+    await press('Save review')
+    expect(await screen.findByText('Review saved')).toBeInTheDocument()
+  })
+
+  it('says when only the newest entries of a long history are shown', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const reviews = mock.api.library.reviews
+    jest.spyOn(mock.api.library, 'reviews').mockImplementation(async (id) => ({ ...(await reviews(id)), total: 201 }))
+    open('b', { mock })
+    await press('Review: b')
+    expect(await (await section()).findByText('Only the newest 200 of 201 entries, this item’s and its recordings’, are read.')).toBeInTheDocument()
+  })
+
   it('clears the refusal, and an earlier error, when a field changes', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     jest.spyOn(mock.api.library, 'addReview').mockRejectedValueOnce(new Error('boom'))
