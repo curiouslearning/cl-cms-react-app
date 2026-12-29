@@ -1,2 +1,2 @@
-- George Dzavashvili — Rolling back to the live revision after a later attempt (Git Issue #182): sections 14 and 27 count the 10 cases added (mock `revisions.spec.ts` 2, `PublishHistory.spec.tsx` 4, `rollbackOutcome.spec.ts` 4); none removed.
+- George Dzavashvili — Rolling back to the live revision after a later attempt (Git Issue #182): sections 14 and 27 count the 19 cases added (mock `revisions.spec.ts` 3, `PublishHistory.spec.tsx` 9, `rollbackOutcome.spec.ts` 7); none removed.
 - George Dzavashvili — Section 7 has the gates' results for rolling back to the live revision after a later attempt (Git Issue #182).
