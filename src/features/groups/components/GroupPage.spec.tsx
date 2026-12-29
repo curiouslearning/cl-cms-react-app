@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
@@ -289,6 +289,61 @@ describe('GroupPage: give and take away (Git Issue 65, US1)', () => {
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Take away' }))
     expect(await screen.findByText("Couldn't take the manifest away: Boom")).toBeInTheDocument()
     expect(table().getByRole('link', { name: 'Swahili study' })).toBeInTheDocument()
+  })
+})
+
+describe('GroupPage: one change at a time (Git Issue 65)', () => {
+  it('sends one request when a form is submitted twice', async () => {
+    const { api, group } = await open()
+    const pilot = await api.gameManifests.create({ purpose: 'pilot', langCode: 'en', name: 'English pilot' })
+    const formOf = (dialog: HTMLElement) => {
+      const form = dialog.querySelector('form')
+      if (!form) throw new Error('the dialog has a form')
+      return form
+    }
+    const update = jest.spyOn(api.groups, 'update').mockReturnValueOnce(Promise.resolve(group))
+    await userEvent.click(panel().getByRole('button', { name: 'Edit name and description' }))
+    let dialog = await screen.findByRole('dialog', { name: 'Name and description' })
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Name' }), ' 2')
+    fireEvent.submit(formOf(dialog))
+    fireEvent.submit(formOf(dialog))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(update).toHaveBeenCalledTimes(1)
+
+    const given = deferred<Group>()
+    const give = jest.spyOn(api.groups, 'give').mockReturnValueOnce(given.promise)
+    await userEvent.click(panel().getByRole('button', { name: 'Give a manifest' }))
+    dialog = await screen.findByRole('dialog', { name: 'Give a manifest' })
+    await userEvent.selectOptions(await within(dialog).findByRole('combobox', { name: 'Manifest' }), pilot.id)
+    fireEvent.submit(formOf(dialog))
+    fireEvent.submit(formOf(dialog))
+    given.resolve(group)
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(give).toHaveBeenCalledTimes(1)
+  })
+
+  it('starts no other change while one is being saved', async () => {
+    const { api, group, study } = await open()
+    const taken = deferred<Group>()
+    const take = jest.spyOn(api.groups, 'take').mockReturnValueOnce(taken.promise)
+    const update = jest.spyOn(api.groups, 'update')
+    const give = jest.spyOn(api.groups, 'give')
+    await userEvent.click(table().getByRole('button', { name: 'Take away Swahili study' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Take away' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    for (const name of ['Give a manifest', 'Edit name and description', 'Close group', 'Take away Swahili study']) {
+      const button = panel().getByRole('button', { name })
+      expect(button).toHaveAttribute('aria-disabled', 'true')
+      await userEvent.click(button)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    }
+    expect(take).toHaveBeenCalledTimes(1)
+    expect(take).toHaveBeenCalledWith(group.id, study.id, group.version)
+    expect(update).not.toHaveBeenCalled()
+    expect(give).not.toHaveBeenCalled()
+    taken.resolve({ ...group, manifests: [] })
+    await waitFor(() => expect(panel().getByRole('button', { name: 'Give a manifest' })).not.toHaveAttribute('aria-disabled'))
   })
 })
 

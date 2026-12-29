@@ -87,6 +87,10 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
 - [X] T018 While "New group", "Give a manifest" or "Name and description" saves, nothing closes it. UISPEC S41. Tests:
   `GroupPage.spec.tsx`, `GroupsPage.spec.tsx`.
 
+- [X] T019 Tests for one change at a time: a form submitted twice sends one request, and no other change starts while one is
+  saved. They pass on the code as it is; each fails with its guard taken out. `GroupPage.spec.tsx`,
+  `GroupsPage.spec.tsx`.
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T013 last. Nothing runs in parallel: the page's

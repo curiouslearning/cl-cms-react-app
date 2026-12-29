@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
@@ -113,6 +113,20 @@ describe('GroupsPage: a new group (Git Issue 65, US1)', () => {
     expect(await dialog.findByRole('alert')).toHaveTextContent("Couldn't create the group: Boom")
     await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('sends one request when the form is submitted twice', async () => {
+    const { api } = open()
+    const create = jest.spyOn(api.groups, 'create')
+    const dialog = await openDialog()
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Name' }), 'Arm A')
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Code' }), 'arm-a')
+    const form = screen.getByRole('dialog').querySelector('form')
+    if (!form) throw new Error('the dialog has a form')
+    fireEvent.submit(form)
+    fireEvent.submit(form)
+    expect(await screen.findByRole('heading', { level: 2, name: 'Arm A' })).toBeInTheDocument()
+    expect(create).toHaveBeenCalledTimes(1)
   })
 
   it('says the code is permanent and that people are not to be named, and checks both fields before sending', async () => {
