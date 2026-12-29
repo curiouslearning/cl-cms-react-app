@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.35 (Git Issue #39) · **Last updated:** 2026-12-29
-**Trace targets:** PRD v0.30 (R-01 to R-51) · DEVSPEC v0.41 · TESTSPEC v0.43
+**Status:** v0.36 (Git Issue #181) · **Last updated:** 2026-12-29
+**Trace targets:** PRD v0.30 (R-01 to R-51) · DEVSPEC v0.42 · TESTSPEC v0.44
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -352,8 +352,9 @@ activity."
   "Cannot delete: this language has <n> game(s). Remove its content first." when its game counts are not zero.
 - **Confirmations:** a status move whose transition carries a confirm text asks "<Label> language "<code>"
   (<name>)?" with that text and a destructive "<Label>" button. Delete asks "Delete language "<code>" (<name>)?" with
-  "It has no content. It will disappear from the upload dropdowns, and new content can no longer target this code until
-  it is re-added." and a destructive "Delete".
+  "It will disappear from the upload dropdowns, and new content can no longer target this code until it is re-added." and
+  a destructive "Delete" (the button's tooltip is "Delete this language"). Neither says the language is empty: the page
+  knows its games only, and the API refuses one with letters, words or kept recordings (Git Issue #181).
 - **Toasts:** "Language "<code>" is now <status>", "Language "<code>": Seeded <n> words and <m> sentences from the
   English template", "Language "<code>" deleted", or the API's message as an error toast ("This language has recordings that
   are kept; it cannot be deleted; retire it instead" for one that was recorded, even after its items are deleted, Git
@@ -1394,11 +1395,24 @@ the change may have been saved although its answer was lost. The change says whi
 row that is out of date is refused: "The role of <email> was changed by someone else; reload and try again" (Git Issue #61). The page never says "Remove", and never shows user ids.
 
 "Change languages" (Git Issue #61) opens the dialog "Languages of <email>" with the same checkboxes, "Cancel" and "Save
-languages" ("Saving…" while it runs); a success shows "Languages updated", a failure shows its reason in the dialog, and one
-that says the user changed meanwhile also loads the list again behind it. The save says which languages the dialog opened
-with, so one that another admin took away meanwhile is not given back: "The languages of <email> were changed by someone
-else; reload and try again", and the dialog is opened again to choose from the real list. That also happens when one of
-the reviewer's languages was deleted meanwhile; a deleted language they did not have is left out of what is saved. This
+languages" ("Saving…" while it runs); a success shows "Languages updated", a failure shows its reason in the dialog. The save
+says which languages the dialog opened with, so one that another admin took away meanwhile is not given back: nothing is
+saved, the list loads again, and the dialog stays open with the languages the reviewer has now ticked and "This reviewer
+was changed meanwhile. The languages shown are the ones they have now; choose again and save." (Git Issue #181). Ticks
+made since the dialog opened are dropped. The change can be the admin's own: an earlier save that went on after "Cancel",
+or one whose answer was lost. That also happens when one of the reviewer's languages was deleted meanwhile, which is then
+no longer offered; a deleted language they did not have is left out of what is saved. When the row on the page already
+shows other languages or another role than the dialog opened with, the change is not even sent. When they are no longer an active reviewer, or the list
+cannot be loaded again, the dialog closes and a message says "Languages of <email> not saved: <reason>"; focus goes to the
+row's action button, or stays on "Change languages" when the row still has it. A save goes on
+after "Cancel", but closes no dialog opened since and leaves its ticks alone; if it fails, the same message says so,
+and when the person is no longer an active reviewer, focus left on "Change languages" goes to the row's action button.
+Known limit: while a dialog is open, a screen reader does not reach the page behind it, the messages included.
+Known limit: when the dialog closes itself, the message is the only explanation; it shows for 2.6 seconds and may not be
+announced.
+Known limit: a list of users asked for before another change to a row can arrive after it, and shows the older row until
+the next load.
+This
 page is the one place an outside reviewer is let in: nobody is one until an admin adds them, and none is to be added
 before the owner says so (decision of 28 Dec 2026). Where the server has reviewers switched off and the page still
 offers a level (it was switched off after the page loaded), its answer shows: "Reviewer accounts are not switched on in
@@ -1547,7 +1561,9 @@ people can't load, "Couldn't load the people: <message>" with "Try again" shows 
 to Development" or "Change", and under it the operation, "Revision N", "Revision N, back to revision M" or the
 languages), "Kind of record" ("Not known" when the API can't tell), "Who" (the email they had then), "When" (local time)
 and "Outcome" (a chip in words: "Succeeded", green; "Failed", red; "Refused", amber). "Previous" and "Next" stay
-focusable at the ends (`aria-disabled`). A kind of entry or record this version does not know shows by the API's name.
+focusable at the ends (`aria-disabled`). While another page or a filter's entries load, the rows still on screen open
+nothing: they are dimmed, with no hand pointer and no hover colour, and their buttons are `aria-disabled`, still
+focusable (Git Issue #181). A kind of entry or record this version does not know shows by the API's name.
 The five columns fit beside the panel from 1280px. On narrower screens they keep their width and the table scrolls
 sideways in its region, "Audit log entries", which the keyboard reaches; an email and an operation wrap between their
 words and the time stays on one line.
@@ -1586,6 +1602,8 @@ page of the log." with "Clear selection".
 - AC4. Given an entry, when it is opened, then the panel shows everything the log holds about it; opened with the
   keyboard, focus moves to the panel's heading; closed, focus goes back to its row.
 - AC5. Given a user or a contributor, then the menu has no "Audit log", and the address shows S6 and reads nothing.
+- AC6. Given a page or a filter's entries still loading, when a row on screen is picked, then nothing opens and the
+  address stays as it is (Git Issue #181).
 
 ### S30. Current-language picker (`src/features/current-language/components/LanguageSelector.tsx`)
 
@@ -1908,3 +1926,4 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the browser check (Git Issue #61): S29's Role column has a least width, so the chosen role and a reviewer's languages can be read on narrow screens.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): S29's "Change languages" does not give back a language another admin took away meanwhile, and shows the real list.
 - 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): S10 adds the "Recordings" section and the note beside "Upload audio" and "Replace audio", shows a draft's note, and its delete confirmations say recordings are kept; S12's sounds take a note and its sound and recording removals say the same; the Languages page shows why a language with recordings is not deleted.
+- 2026-12-29 — George Dzavashvili — Four fixes from the 29 Dec release review (Git Issue #181): S38's rows open nothing while another page or a filter's entries load (AC6), S29's languages dialog goes on from the reviewer as they are now after a conflict and a cancelled save touches no other dialog and says when it failed, and S7's delete question and tooltip no longer say the language has no content.

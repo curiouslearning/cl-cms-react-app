@@ -10,7 +10,9 @@ describe('mock API: tokens', () => {
   })
 
   it('makes a token expire 90 days after it is created, as the API does (contract McpToken.expiresAt)', async () => {
-    const { api } = createMockApi({ signedInAs: 'user' })
+    // A clock that moves at every reading: both times come from one (Git Issue 181).
+    let time = Date.UTC(2026, 11, 29)
+    const { api } = createMockApi({ signedInAs: 'user', now: () => new Date((time += 1)) })
     const { record } = await api.tokens.create({ name: 'ci', permission: 'upload' })
     expect(Date.parse(record.expiresAt) - Date.parse(record.createdAt)).toBe(90 * 24 * 60 * 60 * 1000)
     for (const token of await api.tokens.listOwn()) expect(token.expiresAt).toEqual(expect.any(String))

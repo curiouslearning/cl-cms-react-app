@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { axe } from 'jest-axe'
 
 import { renderApp, type RenderAppOptions } from '@/app/test/renderApp'
 import type { AuditEntry } from '@/shared/api'
@@ -80,6 +81,36 @@ describe('AuditLogPage: the list (Git Issue 171, US1)', () => {
     answer()
     expect(await screen.findByText('Showing 1 of 51 · Page 2 of 2')).toBeInTheDocument()
     expect(await rows()).toHaveLength(1)
+  })
+
+  it.each([
+    ["the next page's entries", '?page=2', 51, () => userEvent.click(screen.getByRole('button', { name: 'Next' }))],
+    ["a filter's entries", '?record=language', 1, () => userEvent.selectOptions(screen.getByRole('combobox', { name: 'Kind of record' }), 'Languages')],
+  ] as const)('opens nothing from the rows on screen while %s load, and opens one once loaded (Git Issue 181)', async (_what, address, first, ask) => {
+    const { api, router } = open('/audit-log', { beforeRender: (c) => (c.db.auditEntries = many(51)) })
+    await rows()
+    const next = await api.auditLog.list({ limit: 50, offset: first - 1 })
+    let answer: () => void = () => undefined
+    jest.spyOn(api.auditLog, 'list').mockReturnValueOnce(new Promise((resolve) => (answer = () => resolve(next))))
+    await ask()
+    const button = screen.getByRole('button', { name: 'Change PATCH /api/n/1' })
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    const body = button.closest('tbody') as HTMLElement
+    expect(body).toHaveStyle({ opacity: '0.5' })
+    await userEvent.click(button)
+    await userEvent.click(screen.getAllByText('someone@example.org')[0] as HTMLElement)
+    button.focus()
+    expect(button).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    expect(router.state.location.search).toBe(address)
+    expect(screen.getByText('Select an entry to see what changed.')).toBeInTheDocument()
+    expect(await axe(await table())).toHaveNoViolations()
+    answer()
+    const name = `Change PATCH /api/n/${String(first)}`
+    await waitFor(() => expect(screen.getByRole('button', { name })).not.toHaveAttribute('aria-disabled'))
+    expect(body).not.toHaveStyle({ opacity: '0.5' })
+    await userEvent.click(screen.getByRole('button', { name }))
+    expect(await screen.findByRole('heading', { name: 'Change' })).toBeInTheDocument()
   })
 
   it('says when the page in the address is past the last, with a way back', async () => {
