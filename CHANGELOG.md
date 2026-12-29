@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Recording worklist** ([spec](specs/041-recording-worklist/spec.md), Git Issue #41, F5): the library links to a page
+  that lists a language's letters, syllables, words and sentences that still need a recording, what a game needs first,
+  and names the games. Staff narrow it by kind and by game. Editors upload a recording, with an optional note, straight
+  from the row, and the item leaves the list; a letter stays until each of its sounds is recorded. The page also shows
+  what each game switched on in the language still needs, with how many items the library does not have yet. Placeholders
+  for those items, and recording in the browser, come later. Needs the API's part, which is released first.
 - **Every recording is kept** ([spec](specs/039-audio-managed-asset/spec.md), Git Issue #39, F3): a letter's, word's,
   syllable's or sentence's panel in the library has "Recordings", which lists every recording the apps were ever served,
   newest first, to play and compare: its number, its note, who uploaded it (editors see that) and when, with the one
