@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
@@ -99,6 +99,25 @@ describe('UploadRecordingDialog (Git Issue 41, US2)', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
     expect(upload).toHaveBeenLastCalledWith(seedIds.word('cat'), expect.any(File), 'take 2')
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('keeps the file and the note as they were sent while a recording uploads', async () => {
+    const { mock } = await open()
+    let fail: (error: Error) => void = () => undefined
+    const upload = jest.spyOn(mock.api.words, 'uploadAudio').mockReturnValueOnce(new Promise((_resolve, reject) => (fail = reject)))
+    const file = mp3()
+    await user().upload(fileField(), file)
+    const note = screen.getByLabelText('Note about the recording (optional)')
+    await user().type(note, 'take 1')
+    await user().click(send())
+    expect(fileField()).toBeDisabled()
+    await user().type(note, ' and more')
+    expect(note).toHaveValue('take 1')
+    act(() => fail(new ApiError('Storage is full', 500)))
+    expect(await screen.findByText('Storage is full')).toBeInTheDocument()
+    expect(fileField()).toBeEnabled()
+    await user().click(send())
+    await waitFor(() => expect(upload).toHaveBeenLastCalledWith(seedIds.word('cat'), file, 'take 1'))
   })
 
   it('does not close while a recording uploads', async () => {

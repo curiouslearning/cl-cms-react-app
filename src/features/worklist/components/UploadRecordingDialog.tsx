@@ -119,17 +119,19 @@ export function UploadRecordingDialog({
         <Stack component="form" noValidate onSubmit={(event: FormEvent) => void submit(event)} sx={{ gap: 2 }}>
           <Field>
             <Label htmlFor={`${id}-file`}>Audio file</Label>
+            {/* What is being sent stays what the form shows; the note keeps its focus, so it only ignores typing. */}
             <Input
               id={`${id}-file`}
               type="file"
               accept={acceptFor('audio')}
+              disabled={busy}
               aria-describedby={problem ? `${id}-problem` : `${id}-hint`}
               aria-invalid={problem ? true : undefined}
               onChange={pick}
             />
             {problem ? <ErrorText id={`${id}-problem`}>{problem}</ErrorText> : <Muted id={`${id}-hint`}>MP3, WAV, OGG or WebM, up to 5 MB.</Muted>}
           </Field>
-          <NoteField label="Note about the recording (optional)" value={note} onChange={setNote} />
+          <NoteField label="Note about the recording (optional)" value={note} onChange={(next) => (busy ? undefined : setNote(next))} />
           <DialogFooter>
             <Button type="button" variant="outline" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : onClose(attempted))}>
               Cancel
