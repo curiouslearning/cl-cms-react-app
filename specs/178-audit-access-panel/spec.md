@@ -39,7 +39,7 @@ and the role and languages the person had before and has after.
    from the CMS, or whose name can't be loaded, shows by its code.
 5. **Given** the entry holds access, **When** it is opened, **Then** the closing sentence says that the role and languages
    are kept and no other value is. **Given** it holds none, **Then** the sentence says that this change's values are not
-   kept, as before.
+   kept.
 
 ---
 
@@ -100,7 +100,8 @@ A person trying the CMS on sample data changes someone on Users and finds the en
 
 - **SC-001**: From one opened entry an admin can say who changed a person's access, when, and what it was before and is
   after, without another page. (The person is named by their id, as the API records them.)
-- **SC-002**: A page of the log from an API without the field shows exactly what it showed before.
+- **SC-002**: A page of the log from an API without the field shows the same facts as before; only the closing
+  sentence now speaks of the entry's own change ("this change"), so that it stays true.
 
 ## Clarifications
 
