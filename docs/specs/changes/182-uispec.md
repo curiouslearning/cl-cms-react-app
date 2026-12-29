@@ -1,1 +1,1 @@
-- George Dzavashvili — Rolling back to the live revision after a later attempt (Git Issue #182): S27 offers "Roll back to this" on the live revision with the reason, the confirmation says it too, and AC6 is new.
+- George Dzavashvili — Rolling back to the live revision after a later attempt (Git Issue #182): S27 offers "Roll back to this" on the live revision with the reason, the confirmation says it too, and the page reads what is live again before it asks; AC6 and AC7 are new.

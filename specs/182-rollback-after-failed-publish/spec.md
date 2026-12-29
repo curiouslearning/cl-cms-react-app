@@ -36,6 +36,9 @@ and says why. This replaces "older published revisions only" (spec 025 AC5) for 
   "Roll back to this" while a publish runs.
 - Q: Which attempt does the reason name when several failed? → A: The newest one.
 - Q: Does focus stay after the rollback? → A: Yes: the restored revision is then an older one and keeps its button.
+- After the review: while the later attempt runs the reason is "Revision 4 is still running."; when the live revision is
+  not loaded, the "Live revision" card says where to find it; and the page reads the live revision and the newest
+  attempt again before it asks, and asks nothing when either changed (FR-006).
 - Analyze (5 requirements, 7 tasks, all covered; no critical finding): the mock's story comes first in the tasks although
   it is the second by priority, as the page's cases run on it.
 
@@ -90,7 +93,7 @@ A developer or tester who uses the page without a server gets the same answers a
 - Several failed attempts follow the live revision: the reason names the newest one.
 - The history could not be read: no buttons show, as today.
 - The live revision is on a later page of the history (20 or more failed attempts after it): the button shows with it
-  once that page is loaded.
+  once that page is loaded, and until then the "Live revision" card says so.
 - The server is older than its half of this change: it still answers `ROLLBACK_TARGET_LIVE`, and the page says "Revision
   3 is already live."
 
@@ -105,6 +108,10 @@ A developer or tester who uses the page without a server gets the same answers a
 - **FR-003**: The confirmation for the live revision MUST give the reason too; every other confirmation stays as it is.
 - **FR-004**: The page MUST NOT offer it when the live revision is the newest, nor to a contributor.
 - **FR-005**: The sample data's rollback MUST accept and refuse the live revision as the server does.
+
+- **FR-006**: Before the confirmation the page MUST read the live revision and the newest attempt again, and when either
+  changed MUST ask nothing, say so and show the current data. The time between this check and the rollback stays open
+  until the server can refuse on the live number the editor saw (a follow-up).
 
 ## Success Criteria *(mandatory)*
 
