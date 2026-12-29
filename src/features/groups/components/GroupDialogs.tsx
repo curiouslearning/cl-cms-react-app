@@ -23,6 +23,7 @@ import { givableManifests } from '../model/groupWords'
 const CODE_MAX = 32
 const NAME_MAX = 200
 const DESCRIPTION_MAX = 2000
+const CLOSED = 'Someone else closed this group, so it takes no changes. Reopen it first.'
 
 /** The name and description fields. The CMS holds nobody's personal details (R-43), and these are free text. */
 function NameFields({
@@ -144,14 +145,18 @@ export function EditGroupDialog({ open, ...form }: EditGroupProps & { readonly o
 }
 
 function EditGroupForm({ group, onClose, onSave }: EditGroupProps) {
-  const [name, setName] = useState(group.name)
-  const [description, setDescription] = useState(group.description)
+  // Null until typed in: a field left alone follows the group when it is loaded again.
+  const [typedName, setName] = useState<string | null>(null)
+  const [typedDescription, setDescription] = useState<string | null>(null)
+  const name = typedName ?? group.name
+  const description = typedDescription ?? group.description
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const closed = group.status === 'closed'
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (saving) return
+    if (saving || closed) return
     if (name.trim() === '') {
       setError('Give the group a name.')
       return
@@ -177,12 +182,12 @@ function EditGroupForm({ group, onClose, onSave }: EditGroupProps) {
           <DialogDescription>{`The code ${group.code} stays as it is.`}</DialogDescription>
         </DialogHeader>
         <NameFields prefix="edit-group" name={name} description={description} onName={setName} onDescription={setDescription} />
-        {error ? <ErrorText>{error}</ErrorText> : null}
+        {closed || error ? <ErrorText>{closed ? CLOSED : error}</ErrorText> : null}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" disabled={saving} aria-disabled={closed || undefined}>
             Save
           </Button>
         </DialogFooter>
@@ -215,19 +220,21 @@ function GiveManifestForm({ group, names, onClose, onGive }: GiveManifestProps) 
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const offered = result.status === 'ready' ? givableManifests(result.data, group) : []
-  const language = offered.find((m) => m.id === chosen)?.langCode
-  const replaced = group.manifests.find((m) => m.langCode === language)
+  // Undefined too when the group, loaded again, lists the chosen one already.
+  const choice = offered.find((m) => m.id === chosen)
+  const replaced = group.manifests.find((m) => m.langCode === choice?.langCode)
+  const closed = group.status === 'closed'
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (saving) return
-    if (chosen === '') {
+    if (saving || closed) return
+    if (!choice) {
       setError('Choose a manifest.')
       return
     }
     setSaving(true)
     setError(null)
-    const refused = await onGive(chosen)
+    const refused = await onGive(choice.id)
     if (refused !== null) {
       setError(refused)
       setSaving(false)
@@ -252,7 +259,7 @@ function GiveManifestForm({ group, names, onClose, onGive }: GiveManifestProps) 
         ) : (
           <Field>
             <Label htmlFor="give-manifest">Manifest</Label>
-            <NativeSelect id="give-manifest" value={chosen} aria-describedby="give-manifest-note" onChange={(e) => setChosen(e.target.value)}>
+            <NativeSelect id="give-manifest" value={choice?.id ?? ''} aria-describedby="give-manifest-note" onChange={(e) => setChosen(e.target.value)}>
               <option value="">Choose a manifest</option>
               {offered.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -265,13 +272,13 @@ function GiveManifestForm({ group, names, onClose, onGive }: GiveManifestProps) 
             </Box>
           </Field>
         )}
-        {error ? <ErrorText>{error}</ErrorText> : null}
+        {closed || error ? <ErrorText>{closed ? CLOSED : error}</ErrorText> : null}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>
           {offered.length > 0 ? (
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" disabled={saving} aria-disabled={closed || undefined}>
               Give manifest
             </Button>
           ) : null}

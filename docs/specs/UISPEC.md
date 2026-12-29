@@ -1530,9 +1530,12 @@ content in every language."
 - "Close group" asks "Close <group>?" ("Its manifests stay listed. It takes no other change until it is reopened, and its
   code stays taken.", "Close group"); toast "Group closed". A closed group offers only "Reopen group", which asks nothing;
   toast "Group reopened". Focus goes to the other of the two.
-- Every change sends the version on screen. When someone else changed the group: the error toast "Someone else changed
-  this group. It was loaded again, so check it and try again.", and the group and the list are read again. Any other
-  refusal is "Couldn't <action>: <reason>", in the dialog when one is open, else in a toast.
+- Every change sends the version on screen. When someone else changed the group, the group and the list are read again
+  and "Someone else changed this group. It was loaded again, so check it and try again." shows. Any other refusal is
+  "Couldn't <action>: <reason>". Either shows in the dialog when one is open, else in an error toast. A dialog stays open
+  with what was typed or chosen; a field nobody typed in follows the group, and the next save uses the new version. When
+  the group is now closed, the dialog says "Someone else closed this group, so it takes no changes. Reopen it first." and
+  sends nothing.
 
 - AC1. Given anyone signed in, when they open "Groups", then every group shows, open ones first, and the note says that
   groups don't reach phones yet.

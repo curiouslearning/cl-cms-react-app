@@ -84,9 +84,6 @@ export function GroupPage({ id, onListChanged }: { readonly id: string; readonly
   )
 }
 
-/** What a write came to: done, or refused; `changed` when the group was read again, as the page no longer showed it. */
-type Written = { readonly ok: true } | { readonly ok: false; readonly changed: boolean; readonly reason: string }
-
 function GroupView({
   group,
   onChanged,
@@ -111,22 +108,21 @@ function GroupView({
   const giveButton = useRef<HTMLButtonElement>(null)
   const languages = names.status === 'ready' ? names.data : null
 
-  /** Runs one write with the version shown. A stale page reads the group again and says so; nothing is overwritten. */
-  const write = async (what: string, done: string, run: (expectedVersion: number) => Promise<Group>): Promise<Written> => {
-    if (running.current) return { ok: false, changed: false, reason: BUSY }
+  /** Runs one write with the version shown; answers why it was refused, or null. A stale page reads the group again. */
+  const write = async (what: string, done: string, run: (expectedVersion: number) => Promise<Group>): Promise<string | null> => {
+    if (running.current) return BUSY
     running.current = true
     setBusy(true)
     try {
       onChanged(await run(group.version))
       toast.show(done)
-      return { ok: true }
+      return null
     } catch (error) {
       if (error instanceof ApiError && error.code === 'GROUP_CHANGED') {
-        toast.show(CHANGED, 'error')
         await reload()
-        return { ok: false, changed: true, reason: CHANGED }
+        return CHANGED
       }
-      return { ok: false, changed: false, reason: `Couldn't ${what}: ${errorMessage(error)}` }
+      return `Couldn't ${what}: ${errorMessage(error)}`
     } finally {
       running.current = false
       setBusy(false)
@@ -134,17 +130,15 @@ function GroupView({
   }
 
   const saveDetails = async (change: GroupChange) => {
-    const written = await write('save the name and description', 'Name and description saved', (version) => api.groups.update(group.id, change, version))
-    if (!written.ok && !written.changed) return written.reason
-    setEditing(false)
-    return null
+    const refused = await write('save the name and description', 'Name and description saved', (version) => api.groups.update(group.id, change, version))
+    if (refused === null) setEditing(false)
+    return refused
   }
 
   const give = async (manifestId: string) => {
-    const written = await write('give the manifest', 'Manifest given', (version) => api.groups.give(group.id, manifestId, version))
-    if (!written.ok && !written.changed) return written.reason
-    setGiving(false)
-    return null
+    const refused = await write('give the manifest', 'Manifest given', (version) => api.groups.give(group.id, manifestId, version))
+    if (refused === null) setGiving(false)
+    return refused
   }
 
   const takeAway = async (manifest: GroupManifest) => {
@@ -157,9 +151,9 @@ function GroupView({
       destructive: true,
     })
     if (!ok) return
-    const written = await write('take the manifest away', 'Manifest taken away', (version) => api.groups.take(group.id, manifest.manifestId, version))
-    if (written.ok) giveButton.current?.focus()
-    else if (!written.changed) toast.show(written.reason, 'error')
+    const refused = await write('take the manifest away', 'Manifest taken away', (version) => api.groups.take(group.id, manifest.manifestId, version))
+    if (refused === null) giveButton.current?.focus()
+    else toast.show(refused, 'error')
   }
 
   // The button used is gone after a close or a reopen: focus goes to the other one once the answer renders.
@@ -186,12 +180,12 @@ function GroupView({
     }
     // Set before the write, so the render of its answer finds it.
     focusStatus.current = true
-    const written = await write(closing ? 'close the group' : 'reopen the group', closing ? 'Group closed' : 'Group reopened', (version) =>
+    const refused = await write(closing ? 'close the group' : 'reopen the group', closing ? 'Group closed' : 'Group reopened', (version) =>
       api.groups.update(group.id, { status }, version),
     )
-    if (written.ok) return
+    if (refused === null) return
     focusStatus.current = false
-    if (!written.changed) toast.show(written.reason, 'error')
+    toast.show(refused, 'error')
   }
 
   const copyCode = async () => {

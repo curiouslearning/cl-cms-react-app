@@ -78,6 +78,12 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
 
 - [X] T016 The full gates' results: `docs/specs/changes/65-testspec-7.md` and `test-plan.md` section 6.
 
+## Phase 7: The independent review
+
+- [X] T017 A change by someone else no longer closes the name or give dialog: the group is loaded again behind it, the typed
+  text or the choice stays, and the next save uses the new version; a group closed meanwhile is named. UISPEC S41,
+  DEVSPEC 7.6. Tests: `GroupPage.spec.tsx`.
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T013 last. Nothing runs in parallel: the page's

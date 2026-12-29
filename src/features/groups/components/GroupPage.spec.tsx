@@ -103,15 +103,33 @@ describe('GroupPage: name and description (Git Issue 65, US1)', () => {
     expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue('North')
   })
 
-  it('overwrites nothing when someone else changed the group: it says so and shows the group as it is now', async () => {
+  it('keeps the typed text when someone else changed the group: it loads the group again, says so, and saves over the new version', async () => {
     const { api, group } = await open()
     const dialog = await edit()
-    await api.groups.update(group.id, { name: 'Changed by a colleague' }, group.version)
+    await api.groups.update(group.id, { name: 'Changed by a colleague', description: 'Eleven schools.' }, group.version)
     await userEvent.type(dialog.getByRole('textbox', { name: 'Name' }), ' 2')
     await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
-    expect(await screen.findByText('Someone else changed this group. It was loaded again, so check it and try again.')).toBeInTheDocument()
-    expect(await screen.findByRole('heading', { level: 2, name: 'Changed by a colleague' })).toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(await dialog.findByRole('alert')).toHaveTextContent('Someone else changed this group. It was loaded again, so check it and try again.')
+    expect(screen.getByRole('heading', { level: 2, name: 'Changed by a colleague', hidden: true })).toBeInTheDocument()
+    expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue('Pilot schools, north 2')
+    // A field nobody typed in follows the group, so saving puts nothing old back.
+    expect(dialog.getByRole('textbox', { name: 'Description (optional)' })).toHaveValue('Eleven schools.')
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Pilot schools, north 2' })).toBeInTheDocument()
+    expect(await api.groups.get(group.id)).toMatchObject({ name: 'Pilot schools, north 2', description: 'Eleven schools.', version: group.version + 2 })
+  })
+
+  it('says so in the dialog when someone else closed the group, and sends nothing more', async () => {
+    const { api, group } = await open()
+    const dialog = await edit()
+    await api.groups.update(group.id, { status: 'closed' }, group.version)
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Name' }), ' 2')
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
+    expect(await dialog.findByRole('alert')).toHaveTextContent('Someone else closed this group, so it takes no changes. Reopen it first.')
+    expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue('Pilot schools, north 2')
+    const update = jest.spyOn(api.groups, 'update')
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
+    expect(update).not.toHaveBeenCalled()
   })
 })
 
@@ -168,6 +186,38 @@ describe('GroupPage: give and take away (Git Issue 65, US1)', () => {
     await api.gameManifests.remove(pilot.id, pilot.version)
     await userEvent.click(dialog.getByRole('button', { name: 'Give manifest' }))
     expect(await dialog.findByRole('alert')).toHaveTextContent(/^Couldn't give the manifest: /)
+  })
+
+  it('keeps the choice when someone else changed the group: the dialog says so, and gives it at the new version', async () => {
+    const { api, group } = await open()
+    const pilot = await api.gameManifests.create({ purpose: 'pilot', langCode: 'en', name: 'English pilot' })
+    const dialog = await openGive()
+    await userEvent.selectOptions(await dialog.findByRole('combobox', { name: 'Manifest' }), pilot.id)
+    await api.groups.update(group.id, { description: 'Eleven schools.' }, group.version)
+    await userEvent.click(dialog.getByRole('button', { name: 'Give manifest' }))
+    expect(await dialog.findByRole('alert')).toHaveTextContent(/^Someone else changed this group\./)
+    expect(dialog.getByRole('combobox', { name: 'Manifest' })).toHaveValue(pilot.id)
+    await userEvent.click(dialog.getByRole('button', { name: 'Give manifest' }))
+    expect(await table().findByRole('link', { name: 'English pilot' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('asks to choose again when someone else gave the chosen manifest, and says so when the group was closed', async () => {
+    const { api, group } = await open()
+    const pilot = await api.gameManifests.create({ purpose: 'pilot', langCode: 'en', name: 'English pilot' })
+    const other = await api.gameManifests.create({ purpose: 'other', langCode: 'en', name: 'English demo' })
+    const dialog = await openGive()
+    await userEvent.selectOptions(await dialog.findByRole('combobox', { name: 'Manifest' }), pilot.id)
+    await api.groups.give(group.id, pilot.id, group.version)
+    await userEvent.click(dialog.getByRole('button', { name: 'Give manifest' }))
+    expect(await dialog.findByRole('alert')).toHaveTextContent(/^Someone else changed this group\./)
+    expect(dialog.getByRole('combobox', { name: 'Manifest' })).toHaveValue('')
+    await userEvent.click(dialog.getByRole('button', { name: 'Give manifest' }))
+    expect(dialog.getByRole('alert')).toHaveTextContent('Choose a manifest.')
+    await api.groups.update(group.id, { status: 'closed' }, group.version + 1)
+    await userEvent.selectOptions(dialog.getByRole('combobox', { name: 'Manifest' }), other.id)
+    await userEvent.click(dialog.getByRole('button', { name: 'Give manifest' }))
+    await waitFor(() => expect(dialog.getByRole('alert')).toHaveTextContent(/^Someone else closed this group/))
   })
 
   it('takes a manifest away once confirmed, and nothing when it is not', async () => {
