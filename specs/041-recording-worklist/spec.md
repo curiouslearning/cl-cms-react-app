@@ -91,7 +91,9 @@ requirements ask for that the library does not have.
 - A letter with no sound yet: the row says so; there is no upload, and the item's link leads to the library to add one.
 - Another language is picked while a game's filter is set: the filters are cleared, as a game belongs to one language.
 - The address names a game that is not switched on any more: the API's message shows with "Clear filters".
-- The last item of the last page is uploaded: the list goes back to the page that is now the last.
+- An upload on a later page: the list is read from its first page, as the rows move up.
+- An upload fails because the item was deleted, or is saved without an answer: closing the dialog reads the list again.
+- A game whose requirements are met: it needs no recording, whatever is unrecorded (the API review's M1).
 - An item recorded by somebody else meanwhile: the upload becomes its next version (R-60); the list then no longer has it.
 
 ## Requirements *(mandatory)*
@@ -100,12 +102,12 @@ requirements ask for that the library does not have.
 
 - **FR-001**: The library page MUST link to the worklist for every staff role, and the worklist back to the library.
 - **FR-002**: The page MUST show, for the current language, the API's worklist in its order: item, kind, what is missing,
-  who needs it, drafts waiting.
+  who needs it, recordings waiting for review (for a letter per sound), and always how many show, announced.
 - **FR-003**: It MUST filter by kind and by game, and page by 50, with the view in the address.
 - **FR-004**: Editors MUST be able to upload a file with an optional note for each missing recording; the list MUST be read
   again after it.
 - **FR-005**: Contributors MUST see no upload control; reviewers MUST not reach the page.
-- **FR-006**: It MUST list the games switched on in the language with what each still needs.
+- **FR-006**: It MUST list the games switched on in the language with what each still needs, how many more items included.
 - **FR-007**: Loading, empty, no-match and failed states MUST each say what they are; the page MUST have no axe violation, in
   the light and dark themes, and be usable at phone width.
 

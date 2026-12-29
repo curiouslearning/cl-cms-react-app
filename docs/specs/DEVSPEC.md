@@ -443,7 +443,7 @@ Git Issue #122 from the API's pull request #156 at `23677c4`, not yet on its `de
 `state` on manifests and the drop reason `manifest-in-development`: the two parts are released together; refreshed for
 Git Issue #172 from the API's branch `172-release-cleanup` at `72cbfde9`, with the audit log's change entries and the
 descriptions that YAML cut at a comma made whole; and for Git Issue #61 from the API's branch at `beb35397` (after #171), which adds
-the review schemas, the two roles, `reviewLanguages`, `expectedRole`, `expectedReviewLanguages` and the session's `canAddReviewers`; and for Git Issue #41 from the API's branch `41-recording-worklist` at `2d1a3b97`, which adds the worklist's schemas). Its
+the review schemas, the two roles, `reviewLanguages`, `expectedRole`, `expectedReviewLanguages` and the session's `canAddReviewers`; and for Git Issue #41 from the API's branch `41-recording-worklist` at `b215d530`, which adds the worklist's schemas). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
@@ -747,15 +747,19 @@ works in the current language (section 11) and carries the picker in its header,
 - **View in the URL** (`model/worklistParams.ts`): `type` (`grapheme`, `syllable`, `word`, `sentence`), `neededBy` (`any`
   or a game's id) and `page`, 50 rows each; an unknown value is read as unset, and every change replaces the history
   entry. Picking another language clears them, and no request goes out for the new language with the old game.
-- The last answer of the language stays for the filters, the games and the pages while the next one loads; a page past the
-  end goes back to the last one. A 400 with a game in the filter shows the API's message with "Clear filters".
+- The last answer of the language stays for the filters and the games while the next one loads, and for the page buttons
+  while another page of the same view does; a page past the end goes back to the last one. `FilterBar`'s `summary` is a
+  `role="status"` that is always there, empty while a view loads. A 400 with a game in the filter shows the API's message with "Clear filters".
 - `WorklistGames` shows the answer's `games`; `WorklistTable` the rows, with a button for each missing recording for
   editors. `UploadRecordingDialog` checks the file (`checkFile`) and calls what the library's panel calls:
   `uploadAudio(id, file, note?)` of words, syllables and sentences, or `graphemes.uploadSoundAudio(id, soundId, file,
-  note?)`. After it the page reads the list again and moves focus to its heading.
+  note?)`. After it the page goes to page 1, or reads page 1 again, and moves focus to its heading: a page is of the list
+  as it is when read. A recording saved onto the answer on screen has no upload until the next answer. A dialog closed
+  after a failed attempt (`onClose(attempted)`) reads the same page again.
 - The mock (`mock/worklist.ts`) works the list out from its own library. Its requirement checks match no library item, so a
-  game's need comes from the rules in force there (`MockRequirementLists.rules`): an unrecorded item that a rule with an
-  `audioRequired` validation counts.
+  game's need comes from the rules in force there (`MockRequirementLists.rules`): an unrecorded item that fails the `audioRequired`
+  validation of a rule that is short of items, unless its text is too long for the rule. It does not count a word's stones
+  (`maxStones`). It sorts with the API's collation and refuses a bad `type`, `limit` or `offset` with 400.
 
 ## 14. Graphemes (R-10, R-11, R-12)
 

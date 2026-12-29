@@ -135,7 +135,8 @@ Notes on what is partly built in the web app, as found while writing these specs
   Removing a recording says it is kept, and deleting a language that has recordings shows the API's refusal (R-09). Not built: an old snapshot's recordings and a deleted
   item's (the API answers both; the web has no screen that shows either). The API's part releases first.
 - R-63: the Recording worklist page (Git Issue #41) lists a language's letters, syllables, words and sentences without a
-  recording, by kind and by game, and what each game switched on there still needs. An editor's upload takes a note and
+  recording, by kind and by game, and what each game switched on there still needs: a game whose
+  requirements are met needs no recording. An editor's upload takes a note and
   becomes the item's served recording (R-60). Not built, slice 2 of the issue: placeholders for the items a new game
   needs (the page only counts them), and recording in the browser. The API's part releases first.
 - R-56: the content form (Git Issue #120) shows a document's pending drafts as a note and a shown draft as a

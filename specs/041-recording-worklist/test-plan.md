@@ -52,6 +52,12 @@
 | A game not switched on any more | `WorklistPage.spec.tsx` "offers another try…, and a way out…" | Pass |
 | A page past the end | `WorklistPage.spec.tsx` "pages by 50…" | Pass |
 | A value the page does not know in the address | `worklistParams.spec.ts` | Pass |
+| A rule already met, a text too long, a picture's draft (mock) | `mock/worklist.spec.ts` | Pass |
+| The count while another view loads | `WorklistPage.spec.tsx` "announces how many show…" | Pass |
+| An upload from a later page, the last row of the last page | `WorklistPage.spec.tsx` "reads from the first page…", "goes from a later page…" | Pass |
+| A list that cannot be read again after an upload | `WorklistPage.spec.tsx` "says so when the list cannot be read again…" | Pass |
+| The item deleted meanwhile | `WorklistPage.spec.tsx` "reads the list again when the dialog is closed after a failed upload…" | Pass |
+| The file or the note changed while a recording uploads | `UploadRecordingDialog.spec.tsx` "keeps the file and the note…" | Pass |
 | Closing while a recording uploads | `UploadRecordingDialog.spec.tsx` "does not close while…" | Pass |
 
 ## 5. Manual & Exploratory Checklist
@@ -61,6 +67,7 @@
   row left, focus on "To record", no wider than the screen, no console error, nothing asked of another host
 - [ ] A row with a game under "Needed by" and a game's counts: seen in the specs only, as the sample data has no
   requirements list in use
+- [ ] The changes after the reviews (T011 to T021) by eye: not looked at in a browser, seen in the specs only
 - [ ] Keyboard only; a screen reader on the table, the dialog and the range of the pages
 - [ ] Safari, Firefox and Edge
 - [ ] Against a real API: an upload, a letter with two sounds, an AI client's draft

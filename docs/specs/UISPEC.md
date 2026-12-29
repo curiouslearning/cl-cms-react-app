@@ -588,33 +588,39 @@ and the link "Back to the library". Contributors see "Contributors have read-onl
 and last crumb stay "Library".
 
 **What each game needs** (a card): a table with one row for each game switched on in the language, publishable or not:
-"Game", "Items to record" and "Items not in the library" ("Up to 12", as two rules may ask for the same item; 0 when
-none). A game whose check could not run says "The check couldn't run: <reason>"; one without a list says "No requirements
+"Game", "Still needs" (how many more items its rules ask for that pass their checks: "15 more", or "Nothing more"),
+"Items to record" (0 when its rules are met, whatever is unrecorded) and "Items not in the library" ("Up to 12", as two
+rules may ask for the same item; 0 when none). A game whose check could not run says "The check couldn't run: <reason>"; one without a list says "No requirements
 list in use, so nothing is checked". Without a game: "No game is switched on in Swahili."
 
 **Filters** (a `FilterBar`), kept in the address, each going back to page 1: "Kind of item" ("Any kind", then "Letters
 (4)", "Syllables", "Words", "Sentences", with how many of each the whole worklist has) and "Needed by" ("Needed or not",
 "Needed by a game", then each game switched on). Picking another language clears them: a game belongs to one language.
+At the end a polite status "Showing 50 of 214 · Page 1 of 5" (without the page when there is one), empty while a view loads.
 
 **To record** (a card with the table "Items to record in Swahili"), 50 a page: "Item" (its text in its own language, a
-link to its panel in S10, with its meaning and pronunciation, and "Draft waiting" when a picture or recording waits for
-review there), "Kind", "To record" (for a letter each sound without a recording, by its label; "No sound yet: add one in
+link to its panel in S10, with its meaning and pronunciation, and "Draft waiting" when a recording sent for it waits for
+review there; a picture does not count), "Kind", "To record" (for a letter each sound without a recording, by its label in the language's
+script and its IPA in brackets, with its own "Draft waiting"; "No sound yet: add one in
 the library" for a letter without a sound) and "Needed by" (the games' names, or "No game"). What a game needs comes
-first, then letters, syllables, words and sentences, each by text. "Previous", "Next" and "1 to 50 of 214" as in S39.
+first, then letters, syllables, words and sentences, each by text. "Previous", "Next" and "1 to 50 of 214" as in S39,
+which leave while another filter loads.
 Editors have "Upload" beside each missing recording, named "Upload the recording of the word kitabu" or "Upload the
 recording of the letter c, sound /k/"; contributors have none.
 
 **Upload a recording** (a dialog): the item (and the sound) in words, "Audio file" ("MP3, WAV, OGG or WebM, up to 5 MB."),
 "Note about the recording (optional)", "Cancel" and "Upload recording". No file, a file of another type or one over 5 MB
-is explained at the field and nothing is sent. While it uploads the button says "Uploading…" and the dialog cannot be
-closed. A failed upload keeps the dialog open with the reason, the file and the note. A saved one closes it, says "Audio
-saved", reads the page again and moves focus to the heading "To record".
+is explained at the field and nothing is sent. While it uploads a polite status says "Uploading…", the file and the note
+cannot be changed and the dialog cannot be closed. A failed upload keeps the dialog open with the reason above its
+buttons (the file field is not marked), the file and the note; closing it then reads the page again, as the item may be
+gone or already recorded. A saved one closes it, says "Audio saved" and reads the list from its first page, as the rows
+move up; until then its row says "Saved" instead of "Upload". Both move focus to the heading "To record".
 
 | State | Visible |
 |---|---|
 | Loading | "Loading…" in the card; the filters and the games stay while another view of the same language loads |
 | Failed | "Couldn't load the worklist: <message>" with "Try again" |
-| A game that is not switched on any more | The API's message with "Clear filters" |
+| A game that is not switched on, or one of another language in a link | The API's message with "Clear filters", which shows the whole list |
 | Nothing left | "Nothing in Swahili is waiting for a recording." |
 | Nothing matches the filters | "No item matches these filters." with "Clear filters" |
 | A page past the end | Goes back to the page that is now the last |
@@ -1642,7 +1648,7 @@ Contributors can open every page except the guarded ones and see the same data. 
 "Contributors have read-only access to languages." (S7), "…to the library." (S10, S40), "…to contents." (S14, S19),
 "…to manifests." (S36, once for the page and the S37 panel beside it). On
 S20 contributors see read-only engine settings and no version actions; on S27 no Publish or rollback; on S28 only
-upload-only tokens. They can reserve slugs and upload on S26.
+upload-only tokens. On S26 they reserve slugs and have no upload cards.
 
 ### 7.3 Confirmations
 

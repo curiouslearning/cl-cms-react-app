@@ -1,2 +1,3 @@
-- George Dzavashvili — Recording worklist, the web half of Git Issue #41 (`specs/041-recording-worklist`): new section 31.5, the mock's `worklist.spec.ts`, the page in the per-role accessibility sweep, the link in `LibraryPage.spec.tsx`, the contract fixture and R-63's coverage; 30 test blocks added, none removed.
+- George Dzavashvili — Recording worklist, the web half of Git Issue #41 (`specs/041-recording-worklist`): new section 31.5, the mock's `worklist.spec.ts`, the page in the per-role accessibility sweep, the link in `LibraryPage.spec.tsx`, the contract fixture and R-63's coverage; 42 test blocks added, none removed.
 - George Dzavashvili — The recording worklist's full gates (Git Issue #41): new entry in section 7.
+- George Dzavashvili — Recording worklist after the reviews (Git Issue #41): sections 9, 14 and 31.5 count and describe the added blocks.
