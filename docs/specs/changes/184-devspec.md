@@ -1,1 +1,2 @@
 - George Dzavashvili — Section 2 gives `react-router` as `^7.18.8` and Vite as `^8.3.8`, raised to take the fixes for the open advisories (Git Issue curiouslearning/cl-cms-express-api#184).
+- George Dzavashvili — Section 2 records that `overrides` holds `parse5` at `8.1.1` for the test DOM, because no `7.x` release fixes its advisory (Git Issue curiouslearning/cl-cms-express-api#184).

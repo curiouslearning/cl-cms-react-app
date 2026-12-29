@@ -38,7 +38,7 @@ From `package.json` (ranges as written there) and `.specify/memory/constitution.
 | Forms from JSON Schema | `@rjsf/core`, `@rjsf/mui`, `@rjsf/utils`, `@rjsf/validator-ajv8` `^6.11.0`; `ajv` `^8.20.0` (draft 2020-12) |
 | Google sign-in | `@firebase/app` `0.16.2`, `@firebase/auth` `1.13.6` (exact pins), loaded on demand only |
 | Build and dev server | Vite `^8.3.8` (Rolldown), `@vitejs/plugin-react` `^6.1.1` |
-| Tests | Jest `^30.5.2` with `babel-jest` (`babel.config.cjs`), jsdom, Testing Library, `user-event`, `jest-axe` |
+| Tests | Jest `^30.5.2` with `babel-jest` (`babel.config.cjs`), jsdom, Testing Library, `user-event`, `jest-axe`; `overrides` holds the DOM's HTML parser `parse5` at `8.1.1` (jsdom asks for `^7.2.1`, which has no fixed release) |
 | Lint | oxlint `^1.81.0` |
 | Browser smoke check | `playwright-core` `^1.63.0` driving an installed Edge or Chrome (`scripts/smoke-prod.mjs`) |
 | Node | `engines.node >=22.18`; CI and the Docker build stage use Node `22.23.3` |
