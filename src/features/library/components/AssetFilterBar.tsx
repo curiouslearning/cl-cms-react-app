@@ -2,20 +2,22 @@ import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import { useEffect, useRef, useState } from 'react'
 
-import type { AppSummary } from '@/shared/api'
+import { REVIEW_STATES, type AppSummary } from '@/shared/api'
 import { Button } from '@/shared/ui/button'
 import { FilterBar } from '@/shared/ui/filter-bar'
 import { Input } from '@/shared/ui/input'
 import { ErrorText } from '@/shared/ui/layout'
 import { NativeSelect } from '@/shared/ui/native-select'
 
-import { MAX_QUERY_LENGTH, pageCount, type LibraryView } from '../model/libraryParams'
+import { MAX_QUERY_LENGTH, pageCount, reviewOf, type LibraryView } from '../model/libraryParams'
+import { REVIEW_LABELS } from '../model/reviews'
 
 export const SEARCH_DEBOUNCE_MS = 300
 
 export interface FilterChange {
   readonly audio?: LibraryView['audio']
   readonly mediaDrafts?: LibraryView['mediaDrafts']
+  readonly review?: LibraryView['review']
   readonly usedBy?: LibraryView['usedBy']
   readonly q?: string
 }
@@ -37,7 +39,7 @@ export interface AssetFilterBarProps {
 }
 
 /**
- * The filters above the table (spec 016, FR-007 to FR-009): audio state, a draft waiting for review (Git Issue 83), the app using the item, a text search
+ * The filters above the table (spec 016, FR-007 to FR-009): audio state, a draft waiting for review (Git Issue 83), the review state (Git Issue 40), the app using the item, a text search
  * (debounced), and the "Showing X of N · snapshot <id>" summary. Its polite status text changes only when a result set
  * arrives, so a screen reader hears it once per result, not per keystroke.
  */
@@ -96,6 +98,14 @@ export function AssetFilterBar({ view, languageCode, apps, onChange, onClear, re
           <option value="any">Any drafts</option>
           <option value="pending">Draft waiting</option>
           <option value="none">No draft waiting</option>
+        </NativeSelect>
+        <NativeSelect compact aria-label="Review" value={view.review} onChange={(e) => onChange({ review: reviewOf(e.target.value) })}>
+          <option value="any">Any review</option>
+          {REVIEW_STATES.map((state) => (
+            <option key={state} value={state}>
+              {REVIEW_LABELS[state]}
+            </option>
+          ))}
         </NativeSelect>
         <NativeSelect compact aria-label="Used by" value={view.usedBy} onChange={(e) => onChange({ usedBy: e.target.value })}>
           <option value="any">Used by any app</option>

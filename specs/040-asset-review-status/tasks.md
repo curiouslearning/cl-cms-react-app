@@ -14,7 +14,7 @@ seen failing before its code. One commit per task, fast mode. Source comments sa
 
 Independent test: "Review: Not reviewed" lists only such items, and each row says its state.
 
-- [ ] T002 [US1] The words of the states (`src/features/library/model/reviews.ts`), the "Review" column
+- [X] T002 [US1] The words of the states (`src/features/library/model/reviews.ts`), the "Review" column
   (`components/AssetTable.tsx`) and select (`components/AssetFilterBar.tsx`), and the address
   (`model/libraryParams.ts`, `components/LibraryPage.tsx`). Tests: their specs
 

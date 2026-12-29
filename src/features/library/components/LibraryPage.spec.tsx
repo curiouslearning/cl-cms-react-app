@@ -239,12 +239,29 @@ describe('LibraryPage: the table (spec 016, US1 and US2)', () => {
     await waitFor(() => expect(shown()).toHaveTextContent('Showing 1 of 1'))
   })
 
+  // Git Issue 40: the seeded letter "c" has a problem.
+  it('says the review state of each row, and the filter finds and clears it', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const assets = jest.spyOn(mock.api.library, 'assets')
+    const { router } = render('/library', 'user', mock)
+    await table()
+    expect(rowOf('c').getByText('Problem found')).toBeInTheDocument()
+    expect(rowOf('e').getByText('Not reviewed')).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Review' }), 'problemFound')
+    await waitFor(() => expect(assets).toHaveBeenLastCalledWith({ language: 'en', type: 'grapheme', review: 'problemFound', limit: 50, offset: 0 }))
+    expect(Object.fromEntries(search(router))).toEqual({ tab: 'letters', review: 'problemFound' })
+    await waitFor(() => expect(shown()).toHaveTextContent('Showing 1 of 1'))
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search by text' }), 'zz')
+    await userEvent.click(await screen.findByRole('button', { name: 'Clear filters' }))
+    await waitFor(() => expect(Object.fromEntries(search(router))).toEqual({ tab: 'letters' }))
+  })
+
   it('lists a tab’s items with the type’s column, audio and used by; the second line is "gloss · /pronunciation/"', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     await mock.api.words.uploadAudio((await mock.api.words.list('en'))[0]?.id ?? '', mp3())
     render('/library?tab=words', 'user', mock)
     const t = within(await table())
-    expect(t.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Word', 'Audio', 'Used by'])
+    expect(t.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Word', 'Audio', 'Review', 'Used by'])
     expect(t.getAllByRole('button', { name: /^(cat|dog|map)$/ }).map((b) => b.textContent)).toEqual([
       'cat“a small furry pet” · /k æ t/',
       'dog“a loyal pet that barks” · /d ɒ ɡ/',

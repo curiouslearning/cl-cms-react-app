@@ -37,6 +37,8 @@ describe('LibraryPage by keyboard alone (spec 016, T020)', () => {
     await userEvent.tab()
     expect(screen.getByRole('combobox', { name: 'Drafts' })).toHaveFocus()
     await userEvent.tab()
+    expect(screen.getByRole('combobox', { name: 'Review' })).toHaveFocus()
+    await userEvent.tab()
     expect(screen.getByRole('combobox', { name: 'Used by' })).toHaveFocus()
     await userEvent.tab()
     const searchbox = screen.getByRole('searchbox', { name: 'Search by text' })

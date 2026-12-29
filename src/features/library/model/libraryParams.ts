@@ -1,4 +1,4 @@
-import { LIBRARY_PAGE_SIZE, type AssetType } from '@/shared/api'
+import { LIBRARY_PAGE_SIZE, REVIEW_STATES, type AssetType, type ReviewState } from '@/shared/api'
 import { truncate } from '@/shared/lib/text'
 
 import { ASSET_TABS, DEFAULT_TAB, tabOf, type AssetTabId } from './assetTypes'
@@ -11,6 +11,8 @@ export interface LibraryView {
   readonly audio: 'any' | 'missing' | 'linked'
   /** Git Issue 83: the items with a picture or recording waiting for review (`pending`), or without (`none`). */
   readonly mediaDrafts: 'any' | 'pending' | 'none'
+  /** Git Issue 40: the items in this review state. */
+  readonly review: 'any' | ReviewState
   /** `'any'`, `'none'` or an app id. */
   readonly usedBy: 'any' | 'none' | string
   /** At most 100 characters. */
@@ -26,7 +28,10 @@ export const MAX_QUERY_LENGTH = 100
 /** The largest `?page` accepted: a link with more is read as page 1. */
 export const MAX_PAGE = 1_000_000
 
-export const DEFAULT_VIEW: LibraryView = { tab: DEFAULT_TAB, audio: 'any', mediaDrafts: 'any', usedBy: 'any', q: '', page: 1, asset: null }
+export const DEFAULT_VIEW: LibraryView = { tab: DEFAULT_TAB, audio: 'any', mediaDrafts: 'any', review: 'any', usedBy: 'any', q: '', page: 1, asset: null }
+
+/** A review state, or `any` for every other value. */
+export const reviewOf = (value: string | null): LibraryView['review'] => REVIEW_STATES.find((state) => state === value) ?? 'any'
 
 /** Reads the view from the URL; an unknown or malformed value falls back to its default. */
 export function parseView(params: URLSearchParams): LibraryView {
@@ -42,6 +47,7 @@ export function parseView(params: URLSearchParams): LibraryView {
     tab,
     audio,
     mediaDrafts,
+    review: reviewOf(params.get('review')),
     usedBy,
     q: truncate(params.get('q') ?? '', MAX_QUERY_LENGTH),
     page: Number.isInteger(page) && page >= 1 && page <= MAX_PAGE ? page : 1,
@@ -55,6 +61,7 @@ export function writeView(view: LibraryView): URLSearchParams {
   params.set('tab', view.tab)
   if (view.audio !== 'any') params.set('audio', view.audio)
   if (view.mediaDrafts !== 'any') params.set('mediaDrafts', view.mediaDrafts)
+  if (view.review !== 'any') params.set('review', view.review)
   if (view.usedBy !== 'any') params.set('usedBy', view.usedBy)
   if (view.q !== '') params.set('q', truncate(view.q, MAX_QUERY_LENGTH))
   if (view.page > 1) params.set('page', String(view.page))

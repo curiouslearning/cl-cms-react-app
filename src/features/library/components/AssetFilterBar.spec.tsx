@@ -62,6 +62,15 @@ describe('AssetFilterBar (spec 016, US2)', () => {
       ['pending', 'Draft waiting'],
       ['none', 'No draft waiting'],
     ])
+    // Git Issue 40.
+    const review = screen.getByRole('combobox', { name: 'Review' })
+    expect(Array.from(review.querySelectorAll('option')).map((o) => [o.value, o.textContent])).toEqual([
+      ['any', 'Any review'],
+      ['notReviewed', 'Not reviewed'],
+      ['aiChecked', 'AI checked'],
+      ['nativeReviewed', 'Native reviewed'],
+      ['problemFound', 'Problem found'],
+    ])
     const usedBy = screen.getByRole('combobox', { name: 'Used by' })
     expect(Array.from(usedBy.querySelectorAll('option')).map((o) => [o.value, o.textContent])).toEqual([
       ['any', 'Used by any app'],
@@ -79,7 +88,8 @@ describe('AssetFilterBar (spec 016, US2)', () => {
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Used by' }), 'none')
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Used by' }), 'a2')
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Drafts' }), 'pending')
-    expect(onChange.mock.calls).toEqual([[{ audio: 'missing' }], [{ usedBy: 'none' }], [{ usedBy: 'a2' }], [{ mediaDrafts: 'pending' }]])
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Review' }), 'aiChecked')
+    expect(onChange.mock.calls).toEqual([[{ audio: 'missing' }], [{ usedBy: 'none' }], [{ usedBy: 'a2' }], [{ mediaDrafts: 'pending' }], [{ review: 'aiChecked' }]])
   })
 
   it('reports the search once typing pauses for 300 ms, not per keystroke (scenario 3)', async () => {
