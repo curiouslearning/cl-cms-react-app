@@ -2,7 +2,7 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useId, useRef, useState, type FormEvent } from 'react'
 
-import { errorMessage, REVIEW_STATES, useApi, type AssetReview, type LibraryAssetDetail, type ReviewState } from '@/shared/api'
+import { errorMessage, isNotFound, REVIEW_STATES, useApi, type AssetReview, type LibraryAssetDetail, type ReviewState } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { Label } from '@/shared/ui/label'
@@ -136,6 +136,7 @@ function ReviewForm({ assetId, versionId, what, onSaved }: Omit<ReviewHistoryPro
   const [comment, setComment] = useState('')
   const [missing, setMissing] = useState<string | null>(null)
   const commentBox = useRef<HTMLTextAreaElement>(null)
+  const [gone, setGone] = useState(false)
   const { busy, error, run } = useFormAction()
 
   const submit = (event: FormEvent) => {
@@ -148,8 +149,15 @@ function ReviewForm({ assetId, versionId, what, onSaved }: Omit<ReviewHistoryPro
       return
     }
     const input = { ...(state === '' ? {} : { state }), ...(text === '' ? {} : { comment: text }) }
+    setGone(false)
     void run(async () => {
-      await (versionId === null ? api.library.addReview(assetId, input) : api.library.addRecordingReview(versionId, input))
+      try {
+        await (versionId === null ? api.library.addReview(assetId, input) : api.library.addRecordingReview(versionId, input))
+      } catch (e) {
+        if (!isNotFound(e)) throw e
+        setGone(true)
+        return
+      }
       // What was typed while it saved is kept for the next one.
       setState((now) => (now === state ? '' : now))
       setComment((now) => (now === comment ? '' : now))
@@ -186,6 +194,16 @@ function ReviewForm({ assetId, versionId, what, onSaved }: Omit<ReviewHistoryPro
         {missing ? <ErrorText id={`${id}-missing`}>{missing}</ErrorText> : null}
       </Field>
       {error ? <ErrorText>{error}</ErrorText> : null}
+      {gone ? (
+        <>
+          <ErrorText>{versionId === null ? 'This item no longer exists.' : 'This recording or its item no longer exists.'}</ErrorText>
+          <Row>
+            <Button variant="outline" size="sm" onClick={onSaved}>
+              Reload
+            </Button>
+          </Row>
+        </>
+      ) : null}
       <Row>
         <Button type="submit" size="sm" aria-disabled={busy || undefined}>
           {busy ? 'Saving…' : 'Save review'}

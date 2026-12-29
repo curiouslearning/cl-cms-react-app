@@ -532,7 +532,8 @@ reviews yet" when there is none; "Couldn't load the review history: <message>" w
 under that recording, the item's under the item. Above the history, editors get a form, named for what it is about ("Review of cat", "Review of Version 2"): "State" (starts on "Comment only",
 then the four states), "Comment" (at most 500 characters) and "Save review" ("Saving…"). Neither a state nor a comment:
 "Choose a state or write a comment"; Problem found without a comment: "Say what the problem is"; both at the comment, which
-takes the focus, and nothing is sent. A failed save shows the API's message and keeps what was typed. After a save: toast
+takes the focus, and nothing is sent. A failed save shows the API's message and keeps what was typed; when the item is gone (a 404) it says
+"This item no longer exists." ("This recording or its item no longer exists.") with "Reload", which reads the panel and the list again. After a save: toast
 "Review saved", an empty form (what was typed while it saved stays), focus still on the button, and the section, the history and the list's row show the new state.
 
 **Waiting for review** (Git Issue #83, R-58, `AssetMediaDrafts.tsx`): one bordered item per pending media draft, newest

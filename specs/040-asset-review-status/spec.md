@@ -73,7 +73,8 @@ stays "Not reviewed".
 
 - The save fails: the message is shown, what was typed stays.
 - The history cannot load: a message with "Try again"; the rest of the panel works.
-- The item was deleted meanwhile: the API's 404 is shown as the save's error.
+- The item was deleted meanwhile: the save says that the item (or the recording or its item) no longer exists and offers
+  "Reload"; what was typed stays until then.
 - An API from before this change: items and recordings read as Not reviewed.
 - A malformed `review` in the address: ignored, as the other filters are.
 

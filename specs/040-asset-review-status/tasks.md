@@ -47,7 +47,7 @@ Each has its failing test first and its own commit; UISPEC and DEVSPEC change wi
 - [X] T010 (M3) The mock's "changed since" follows the API's content fields per type (`src/shared/api/mock/library.ts`)
 - [X] T011 (M1) What is typed while a save runs stays (`components/AssetReviews.tsx`)
 - [X] T012 (M2) Each review form is named for what it is about
-- [ ] T013 (M4) A 404 at save says the item or recording no longer exists and offers Reload
+- [X] T013 (M4) A 404 at save says the item or recording no longer exists and offers Reload
 - [ ] T014 (L1) A changed field clears the refusal and an earlier error
 - [ ] T015 (L2) "Problem found needs a comment" is said before the save
 - [ ] T016 (L3) A typed draft survives closing and reopening the form
