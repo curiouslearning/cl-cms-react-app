@@ -2,7 +2,7 @@ import type { Revision, RevisionListItem } from '@/shared/api'
 import type { RollbackError } from '@/shared/api/revisionErrors'
 
 import { UNCHANGED } from './publishOutcome'
-import { describeRollbackFailure, laterAttempt, laterAttemptReason, missingApps, rollbackDescription, rolledBackSummary } from './rollbackOutcome'
+import { changedMeanwhile, describeRollbackFailure, laterAttempt, laterAttemptReason, missingApps, rollbackDescription, rolledBackSummary } from './rollbackOutcome'
 
 const answered = { message: 'The server says no', revision: 7, written: [], liveChanged: false }
 const file = (path: string, appId: string | null, langCode: string | null) => ({ path, kind: 'lang-pack', langCode, appId, engine: 'ftm', packId: 'p1' })
@@ -63,6 +63,15 @@ describe('a rollback to the live revision (Git Issue 182)', () => {
 
   it('says only that the attempt is running while it is, as nothing can be rolled back then (review, WEB-3)', () => {
     expect(laterAttemptReason(revision(4, 'running'))).toBe('Revision 4 is still running.')
+  })
+
+  it('says what changed since the page was read, and nothing when nothing did (review, WEB-1)', () => {
+    const seen = { live: 3, newest: 4 }
+    expect(changedMeanwhile(seen, { live: 3, newest: 4 })).toBeNull()
+    expect(changedMeanwhile(seen, { live: 5, newest: 5 })?.headline).toBe(
+      'The live content changed meanwhile: revision 5 is live now. Nothing was rolled back.',
+    )
+    expect(changedMeanwhile(seen, { live: 3, newest: 5 })?.headline).toBe('Revision 5 was started meanwhile. Nothing was rolled back.')
   })
 
   it('says why in the confirmation for the live revision only', () => {

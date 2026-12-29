@@ -16,7 +16,15 @@ import { SectionCard } from '@/shared/ui/section-card'
 
 import { liveCountsText } from '../model/previewWords'
 import { describeFailure } from '../model/publishOutcome'
-import { describeRollbackFailure, laterAttempt, laterAttemptReason, rollbackDescription } from '../model/rollbackOutcome'
+import {
+  changedMeanwhile,
+  describeRollbackFailure,
+  laterAttempt,
+  laterAttemptReason,
+  notChecked,
+  rollbackDescription,
+  type RollbackFailureView,
+} from '../model/rollbackOutcome'
 import { LiveRevision } from './LiveRevision'
 import { PublishFailure, PublishSuccess, type PublishOutcome } from './PublishResult'
 import { RevisionHistory } from './RevisionHistory'
@@ -98,7 +106,27 @@ export function PublishPage() {
     }
   }
 
+  /** Git Issue 182: reads again what the rollback is decided on; says why not to ask, or null when nothing changed. */
+  const checkBeforeRollback = async (): Promise<RollbackFailureView | null> => {
+    try {
+      const [now, newest] = await Promise.all([api.revisions.live(), api.revisions.list({ limit: 1, offset: 0 })])
+      return changedMeanwhile(
+        { live: liveNumber, newest: history.items[0]?.number ?? null },
+        { live: now.live?.number ?? null, newest: newest.items[0]?.number ?? null },
+      )
+    } catch (error) {
+      return notChecked(errorMessage(error))
+    }
+  }
+
   const confirmAndRollBack = async (target: RevisionListItem) => {
+    const refusal = await checkBeforeRollback()
+    if (refusal !== null) {
+      setOutcome({ kind: 'rollback-failed', view: refusal })
+      status.reload()
+      readAgain()
+      return
+    }
     const confirmed = await confirm({
       title: `Roll back to revision ${String(target.number)}?`,
       description: rollbackDescription(target, target.number === liveNumber ? attemptedSince : null),

@@ -67,6 +67,29 @@ export function rollbackDescription(target: RevisionListItem, attempt: RevisionL
   return `${why}App users get revision ${n} again${counts ? ` (${counts})` : ''}, as a new revision. The CMS content does not change.`
 }
 
+/** What a rollback is decided on: the live revision's number and the newest attempt's (Git Issue 182). */
+export interface RevisionNumbers {
+  readonly live: number | null
+  readonly newest: number | null
+}
+
+const NOT_ASKED = { since: null, missing: [], missingApps: [], live: 'unknown', liveText: null } as const
+
+/** Why the page doesn't ask to confirm: something was published or attempted since it was read. Null when nothing was. */
+export function changedMeanwhile(seen: RevisionNumbers, now: RevisionNumbers): RollbackFailureView | null {
+  if (seen.live === now.live && seen.newest === now.newest) return null
+  const what =
+    seen.live === now.live
+      ? `Revision ${String(now.newest)} was started meanwhile.`
+      : `The live content changed meanwhile: revision ${String(now.live)} is live now.`
+  return { ...NOT_ASKED, headline: `${what} Nothing was rolled back.`, next: 'Check the live revision and the history, then choose again.' }
+}
+
+/** The page couldn't read what is live before asking to confirm. */
+export function notChecked(message: string): RollbackFailureView {
+  return { ...NOT_ASKED, headline: "What is live now couldn't be read, so nothing was rolled back.", next: message }
+}
+
 type Words = Pick<FailureView, 'headline' | 'next'>
 
 function words(error: RollbackError, target: string): Words {

@@ -516,6 +516,37 @@ describe('PublishPage: rollback (spec 025, US3)', () => {
     expect(await rollbackButton(3)).toHaveAccessibleDescription(LATER_ATTEMPT)
   })
 
+  it("asks nothing and shows the current data when a colleague's publish landed meanwhile (Git Issue 182)", async () => {
+    const { controls } = renderApp({ url: '/publish', signedInAs: 'user', seed: withFailedAttempt(defaultSeed()) })
+    const button = await rollbackButton(3)
+    const revisions = controls.db.revisions
+    const three = revisions.list.find((r) => r.number === 3)
+    if (!three) throw new Error('revision 3')
+    revisions.list.push({ ...three, number: 5, startedBy: 'other@curiouslearning.org' })
+    revisions.files['5'] = revisions.files['3'] ?? []
+    await userEvent.click(button)
+    const alert = within(await screen.findByRole('alert'))
+    expect(alert.getByText('The live content changed meanwhile: revision 5 is live now. Nothing was rolled back.')).toBeInTheDocument()
+    expect(alert.getByText('Check the live revision and the history, then choose again.')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(revisions.list).toHaveLength(5)
+    await waitFor(async () => expect((await historyItems())[0]).toHaveTextContent('Revision 5PublishedLive'))
+    expect((await region('Live revision')).getByText('Revision 5')).toBeInTheDocument()
+    expect(screen.queryByText(LATER_ATTEMPT)).not.toBeInTheDocument()
+  })
+
+  it('asks nothing when what is live could not be read again, and says so (Git Issue 182)', async () => {
+    const { controls } = renderApp({ url: '/publish', signedInAs: 'user' })
+    const button = await rollbackButton(1)
+    controls.failNextRevisionsRead('Live is down', 'live')
+    await userEvent.click(button)
+    const alert = within(await screen.findByRole('alert'))
+    expect(alert.getByText("What is live now couldn't be read, so nothing was rolled back.")).toBeInTheDocument()
+    expect(alert.getByText('Live is down')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(controls.db.revisions.list).toHaveLength(3)
+  })
+
   it('says that the later attempt is still running, and why the live revision is offered once it failed (Git Issue 182)', async () => {
     const seed = defaultSeed()
     seed.revisions.running = { number: 4, startedBy: 'other@curiouslearning.org', startedAt: '2026-11-25T11:58:00.000Z', releasesAt: '2026-11-25T12:08:00.000Z' }

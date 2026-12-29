@@ -46,7 +46,7 @@ No setup or foundational phase: nothing is installed or shared.
 - [X] T008 (WEB-2) `laterAttempt` finds nothing when the history's newest revision is published: it is live itself.
 - [X] T009 (WEB-3) While the later attempt runs, the reason is "Revision <n> is still running."; the sample data lists a
   running publish in the history, as the API does; "Check again" reads the history too.
-- [ ] T010 (WEB-1) Before the confirmation the page reads the live revision and the newest attempt again; when either
+- [X] T010 (WEB-1) Before the confirmation the page reads the live revision and the newest attempt again; when either
   changed, it opens nothing, says so and shows the current data.
 - [ ] T011 (WEB-4) The live revision beyond the loaded history: the reason and where to find it, in "Live revision".
 - [ ] T012 (WEB-5) UISPEC S27: T008 to T011, and the paragraph re-wrapped.
