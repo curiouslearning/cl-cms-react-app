@@ -80,4 +80,4 @@ Each finding of the independent review is a task and a commit of its own.
   differ), and what T011 to T013 changed.
 - [X] T016 Fix T006 (review L2, L3): the two known limits in UISPEC S29; T013's other case, focus left on "Change languages" when the
   row still has it, asserted in `UsersPage.reviewers.spec.tsx`.
-- [ ] T017 The full run after the review in `test-plan.md` and `docs/specs/changes/181-testspec-7.md`.
+- [X] T017 The full run after the review in `test-plan.md` and `docs/specs/changes/181-testspec-7.md`.
