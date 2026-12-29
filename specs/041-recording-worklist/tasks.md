@@ -61,7 +61,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(041-record
 - [X] T017 L5: the recording just saved has no "Upload" while the list is read again.
 - [X] T018 L6: "Uploading…" is announced.
 - [X] T019 L8: the mock sorts as the API and refuses a bad `type`, `limit` or `offset`.
-- [ ] T020 API L3: after an upload the list is read from its first page.
+- [X] T020 API L3: after an upload the list is read from its first page.
 - [ ] T021 L9: the paths without a test; `/library/worklist` in the reviewer's redirects.
 - [ ] T022 The living documents: PRD, UISPEC (with L4 and the stale sentence of 7.2), DEVSPEC, TESTSPEC, `CHANGELOG.md`.
 - [ ] T023 The full `verify` again; `test-plan.md` and the entry in `41-testspec-7.md`.

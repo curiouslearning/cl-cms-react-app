@@ -89,11 +89,18 @@ function Worklist({ language }: { readonly language: Language }) {
   const saved = list.status === 'ready' && done?.answer === list.data ? done.recordings : []
   const uploaded = (recording: MissingRecording) => {
     if (list.status === 'ready') setDone({ answer: list.data, recordings: [...saved, recording] })
-    readAgain()
+    leaveDialog()
+    // From the first page: a page is of the list as it is when read, so on a later one the rows have moved up.
+    if (page > 1) show({ type, neededBy, page: 1 })
+    else void list.reload()
   }
-  const readAgain = () => {
+  const leaveDialog = () => {
     setUploading(null)
     setTried((n) => n + 1)
+  }
+  const closed = (attempted: boolean) => {
+    if (!attempted) return setUploading(null)
+    leaveDialog()
     void list.reload()
   }
 
@@ -168,7 +175,7 @@ function Worklist({ language }: { readonly language: Language }) {
         )}
         {list.status !== 'error' && total > PAGE_SIZE ? <Pages page={Math.min(page, lastPage)} lastPage={lastPage} total={total} onPage={(next) => show({ type, neededBy, page: next })} /> : null}
       </SectionCard>
-      {uploading ? <UploadRecordingDialog recording={uploading} language={language} onClose={(attempted) => (attempted ? readAgain() : setUploading(null))} onSaved={() => uploaded(uploading)} /> : null}
+      {uploading ? <UploadRecordingDialog recording={uploading} language={language} onClose={closed} onSaved={() => uploaded(uploading)} /> : null}
     </>
   )
 }

@@ -202,6 +202,28 @@ describe('WorklistPage: upload onto the item (Git Issue 41, US2)', () => {
     expect((await api.library.asset(seedIds.word('cat'))).audioState).toBe('linked')
   })
 
+  it('reads from the first page after the last row of the last page is recorded', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const { total } = await mock.api.library.worklist('en', { type: 'word' })
+    for (let n = total; n < 51; n += 1) await mock.api.words.create({ languageCode: 'en', text: `zz${String(n)}`, segments: [] })
+    const { router } = render(`${PATH}?type=word&page=2`, 'user', mock)
+    expect(await screen.findByText('Showing 1 of 51 · Page 2 of 2')).toBeInTheDocument()
+    await uploadFrom('Upload the recording of the word zz9')
+    expect(await screen.findByText('Showing 50 of 50')).toBeInTheDocument()
+    expect(search(router)).toBe('?type=word')
+    expect(screen.getByRole('heading', { level: 2, name: 'To record' })).toHaveFocus()
+  })
+
+  it('goes from a later page to the first after an upload, as the rows move up', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const read = jest.spyOn(mock.api.library, 'worklist').mockResolvedValue(answer([item('cat', { id: seedIds.word('cat') })], { total: 120, offset: 50 }))
+    const { router } = render(`${PATH}?page=2`, 'user', mock)
+    await screen.findByText('Showing 1 of 120 · Page 2 of 3')
+    await uploadFrom('Upload the recording of the word cat')
+    await waitFor(() => expect(read).toHaveBeenLastCalledWith('en', { limit: 50, offset: 0 }))
+    expect(search(router)).toBe('')
+  })
+
   it('offers no second upload of a recording just saved while the list is read again', async () => {
     const { api } = render(`${PATH}?type=word`)
     const upload = await screen.findByRole('button', { name: 'Upload the recording of the word cat' })
