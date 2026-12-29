@@ -19,6 +19,7 @@ import { useConfirm } from '@/shared/ui/confirm-context'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { moveBackConfirm, promoteConfirm, publishNote, QA_LOCKED, stateLabel, stateRefusal, type StateRefusal } from '../model/manifestStates'
+import { listingGroups, type ListingGroup } from '../model/listingGroups'
 import { crossCheckCount, crossCheckText, partLabel, personText, purposeLabel } from '../model/manifestWords'
 import { versionsOfPart } from '../model/pinVersions'
 import { AddGame } from './AddGame'
@@ -180,6 +181,8 @@ function ManifestView({
 
   // Git Issue 122: a refused promote or move back, shown in the panel until the next change.
   const [refusal, setRefusal] = useState<StateRefusal | null>(null)
+  // Git Issue 65: the groups that kept the manifest from being deleted, shown the same way.
+  const [keptBy, setKeptBy] = useState<readonly ListingGroup[] | null>(null)
 
   /**
    * Runs one write with the shown version (`expectedVersion`) and shows the manifest it answers. A stale version or a
@@ -204,6 +207,7 @@ function ManifestView({
     setBusy(true)
     // A refusal in the panel is the last change's: it goes when the next change starts (Git Issue 122).
     setRefusal(null)
+    setKeptBy(null)
     try {
       const answer = await run(manifest.version)
       // A delete answers nothing: the page leaves the manifest instead (`deleteManifest`).
@@ -306,7 +310,12 @@ function ManifestView({
       destructive: true,
     })
     if (!ok) return
-    if ((await write('delete the manifest', 'Manifest deleted', (expectedVersion) => api.gameManifests.remove(manifest.id, expectedVersion))).ok) {
+    const refused = (error: unknown) => {
+      const groups = listingGroups(error)
+      if (groups) setKeptBy(groups)
+      else toast.show(`Couldn't delete the manifest: ${errorMessage(error)}`, 'error')
+    }
+    if ((await write('delete the manifest', 'Manifest deleted', (expectedVersion) => api.gameManifests.remove(manifest.id, expectedVersion), { refused })).ok) {
       onDeleted()
     }
   }
@@ -507,6 +516,18 @@ function ManifestView({
                 <RouterLink to={`/inventory/requirements/language-assets?language=${encodeURIComponent(manifest.langCode)}`}>See the language assets</RouterLink>
               </>
             ) : null}
+          </Notice>
+        ) : null}
+        {keptBy ? (
+          <Notice tone="error" role="alert">
+            This manifest wasn&apos;t deleted: groups get it. Take it away from each one first. A closed group must be reopened for that.
+            <Box component="ul" aria-label="Groups that get this manifest" sx={{ my: 0.5, pl: 2.5 }}>
+              {keptBy.map((group) => (
+                <li key={group.id}>
+                  <RouterLink to={`/groups/${encodeURIComponent(group.id)}`}>{group.name}</RouterLink>
+                </li>
+              ))}
+            </Box>
           </Notice>
         ) : null}
         {manifest.description ? <Muted>{manifest.description}</Muted> : null}

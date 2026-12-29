@@ -597,6 +597,33 @@ describe('ManifestPage: deleting a manifest (Git Issue 116, US2)', () => {
     expect(controls.db.gameManifests.some((m) => m.id === study.id)).toBe(true)
   })
 
+  it('keeps a manifest groups list, and names them with links (Git Issue 65, FR-012)', async () => {
+    const { api, study, container } = await renderStudy()
+    const north = (await api.groups.list()).find((g) => g.code === 'pilot-north')
+    if (!north) throw new Error('the seed has a group')
+    await api.groups.give(north.id, study.id, north.version)
+    const arm = await api.groups.create({ code: 'arm-a', name: 'Arm A' })
+    await api.groups.give(arm.id, study.id, arm.version)
+    const remove = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Delete manifest' }))
+      await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
+    }
+    await remove()
+    const alert = within(await screen.findByRole('alert'))
+    expect(alert.getByText(/^This manifest wasn't deleted: groups get it\. Take it away from each one first\. A closed group must be reopened for that\./)).toBeInTheDocument()
+    expect(alert.getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
+      ['Pilot schools, north', `/groups/${north.id}`],
+      ['Arm A', `/groups/${arm.id}`],
+    ])
+    expect(panelOf('Grade 1 study').getByRole('button', { name: 'Delete manifest' })).toBeInTheDocument()
+    expect(await axe(container)).toHaveNoViolations()
+    // Any other reason is the usual message, and the names go with the next change.
+    jest.spyOn(api.gameManifests, 'remove').mockRejectedValueOnce(new ApiError('Boom', 500))
+    await remove()
+    expect(await screen.findByText("Couldn't delete the manifest: Boom")).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Arm A' })).not.toBeInTheDocument()
+  })
+
   it('offers no delete for a language manifest, nor to contributors', async () => {
     const view = await renderEnglish('user')
     expect(screen.queryByRole('button', { name: 'Delete manifest' })).not.toBeInTheDocument()

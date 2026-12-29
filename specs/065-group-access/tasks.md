@@ -51,7 +51,7 @@ None: no dependency and no setting.
 
 **Independent test**: spec.md, story 3.
 
-- [ ] T006 [US3] A refused manifest delete names the groups, with links, in
+- [X] T006 [US3] A refused manifest delete names the groups, with links, in
   `src/features/manifests/components/ManifestPage.tsx`. Test: `ManifestPage.spec.tsx`. (FR-012)
 
 T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contractFixtures.spec.ts` and
