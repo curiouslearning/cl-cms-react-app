@@ -245,7 +245,9 @@ export function mockRevisions(rt: MockRuntime): RevisionsApi {
         if (found.state !== 'published' || db.revisions.files[String(target)] === undefined) {
           fail(409, 'ROLLBACK_TARGET_NOT_PUBLISHED', `Revision ${String(target)} was not published`, { number: target, state: found.state })
         }
-        if (liveOf(db)?.number === target) fail(409, 'ROLLBACK_TARGET_LIVE', `Revision ${String(target)} is already live`, { number: target })
+        // Git Issue 182, as the API: live with nothing attempted after it. A running publish is a later attempt too.
+        const newest = Math.max(db.revisions.running?.number ?? 0, ...db.revisions.list.map((r) => r.number))
+        if (newest === target) fail(409, 'ROLLBACK_TARGET_LIVE', `Revision ${String(target)} is already live`, { number: target })
         refuseWhileRunning()
         const number = nextNumber(rt)
         const startedAt = rt.nowIso()

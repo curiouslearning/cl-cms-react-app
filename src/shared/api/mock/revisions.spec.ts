@@ -274,6 +274,22 @@ describe('mock revisions: preview, history and rollback (spec 025)', () => {
     await expect(api.revisions.rollback(1)).rejects.toMatchObject({ status: 403 })
   })
 
+  it('rolls back to the live revision once an attempt was made after it, as the API does (Git Issue 182)', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    controls.failNextRevision({ status: 503, code: 'PUBLISH_NOT_RECORDED', message: 'Not recorded.', details: {} })
+    await expect(api.revisions.publish()).rejects.toMatchObject({ details: { revision: 4 } })
+    await expect(api.revisions.rollback(3)).resolves.toMatchObject({ number: 5, state: 'published', rollbackOf: 3 })
+    // Live now, with nothing attempted after it.
+    await expect(api.revisions.rollback(5)).rejects.toMatchObject({ status: 409, code: 'ROLLBACK_TARGET_LIVE' })
+  })
+
+  it('refuses a rollback to the live revision as running, not as live, while a publish runs (Git Issue 182)', async () => {
+    const seed = defaultSeed()
+    seed.revisions.running = running
+    const { api } = createMockApi({ signedInAs: 'user', seed })
+    await expect(api.revisions.rollback(3)).rejects.toMatchObject({ status: 409, code: 'PUBLISH_RUNNING' })
+  })
+
   it('answers a rollback with a set refusal, recording a failed revision with rollbackOf (422 MISSING_FILES)', async () => {
     const { api, controls } = createMockApi({ signedInAs: 'user' })
     const missing = [{ path: 'static/packs/p1/manifest.json', kind: 'lang-pack', langCode: 'en', appId: 'feed-the-monster::en', engine: 'feed-the-monster', packId: 'p1' }]

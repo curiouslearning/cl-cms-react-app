@@ -17,7 +17,7 @@ No setup or foundational phase: nothing is installed or shared.
 
 **Independent test**: `npx jest src/shared/api/mock/revisions.spec.ts`
 
-- [ ] T001 [US2] The mock's rollback refuses the live revision only when nothing was attempted after it, and answers
+- [X] T001 [US2] The mock's rollback refuses the live revision only when nothing was attempted after it, and answers
   `PUBLISH_RUNNING` while a publish runs (FR-005): `src/shared/api/mock/revisions.ts` and `revisions.spec.ts`.
 
 ## Phase 2: User Story 1, the button (MVP with T001)
