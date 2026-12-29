@@ -1,0 +1,1 @@
+**The full gates of Git Issue #40's branch `40-asset-review-status`.** `CI=true npm run verify` at `0aad6f2` in the gate container (`node:22-bookworm-slim`): 289 suites, 6699 tests, all pass; 139.07 kB of the 150 kB startup budget. The commit after it changes only documents.
