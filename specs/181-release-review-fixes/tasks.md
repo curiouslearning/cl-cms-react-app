@@ -91,4 +91,4 @@ Each finding of the independent review is a task and a commit of its own.
   more goes to the row's action. `UsersPage.tsx`, `UsersPage.reviewers.spec.tsx`, UISPEC S29, DEVSPEC 23, TESTSPEC 29.
 - [X] T021 Fix T013 and T015 (second review 4): the missing case of a deactivated reviewer, focus on "Reactivate", in
   `UsersPage.reviewers.spec.tsx`; DEVSPEC 23 on "Cancel" pressed while the languages are read for a row out of date.
-- [ ] T022 The full run after the second review in `test-plan.md` and `docs/specs/changes/181-testspec-7.md`.
+- [X] T022 The full run after the second review in `test-plan.md` and `docs/specs/changes/181-testspec-7.md`.

@@ -47,13 +47,14 @@
 | ---- | ---------- |
 | A language deleted while ticked, which the reviewer did not have | R → "leaves out of what is saved a language deleted while its box was ticked, which the reviewer did not have" |
 | The same reviewer's dialog opened again while the first save runs | R → "leaves the same reviewer's dialog, opened again, alone when it succeeds; its own save then starts from what was saved"; the second row of US3.2's last case |
-| Focus when the dialog closes itself (review L1) | R, the two cases of US2.4 |
+| Focus when the dialog closes itself (review L1) | R, the two cases of US2.4; "puts the focus on "Reactivate" when the dialog closes itself because the reviewer was deactivated (Git Issue 181)" |
+| Focus after a cancelled save, when the reviewer was deactivated (second review) | R → "moves the focus of "Change languages" to the row's action when the reviewer turns out to be deactivated" |
 | FR-005: the sample data drops a deleted language | `curation.spec.ts` → "takes a deleted language from every reviewer (Git Issue 61)" (there before) |
 | FR-006: one reading of the clock | `curation.spec.ts` → "makes a token expire 90 days after it is created, as the API does (contract McpToken.expiresAt)", with a clock that moves at every reading |
 
 ## 5. Manual & Exploratory Checklist
 
-Run on 2026-12-29, before the review's fixes (T011 to T016) and not again after them, by a script against `npm run dev`'s server in mock mode, in headless Brave (Chromium) with a new
+Run on 2026-12-29, before the reviews' fixes (T011 to T021) and not again after them, by a script against `npm run dev`'s server in mock mode, in headless Brave (Chromium) with a new
 profile and every host but 127.0.0.1 blocked, at 1360 by 900:
 
 - [X] US1: with page 2 held back, the row's button is dimmed (opacity 0.5; since T014 the whole row) and `aria-disabled`, neither it nor the row
@@ -64,27 +65,27 @@ profile and every host but 127.0.0.1 blocked, at 1360 by 900:
   messages show.
 - [X] US4: the question and the tooltip.
 - [X] No uncaught error in the page.
-- [ ] Not run: a screen reader; the real API; in a browser, what T011 to T016 changed (the neutral message, the dialog
-  opened again, focus after the dialog closes itself, the whole row dimmed without a hover colour).
+- [ ] Not run: a screen reader; the real API; in a browser, what T011 to T021 changed (the neutral message, the dialog
+  opened again, focus after the dialog closes itself or was cancelled out of, the whole row dimmed without a hover colour).
 
 ## 6. Results
 
 ### Full run
 
-The gate container (`node:22-bookworm-slim` with `git`), `CI=true npm run verify` on the branch at `6d48181`:
+The gate container (`node:22-bookworm-slim` with `git`), `CI=true npm run verify` on the branch at `4c7a38c`:
 
 | Gate | Result |
 | ---- | ------ |
 | lint | 0 errors |
 | typecheck | 0 errors |
-| test | 288 suites, 6673 tests passed |
+| test | 288 suites, 6675 tests passed |
 | build, size | initial JS 139.05 kB gzip (budget 150 kB) |
 
 ### Coverage
 
 | Scope | Statements | Branches | Functions | Lines |
 | ----- | ---------- | -------- | --------- | ----- |
-| All files | 94.61% | 87.61% | 96.92% | 96.3% |
+| All files | 94.61% | 87.62% | 96.92% | 96.3% |
 
 ## 7. Known Gaps & Risks
 
