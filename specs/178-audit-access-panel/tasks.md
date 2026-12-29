@@ -39,7 +39,7 @@ needed by the others; the stories then go in the order the panel's tests need.
 ## Phase 4: Living documents and delivery
 
 - [X] T004 `docs/specs/UISPEC.md` (S38) and its fragment `docs/specs/changes/178-uispec.md`
-- [ ] T005 `docs/specs/DEVSPEC.md` (8.1, 23.1) and its fragment `docs/specs/changes/178-devspec.md`
+- [X] T005 `docs/specs/DEVSPEC.md` (8.1, 23.1) and its fragment `docs/specs/changes/178-devspec.md`
 - [ ] T006 `docs/specs/PRD.md` (R-54) and its fragment `docs/specs/changes/178-prd.md`
 - [ ] T007 `docs/specs/TESTSPEC.md` (13, 14, 31.3: counts and what the cases check) and its fragment
   `docs/specs/changes/178-testspec.md`

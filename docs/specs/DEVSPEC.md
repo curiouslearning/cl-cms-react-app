@@ -442,7 +442,9 @@ Git Issue #122 from the API's pull request #156 at `23677c4`, not yet on its `de
 `state` on manifests and the drop reason `manifest-in-development`: the two parts are released together; refreshed for
 Git Issue #172 from the API's branch `172-release-cleanup` at `72cbfde9`, with the audit log's change entries and the
 descriptions that YAML cut at a comma made whole; and for Git Issue #61 from the API's branch at `beb35397` (after #171), which adds
-the review schemas, the two roles, `reviewLanguages`, `expectedRole`, `expectedReviewLanguages` and the session's `canAddReviewers`). Its
+the review schemas, the two roles, `reviewLanguages`, `expectedRole`, `expectedReviewLanguages` and the session's `canAddReviewers`;
+and for Git Issue #178 from the API's `develop` at `2c41ff5a` (contract last changed at `1731d814`), which adds `AccessChange`,
+`UserAccess` and `AuditChange.access`). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
@@ -1142,6 +1144,15 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   last sends no request.
 - `model/entryText.ts` holds the words. `RECORD_TYPES` labels each of `AUDIT_RECORD_TYPES`: a kind the API adds is added
   to both for the filter, and until then its entries show by the API's name.
+- `AuditChange.access` (Git Issue #178, API DEVSPEC section 40.3) is `{ before, after }`, each `{ role, reviewLanguages }` or
+  null, and null when the change altered no one's access. The decoder reads a missing field, from an older API, as null, and
+  keeps `role` as text, as it does an entry's `kind`: a fallback would name a role the person never had. `accessText`
+  compares the sides (languages as sets) and `heldText` words one side, both in `entryText.ts`; `AccessFacts`, in
+  `AuditEntryDetail.tsx`, gives them `roleLabel`'s names and the languages' from `languages.list()`, read only when an entry
+  that holds a language is opened. Codes show until it answers, and no error when it fails.
+- The page's "Person" is the API's `actor`, who made a change. No view asks for the entries about one record (the API's
+  `record` filter). One about a person must ask by their id without `recordType=user`: a language's delete that took the
+  language from them is an entry of type `language` with their id among its `records`.
 - The API has no route for one entry, and the list sends whole entries, so the panel shows the one on the page.
 - `AuditLogPage` keeps what a person has just opened (`OpenRequest`): the panel moves focus to the heading after a
   keyboard pick and scrolls it into view when the panel is stacked under the list, and then uses the pick up
@@ -1153,7 +1164,8 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 - The previous page stays, marked busy, while the next loads; the page number shown is worked out from the answer's
   `offset` (`pageAt`). The people come from `users.list()`; its failure leaves the entries usable.
 - The mock serves sample entries (`mock/seedAuditLog.ts`) with the API's filters, and 400 for a kind of record the API
-  does not take; the mock's writes add none.
+  does not take. Of the mock's writes only the changes of people add entries (`recordUserChange` in `mock/curation.ts`, Git
+  Issue #178): the person's id, never their email, and the access by the API's rules.
 
 ## 24. Delivery status, old model (R-37)
 
