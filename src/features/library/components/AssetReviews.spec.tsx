@@ -1,0 +1,135 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { axe } from 'jest-axe'
+
+import { createMockApi } from '@/shared/api/mock/createMockApi'
+import { seedIds } from '@/shared/api/mock/seed'
+import { renderRoute } from '@/test/render'
+
+import type { AudioPlayback } from './useAudioPlayback'
+import { AssetDetail } from './AssetDetail'
+
+const playback = (): AudioPlayback => ({ state: 'idle', activeId: null, play: jest.fn(), stop: jest.fn() })
+
+function open(letter: string, { role = 'user', mock = createMockApi({ signedInAs: role }) }: { readonly role?: 'user' | 'contributor'; readonly mock?: ReturnType<typeof createMockApi> } = {}) {
+  const onChanged = jest.fn()
+  const view = renderRoute(
+    <aside aria-label="Asset detail">
+      <AssetDetail assetId={seedIds.grapheme(letter)} playback={playback()} onClear={jest.fn()} onChanged={onChanged} editable={role !== 'contributor'} />
+    </aside>,
+    { api: mock.api, controls: mock.controls, requireSession: false },
+  )
+  return { mock, view, onChanged }
+}
+const section = async () => within(await screen.findByRole('region', { name: 'Review status' }))
+const press = async (name: string) => userEvent.click((await section()).getByRole('button', { name }))
+const entries = async () => (await (await section()).findAllByRole('listitem')).map((item) => within(item))
+
+// Git Issue 40: the seeded letters a, b, c and d are in different states.
+describe('AssetDetail: review status (Git Issue 40)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('says the state and when it was set, and that the item changed since', async () => {
+    const { view } = open('d')
+    expect((await section()).getByText('Native reviewed')).toBeInTheDocument()
+    expect((await section()).getByText('Changed since its review')).toBeInTheDocument()
+    expect((await section()).getByText(/^Set/)).toBeInTheDocument()
+    view.unmount()
+    open('e')
+    expect((await section()).getByText('Not reviewed')).toBeInTheDocument()
+    expect((await section()).queryByText('Changed since its review')).not.toBeInTheDocument()
+    expect((await section()).queryByText(/^Set/)).not.toBeInTheDocument()
+  })
+
+  it('reads the history only when opened: newest first, with the comment, who, and whether a token did it', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const read = jest.spyOn(mock.api.library, 'reviews')
+    open('a', { mock })
+    await section()
+    expect(read).not.toHaveBeenCalled()
+    await press('Review: a')
+    const [first, second, ...more] = await entries()
+    expect(more).toEqual([])
+    expect(first?.getByText('Native reviewed')).toBeInTheDocument()
+    expect(first?.getByText('Checked with a teacher')).toBeInTheDocument()
+    expect(first?.getByText(/^By .+@.+,$/)).toBeInTheDocument()
+    expect(second?.getByText('AI checked')).toBeInTheDocument()
+    expect(second?.getByText(/with a token/)).toBeInTheDocument()
+    expect((await section()).getByRole('button', { name: 'Close review: a' })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('sets a state with a comment: the section and the history show it, the page is told, focus stays', async () => {
+    const { onChanged } = open('e')
+    await press('Review: e')
+    expect(await (await section()).findByText('No reviews yet')).toBeInTheDocument()
+    await userEvent.selectOptions((await section()).getByRole('combobox', { name: 'State' }), 'nativeReviewed')
+    await userEvent.type((await section()).getByRole('textbox', { name: 'Comment' }), 'Clear')
+    await press('Save review')
+    const [entry] = await entries()
+    expect(entry?.getByText('Native reviewed')).toBeInTheDocument()
+    expect(entry?.getByText('Clear')).toBeInTheDocument()
+    await waitFor(async () => expect((await section()).queryByText('Not reviewed', { selector: ':not(option)' })).not.toBeInTheDocument())
+    expect(onChanged).toHaveBeenCalledTimes(1)
+    expect((await section()).getByRole('textbox', { name: 'Comment' })).toHaveValue('')
+    expect((await section()).getByRole('combobox', { name: 'State' })).toHaveValue('')
+    expect((await section()).getByRole('button', { name: 'Save review' })).toHaveFocus()
+  })
+
+  it('keeps the state for a comment alone', async () => {
+    open('c')
+    await press('Review: c')
+    await userEvent.type((await section()).getByRole('textbox', { name: 'Comment' }), 'New picture asked for')
+    await press('Save review')
+    await waitFor(async () => expect(await entries()).toHaveLength(2))
+    expect((await entries())[0]?.getByText('Comment')).toBeInTheDocument()
+    expect((await section()).getAllByText('Problem found', { selector: ':not(option)' })).toHaveLength(2)
+  })
+
+  it('sends nothing without a state or a comment, nor a problem without a comment, and says why at the comment', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const add = jest.spyOn(mock.api.library, 'addReview')
+    open('e', { mock })
+    await press('Review: e')
+    await press('Save review')
+    const comment = (await section()).getByRole('textbox', { name: 'Comment' })
+    expect(comment).toHaveAccessibleDescription('Choose a state or write a comment')
+    expect(comment).toHaveFocus()
+    await userEvent.selectOptions((await section()).getByRole('combobox', { name: 'State' }), 'problemFound')
+    await userEvent.type(comment, '  ')
+    await press('Save review')
+    expect(comment).toHaveAccessibleDescription('Say what the problem is')
+    expect(add).not.toHaveBeenCalled()
+  })
+
+  it('shows a refusal and keeps what was typed; a failed history has "Try again"', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.library, 'addReview').mockRejectedValueOnce(new Error('gone'))
+    jest.spyOn(mock.api.library, 'reviews').mockRejectedValueOnce(new Error('boom'))
+    open('e', { mock })
+    await press('Review: e')
+    expect(await (await section()).findByText("Couldn't load the review history: boom")).toBeInTheDocument()
+    await press('Try again')
+    expect(await (await section()).findByText('No reviews yet')).toBeInTheDocument()
+    await userEvent.type((await section()).getByRole('textbox', { name: 'Comment' }), 'Hm')
+    await press('Save review')
+    expect(await (await section()).findByText('gone')).toBeInTheDocument()
+    expect((await section()).getByRole('textbox', { name: 'Comment' })).toHaveValue('Hm')
+  })
+
+  it('gives a contributor the state and the history without names, and no form', async () => {
+    open('a', { role: 'contributor' })
+    await press('Show history: a')
+    expect(await entries()).toHaveLength(2)
+    expect((await section()).queryByText(/@/)).not.toBeInTheDocument()
+    expect((await section()).queryByRole('combobox')).not.toBeInTheDocument()
+    expect((await section()).getByRole('button', { name: 'Hide history: a' })).toBeInTheDocument()
+  })
+
+  it('has no accessibility violations with the form open and refused', async () => {
+    const { view } = open('a')
+    await press('Review: a')
+    await entries()
+    await press('Save review')
+    expect(await axe(view.container)).toHaveNoViolations()
+  })
+})

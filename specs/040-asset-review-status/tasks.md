@@ -22,7 +22,7 @@ Independent test: "Review: Not reviewed" lists only such items, and each row say
 
 Independent test: a state set on a word shows in the panel, the row and the history.
 
-- [ ] T003 [US2] "Review status" in the panel, the history and the form (`components/AssetReviews.tsx`,
+- [X] T003 [US2] "Review status" in the panel, the history and the form (`components/AssetReviews.tsx`,
   `components/AssetDetail.tsx`). Tests: `AssetReviews.spec.tsx`, one case in `LibraryPage.spec.tsx` for the row
 
 ## Phase 4: A recording's state and history (US3)

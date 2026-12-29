@@ -19,6 +19,7 @@ import type { AudioPlayback } from './useAudioPlayback'
 import { AssetAudio } from './AssetAudio'
 import { AssetMediaDrafts } from './AssetMediaDrafts'
 import { AssetRecordings } from './AssetRecordings'
+import { AssetReviewStatus } from './AssetReviews'
 import { AssetSounds } from './AssetSounds'
 import { AssetUsedBy } from './AssetUsedBy'
 import { SecondLine } from './SecondLine'
@@ -98,11 +99,16 @@ function Loaded({ assetId, refresh = 0, playback, focusRequest = null, onAnnounc
   }
   if (result.status === 'loading') return <LoadState />
   const asset = result.data
+  const changed = () => {
+    reload()
+    onChanged?.()
+  }
   return (
     <Stack sx={{ gap: 2.5 }}>
       <Header asset={asset} headingRef={heading} />
       {asset.type === 'word' || asset.type === 'syllable' || asset.type === 'sentence' ? <AssetAudio asset={asset} playback={playback} editable={editable} {...(onChanged ? { onChanged } : {})} /> : null}
       <AssetSounds asset={asset} playback={playback} />
+      <AssetReviewStatus asset={asset} editable={editable} onSaved={changed} />
       <AssetRecordings asset={asset} />
       <AssetMediaDrafts
         asset={asset}
@@ -110,8 +116,7 @@ function Loaded({ assetId, refresh = 0, playback, focusRequest = null, onAnnounc
         onReviewed={() => {
           // The section (and the button that had focus) goes once the draft is reviewed: focus the panel's heading.
           heading.current?.focus()
-          reload()
-          onChanged?.()
+          changed()
         }}
       />
       <AssetUsedBy asset={asset} {...(usedByHeadingRef ? { headingRef: usedByHeadingRef } : {})} />

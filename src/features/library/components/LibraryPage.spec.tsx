@@ -256,6 +256,17 @@ describe('LibraryPage: the table (spec 016, US1 and US2)', () => {
     await waitFor(() => expect(Object.fromEntries(search(router))).toEqual({ tab: 'letters' }))
   })
 
+  it('shows a state set in the panel on the row too (Git Issue 40)', async () => {
+    render('/library?tab=words')
+    await table()
+    await userEvent.click(rowOf('cat').getByRole('button', { name: 'cat' }))
+    const review = within(await screen.findByRole('region', { name: 'Review status' }))
+    await userEvent.click(review.getByRole('button', { name: 'Review: cat' }))
+    await userEvent.selectOptions(review.getByRole('combobox', { name: 'State' }), 'aiChecked')
+    await userEvent.click(review.getByRole('button', { name: 'Save review' }))
+    await waitFor(() => expect(rowOf('cat').getByText('AI checked')).toBeInTheDocument())
+  })
+
   it('lists a tab’s items with the type’s column, audio and used by; the second line is "gloss · /pronunciation/"', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     await mock.api.words.uploadAudio((await mock.api.words.list('en'))[0]?.id ?? '', mp3())
