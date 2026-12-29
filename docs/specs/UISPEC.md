@@ -1304,13 +1304,18 @@ never "in production".
 
 The live revision has it too once a later publish or rollback was attempted and did not succeed (Git Issue #182), under
 the note "Revision <n> was attempted after this one and may have left other files live. Roll back to put this
-revision's files back.", which also describes the button. While that attempt runs, the note is "Revision <n> is still
-running." and the button is disabled. When the live revision is further down the history than is loaded, the "Live
+revision's files back.", which also describes the button. While the live status names that attempt as running, the note is
+"Revision <n> is still running." and the button is disabled. An attempt that stopped without an outcome is no longer
+named after the API's 10-minute limit: its row keeps the "Running" chip, and the live revision has the button with the
+first note. When the live revision is further down the history than is loaded, the "Live
 revision" card tells editors: "Revision <n> was attempted after this one and may have left other files live. To roll
 back to revision <m>, use "Show more revisions" in the history until it shows."
 
-"Roll back to this" reads the live revision and the newest attempt again before it asks. When either changed, no
-confirmation opens and the page shows the current data (the outcomes below).
+"Roll back to this" reads the live revision and the newest attempt again before it asks, with "Publish" and every "Roll
+back to this" disabled meanwhile and the last outcome's message gone. When either changed, no confirmation opens and the
+page shows the current data (the outcomes below); if that reload fails too and the button goes, the focus moves to the
+"Live revision" heading. Nothing opens once the editor has left the page. After an action, "Roll back to this" stays
+disabled until the history shows it.
 
 | Outcome | Visible |
 |---|---|

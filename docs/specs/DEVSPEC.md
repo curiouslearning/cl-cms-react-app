@@ -1053,11 +1053,12 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   history's newest revision has a higher number and is not published: that attempt may have left other files live (Git
   Issue #182, `laterAttempt` in `src/features/publish/model/rollbackOutcome.ts`). The API and the sample data accept
   that rollback, and refuse the live revision as `ROLLBACK_TARGET_LIVE` when it is the newest. The page first reads
-  `GET /live` and the newest history row again, and asks nothing when either number changed (`changedMeanwhile`); the
+  `GET /live` and the newest history row again, and asks nothing when either number changed (`changedMeanwhile`) or the page is gone; the
   API does not check the number the editor saw, so a publish after that check is not caught. A confirmation, then
   `POST /api/revisions/:n/rollback`. Rollback failures: `ROLLBACK_TARGET_NOT_PUBLISHED`, `ROLLBACK_TARGET_LIVE`,
   `NOT_FOUND` (404), plus the publish write codes. A banner shows when the live revision is a rollback.
-- One action (publish or rollback) at a time. The page does not poll a running publish; "Check again" reloads the
+- One action (publish or rollback) at a time, the check before a rollback included; a rollback also waits for the
+  reload after the last action. The page does not poll a running publish; "Check again" reloads the
   live status and the history.
 - The CDN purge and the 60-second cache time are server behaviour (PRD R-32; API DEVSPEC).
 
