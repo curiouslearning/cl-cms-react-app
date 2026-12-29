@@ -114,3 +114,84 @@ describe('GroupPage: name and description (Git Issue 65, US1)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })
+
+describe('GroupPage: give and take away (Git Issue 65, US1)', () => {
+  const openGive = async () => {
+    await userEvent.click(panel().getByRole('button', { name: 'Give a manifest' }))
+    return within(await screen.findByRole('dialog', { name: 'Give a manifest' }))
+  }
+  const optionsOf = (select: HTMLElement) => within(select).getAllByRole('option').map((o) => o.textContent)
+
+  it('offers every manifest but language manifests and those the group lists, and gives the chosen one', async () => {
+    const { api } = await open()
+    await api.gameManifests.create({ purpose: 'pilot', langCode: 'en', name: 'English pilot' })
+    const dialog = await openGive()
+    const select = await dialog.findByRole('combobox', { name: 'Manifest' })
+    expect(optionsOf(select)).toEqual(['Choose a manifest', 'English (en): English pilot (Pilot, Development)'])
+    expect(await axe(screen.getByRole('dialog'))).toHaveNoViolations()
+    await userEvent.click(dialog.getByRole('button', { name: 'Give manifest' }))
+    expect(dialog.getByRole('alert')).toHaveTextContent('Choose a manifest.')
+    await userEvent.selectOptions(select, 'English (en): English pilot (Pilot, Development)')
+    expect(dialog.queryByText(/takes the place of/)).not.toBeInTheDocument()
+    await userEvent.click(dialog.getByRole('button', { name: 'Give manifest' }))
+    expect(await table().findByRole('link', { name: 'English pilot' })).toBeInTheDocument()
+    expect(table().getByRole('link', { name: 'Swahili study' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('says beforehand which manifest of the language it takes the place of, then lists the new one', async () => {
+    const { api } = await open()
+    await api.gameManifests.create({ purpose: 'study', langCode: 'sw', name: 'Swahili study, arm B' })
+    const dialog = await openGive()
+    await userEvent.selectOptions(await dialog.findByRole('combobox', { name: 'Manifest' }), 'Swahili (sw): Swahili study, arm B (Study, Development)')
+    expect(dialog.getByText('It takes the place of "Swahili study", which the group has for Swahili now.')).toBeInTheDocument()
+    await userEvent.click(dialog.getByRole('button', { name: 'Give manifest' }))
+    expect(await table().findByRole('link', { name: 'Swahili study, arm B' })).toBeInTheDocument()
+    expect(table().queryByRole('link', { name: 'Swahili study' })).not.toBeInTheDocument()
+  })
+
+  it('says where to make a manifest when none can be given', async () => {
+    await open()
+    const dialog = await openGive()
+    expect(await dialog.findByText(/^There is no study, pilot or other manifest left to give\./)).toBeInTheDocument()
+    expect(dialog.getByRole('link', { name: 'Go to Manifests' })).toHaveAttribute('href', '/manifests')
+    expect(dialog.queryByRole('button', { name: 'Give manifest' })).not.toBeInTheDocument()
+  })
+
+  it('loads the manifests again after a failure, and keeps the dialog open with the reason of a refusal', async () => {
+    const { api } = await open()
+    const pilot = await api.gameManifests.create({ purpose: 'pilot', langCode: 'en', name: 'English pilot' })
+    jest.spyOn(api.gameManifests, 'list').mockRejectedValueOnce(new ApiError('Boom', 500))
+    const dialog = await openGive()
+    await userEvent.click(await dialog.findByRole('button', { name: 'Try again: load the manifests' }))
+    await userEvent.selectOptions(await dialog.findByRole('combobox', { name: 'Manifest' }), pilot.id)
+    await api.gameManifests.remove(pilot.id, pilot.version)
+    await userEvent.click(dialog.getByRole('button', { name: 'Give manifest' }))
+    expect(await dialog.findByRole('alert')).toHaveTextContent(/^Couldn't give the manifest: /)
+  })
+
+  it('takes a manifest away once confirmed, and nothing when it is not', async () => {
+    await open()
+    const take = () => userEvent.click(table().getByRole('button', { name: 'Take away Swahili study' }))
+    await take()
+    let dialog = within(await screen.findByRole('alertdialog'))
+    expect(dialog.getByText(/The group gets the normal content in Swahili again\. The manifest itself stays\./)).toBeInTheDocument()
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    await take()
+    dialog = within(await screen.findByRole('alertdialog'))
+    await userEvent.click(dialog.getByRole('button', { name: 'Take away' }))
+    expect(await panel().findByText(/^This group has no manifests/)).toBeInTheDocument()
+    // The button used is gone with its row.
+    expect(panel().getByRole('button', { name: 'Give a manifest' })).toHaveFocus()
+  })
+
+  it('says why a manifest could not be taken away', async () => {
+    const { api } = await open()
+    jest.spyOn(api.groups, 'take').mockRejectedValueOnce(new ApiError('Boom', 500))
+    await userEvent.click(table().getByRole('button', { name: 'Take away Swahili study' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Take away' }))
+    expect(await screen.findByText("Couldn't take the manifest away: Boom")).toBeInTheDocument()
+    expect(table().getByRole('link', { name: 'Swahili study' })).toBeInTheDocument()
+  })
+})

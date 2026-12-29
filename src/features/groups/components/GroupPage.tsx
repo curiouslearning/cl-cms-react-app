@@ -5,10 +5,11 @@ import { Link } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { panelSx, personText, purposeLabel, stateLabel } from '@/features/manifests'
-import { ApiError, errorMessage, isNotFound, useApi, type Group, type GroupChange } from '@/shared/api'
+import { ApiError, errorMessage, isNotFound, useApi, type Group, type GroupChange, type GroupManifest } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { languageNameOf, useLanguageNames } from '@/shared/hooks/useLanguageNames'
 import { Button } from '@/shared/ui/button'
+import { useConfirm } from '@/shared/ui/confirm-context'
 import { Code, Muted, Row } from '@/shared/ui/layout'
 import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
@@ -18,7 +19,7 @@ import { StatusChip } from '@/shared/ui/status-chip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { useToast } from '@/shared/ui/toast-context'
 
-import { EditGroupDialog } from './GroupDialogs'
+import { EditGroupDialog, GiveManifestDialog } from './GroupDialogs'
 
 const CHANGED = 'Someone else changed this group. It was loaded again, so check it and try again.'
 const BUSY = 'Another change is still being saved. Try again when it is done.'
@@ -98,12 +99,16 @@ function GroupView({
   const api = useApi()
   const user = useCurrentUser()
   const toast = useToast()
+  const confirm = useConfirm()
   const names = useLanguageNames()
   const editable = canEdit(user.role)
   // One write at a time: a second while one runs is refused.
   const running = useRef(false)
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [giving, setGiving] = useState(false)
+  const giveButton = useRef<HTMLButtonElement>(null)
+  const languages = names.status === 'ready' ? names.data : null
 
   /** Runs one write with the version shown. A stale page reads the group again and says so; nothing is overwritten. */
   const write = async (what: string, done: string, run: (expectedVersion: number) => Promise<Group>): Promise<Written> => {
@@ -134,6 +139,28 @@ function GroupView({
     return null
   }
 
+  const give = async (manifestId: string) => {
+    const written = await write('give the manifest', 'Manifest given', (version) => api.groups.give(group.id, manifestId, version))
+    if (!written.ok && !written.changed) return written.reason
+    setGiving(false)
+    return null
+  }
+
+  const takeAway = async (manifest: GroupManifest) => {
+    if (running.current) return
+    const language = languageNameOf(languages, manifest.langCode)
+    const ok = await confirm({
+      title: `Take ${manifest.name} away?`,
+      description: `The group gets the normal content in ${language} again. The manifest itself stays.`,
+      confirmLabel: 'Take away',
+      destructive: true,
+    })
+    if (!ok) return
+    const written = await write('take the manifest away', 'Manifest taken away', (version) => api.groups.take(group.id, manifest.manifestId, version))
+    if (written.ok) giveButton.current?.focus()
+    else if (!written.changed) toast.show(written.reason, 'error')
+  }
+
   const copyCode = async () => {
     try {
       await navigator.clipboard.writeText(group.code)
@@ -149,13 +176,23 @@ function GroupView({
       chip={group.status === 'closed' ? <StatusChip tone="grey">Closed</StatusChip> : null}
       actions={
         editable && group.status === 'open' ? (
-          <Button variant="outline" size="sm" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : setEditing(true))}>
-            Edit name and description
-          </Button>
+          <>
+            <Button ref={giveButton} size="sm" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : setGiving(true))}>
+              Give a manifest
+            </Button>
+            <Button variant="outline" size="sm" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : setEditing(true))}>
+              Edit name and description
+            </Button>
+          </>
         ) : null
       }
     >
-      {editable ? <EditGroupDialog group={group} open={editing} onClose={() => setEditing(false)} onSave={saveDetails} /> : null}
+      {editable ? (
+        <>
+          <EditGroupDialog group={group} open={editing} onClose={() => setEditing(false)} onSave={saveDetails} />
+          <GiveManifestDialog group={group} names={languages} open={giving} onClose={() => setGiving(false)} onGive={give} />
+        </>
+      ) : null}
       <Box sx={{ display: 'grid', gap: 1 }}>
         <Row>
           <Box component="span" sx={{ typography: 'body2' }}>
@@ -172,13 +209,24 @@ function GroupView({
         </Box>
         {group.description ? <Muted>{group.description}</Muted> : null}
       </Box>
-      <GroupManifests group={group} names={names.status === 'ready' ? names.data : null} />
+      <GroupManifests group={group} names={languages} busy={busy} onTakeAway={editable && group.status === 'open' ? (m) => void takeAway(m) : null} />
     </Panel>
   )
 }
 
 /** The languages with their own content, each with its manifest. What is not listed gets the normal content. */
-function GroupManifests({ group, names }: { readonly group: Group; readonly names: ReadonlyMap<string, string> | null }) {
+function GroupManifests({
+  group,
+  names,
+  busy,
+  onTakeAway,
+}: {
+  readonly group: Group
+  readonly names: ReadonlyMap<string, string> | null
+  readonly busy: boolean
+  /** Null when the reader may not change the group. */
+  readonly onTakeAway: ((manifest: GroupManifest) => void) | null
+}) {
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 1 }}>
       <Typography component="h3" variant="h3">
@@ -195,6 +243,7 @@ function GroupManifests({ group, names }: { readonly group: Group; readonly name
                 <TableHead>Manifest</TableHead>
                 <TableHead>Purpose</TableHead>
                 <TableHead>State</TableHead>
+                {onTakeAway ? <TableHead>Actions</TableHead> : null}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -213,6 +262,13 @@ function GroupManifests({ group, names }: { readonly group: Group; readonly name
                     <TableCell>
                       <StatusChip tone={state.tone}>{state.label}</StatusChip>
                     </TableCell>
+                    {onTakeAway ? (
+                      <TableCell>
+                        <Button variant="outline" size="sm" aria-label={`Take away ${m.name}`} aria-disabled={busy || undefined} onClick={() => onTakeAway(m)}>
+                          Take away
+                        </Button>
+                      </TableCell>
+                    ) : null}
                   </TableRow>
                 )
               })}

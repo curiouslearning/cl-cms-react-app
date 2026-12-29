@@ -1,15 +1,24 @@
+import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import { useState, type FormEvent } from 'react'
 
+import { purposeLabel, stateLabel } from '@/features/manifests'
 import { ApiError, errorMessage, useApi, type Group, type GroupChange } from '@/shared/api'
+import { useAsync } from '@/shared/hooks/useAsync'
+import { languageNameOf } from '@/shared/hooks/useLanguageNames'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ErrorText, Field, Muted } from '@/shared/ui/layout'
+import { RouterLink } from '@/shared/ui/link'
+import { LoadFailure } from '@/shared/ui/load-failure'
+import { NativeSelect } from '@/shared/ui/native-select'
+import { LoadState } from '@/shared/ui/page'
 import { Textarea } from '@/shared/ui/textarea'
 
 import { codeProblem } from '../model/groupCode'
+import { givableManifests } from '../model/groupWords'
 
 const CODE_MAX = 32
 const NAME_MAX = 200
@@ -176,6 +185,96 @@ function EditGroupForm({ group, onClose, onSave }: EditGroupProps) {
           <Button type="submit" disabled={saving}>
             Save
           </Button>
+        </DialogFooter>
+      </Stack>
+    </DialogContent>
+  )
+}
+
+interface GiveManifestProps {
+  readonly group: Group
+  readonly names: ReadonlyMap<string, string> | null
+  readonly onClose: () => void
+  /** Gives through the page's write; answers why it was refused, or null when the dialog is done with. */
+  readonly onGive: (manifestId: string) => Promise<string | null>
+}
+
+/** Git Issue 65 (US1): "Give a manifest" for editors. It says which manifest of the language the choice takes the place of. */
+export function GiveManifestDialog({ open, ...form }: GiveManifestProps & { readonly open: boolean }) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && form.onClose()}>
+      {open ? <GiveManifestForm {...form} /> : null}
+    </Dialog>
+  )
+}
+
+function GiveManifestForm({ group, names, onClose, onGive }: GiveManifestProps) {
+  const api = useApi()
+  const result = useAsync(() => api.gameManifests.list(), [api])
+  const [chosen, setChosen] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const offered = result.status === 'ready' ? givableManifests(result.data, group) : []
+  const language = offered.find((m) => m.id === chosen)?.langCode
+  const replaced = group.manifests.find((m) => m.langCode === language)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (saving) return
+    if (chosen === '') {
+      setError('Choose a manifest.')
+      return
+    }
+    setSaving(true)
+    setError(null)
+    const refused = await onGive(chosen)
+    if (refused !== null) {
+      setError(refused)
+      setSaving(false)
+    }
+  }
+
+  return (
+    <DialogContent>
+      <Stack component="form" noValidate onSubmit={(e) => void submit(e)} sx={{ gap: 2 }}>
+        <DialogHeader>
+          <DialogTitle>Give a manifest</DialogTitle>
+          <DialogDescription>{`${group.name} gets it in the manifest's language. Every other language stays as it is.`}</DialogDescription>
+        </DialogHeader>
+        {result.status === 'loading' ? (
+          <LoadState />
+        ) : result.status === 'error' ? (
+          <LoadFailure message={`Couldn't load the manifests: ${errorMessage(result.error)}`} onRetry={result.reload} retryLabel="Try again: load the manifests" />
+        ) : offered.length === 0 ? (
+          <Muted>
+            There is no study, pilot or other manifest left to give. Make one first. <RouterLink to="/manifests">Go to Manifests</RouterLink>
+          </Muted>
+        ) : (
+          <Field>
+            <Label htmlFor="give-manifest">Manifest</Label>
+            <NativeSelect id="give-manifest" value={chosen} aria-describedby="give-manifest-note" onChange={(e) => setChosen(e.target.value)}>
+              <option value="">Choose a manifest</option>
+              {offered.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {`${languageNameOf(names, m.langCode)} (${m.langCode}): ${m.name} (${purposeLabel(m.purpose).label}, ${stateLabel(m.state).label})`}
+                </option>
+              ))}
+            </NativeSelect>
+            <Box id="give-manifest-note" role="status">
+              {replaced ? <Muted>{`It takes the place of "${replaced.name}", which the group has for ${languageNameOf(names, replaced.langCode)} now.`}</Muted> : null}
+            </Box>
+          </Field>
+        )}
+        {error ? <ErrorText>{error}</ErrorText> : null}
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          {offered.length > 0 ? (
+            <Button type="submit" disabled={saving}>
+              Give manifest
+            </Button>
+          ) : null}
         </DialogFooter>
       </Stack>
     </DialogContent>

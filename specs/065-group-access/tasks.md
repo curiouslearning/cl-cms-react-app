@@ -37,7 +37,7 @@ None: no dependency and no setting.
 - [X] T003 [US1] The chosen group: its facts, the copy button, its languages with links to the manifests, "Edit name and
   description", a changed group loaded again, in `components/GroupPage.tsx`. Tests: `GroupPage.spec.tsx`.
   (FR-004, FR-005, FR-007, FR-010, FR-011)
-- [ ] T004 [US1] "Give a manifest" and "Take away", in `components/GroupPage.tsx` and `GroupDialogs.tsx`. Tests:
+- [X] T004 [US1] "Give a manifest" and "Take away", in `components/GroupPage.tsx` and `GroupDialogs.tsx`. Tests:
   `GroupPage.spec.tsx`, `groupWords.spec.ts`. (FR-008, FR-009, FR-010)
 
 ## Phase 4: User story 2, end a study (P2)
