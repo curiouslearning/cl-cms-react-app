@@ -31,7 +31,7 @@ import { usagesOf, type Target } from './usages'
  */
 
 const DEFAULT_LIMIT = 50
-const MAX_LIMIT = 200
+export const MAX_LIMIT = 200
 const MAX_QUERY = 100
 
 interface Entry {
@@ -382,7 +382,7 @@ function requireCode(value: string | undefined, what: string): string {
   return value
 }
 
-function intIn(value: number | undefined, fallback: number, min: number, max: number, what: string): number {
+export function intIn(value: number | undefined, fallback: number, min: number, max: number, what: string): number {
   if (value === undefined) return fallback
   if (!Number.isInteger(value) || value < min || value > max) throw badRequest(`${what} must be a whole number from ${String(min)} to ${String(max)}`)
   return value

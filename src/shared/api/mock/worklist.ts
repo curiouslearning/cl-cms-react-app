@@ -2,9 +2,10 @@ import type { LibraryApi } from '../CmsApi'
 import { RECORDED_TYPES, type RecordedType, type RequirementRule, type WorklistItem } from '../types'
 import { findLanguage, type MockDb } from './db'
 import { languageManifestGames } from './gameManifests'
-import { entries } from './library'
+import { entries, intIn, MAX_LIMIT } from './library'
 import { soundsOf } from './lexicon'
 import type { MockRequirementLists } from './requirements'
+import { collator } from './review'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 
 const DEFAULT_LIMIT = 50
@@ -67,9 +68,12 @@ function unrecordedSounds(db: MockDb, letterId: string, waiting: ReadonlySet<str
  * mock's checks match no library item (`requirements.ts`), so a game's need is worked out here, from the rules in force.
  */
 export function mockWorklist(rt: MockRuntime, lists: MockRequirementLists): LibraryApi['worklist'] {
-  return (language, { type, neededBy, limit = DEFAULT_LIMIT, offset = 0 } = {}) =>
+  return (language, { type, neededBy, ...page } = {}) =>
     rt.call('signed-in', () => {
       const { db } = rt
+      if (type !== undefined && !isRecorded(type)) throw badRequest(`type must be one of ${RECORDED_TYPES.join(', ')}`)
+      const limit = intIn(page.limit, DEFAULT_LIMIT, 1, MAX_LIMIT, 'limit')
+      const offset = intIn(page.offset, 0, 0, Number.MAX_SAFE_INTEGER, 'offset')
       if (!findLanguage(db, language)) throw notFound(`Unknown language "${language}"`)
       const on = languageManifestGames(db, language, rt.nowIso(), lists).filter((game) => game.enabled)
       if (neededBy !== undefined && neededBy !== 'any' && !on.some((game) => game.appId === neededBy)) {
@@ -103,8 +107,8 @@ export function mockWorklist(rt: MockRuntime, lists: MockRequirementLists): Libr
           (a, b) =>
             Number(b.neededBy.length > 0) - Number(a.neededBy.length > 0) ||
             RECORDED_TYPES.indexOf(a.type) - RECORDED_TYPES.indexOf(b.type) ||
-            a.text.localeCompare(b.text) ||
-            a.id.localeCompare(b.id),
+            collator.compare(a.text, b.text) ||
+            collator.compare(a.id, b.id),
         )
       const isNeededBy = (item: WorklistItem, appId: string) => item.neededBy.some((game) => game.appId === appId)
       const countOf = (wanted: RecordedType) => all.filter((item) => item.type === wanted).length

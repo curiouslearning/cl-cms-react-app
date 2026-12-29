@@ -1,4 +1,4 @@
-import type { RequirementRule, WorklistItem } from '../types'
+import type { RecordedType, RequirementRule, WorklistItem } from '../types'
 import { createMockApi } from './createMockApi'
 import { seedIds } from './seed'
 
@@ -94,6 +94,21 @@ describe('mock recording worklist (Git Issue 41, API DEVSPEC section 42)', () =>
     const of = (id: string) => items.find((item) => item.id === id)
     expect([of(seedIds.word('cat'))?.pendingDraft, of(seedIds.word('dog'))?.pendingDraft]).toEqual([true, false])
     expect(of(seedIds.grapheme('c'))).toMatchObject({ pendingDraft: null, sounds: [{ id: sound?.id, pendingDraft: true }] })
+  })
+
+  it('orders texts as the API does, whatever the language of the machine', async () => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    for (const text of ['éclair', 'Dog', 'zebra']) await api.words.create({ languageCode: 'en', text, segments: [] })
+    // `localeCompare` without a locale follows the machine's language: the order must not rest on it.
+    const compare = jest.spyOn(String.prototype, 'localeCompare').mockReturnValue(0)
+    const texts = (await api.library.worklist('en', { type: 'word' })).items.map((item) => item.text)
+    compare.mockRestore()
+    expect(texts).toEqual(['cat', 'dog', 'Dog', 'éclair', 'map', 'zebra'])
+  })
+
+  it.each([{ limit: 0 }, { limit: 201 }, { limit: 1.5 }, { offset: -1 }, { type: 'phoneme' as RecordedType }])('refuses %j', async (query) => {
+    const { api } = createMockApi({ signedInAs: 'user' })
+    await expect(api.library.worklist('en', query)).rejects.toMatchObject({ status: 400 })
   })
 
   it('refuses an unknown language and a game that is not switched on', async () => {
