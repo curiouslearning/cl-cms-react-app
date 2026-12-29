@@ -231,6 +231,16 @@ describe('AssetDetail: review status (Git Issue 40)', () => {
     open('b', { mock })
     await press('Review: b')
     expect(await (await section()).findByText('Only the newest 200 of 201 entries, this item’s and its recordings’, are read.')).toBeInTheDocument()
+    expect((await section()).queryByText('No reviews yet')).not.toBeInTheDocument()
+  })
+
+  it('does not say "No reviews yet" when older entries were not read', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.library, 'reviews').mockResolvedValue({ items: [], total: 201, limit: 200, offset: 0 })
+    open('b', { mock })
+    await press('Review: b')
+    expect(await (await section()).findByText('None among the newest 200')).toBeInTheDocument()
+    expect((await section()).queryByText('No reviews yet')).not.toBeInTheDocument()
   })
 
   it('clears the refusal, and an earlier error, when a field changes', async () => {

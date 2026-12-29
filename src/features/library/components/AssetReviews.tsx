@@ -122,7 +122,10 @@ function Opened({ assetId, versionId, contentMarker, what, editable, onSaved, op
         <LoadFailure message={`Couldn't load the review history: ${errorMessage(history.error)}`} onRetry={history.reload} />
       ) : (
         <>
-          <Entries entries={history.data.items.filter((entry) => entry.audioVersionId === versionId)} />
+          <Entries
+            entries={history.data.items.filter((entry) => entry.audioVersionId === versionId)}
+            none={history.data.total > history.data.limit ? `None among the newest ${String(history.data.limit)}` : 'No reviews yet'}
+          />
           {history.data.total > history.data.limit ? (
             <Muted>{`Only the newest ${String(history.data.limit)} of ${String(history.data.total)} entries, this item’s and its recordings’, are read.`}</Muted>
           ) : null}
@@ -132,8 +135,8 @@ function Opened({ assetId, versionId, contentMarker, what, editable, onSaved, op
   )
 }
 
-function Entries({ entries }: { readonly entries: readonly AssetReview[] }) {
-  if (entries.length === 0) return <Muted>No reviews yet</Muted>
+function Entries({ entries, none }: { readonly entries: readonly AssetReview[]; readonly none: string }) {
+  if (entries.length === 0) return <Muted>{none}</Muted>
   return (
     <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 1 }}>
       {entries.map((entry) => (
