@@ -32,7 +32,7 @@
 
 | Story | Acceptance criterion | Spec file → test name |
 | ----- | -------------------- | --------------------- |
-| US1.1, US1.2, US1.3 | Which change it was, and both sides | E → "says what a change did to a person's access: %s (Git Issue 178)" (7 rows); "says the access a person had or has, the languages in one order, and that a reviewer has none (Git Issue 178)" |
+| US1.1, US1.2, US1.3 | Which change it was, and both sides | E → "says what a change did to a person's access: %s (Git Issue 178)" (8 rows); "says the access a person had or has, the languages in one order, and that a reviewer has none (Git Issue 178)" |
 | US1.4 | Languages by name and code, or by code | P → "shows it in words, a language gone from the CMS by its code, and says that only these values are kept"; "shows the languages by their codes when their names cannot be loaded" |
 | US1.5 | The closing sentence | P → the first of US1.4 (kept); "shows a change whole: how, the operation, the address, the records and the status, and that values are not kept" (not kept) |
 | US2.1 | An API without the field | `http/auditLog.spec.ts` → "reads a change of a person's access: a side that is null, a role it does not know, and none from an API that does not send it (Git Issue 178)" |
@@ -43,7 +43,8 @@
 
 | Case | Covered by |
 | ---- | ---------- |
-| The same languages in another order | E, row "No change"; `mock/auditLog.spec.ts` |
+| An access of the wrong shape (review 1) | `http/auditLog.spec.ts` → "reads an access of the wrong shape as none, and still shows the page: %s (Git Issue 178)" (10 rows) |
+| The same languages in another order, or one given twice (review 2) | E, rows "No change"; `mock/auditLog.spec.ts` |
 | A reviewer with no language; staff | E, "says the access a person had or has, …" |
 | A language's delete, or an entry from before the API's part | They hold no access: P → "shows a change whole: …" |
 
@@ -56,13 +57,13 @@
 
 ### Full run
 
-The gate container (`node:22-bookworm-slim` with `git`), `CI=true npm run verify` on the branch at `b9ffada`:
+The gate container (`node:22-bookworm-slim` with `git`), `CI=true npm run verify` on the branch at `c7a7cfa`, after the review's fixes:
 
 | Gate | Result |
 | ---- | ------ |
 | lint | 0 errors |
 | typecheck | 0 errors |
-| test | 288 suites, 6688 tests passed |
+| test | 288 suites, 6699 tests passed |
 | build, size | initial JS 139.04 kB gzip (budget 150 kB) |
 
 ### Coverage
