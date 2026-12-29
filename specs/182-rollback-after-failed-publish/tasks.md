@@ -35,7 +35,7 @@ No setup or foundational phase: nothing is installed or shared.
 - [X] T003 [P] DEVSPEC: section 21's history and rollback; fragment `docs/specs/changes/182-devspec.md`.
 - [X] T004 [P] UISPEC: S27's history, the confirmation and an acceptance criterion; fragment `182-uispec.md`.
 - [X] T005 [P] TESTSPEC: the per-section counts and checks of the touched spec files; fragment `182-testspec.md`.
-- [ ] T006 [P] `CHANGELOG.md` under Unreleased.
+- [X] T006 [P] `CHANGELOG.md` under Unreleased.
 - [ ] T007 `test-plan.md`, with the full run's and the browser check's results, and TESTSPEC section 7's entry in
   fragment `182-testspec-7.md`.
 

@@ -665,6 +665,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Undoing a failed Publish** ([spec](specs/182-rollback-after-failed-publish/spec.md), Git Issue #182): when a publish
+  or rollback was attempted after the live revision and did not finish, app users could be left with some of its files,
+  and the live revision could not be rolled back to. Editors now see **Roll back to this** on the live revision too, with
+  the reason; it puts that revision's files back as a new revision. Needs the API's part, released first or together.
 - **Another language's version is always made for the language that was checked**
   ([spec](specs/170-version-panel-fixes/spec.md), Git Issue #170): when the language was switched while a check was
   running, the first language's result showed and "Create draft" made the draft for the other one. A check's answer is
