@@ -43,11 +43,13 @@ export function rolledBackSummary(revision: Revision): string {
 
 /**
  * The newest attempt made after the live revision, or null (Git Issue 182). Such an attempt, whatever its state, may
- * have left other files live, so the live revision can be rolled back to. `newestFirst` starts with the newest revision.
+ * have left other files live, so the live revision can be rolled back to. `newestFirst` starts with the newest revision;
+ * when that one is published it is live itself, and `liveNumber` is out of date.
  */
 export function laterAttempt(newestFirst: readonly RevisionListItem[], liveNumber: number | null): number | null {
-  const newest = newestFirst[0]?.number
-  return newest !== undefined && liveNumber !== null && newest > liveNumber ? newest : null
+  const newest = newestFirst[0]
+  if (newest === undefined || newest.state === 'published' || liveNumber === null) return null
+  return newest.number > liveNumber ? newest.number : null
 }
 
 /** Why the live revision has "Roll back to this": shown with the button. */

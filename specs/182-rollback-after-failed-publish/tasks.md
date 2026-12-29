@@ -39,4 +39,22 @@ No setup or foundational phase: nothing is installed or shared.
 - [X] T007 `test-plan.md`, with the full run's and the browser check's results, and TESTSPEC section 7's entry in
   fragment `182-testspec-7.md`.
 
+## Phase 4: The independent review
+
+`develop` is merged first (WEB-6, a merge commit, no task).
+
+- [X] T008 (WEB-2) `laterAttempt` finds nothing when the history's newest revision is published: it is live itself.
+- [ ] T009 (WEB-3) While the later attempt runs, the reason is "Revision <n> is still running."; the sample data lists a
+  running publish in the history, as the API does; "Check again" reads the history too.
+- [ ] T010 (WEB-1) Before the confirmation the page reads the live revision and the newest attempt again; when either
+  changed, it opens nothing, says so and shows the current data.
+- [ ] T011 (WEB-4) The live revision beyond the loaded history: the reason and where to find it, in "Live revision".
+- [ ] T012 (WEB-5) UISPEC S27: T008 to T011, and the paragraph re-wrapped.
+- [ ] T013 DEVSPEC section 21, the changelog and their fragments.
+- [ ] T014 TESTSPEC counts and its fragment.
+- [ ] T015 The full `verify` again: `test-plan.md` and `182-testspec-7.md`.
+
+Left for an issue of its own: the API taking the live number the editor saw, and refusing when it changed. The page's
+check cannot close the time between it and the rollback.
+
 The PRD is unchanged: its row for R-34 names the requirement only; the API's PRD holds the words.

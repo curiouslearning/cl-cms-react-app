@@ -49,6 +49,10 @@ describe('a rollback to the live revision (Git Issue 182)', () => {
     expect(laterAttempt([], 3)).toBeNull()
   })
 
+  it('finds none when the newest revision is published: that one is live, whatever was read before (review, WEB-2)', () => {
+    expect(laterAttempt([revision(5, 'published'), revision(4, 'failed'), revision(3, 'published')], 3)).toBeNull()
+  })
+
   it('says why next to the button, naming the attempt', () => {
     expect(laterAttemptReason(4)).toBe(
       "Revision 4 was attempted after this one and may have left other files live. Roll back to put this revision's files back.",
