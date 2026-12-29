@@ -193,3 +193,26 @@ describe('WorklistPage: upload onto the item (Git Issue 41, US2)', () => {
     expect((await api.library.asset(seedIds.word('cat'))).audioState).toBe('missing')
   })
 })
+
+describe('WorklistPage: what each game needs (Git Issue 41, US3)', () => {
+  const table = async () => within(await screen.findByRole('region', { name: 'What each game needs in English' })).getAllByRole('row').slice(1)
+  const game = (over: Partial<RecordingWorklist['games'][number]>) => ({ ...FOX, status: 'blocking' as const, message: null, toRecord: 0, notInLibrary: 0, ...over })
+
+  it('counts the items to record and the items the library lacks, for each game', async () => {
+    renderAnswer(answer([], { games: [game({ toRecord: 3, notInLibrary: 12 }), game({ appId: 'b::en', title: 'Sight Words', status: 'complete' })] }))
+    expect((await table()).map((row) => row.textContent)).toEqual(['The Fox3Up to 12', 'Sight Words00'])
+  })
+
+  it('says why a check could not run, and that a game without a list is not checked', async () => {
+    renderAnswer(answer([], { games: [game({ status: 'check-failed', message: 'the library is locked' }), game({ appId: 'b::en', title: 'Sight Words', status: 'no-requirements' })] }))
+    expect((await table()).map((row) => row.textContent)).toEqual([
+      "The FoxThe check couldn't run: the library is locked",
+      'Sight WordsNo requirements list in use, so nothing is checked',
+    ])
+  })
+
+  it('says when no game is switched on', async () => {
+    renderAnswer(answer([], { games: [] }))
+    expect(await screen.findByText('No game is switched on in English.')).toBeInTheDocument()
+  })
+})

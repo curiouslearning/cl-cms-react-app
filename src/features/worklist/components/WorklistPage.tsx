@@ -17,6 +17,7 @@ import { SectionCard } from '@/shared/ui/section-card'
 
 import { DEFAULT_VIEW, KINDS, PAGE_SIZE, parseView, writeView, type WorklistView } from '../model/worklistParams'
 import { UploadRecordingDialog, type MissingRecording } from './UploadRecordingDialog'
+import { WorklistGames } from './WorklistGames'
 import { WorklistTable } from './WorklistTable'
 
 /** `/library/worklist` (Git Issue 41): what still needs a recording in the current language, what a game needs first. */
@@ -102,6 +103,7 @@ function Worklist({ language }: { readonly language: Language }) {
           <Muted>Contributors have read-only access to the library.</Muted>
         </Box>
       )}
+      {last ? <WorklistGames games={last.games} language={language} /> : null}
       <FilterBar>
         <NativeSelect
           compact

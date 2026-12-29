@@ -34,7 +34,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(041-record
 
 ## Phase 4: User Story 3 - the games (P2)
 
-- [ ] T004 [US3] `WorklistGames.tsx`: what each game still needs. Tests: `WorklistPage.spec.tsx`.
+- [X] T004 [US3] `WorklistGames.tsx`: what each game still needs. Tests: `WorklistPage.spec.tsx`.
 
 ## Phase 5: The documents (fragments in `docs/specs/changes/`)
 
