@@ -1,0 +1,111 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { axe } from 'jest-axe'
+
+import { ApiError, type WorklistItem } from '@/shared/api'
+import { createMockApi } from '@/shared/api/mock/createMockApi'
+import { seedIds } from '@/shared/api/mock/seed'
+import { renderRoute } from '@/test/render'
+
+import { UploadRecordingDialog, type MissingRecording } from './UploadRecordingDialog'
+
+const user = () => userEvent.setup({ applyAccept: false })
+const mp3 = () => new File(['id3'], 'a.mp3', { type: 'audio/mpeg' })
+const fileField = () => screen.getByLabelText('Audio file')
+const send = () => screen.getByRole('button', { name: 'Upload recording' })
+
+/** The dialog for the first item of `type` in the English worklist (a letter: for its first sound). */
+async function open(type: WorklistItem['type'] = 'word') {
+  const mock = createMockApi({ signedInAs: 'user' })
+  const item = (await mock.api.library.worklist('en', { type })).items[0]
+  const language = (await mock.api.languages.list()).find((l) => l.code === 'en')
+  if (!item || !language) throw new Error('The seed has no such item')
+  const recording: MissingRecording = { item, sound: item.sounds?.[0] ?? null }
+  const onClose = jest.fn()
+  const onSaved = jest.fn()
+  renderRoute(<UploadRecordingDialog recording={recording} language={language} onClose={onClose} onSaved={onSaved} />, {
+    api: mock.api,
+    controls: mock.controls,
+    requireSession: false,
+  })
+  return { mock, recording, onClose, onSaved }
+}
+
+describe('UploadRecordingDialog (Git Issue 41, US2)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('names the item and uploads the file with its note', async () => {
+    const { mock, onSaved } = await open()
+    const upload = jest.spyOn(mock.api.words, 'uploadAudio')
+    const dialog = screen.getByRole('dialog', { name: 'Upload a recording' })
+    expect(within(dialog).getByText('cat')).toHaveAttribute('lang', 'en')
+    expect(await axe(document.body)).toHaveNoViolations()
+    const file = mp3()
+    await user().upload(fileField(), file)
+    await user().type(screen.getByLabelText('Note about the recording (optional)'), '  read by Amina ')
+    await user().click(send())
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    expect(upload).toHaveBeenCalledWith(seedIds.word('cat'), file, 'read by Amina')
+    expect(screen.getByText('Audio saved')).toBeInTheDocument()
+  })
+
+  it("uploads a letter's recording onto the sound", async () => {
+    const { mock, recording, onSaved } = await open('grapheme')
+    const upload = jest.spyOn(mock.api.graphemes, 'uploadSoundAudio')
+    const file = mp3()
+    await user().upload(fileField(), file)
+    await user().click(send())
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    expect(upload).toHaveBeenCalledWith(recording.item.id, recording.sound?.id, file, undefined)
+  })
+
+  it.each(['syllable', 'sentence'] as const)('uploads the recording of a %s', async (type) => {
+    const { mock, recording, onSaved } = await open(type)
+    const upload = jest.spyOn(type === 'syllable' ? mock.api.syllables : mock.api.sentences, 'uploadAudio')
+    const file = mp3()
+    await user().upload(fileField(), file)
+    await user().click(send())
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    expect(upload).toHaveBeenCalledWith(recording.item.id, file, undefined)
+  })
+
+  it('sends nothing without a file, or for one of another type or over 5 MB, and says why', async () => {
+    const { mock, onSaved } = await open()
+    const upload = jest.spyOn(mock.api.words, 'uploadAudio')
+    await user().click(send())
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose an audio file.')
+    await user().upload(fileField(), new File(['x'], 'a.flac', { type: 'audio/flac' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('"a.flac" is not an MP3, WAV, OGG or WebM audio file.')
+    await user().upload(fileField(), new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.mp3', { type: 'audio/mpeg' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('"big.mp3" is larger than 5 MB.')
+    expect(fileField()).toHaveAccessibleDescription('"big.mp3" is larger than 5 MB.')
+    await user().click(send())
+    expect(upload).not.toHaveBeenCalled()
+    expect(onSaved).not.toHaveBeenCalled()
+  })
+
+  it('stays open with the reason, the file and the note after a failed upload', async () => {
+    const { mock, onSaved, onClose } = await open()
+    const upload = jest.spyOn(mock.api.words, 'uploadAudio').mockRejectedValueOnce(new ApiError('Storage is full', 500))
+    await user().upload(fileField(), mp3())
+    await user().type(screen.getByLabelText('Note about the recording (optional)'), 'take 2')
+    await user().click(send())
+    expect(await screen.findByText('Storage is full')).toBeInTheDocument()
+    expect(onSaved).not.toHaveBeenCalled()
+    await user().click(send())
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    expect(upload).toHaveBeenLastCalledWith(seedIds.word('cat'), expect.any(File), 'take 2')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('does not close while a recording uploads', async () => {
+    const { mock, onClose } = await open()
+    jest.spyOn(mock.api.words, 'uploadAudio').mockReturnValue(new Promise(() => undefined))
+    await user().upload(fileField(), mp3())
+    await user().click(send())
+    expect(await screen.findByRole('button', { name: 'Uploading…' })).toHaveAttribute('aria-disabled', 'true')
+    await user().click(screen.getByRole('button', { name: 'Cancel' }))
+    await user().keyboard('{Escape}')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+})

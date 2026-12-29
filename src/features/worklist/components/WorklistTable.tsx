@@ -2,15 +2,24 @@ import Stack from '@mui/material/Stack'
 
 import type { Language, WorklistItem } from '@/shared/api'
 import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
 import { ContentText, Phonetic } from '@/shared/ui/content-text'
 import { Muted, Row } from '@/shared/ui/layout'
 import { RouterLink } from '@/shared/ui/link'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
 import { KINDS, libraryPath } from '../model/worklistParams'
+import type { MissingRecording } from './UploadRecordingDialog'
 
-/** One page of the worklist (Git Issue 41): the item, what is missing and which games need it. */
-export function WorklistTable({ items, language }: { readonly items: readonly WorklistItem[]; readonly language: Language }) {
+export interface WorklistTableProps {
+  readonly items: readonly WorklistItem[]
+  readonly language: Language
+  /** Opens the upload of one missing recording; absent for a reader. */
+  readonly onUpload?: ((recording: MissingRecording) => void) | undefined
+}
+
+/** One page of the worklist (Git Issue 41): the item, what is missing, with its upload, and which games need it. */
+export function WorklistTable({ items, language, onUpload }: WorklistTableProps) {
   return (
     <Table label={`Items to record in ${language.displayName}`}>
       <TableHeader>
@@ -40,7 +49,7 @@ export function WorklistTable({ items, language }: { readonly items: readonly Wo
             </TableCell>
             <TableCell>{KINDS[item.type].one}</TableCell>
             <TableCell>
-              <ToRecord item={item} />
+              <ToRecord item={item} onUpload={onUpload} />
             </TableCell>
             <TableCell>{item.neededBy.length > 0 ? item.neededBy.map((game) => game.title).join(', ') : <Muted>No game</Muted>}</TableCell>
           </TableRow>
@@ -51,14 +60,22 @@ export function WorklistTable({ items, language }: { readonly items: readonly Wo
 }
 
 /** The recordings an item lacks: a letter has one for each sound, every other item has one. */
-function ToRecord({ item }: { readonly item: WorklistItem }) {
-  if (item.sounds === null) return <Muted>Recording</Muted>
+function ToRecord({ item, onUpload }: { readonly item: WorklistItem } & Pick<WorklistTableProps, 'onUpload'>) {
+  const name = `Upload the recording of the ${KINDS[item.type].one.toLowerCase()} ${item.text}`
+  const upload = (sound: MissingRecording['sound']) =>
+    onUpload ? (
+      <Button variant="outline" size="sm" aria-label={sound ? `${name}, sound ${sound.phoneme.label}` : name} onClick={() => onUpload({ item, sound })}>
+        Upload
+      </Button>
+    ) : null
+  if (item.sounds === null) return upload(null) ?? <Muted>Recording</Muted>
   if (item.sounds.length === 0) return <Muted>No sound yet: add one in the library</Muted>
   return (
     <Stack sx={{ gap: 1 }}>
       {item.sounds.map((sound) => (
         <Row key={sound.id}>
           <Phonetic>{sound.phoneme.label}</Phonetic>
+          {upload(sound)}
         </Row>
       ))}
     </Stack>

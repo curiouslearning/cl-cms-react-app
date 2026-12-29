@@ -148,9 +148,48 @@ describe('WorklistPage: the list (Git Issue 41, US1)', () => {
     expect(read.mock.calls.filter(([language, query]) => language === 'sw' && query?.neededBy !== undefined)).toEqual([])
   })
 
-  it('tells a contributor that the library is read-only', async () => {
+  it('tells a contributor that the library is read-only, without an upload', async () => {
     render(PATH, 'contributor')
     expect(await list()).toBeInTheDocument()
     expect(screen.getByText('Contributors have read-only access to the library.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Upload/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('WorklistPage: upload onto the item (Git Issue 41, US2)', () => {
+  const uploadFrom = async (button: string) => {
+    await userEvent.click(await screen.findByRole('button', { name: button }))
+    await userEvent.upload(screen.getByLabelText('Audio file'), new File(['id3'], 'a.mp3', { type: 'audio/mpeg' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Upload recording' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  }
+
+  it('takes the recorded word off the list and moves focus to its heading', async () => {
+    const { api } = render(`${PATH}?type=word`)
+    await uploadFrom('Upload the recording of the word cat')
+    await waitFor(() => expect(screen.queryByRole('row', { name: /^cat / })).not.toBeInTheDocument())
+    expect(await rowOf(/^dog /)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'To record' })).toHaveFocus()
+    expect((await api.library.asset(seedIds.word('cat'))).audioState).toBe('linked')
+  })
+
+  it('keeps a letter listed until each of its sounds is recorded', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const phoneme = (await mock.api.phonemes.list('en')).find((p) => p.label === '/s/')
+    if (!phoneme) throw new Error('The seed has no /s/')
+    await mock.api.graphemes.addSound(seedIds.grapheme('c'), phoneme.id)
+    render(`${PATH}?type=grapheme`, 'user', mock)
+    await uploadFrom('Upload the recording of the letter c, sound /k/')
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Upload the recording of the letter c, sound /k/' })).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Upload the recording of the letter c, sound /s/' })).toBeInTheDocument()
+  })
+
+  it('changes nothing when the dialog is cancelled, and gives focus back to the button', async () => {
+    const { api } = render(`${PATH}?type=word`)
+    const button = await screen.findByRole('button', { name: 'Upload the recording of the word cat' })
+    await userEvent.click(button)
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(button).toHaveFocus())
+    expect((await api.library.asset(seedIds.word('cat'))).audioState).toBe('missing')
   })
 })

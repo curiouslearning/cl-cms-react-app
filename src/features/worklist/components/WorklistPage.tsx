@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
@@ -16,6 +16,7 @@ import { LoadState, PageHeader } from '@/shared/ui/page'
 import { SectionCard } from '@/shared/ui/section-card'
 
 import { DEFAULT_VIEW, KINDS, PAGE_SIZE, parseView, writeView, type WorklistView } from '../model/worklistParams'
+import { UploadRecordingDialog, type MissingRecording } from './UploadRecordingDialog'
 import { WorklistTable } from './WorklistTable'
 
 /** `/library/worklist` (Git Issue 41): what still needs a recording in the current language, what a game needs first. */
@@ -73,6 +74,19 @@ function Worklist({ language }: { readonly language: Language }) {
     if (tooFar) show({ type, neededBy, page: lastPage })
   }, [tooFar, show, type, neededBy, lastPage])
 
+  const [uploading, setUploading] = useState<MissingRecording | null>(null)
+  // After an upload its button goes away with the row: focus moves to the list's heading.
+  const heading = useRef<HTMLHeadingElement>(null)
+  const [saved, setSaved] = useState(0)
+  useEffect(() => {
+    if (saved > 0) heading.current?.focus()
+  }, [saved])
+  const uploaded = () => {
+    setUploading(null)
+    setSaved((n) => n + 1)
+    void list.reload()
+  }
+
   const filtered = type !== null || neededBy !== null
   const refused = list.status === 'error' && neededBy !== null && list.error instanceof ApiError && list.error.status === 400
   const clear = (
@@ -114,7 +128,7 @@ function Worklist({ language }: { readonly language: Language }) {
           {neededBy !== null && neededBy !== 'any' && !last?.games.some((game) => game.appId === neededBy) ? <option value={neededBy}>{neededBy}</option> : null}
         </NativeSelect>
       </FilterBar>
-      <SectionCard title="To record" padding="compact">
+      <SectionCard title="To record" padding="compact" titleRef={heading} titleTabIndex={-1}>
         {list.status === 'loading' ? (
           <LoadState />
         ) : refused ? (
@@ -125,7 +139,7 @@ function Worklist({ language }: { readonly language: Language }) {
         ) : list.status === 'error' ? (
           <LoadFailure message={`Couldn't load the worklist: ${errorMessage(list.error)}`} onRetry={list.reload} />
         ) : list.data.total > 0 ? (
-          <WorklistTable items={list.data.items} language={language} />
+          <WorklistTable items={list.data.items} language={language} onUpload={editable ? setUploading : undefined} />
         ) : filtered ? (
           <Row>
             <Muted>No item matches these filters.</Muted>
@@ -136,6 +150,7 @@ function Worklist({ language }: { readonly language: Language }) {
         )}
         {list.status !== 'error' && total > PAGE_SIZE ? <Pages page={Math.min(page, lastPage)} lastPage={lastPage} total={total} onPage={(next) => show({ type, neededBy, page: next })} /> : null}
       </SectionCard>
+      {uploading ? <UploadRecordingDialog recording={uploading} language={language} onClose={() => setUploading(null)} onSaved={uploaded} /> : null}
     </>
   )
 }

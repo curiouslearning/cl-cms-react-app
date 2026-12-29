@@ -29,7 +29,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(041-record
 
 ## Phase 3: User Story 2 - the upload (P1)
 
-- [ ] T003 [US2] `UploadRecordingDialog.tsx` and the row's buttons, for editors. Tests: `UploadRecordingDialog.spec.tsx`,
+- [X] T003 [US2] `UploadRecordingDialog.tsx` and the row's buttons, for editors. Tests: `UploadRecordingDialog.spec.tsx`,
   `WorklistPage.spec.tsx`.
 
 ## Phase 4: User Story 3 - the games (P2)
