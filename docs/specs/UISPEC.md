@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.35 (Git Issue #39) · **Last updated:** 2026-12-29
-**Trace targets:** PRD v0.30 (R-01 to R-51) · DEVSPEC v0.41 · TESTSPEC v0.43
+**Status:** v0.36 (Git Issue #181) · **Last updated:** 2026-12-29
+**Trace targets:** PRD v0.30 (R-01 to R-51) · DEVSPEC v0.42 · TESTSPEC v0.44
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -1856,3 +1856,4 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the browser check (Git Issue #61): S29's Role column has a least width, so the chosen role and a reviewer's languages can be read on narrow screens.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): S29's "Change languages" does not give back a language another admin took away meanwhile, and shows the real list.
 - 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): S10 adds the "Recordings" section and the note beside "Upload audio" and "Replace audio", shows a draft's note, and its delete confirmations say recordings are kept; S12's sounds take a note and its sound and recording removals say the same; the Languages page shows why a language with recordings is not deleted.
+- 2026-12-29 — George Dzavashvili — Four fixes from the 29 Dec release review (Git Issue #181): S38's rows open nothing while another page or a filter's entries load (AC6), S29's languages dialog goes on from the reviewer as they are now after a conflict and a cancelled save touches no other dialog and says when it failed, and S7's delete question and tooltip no longer say the language has no content.

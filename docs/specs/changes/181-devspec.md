@@ -1,1 +1,0 @@
-- George Dzavashvili — Four fixes from the 29 Dec release review (Git Issue #181): section 23 on the languages dialog after a 404 or 409 and after Cancel, and section 23.1 on the rows that open nothing while entries load.

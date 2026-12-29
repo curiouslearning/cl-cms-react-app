@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.43 (Git Issue #39) · **Last updated:** 2026-12-29
-**Trace targets:** PRD v0.30 · DEVSPEC v0.41 · UISPEC v0.35
+**Status:** v0.44 (Git Issue #181) · **Last updated:** 2026-12-29
+**Trace targets:** PRD v0.30 · DEVSPEC v0.42 · UISPEC v0.36
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,7 +102,7 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 138 | 1526 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 138 | 1535 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 26 | 224 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 101 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
@@ -113,8 +113,8 @@ are still written by hand.
 | Shared UI building blocks | `src/shared/ui/` | 23 | 132 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **288** | **2945** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 187 |
+| **Total** | | **288** | **2954** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 189 |
 
 Checks outside Jest:
 
@@ -218,6 +218,8 @@ and concurrency above (section 12).
   (constitution). These are written by hand and not checked by any test.
 
 ## 7. Current pass count
+
+**Gates on the four fixes from the 29 Dec release review (Git Issue #181, `specs/181-release-review-fixes`), in the gate container, 2026-12-29.** `node:22-bookworm-slim`, `git` installed, a fresh `node_modules`: `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size) and `npm run specs:check -- --base origin/develop`, after both reviews' fixes and before the commit of this entry, all passing: 288 suites and 6675 tests; coverage (floor 80%) statements 94.61%, branches 87.62%, functions 96.92%, lines 96.3%; initial JS 139.05 kB gzip (budget 150 kB). The branch adds 9 blocks and removes none.
 
 **Gates on the small web fixes from the test of `develop` (Git Issue #150, `specs/150-small-web-fixes`), in the gate container, 2026-12-22.** `node:22-bookworm-slim` (Docker Engine under WSL 2), `git` installed, a fresh `node_modules`: `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size) and `npm run specs:check -- --base origin/develop`, on the branch's final head, all passing:
 
@@ -938,3 +940,4 @@ of these checks has a matching R-id.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the browser check (Git Issue #61): section 29 counts and describes the new case for the width of the Role column.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): sections 13, 14 and 29 count and describe the new cases for languages that are out of date.
 - 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): section 19 adds `AssetRecordings.spec.tsx`, the shared `media-file.spec.tsx` and `LanguagesPage.spec.tsx` (the refusal for a language with recordings) gain cases, sections 13, 14, 19 and 20 count the new cases of the client, the mock and the panels, and section 32 adds R-60.
+- 2026-12-29 — George Dzavashvili — Four fixes from the 29 Dec release review (Git Issue #181): section 29 counts eight more blocks in `UsersPage.reviewers.spec.tsx` (its deleted-language case now deletes a real language) and section 31.3 one more in `AuditLogPage.spec.tsx`, sections 14 and 18 say what the changed cases check, and section 7 has the branch's full run.
