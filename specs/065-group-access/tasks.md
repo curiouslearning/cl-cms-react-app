@@ -64,7 +64,7 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
   `65-uispec.md`.
 - [X] T010 `docs/specs/DEVSPEC.md`: the route, the client, the feature, with `65-devspec.md`.
 - [X] T011 `docs/specs/TESTSPEC.md`: the new spec files, with `65-testspec.md`.
-- [ ] T012 `CHANGELOG.md` and `specs/065-group-access/test-plan.md`, with what the browser check showed.
+- [X] T012 `CHANGELOG.md` and `specs/065-group-access/test-plan.md`, with what the browser check showed.
   (FR-014, SC-001 to SC-004)
 
 - [ ] T013 `src/test/contract/openapi-schemas.json` is taken again from the API branch, so it names the commit.
