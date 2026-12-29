@@ -184,13 +184,15 @@ export function UsersPage() {
   // Chosen from the role and the languages the dialog opened with, so both are sent too: a language another admin took
   // away meanwhile is not given back (Git Issue 61). When someone else changed the user meanwhile (409, or 404 once
   // deactivated), the dialog goes on from the reviewer as they are now, so the next save can succeed (Git Issue 181).
-  const saveLanguages = async (user: AllowedUser, reviewLanguages: readonly string[]) => {
+  const saveLanguages = async (user: AllowedUser, reviewLanguages: readonly string[], isOpen: () => boolean) => {
     try {
       await save(user, { reviewLanguages, expectedRole: user.role, expectedReviewLanguages: user.reviewLanguages }, 'Languages updated')
     } catch (e) {
       if (!(e instanceof ApiError && (e.status === 404 || e.status === 409))) throw e
       const users = await api.users.list().catch(() => null)
       if (users) result.setData((d) => ({ ...d, users }))
+      // Cancelled out of meanwhile: there is no dialog to go on in, so the API's reason is what is said.
+      if (!isOpen()) throw e
       const now = users?.find((u) => u.id === user.id && u.status === 'active' && isReviewer(u.role))
       if (!now) {
         // No reviewer to go on with: returning closes the dialog.
@@ -380,7 +382,7 @@ export function UsersPage() {
       {languagesOf ? (
         <ReviewLanguagesDialog
           user={languagesOf}
-          onSave={(reviewLanguages) => saveLanguages(languagesOf, reviewLanguages)}
+          onSave={(reviewLanguages, isOpen) => saveLanguages(languagesOf, reviewLanguages, isOpen)}
           onClose={() => setLanguagesOf(null)}
         />
       ) : null}

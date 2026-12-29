@@ -284,7 +284,7 @@ describe('UsersPage: letting a reviewer in (Git Issue 61, US4)', () => {
       const { controls, go } = await cancelAndOpen(email)
       controls.db.users = controls.db.users.map((u) => (u.email === EMAIL ? { ...u, reviewLanguages: [] } : u))
       go()
-      expect(await screen.findByText(new RegExp(`^Languages of ${EMAIL} not saved: Someone else changed this reviewer`))).toBeInTheDocument()
+      expect(await screen.findByText(`Languages of ${EMAIL} not saved: The languages of ${EMAIL} were changed by someone else; reload and try again`)).toBeInTheDocument()
       expectUntouched(email)
     })
   })

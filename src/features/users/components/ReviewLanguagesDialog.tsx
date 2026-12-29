@@ -11,8 +11,11 @@ import { LanguageChoice } from './LanguageChoice'
 interface ReviewLanguagesDialogProps {
   /** Another object for the same dialog is the user as someone else left them: the ticks start again from it. */
   readonly user: AllowedUser
-  /** Saves the choice; a rejection is shown in the dialog, which stays open. */
-  readonly onSave: (codes: readonly string[]) => Promise<void>
+  /**
+   * Saves the choice; a rejection is shown in the dialog, which stays open. `isOpen` says whether this dialog still is:
+   * the save goes on after Cancel, and its rejection is then shown as a toast.
+   */
+  readonly onSave: (codes: readonly string[], isOpen: () => boolean) => Promise<void>
   readonly onClose: () => void
 }
 
@@ -48,7 +51,7 @@ export function ReviewLanguagesDialog({ user, onSave, onClose }: ReviewLanguages
     try {
       // A language deleted since the page loaded has no checkbox to untick, and the API would refuse the whole list.
       const known = new Set((await api.languages.list()).map((l) => l.code))
-      await onSave(codes.filter((code) => known.has(code)))
+      await onSave(codes.filter((code) => known.has(code)), () => open.current)
       if (open.current) onClose()
     } catch (e) {
       if (open.current) setError(errorMessage(e))

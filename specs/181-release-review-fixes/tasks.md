@@ -60,3 +60,23 @@ independent. T001 alone is a releasable first step.
 - [X] T009 `CHANGELOG.md` under Unreleased
 - [X] T010 `specs/181-release-review-fixes/test-plan.md` with the full run's results, and the TESTSPEC section 7 fragment
   `docs/specs/changes/181-testspec-7.md`
+
+## Phase 7: Review findings
+
+Each finding of the independent review is a task and a commit of its own.
+
+- [X] T011 Fix T003 (review M1): a cancelled save refused as out of date gives the API's reason, not "choose again and
+  save", which pointed at whatever dialog is open. `UsersPage.tsx`, `ReviewLanguagesDialog.tsx`; the whole message
+  asserted in `UsersPage.reviewers.spec.tsx`.
+- [ ] T012 Fix T002 and T003 (review M2): neutral words ("This reviewer was changed meanwhile."), as the change can be
+  the admin's own earlier save; a dialog whose row has changed since it opened sends no stale save. `UsersPage.tsx`; the
+  same reviewer's dialog opened again presses "Save languages" in `UsersPage.reviewers.spec.tsx`; `spec.md`, UISPEC S29,
+  TESTSPEC 29.
+- [ ] T013 Fix T002 (review L1): when the dialog closes itself, focus goes to the row's action button. `UsersPage.tsx`,
+  `UsersPage.reviewers.spec.tsx`, UISPEC S29.
+- [ ] T014 Fix T001 (review L5): the whole row is dimmed while entries load, with no hover colour. `AuditTable.tsx`,
+  `AuditLogPage.spec.tsx`, UISPEC S38.
+- [ ] T015 Fix T007 (review L4): DEVSPEC 23 says when the dialog asks for the languages again (only when the reviewer's
+  differ), and what T011 to T013 changed.
+- [ ] T016 Fix T006 (review L2, L3): the two known limits in UISPEC S29.
+- [ ] T017 The full run after the review in `test-plan.md` and `docs/specs/changes/181-testspec-7.md`.
