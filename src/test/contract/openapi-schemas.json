@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at b215d530",
+  "source": "cl-cms-express-api docs/openapi.yaml at 71ddfb97",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -2412,6 +2412,7 @@
         "soundsTotal",
         "usedByApps",
         "pendingMediaDrafts",
+        "review",
         "createdAt",
         "updatedAt"
       ],
@@ -2507,6 +2508,17 @@
           "type": "integer",
           "minimum": 0,
           "description": "#83: how many pictures or recordings a token sent wait for a person to accept or discard them (a letter counts its sounds' recordings)."
+        },
+        "review": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/CurrentReview"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "#40: the asset's own review state; null for a UI text, which has its own approval."
         },
         "createdAt": {
           "type": "string",
@@ -2798,11 +2810,19 @@
         {
           "type": "object",
           "required": [
+            "contentMarker",
             "detail",
             "usedBy",
             "mediaDrafts"
           ],
           "properties": {
+            "contentMarker": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "#40: opaque; names the content as it is now, to send back with a review of it. Null for a UI text."
+            },
             "detail": {
               "$ref": "#/components/schemas/LibraryAssetDetailPart"
             },
@@ -2941,7 +2961,9 @@
         "note",
         "uploadedAt",
         "uploadedBy",
-        "fileUrl"
+        "fileUrl",
+        "contentMarker",
+        "review"
       ],
       "properties": {
         "id": {
@@ -3013,6 +3035,172 @@
         "fileUrl": {
           "type": "string",
           "description": "The signed-in route of the file (`/api/library/audio-versions/{id}/file`); never public."
+        },
+        "contentMarker": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "#40: the marker of its asset's content now (as on the asset), to send back with a review of this recording. Null when the asset is deleted."
+        },
+        "review": {
+          "$ref": "#/components/schemas/CurrentReview"
+        }
+      }
+    },
+    "ReviewState": {
+      "type": "string",
+      "enum": [
+        "notReviewed",
+        "aiChecked",
+        "nativeReviewed",
+        "problemFound"
+      ],
+      "description": "#40: `notReviewed` until one is set. Only a person sets `nativeReviewed` and `problemFound`."
+    },
+    "CurrentReview": {
+      "type": "object",
+      "description": "#40: the review state of an asset or of one of its recordings.",
+      "required": [
+        "state",
+        "reviewedAt",
+        "changedSince"
+      ],
+      "properties": {
+        "state": {
+          "$ref": "#/components/schemas/ReviewState"
+        },
+        "reviewedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "Null when none was ever set."
+        },
+        "changedSince": {
+          "type": "boolean",
+          "description": "Whether what a learner sees or hears described in the asset changed after the state was set: the text, gloss, picture, a letter's sounds, a word's segments, or the pronunciation derived from the phonemes. Tags, internal notes and recordings (which have their own states) do not count. The state stays until someone sets another. False once the asset is deleted."
+        }
+      }
+    },
+    "ReviewInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A state, a comment or both.",
+      "properties": {
+        "state": {
+          "$ref": "#/components/schemas/ReviewState"
+        },
+        "comment": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500,
+          "description": "Trimmed; a blank one is none. Required for `problemFound`."
+        },
+        "contentMarker": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The marker read with the content (or the recording) under review; 409 when the content is another one now. Not checked when absent."
+        }
+      }
+    },
+    "AssetReview": {
+      "type": "object",
+      "description": "#40: one entry in the review history of an asset or of one of its recordings.",
+      "required": [
+        "id",
+        "assetId",
+        "audioVersionId",
+        "state",
+        "comment",
+        "via",
+        "createdAt",
+        "createdBy"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "assetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "audioVersionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "The recording version the entry is about; null for the asset itself."
+        },
+        "state": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/ReviewState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null for a comment that changed no state."
+        },
+        "comment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "via": {
+          "type": "string",
+          "enum": [
+            "session",
+            "bearer"
+          ],
+          "description": "A signed-in person, or a token in its owner's name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Email; null for a caller who is not an editor."
+        }
+      }
+    },
+    "AssetReviewPage": {
+      "type": "object",
+      "required": [
+        "items",
+        "total",
+        "limit",
+        "offset"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/AssetReview"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "All entries of the asset and its recordings."
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
         }
       }
     },
@@ -3391,6 +3579,7 @@
                 "SCHEMA_VERSION_TAKEN",
                 "SCHEMA_VERSION_NOT_GREATER",
                 "SCHEMA_PROPOSAL_REPLACED",
+                "REVIEW_CONTENT_CHANGED",
                 "ACTIVATION_BLOCKED",
                 "REQUIREMENTS_REVISION_CONFLICT",
                 "LANGUAGE_RETIRED",
@@ -3760,7 +3949,8 @@
         "path",
         "records",
         "status",
-        "tokenId"
+        "tokenId",
+        "access"
       ],
       "properties": {
         "via": {
@@ -3788,7 +3978,7 @@
           "items": {
             "type": "string"
           },
-          "description": "The ids it touched; the path's parameters and a created record's id (REST), or what the tool reported (MCP). A person changed through `/api/users` is named by their user id, never their email."
+          "description": "The ids it touched; the path's parameters and a created record's id (REST), or what the tool reported (MCP). A language's delete names the reviewers it was taken from, by user id (#178). A person changed through `/api/users` is named by their user id, never their email."
         },
         "status": {
           "type": [
@@ -3803,6 +3993,68 @@
             "null"
           ],
           "description": "The id of the token that made it (a bearer change on REST, or MCP; never its value); null for a session."
+        },
+        "access": {
+          "description": "#178: the role and review languages a person had and has, when the change altered either, gave them access or removed them; null otherwise, and for entries from before #178.",
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/AccessChange"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "AccessChange": {
+      "type": "object",
+      "description": "A change of a person's access (#178), from the stored values. Never their note or email.",
+      "required": [
+        "before",
+        "after"
+      ],
+      "properties": {
+        "before": {
+          "description": "Null when they had no access, as a person just added or added back after a removal.",
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/UserAccess"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after": {
+          "description": "Null when they were removed.",
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/UserAccess"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "UserAccess": {
+      "type": "object",
+      "required": [
+        "role",
+        "reviewLanguages"
+      ],
+      "properties": {
+        "role": {
+          "$ref": "#/components/schemas/Role"
+        },
+        "reviewLanguages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The codes of the languages a reviewer covers; empty for staff."
         }
       }
     },
@@ -5984,7 +6236,7 @@
         },
         "neededBy": {
           "type": "array",
-          "description": "The games with a requirement rule that is short of items and fails this one for its recording; for a letter, also for a phoneme its unrecorded sounds use. A rule that is already met needs no more recordings. An item whose text is also too long for the rule is left out, as a recording cannot make it pass; a word not split into stones, or into too many, is kept, as that can still be fixed.",
+          "description": "The games with a requirement rule that is short of items and fails this one for its recording; for a letter, also for a phoneme its unrecorded sounds use. A rule that is already met needs no more recordings, and one that only warns about a missing recording needs none. An item whose text is also too long for the rule is left out, as a recording cannot make it pass; a word not split into stones, or into too many, is kept, as that can still be fixed.",
           "items": {
             "type": "object",
             "required": [

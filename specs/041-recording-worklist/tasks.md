@@ -68,15 +68,16 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(041-record
 
 ## Phase 8: The second review's findings (2026-12-30)
 
-- [ ] T024 4: the contract snapshot from the API branch's head. Not done here: it needs `access` in the audit fixture, which
-  belongs to the web half of Git Issue #178; the snapshot stays at `b215d530`, whose worklist schemas are the same.
+- [X] T024 4: the contract snapshot from the API branch's head (`71ddfb97`), done in the merge of `develop`, whose web half
+  of Git Issue #178 has the audit fixture's `access`.
 - [X] T025 6: in the mock too, a rule that only warns about a missing recording does not need it.
 - [X] T026 1: "Up to 15 more", as `short` is an upper bound.
 - [X] T027 2: the upload's status region is there from the start, so "Uploading…" is announced.
 - [X] T028 8: the note is read-only while a recording uploads.
 - [X] T029 The living documents.
 - [X] T030 The full `verify` again; the entry in `41-testspec-7.md`.
+- [ ] T031 `develop` with #181, #178, #40 and #182 merged in: the full `verify` again; the entry in `41-testspec-7.md`.
 
 ## Dependencies and strategy
 
-T001 → T002 → T003 → T004 → T005 to T010 → T011 to T030. No two tasks run in parallel. T001 to T003 alone are a releasable slice.
+T001 → T002 → T003 → T004 → T005 to T010 → T011 to T031. No two tasks run in parallel. T001 to T003 alone are a releasable slice.

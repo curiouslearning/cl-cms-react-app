@@ -1,3 +1,3 @@
 - George Dzavashvili — Recording worklist, the web half of Git Issue #41 (`specs/041-recording-worklist`): the `/library/worklist` route, `library.worklist`, new section 13.2 on the `worklist` feature with its mock, and the contract snapshot from the API's branch.
-- George Dzavashvili — Section 13.2 after the reviews (Git Issue #41): the count's status region, the first page after an upload, a failed attempt, and what the mock checks; the contract snapshot is the API branch's at `b215d530`.
+- George Dzavashvili — Section 13.2 after the reviews (Git Issue #41): the count's status region, the first page after an upload, a failed attempt, and what the mock checks; the contract snapshot is the API branch's at `71ddfb97`.
 - George Dzavashvili — Section 13.2 after the second review (Git Issue #41): the mock needs a recording only for a blocking `audioRequired` validation.

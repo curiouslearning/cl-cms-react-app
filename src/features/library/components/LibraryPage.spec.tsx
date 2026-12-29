@@ -244,12 +244,67 @@ describe('LibraryPage: the table (spec 016, US1 and US2)', () => {
     await waitFor(() => expect(shown()).toHaveTextContent('Showing 1 of 1'))
   })
 
+  // Git Issue 40: the seeded letter "c" has a problem.
+  it('says the review state of each row, and the filter finds and clears it', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const assets = jest.spyOn(mock.api.library, 'assets')
+    const { router } = render('/library', 'user', mock)
+    await table()
+    expect(rowOf('c').getByText('Problem found')).toBeInTheDocument()
+    expect(rowOf('e').getByText('Not reviewed')).toBeInTheDocument()
+    // The seeded d changed after its review.
+    expect(rowOf('d').getByText('Changed since its review')).toBeInTheDocument()
+    expect(rowOf('c').queryByText('Changed since its review')).not.toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Review' }), 'problemFound')
+    await waitFor(() => expect(assets).toHaveBeenLastCalledWith({ language: 'en', type: 'grapheme', review: 'problemFound', limit: 50, offset: 0 }))
+    expect(Object.fromEntries(search(router))).toEqual({ tab: 'letters', review: 'problemFound' })
+    await waitFor(() => expect(shown()).toHaveTextContent('Showing 1 of 1'))
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Review' }), 'Changed since its review')
+    await waitFor(() => expect(assets).toHaveBeenLastCalledWith({ language: 'en', type: 'grapheme', review: 'changed', limit: 50, offset: 0 }))
+    await waitFor(() => expect(within(screen.getByRole('table')).queryByText('Problem found')).not.toBeInTheDocument())
+    expect(rowOf('d').getByText('Native reviewed')).toBeInTheDocument()
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search by text' }), 'zz')
+    await userEvent.click(await screen.findByRole('button', { name: 'Clear filters' }))
+    await waitFor(() => expect(Object.fromEntries(search(router))).toEqual({ tab: 'letters' }))
+  })
+
+  it('drops a row that no longer matches the review filter, and a last page left empty, while the panel keeps the item', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const { items, total } = await mock.api.library.assets({ language: 'en', type: 'word' })
+    for (let n = total; n <= 50; n += 1) await mock.api.words.create({ languageCode: 'en', text: `zz ${String(n).padStart(2, '0')}`, segments: [] })
+    expect(items.length).toBeLessThan(50)
+    const { router } = render('/library?tab=words&review=notReviewed&page=2', 'user', mock)
+    await table()
+    await waitFor(() => expect(shown()).toHaveTextContent(/^Showing 1 of 51.*Page 2 of 2$/))
+    await userEvent.click(rowOf('zz 50').getByRole('button', { name: 'zz 50' }))
+    const review = within(await screen.findByRole('region', { name: 'Review status' }))
+    await userEvent.click(review.getByRole('button', { name: 'Review: zz 50' }))
+    await userEvent.selectOptions(review.getByRole('combobox', { name: 'State' }), 'aiChecked')
+    await userEvent.click(review.getByRole('button', { name: 'Save review' }))
+    await waitFor(() => expect(shown()).toHaveTextContent(/^Showing 50 of 50.*Page 1 of 1$/))
+    expect(search(router).get('page')).toBeNull()
+    expect(within(await table()).queryByRole('button', { name: 'zz 50' })).not.toBeInTheDocument()
+    expect(review.getAllByText('AI checked', { selector: ':not(option)' })).toHaveLength(2)
+    expect(review.getByRole('button', { name: 'Save review' })).toHaveFocus()
+  })
+
+  it('shows a state set in the panel on the row too (Git Issue 40)', async () => {
+    render('/library?tab=words')
+    await table()
+    await userEvent.click(rowOf('cat').getByRole('button', { name: 'cat' }))
+    const review = within(await screen.findByRole('region', { name: 'Review status' }))
+    await userEvent.click(review.getByRole('button', { name: 'Review: cat' }))
+    await userEvent.selectOptions(review.getByRole('combobox', { name: 'State' }), 'aiChecked')
+    await userEvent.click(review.getByRole('button', { name: 'Save review' }))
+    await waitFor(() => expect(rowOf('cat').getByText('AI checked')).toBeInTheDocument())
+  })
+
   it('lists a tab’s items with the type’s column, audio and used by; the second line is "gloss · /pronunciation/"', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     await mock.api.words.uploadAudio((await mock.api.words.list('en'))[0]?.id ?? '', mp3())
     render('/library?tab=words', 'user', mock)
     const t = within(await table())
-    expect(t.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Word', 'Audio', 'Used by'])
+    expect(t.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Word', 'Audio', 'Review', 'Used by'])
     expect(t.getAllByRole('button', { name: /^(cat|dog|map)$/ }).map((b) => b.textContent)).toEqual([
       'cat“a small furry pet” · /k æ t/',
       'dog“a loyal pet that barks” · /d ɒ ɡ/',

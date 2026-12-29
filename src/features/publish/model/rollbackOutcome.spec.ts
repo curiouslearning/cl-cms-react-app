@@ -1,8 +1,8 @@
-import type { Revision } from '@/shared/api'
+import type { Revision, RevisionListItem } from '@/shared/api'
 import type { RollbackError } from '@/shared/api/revisionErrors'
 
 import { UNCHANGED } from './publishOutcome'
-import { describeRollbackFailure, missingApps, rolledBackSummary } from './rollbackOutcome'
+import { changedMeanwhile, describeRollbackFailure, laterAttempt, laterAttemptHint, laterAttemptReason, missingApps, rollbackDescription, rolledBackSummary } from './rollbackOutcome'
 
 const answered = { message: 'The server says no', revision: 7, written: [], liveChanged: false }
 const file = (path: string, appId: string | null, langCode: string | null) => ({ path, kind: 'lang-pack', langCode, appId, engine: 'ftm', packId: 'p1' })
@@ -22,6 +22,69 @@ describe('rolledBackSummary (spec 025, I10)', () => {
   it('names the target, the new revision and its counts', () => {
     expect(rolledBackSummary(revision)).toBe('Rolled back to revision 1 as revision 4: 1 language, 2 apps.')
     expect(rolledBackSummary({ ...revision, summary: null })).toBe('Rolled back to revision 1 as revision 4.')
+  })
+})
+
+describe('a rollback to the live revision (Git Issue 182)', () => {
+  const revision = (number: number, state: RevisionListItem['state']): RevisionListItem => ({
+    number,
+    state,
+    startedBy: 'editor@curiouslearning.org',
+    startedAt: '2026-11-20T09:30:00.000Z',
+    finishedAt: null,
+    summary: state === 'published' ? { languageCount: 2, appCount: 3 } : null,
+    warnings: [],
+    rollbackOf: null,
+    error: null,
+  })
+
+  it('finds the newest attempt after the live revision, whatever its state', () => {
+    const failed = revision(5, 'failed')
+    const running = revision(4, 'running')
+    expect(laterAttempt([failed, revision(4, 'failed'), revision(3, 'published')], 3)).toBe(failed)
+    expect(laterAttempt([running, revision(3, 'published')], 3)).toBe(running)
+  })
+
+  it('finds none when the live revision is the newest, when nothing is live or when the history is empty', () => {
+    expect(laterAttempt([revision(3, 'published'), revision(2, 'failed')], 3)).toBeNull()
+    expect(laterAttempt([revision(1, 'failed')], null)).toBeNull()
+    expect(laterAttempt([], 3)).toBeNull()
+  })
+
+  it('finds none when the newest revision is published: that one is live, whatever was read before (review, WEB-2)', () => {
+    expect(laterAttempt([revision(5, 'published'), revision(4, 'failed'), revision(3, 'published')], 3)).toBeNull()
+  })
+
+  it('says why next to the button, naming the attempt', () => {
+    expect(laterAttemptReason(revision(4, 'failed'), null)).toBe(
+      "Revision 4 was attempted after this one and may have left other files live. Roll back to put this revision's files back.",
+    )
+  })
+
+  it('says only that the attempt is running while it is, as nothing can be rolled back then (review, WEB-3)', () => {
+    expect(laterAttemptReason(revision(4, 'running'), 4)).toBe('Revision 4 is still running.')
+  })
+
+  it('does not call an attempt running that the live status no longer names (second review, M2)', () => {
+    expect(laterAttemptReason(revision(4, 'running'), null)).toMatch(/^Revision 4 was attempted after this one/)
+    expect(laterAttemptHint(revision(4, 'running'), 3, null)).toMatch(/^Revision 4 was attempted after this one/)
+  })
+
+  it('says what changed since the page was read, and nothing when nothing did (review, WEB-1)', () => {
+    const seen = { live: 3, newest: 4 }
+    expect(changedMeanwhile(seen, { live: 3, newest: 4 })).toBeNull()
+    expect(changedMeanwhile(seen, { live: 5, newest: 5 })?.headline).toBe(
+      'The live content changed meanwhile: revision 5 is live now. Nothing was rolled back.',
+    )
+    expect(changedMeanwhile(seen, { live: 3, newest: 5 })?.headline).toBe('Revision 5 was started meanwhile. Nothing was rolled back.')
+  })
+
+  it('says why in the confirmation for the live revision only', () => {
+    const plain = 'App users get revision 3 again (2 languages, 3 apps), as a new revision. The CMS content does not change.'
+    expect(rollbackDescription(revision(3, 'published'), null)).toBe(plain)
+    expect(rollbackDescription(revision(3, 'published'), revision(4, 'failed'))).toBe(
+      `Revision 4 was attempted after revision 3 and may have left other files live. ${plain}`,
+    )
   })
 })
 
