@@ -21,7 +21,7 @@ export function GroupList({ groups }: { readonly groups: readonly Group[] }) {
         <Label htmlFor={searchId}>Search groups by name or code</Label>
         <Input id={searchId} type="search" value={text} onChange={(e) => setText(e.target.value)} />
       </Field>
-      {found.length === 0 ? <Muted>{`No group matches "${text.trim()}".`}</Muted> : null}
+      <Box role="status">{found.length === 0 ? <Muted>{`No group matches "${text.trim()}".`}</Muted> : null}</Box>
       <Box component="nav" aria-label="Groups list">
         <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 0.25 }}>
           {found.map((g) => (

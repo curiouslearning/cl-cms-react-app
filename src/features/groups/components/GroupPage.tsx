@@ -108,6 +108,16 @@ function GroupView({
   const giveButton = useRef<HTMLButtonElement>(null)
   const languages = names.status === 'ready' ? names.data : null
 
+  const statusButton = useRef<HTMLButtonElement>(null)
+  // A group loaded again may no longer have the button used, so focus would be nowhere: the first action takes it, once
+  // no dialog is open.
+  const reloaded = useRef(false)
+  useEffect(() => {
+    if (!reloaded.current || editing || giving) return
+    reloaded.current = false
+    if (document.activeElement === null || document.activeElement === document.body) (giveButton.current ?? statusButton.current)?.focus()
+  }, [group, editing, giving])
+
   /** Runs one write with the version shown; answers why it was refused, or null. A stale page reads the group again. */
   const write = async (what: string, done: string, run: (expectedVersion: number) => Promise<Group>): Promise<string | null> => {
     if (running.current) return BUSY
@@ -120,7 +130,10 @@ function GroupView({
     } catch (error) {
       const changed = error instanceof ApiError && error.code === 'GROUP_CHANGED'
       // A 404 too: the group or the manifest is no longer what the page shows.
-      if (changed || isNotFound(error)) await reload()
+      if (changed || isNotFound(error)) {
+        reloaded.current = true
+        await reload()
+      }
       if (changed) return CHANGED
       return `Couldn't ${what}: ${errorMessage(error)}`
     } finally {
@@ -157,7 +170,6 @@ function GroupView({
   }
 
   // The button used is gone after a close or a reopen: focus goes to the other one once the answer renders.
-  const statusButton = useRef<HTMLButtonElement>(null)
   const focusStatus = useRef(false)
   useEffect(() => {
     if (!focusStatus.current) return

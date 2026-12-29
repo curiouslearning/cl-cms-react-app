@@ -105,6 +105,10 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
 - [X] T024 The mock answers a closed group as the API does: 200 when nothing would change, 404 when the manifest to take away
   is not listed. DEVSPEC 7.6. Test: `mock/groups.spec.ts`.
 
+- [X] T025 "No group matches…" is read out, making a group says so in a toast with focus back on "New group", and focus is not
+  lost when a group loaded again no longer has the button used. UISPEC S41. Tests: `GroupsPage.spec.tsx`,
+  `GroupPage.spec.tsx`.
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T013 last. Nothing runs in parallel: the page's

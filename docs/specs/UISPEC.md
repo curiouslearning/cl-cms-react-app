@@ -1502,7 +1502,7 @@ ones first, then by name (the API's order). `aria-current` marks the selected on
 | Loading | "Loading…" in the panel that loads |
 | Error | "Couldn't load the groups: <message>" or "Couldn't load the group: <message>", each with "Try again" (named "Try again: load the groups" / "load the group") |
 | Empty | "There are no groups yet." |
-| No match | "No group matches "<text>"." |
+| No match | "No group matches "<text>".", in a status region, so it is read out |
 | Unknown id, or no id (the API's 400) | "This group doesn't exist. Check the address, or choose a group from the list."; the list stays |
 
 **Group** (a region named by its h2, the group's name, with the chip "Closed" when closed): "Code" and the code with
@@ -1517,7 +1517,7 @@ content in every language."
   hyphens, such as pilot-north. Phones will hold it, so it can never be changed or used again, even after the group is
   closed." Checked before sending: "Give the group a name.", "A code is 3 to 32 lower-case letters, digits and single
   hyphens, such as pilot-north." (a long code is refused, never cut). A refusal stays in the dialog: "Another group, open or closed, has the code "<code>".
-  Choose another one." or "Couldn't create the group: <reason>". The new group opens.
+  Choose another one." or "Couldn't create the group: <reason>". The new group opens, with the toast "Group created" and focus on "New group".
 - "Give a manifest": the select "Manifest" with every study, pilot and other manifest the group does not list, "<language>
   (<code>): <name> (<purpose>, <state>)"; when the group has one for that language, "It takes the place of "<name>",
   which the group has for <language> now."; "Give manifest". Nothing chosen: "Choose a manifest." None left: "There is no
@@ -1533,10 +1533,11 @@ content in every language."
 - Every change sends the version on screen. When someone else changed the group, the group and the list are read again
   and "Someone else changed this group. It was loaded again, so check it and try again." shows. Any other refusal is
   "Couldn't <action>: <reason>"; when the group or the manifest was not found (404), they are read again too, and after
-  any refusal "Give a manifest" reads the manifests on offer again. Either shows in the dialog when one is open, else in an error toast. A dialog stays open
-  with what was typed or chosen; a field nobody typed in follows the group, and the next save uses the new version. When
-  the group is now closed, the dialog says "Someone else closed this group, so it takes no changes. Reopen it first." and
-  sends nothing.
+  any refusal "Give a manifest" reads the manifests on offer again. Either shows in the dialog when one is open, else in
+  an error toast. A dialog stays open with what was typed or chosen; a field nobody typed in follows the group, and the
+  next save uses the new version. When the group is now closed, the dialog says "Someone else closed this group, so it takes no changes. Reopen it first." and
+  sends nothing. When the group loaded again no longer has the button used, focus goes to "Give a manifest", or to
+  "Reopen group" when the group is closed.
 - While one of the three dialogs saves, "Cancel" is disabled, the Close button is hidden, and Escape and the backdrop do
   nothing.
 

@@ -178,6 +178,9 @@ describe('GroupPage: name and description (Git Issue 65, US1)', () => {
     const update = jest.spyOn(api.groups, 'update')
     await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
     expect(update).not.toHaveBeenCalled()
+    // "Edit name and description" went with the group's closing.
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(panel().getByRole('button', { name: 'Reopen group' })).toHaveFocus())
   })
 })
 
@@ -307,6 +310,7 @@ describe('GroupPage: give and take away (Git Issue 65, US1)', () => {
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Take away' }))
     expect(await screen.findByText("Couldn't take the manifest away: The group does not list the manifest")).toBeInTheDocument()
     expect(await panel().findByText(/^This group has no manifests/)).toBeInTheDocument()
+    await waitFor(() => expect(panel().getByRole('button', { name: 'Give a manifest' })).toHaveFocus())
   })
 
   it('says why a manifest could not be taken away', async () => {
@@ -407,7 +411,8 @@ describe('GroupPage: close and reopen (Git Issue 65, US2)', () => {
     await userEvent.click(panel().getByRole('button', { name: 'Close group' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Close group' }))
     expect(await screen.findByText(/^Someone else changed this group\./)).toBeInTheDocument()
-    expect(await panel().findByRole('button', { name: 'Reopen group' })).toBeInTheDocument()
+    const reopen = await panel().findByRole('button', { name: 'Reopen group' })
+    await waitFor(() => expect(reopen).toHaveFocus())
   })
 
   it('says why a group could not be closed', async () => {

@@ -13,6 +13,7 @@ import { LoadFailure } from '@/shared/ui/load-failure'
 import { Notice } from '@/shared/ui/notice'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { panelSx } from '@/shared/ui/panel'
+import { useToast } from '@/shared/ui/toast-context'
 
 import { GroupList } from './GroupList'
 import { GroupPage } from './GroupPage'
@@ -26,6 +27,7 @@ export function GroupsPage() {
   const api = useApi()
   const user = useCurrentUser()
   const navigate = useNavigate()
+  const toast = useToast()
   const id = useMatch('/groups/:id')?.params.id ?? null
   const result = useAsync(() => api.groups.list(), [api])
   const [creating, setCreating] = useState(false)
@@ -44,6 +46,7 @@ export function GroupsPage() {
           onClose={() => setCreating(false)}
           onCreated={(made) => {
             setCreating(false)
+            toast.show('Group created')
             void result.reload()
             void navigate(`/groups/${encodeURIComponent(made.id)}`)
           }}

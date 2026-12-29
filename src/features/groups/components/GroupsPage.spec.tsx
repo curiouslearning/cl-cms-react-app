@@ -54,7 +54,11 @@ describe('GroupsPage: the list (Git Issue 65, US1)', () => {
     const search = screen.getByRole('searchbox', { name: 'Search groups by name or code' })
     await userEvent.type(search, 'reading-20')
     expect((await rows()).map((r) => r.getAttribute('href'))).toEqual(['/groups/91000000-0000-4000-8000-000000000002'])
+    // The live region is there before it says anything, so a screen reader reads it out.
+    const told = within((await listPanel()).parentElement ?? document.body).getByRole('status')
+    expect(told).toBeEmptyDOMElement()
     await userEvent.type(search, 'x')
+    expect(told).toHaveTextContent('No group matches "reading-20x".')
     expect(screen.getByText('No group matches "reading-20x".')).toBeInTheDocument()
   })
 
@@ -96,6 +100,8 @@ describe('GroupsPage: a new group (Git Issue 65, US1)', () => {
     const made = controls.db.groups.find((g) => g.code === 'arm-a')
     expect(router.state.location.pathname).toBe(`/groups/${made?.id ?? ''}`)
     await waitFor(async () => expect(await rows()).toHaveLength(3))
+    expect(await screen.findByText('Group created')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'New group' })).toHaveFocus()
   })
 
   it('stays open while the group is made, whatever asks it to close, and can be closed again after a refusal', async () => {
