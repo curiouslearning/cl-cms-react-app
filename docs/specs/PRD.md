@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.31 (Git Issue #178) · **Last updated:** 2026-12-30
-**Trace targets:** DEVSPEC v0.43 · UISPEC v0.37 · TESTSPEC v0.45
+**Status:** v0.32 (Git Issue #40) · **Last updated:** 2026-12-30
+**Trace targets:** DEVSPEC v0.44 · UISPEC v0.38 · TESTSPEC v0.46
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -92,6 +92,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-57 | An editor creates another language's version of a gameplay document from that language's library: what is missing is listed by type, else it is stored as a draft | `apps` |
 | R-58 | An AI client's letter pictures and recordings land as drafts, never served; a signed-in editor finds them from the list ("Draft waiting") and accepts or discards each | `library` |
 | R-59 | Outside reviewers sign in with limited access: an asset reviewer reads text, pictures and recordings, a game reviewer the published games (what is live, not what staff changed since), in their languages only; an admin adds them and picks the languages, only where the server's `REVIEWERS_ENABLED` is on (off by default) | `review`, `users`, `auth` |
+| R-61 | An item and each of its recordings has a review state (Not reviewed, AI checked, Native reviewed, Problem found): staff see it, its history and a filter; editors set it or comment. Information only | `library` |
 | R-62 | Anyone signed in (contributors included) tries a gameplay document in its game from the app page ("Launch"), disabled with a reason when the app would get nothing | `apps` |
 
 Notes on what is partly built in the web app, as found while writing these specs:
@@ -130,6 +131,11 @@ Notes on what is partly built in the web app, as found while writing these specs
   "Waiting for review", in words, with its file; editors accept or discard it. The sample data holds one, on the word
   "map". Not built: a list of every media draft across the library, and a mark on the list's rows. The API's part
   releases first.
+- R-61: the library (Git Issue #40) shows each item's state on its row and panel and each recording's in "Recordings", filters
+  by state and by what changed since its review, with
+  the history of who set what and when (names for editors only). Not built: anything that depends on the state (the asset
+  requirements and Publish do not read it), a state for UI text, and reviewers setting it for their languages (#62; their
+  roles are off). The API's part releases first.
 - R-60: the library's asset panel (Git Issue #39) lists every recording a letter's sounds, a word, a syllable or a
   sentence was served, each with its number, note, uploader (editors only), time and player, the one served marked in
   words; an upload takes a note, here and on a letter's sounds.
@@ -230,3 +236,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): R-59 says a game reviewer reads what is live, not what staff changed since.
 - 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): R-60 says what the web shows of an item's recordings, that a language with recordings is not deleted, and what is not built.
 - 2026-12-30 — George Dzavashvili — Audit log, a person's access (Git Issue #178): the note on R-54 says that an entry of a change to a person's access shows the role and languages before and after.
+- 2026-12-30 — George Dzavashvili — Review status of library items and recordings, the web part (Git Issue #40, `specs/040-asset-review-status`): new row R-61 with what the web shows of review states and what is not built.

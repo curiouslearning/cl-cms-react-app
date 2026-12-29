@@ -1,6 +1,6 @@
 import { decode } from '../http/decode'
 import { definition as definitionDecoder } from '../http/schemaDto'
-import type { Definition, ItemKind, JsonObject, Problem } from '../types'
+import type { Definition, ItemKind, JsonObject, Problem, ReviewState } from '../types'
 import { tokenExpiry, type Channel } from './db'
 import type {
   AppContentRecord,
@@ -12,6 +12,7 @@ import type {
   MediaDraftRecord,
   MockDb,
   PhonemeRecord,
+  ReviewRecord,
   SchemaVersionRecord,
   SoundRecord,
   SentenceRecord,
@@ -191,6 +192,32 @@ function mediaDrafts(): MediaDraftRecord[] {
       reviewedAt: null,
       note: 'First try, read slowly',
     },
+  ]
+}
+
+/**
+ * Git Issue 40: the letters a, b, c and d in the states a person can meet: reviewed, checked by an AI client, a problem,
+ * and reviewed before its text last changed. Every other item is not reviewed.
+ */
+function reviews(): ReviewRecord[] {
+  const entry = (n: number, letter: string, state: ReviewState, rest: Partial<ReviewRecord> = {}): ReviewRecord => ({
+    id: seedUuid(10, n),
+    assetId: seedIds.grapheme(letter),
+    audioVersionId: null,
+    state,
+    comment: null,
+    via: 'session',
+    createdAt: at(20 + n),
+    createdBy: MOCK_EMAILS.user,
+    content: null,
+    ...rest,
+  })
+  return [
+    entry(1, 'a', 'aiChecked', { via: 'bearer' }),
+    entry(2, 'a', 'nativeReviewed', { comment: 'Checked with a teacher' }),
+    entry(3, 'b', 'aiChecked', { via: 'bearer' }),
+    entry(4, 'c', 'problemFound', { comment: 'The picture shows a K' }),
+    entry(5, 'd', 'nativeReviewed', { content: '' }),
   ]
 }
 
@@ -491,6 +518,7 @@ export function defaultSeed(): MockDb {
     ...phrases(),
     mediaDrafts: mediaDrafts(),
     audioVersions: [],
+    reviews: reviews(),
     // Git Issue #43: no UI text until the app's English file is imported.
     uiTexts: [],
     assetKeys: {},
