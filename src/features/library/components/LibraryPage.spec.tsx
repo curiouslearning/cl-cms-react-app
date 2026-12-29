@@ -32,6 +32,11 @@ describe('LibraryPage: header and tabs (spec 016, US1)', () => {
     expect(screen.getByRole('tab', { name: 'Words 3' })).toBeInTheDocument()
   })
 
+  it.each(['user', 'contributor'] as const)('links to the recording worklist for a %s (Git Issue 41)', async (role) => {
+    render('/library', role)
+    expect(await screen.findByRole('link', { name: 'Recording worklist' })).toHaveAttribute('href', '/library/worklist')
+  })
+
   it('has a tab panel labelled by the selected tab', async () => {
     render('/library?tab=words')
     const panel = await screen.findByRole('tabpanel', { name: /^Words/ })

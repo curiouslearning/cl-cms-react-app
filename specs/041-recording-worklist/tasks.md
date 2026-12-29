@@ -23,7 +23,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(041-record
 
 **Independent test**: `npx jest src/features/worklist`.
 
-- [ ] T002 [US1] `src/features/worklist`: the page with its rows, filters, pages and states (`WorklistPage.tsx`,
+- [X] T002 [US1] `src/features/worklist`: the page with its rows, filters, pages and states (`WorklistPage.tsx`,
   `WorklistTable.tsx`, `model/worklistParams.ts`), its route, lazy page and loader, and the link in
   `LibraryHeader.tsx`. Tests: `WorklistPage.spec.tsx`, `worklistParams.spec.ts`, `LibraryPage.spec.tsx`, `src/test/a11y.tsx`.
 

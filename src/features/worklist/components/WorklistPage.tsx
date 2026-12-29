@@ -1,0 +1,163 @@
+import Box from '@mui/material/Box'
+import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
+
+import { canEdit, useCurrentUser } from '@/features/auth'
+import { LanguageSelector, RequireLanguage } from '@/features/current-language'
+import { ApiError, errorMessage, RECORDED_TYPES, useApi, type Language, type RecordingWorklist } from '@/shared/api'
+import { useAsync } from '@/shared/hooks/useAsync'
+import { Button } from '@/shared/ui/button'
+import { FilterBar } from '@/shared/ui/filter-bar'
+import { ErrorText, Muted, Row } from '@/shared/ui/layout'
+import { RouterLink } from '@/shared/ui/link'
+import { LoadFailure } from '@/shared/ui/load-failure'
+import { NativeSelect } from '@/shared/ui/native-select'
+import { LoadState, PageHeader } from '@/shared/ui/page'
+import { SectionCard } from '@/shared/ui/section-card'
+
+import { DEFAULT_VIEW, KINDS, PAGE_SIZE, parseView, writeView, type WorklistView } from '../model/worklistParams'
+import { WorklistTable } from './WorklistTable'
+
+/** `/library/worklist` (Git Issue 41): what still needs a recording in the current language, what a game needs first. */
+export function WorklistPage() {
+  return (
+    <>
+      <PageHeader
+        eyebrow={<LanguageSelector />}
+        title="Recording worklist"
+        description="The letters, syllables, words and sentences that still need a recording, those a game needs first. A letter stays until each of its sounds is recorded."
+        actions={<RouterLink to="/library">Back to the library</RouterLink>}
+      />
+      <RequireLanguage>{(language) => <Worklist language={language} />}</RequireLanguage>
+    </>
+  )
+}
+
+function Worklist({ language }: { readonly language: Language }) {
+  const api = useApi()
+  const editable = canEdit(useCurrentUser().role)
+  const [params, setParams] = useSearchParams()
+  const show = useCallback((next: WorklistView) => setParams(writeView(next), { replace: true }), [setParams])
+
+  // Another language: the whole list, as a game belongs to one language. Until the address says so the view is derived as
+  // such, so no request goes out with the old filters. The first render keeps what the link says.
+  const [shownFor, setShownFor] = useState(language.code)
+  const switched = shownFor !== language.code
+  const urlIsDefault = writeView(parseView(params)).toString() === ''
+  const { type, neededBy, page } = switched ? DEFAULT_VIEW : parseView(params)
+  if (switched && urlIsDefault) setShownFor(language.code)
+  useEffect(() => {
+    if (switched && !urlIsDefault) show(DEFAULT_VIEW)
+  }, [switched, urlIsDefault, show])
+
+  const list = useAsync(
+    () =>
+      api.library.worklist(language.code, {
+        ...(type === null ? {} : { type }),
+        ...(neededBy === null ? {} : { neededBy }),
+        limit: PAGE_SIZE,
+        offset: (page - 1) * PAGE_SIZE,
+      }),
+    [api, language.code, type, neededBy, page],
+  )
+  // The language's last answer: the filters, the games and the page buttons stay in place while the next one loads.
+  const [kept, setKept] = useState<RecordingWorklist | null>(null)
+  if (list.status === 'ready' && kept !== list.data) setKept(list.data)
+  const last = kept?.languageCode === language.code ? kept : null
+
+  // The list may have become shorter: go to the page that is now the last.
+  const total = last?.total ?? 0
+  const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const tooFar = list.status === 'ready' && list.data.total === total && page > lastPage
+  useEffect(() => {
+    if (tooFar) show({ type, neededBy, page: lastPage })
+  }, [tooFar, show, type, neededBy, lastPage])
+
+  const filtered = type !== null || neededBy !== null
+  const refused = list.status === 'error' && neededBy !== null && list.error instanceof ApiError && list.error.status === 400
+  const clear = (
+    <Button variant="outline" size="sm" onClick={() => show(DEFAULT_VIEW)}>
+      Clear filters
+    </Button>
+  )
+
+  return (
+    <>
+      {editable ? null : (
+        <Box sx={{ mb: 1.5 }}>
+          <Muted>Contributors have read-only access to the library.</Muted>
+        </Box>
+      )}
+      <FilterBar>
+        <NativeSelect
+          compact
+          aria-label="Kind of item"
+          value={type ?? ''}
+          onChange={(e) => show({ type: RECORDED_TYPES.find((t) => t === e.target.value) ?? null, neededBy, page: 1 })}
+        >
+          <option value="">Any kind</option>
+          {RECORDED_TYPES.map((t) => (
+            <option key={t} value={t}>
+              {KINDS[t].many}
+              {last ? ` (${String(last.counts[t])})` : ''}
+            </option>
+          ))}
+        </NativeSelect>
+        <NativeSelect compact aria-label="Needed by" value={neededBy ?? ''} onChange={(e) => show({ type, neededBy: e.target.value || null, page: 1 })}>
+          <option value="">Needed or not</option>
+          <option value="any">Needed by a game</option>
+          {last?.games.map((game) => (
+            <option key={game.appId} value={game.appId}>
+              {game.title}
+            </option>
+          ))}
+          {neededBy !== null && neededBy !== 'any' && !last?.games.some((game) => game.appId === neededBy) ? <option value={neededBy}>{neededBy}</option> : null}
+        </NativeSelect>
+      </FilterBar>
+      <SectionCard title="To record" padding="compact">
+        {list.status === 'loading' ? (
+          <LoadState />
+        ) : refused ? (
+          <Row>
+            <ErrorText>{errorMessage(list.error)}</ErrorText>
+            {clear}
+          </Row>
+        ) : list.status === 'error' ? (
+          <LoadFailure message={`Couldn't load the worklist: ${errorMessage(list.error)}`} onRetry={list.reload} />
+        ) : list.data.total > 0 ? (
+          <WorklistTable items={list.data.items} language={language} />
+        ) : filtered ? (
+          <Row>
+            <Muted>No item matches these filters.</Muted>
+            {clear}
+          </Row>
+        ) : (
+          <Muted>Nothing in {language.displayName} is waiting for a recording.</Muted>
+        )}
+        {list.status !== 'error' && total > PAGE_SIZE ? <Pages page={Math.min(page, lastPage)} lastPage={lastPage} total={total} onPage={(next) => show({ type, neededBy, page: next })} /> : null}
+      </SectionCard>
+    </>
+  )
+}
+
+function Pages({ page, lastPage, total, onPage }: { readonly page: number; readonly lastPage: number; readonly total: number; readonly onPage: (page: number) => void }) {
+  const first = (page - 1) * PAGE_SIZE + 1
+  return (
+    <Box component="nav" aria-label="Pages" sx={{ py: 1 }}>
+      <Row>
+        <Button variant="outline" size="sm" aria-disabled={page === 1 || undefined} onClick={() => (page === 1 ? undefined : onPage(page - 1))}>
+          Previous
+        </Button>
+        <Button variant="outline" size="sm" aria-disabled={page === lastPage || undefined} onClick={() => (page === lastPage ? undefined : onPage(page + 1))}>
+          Next
+        </Button>
+        {/* In the page from the start, so a screen reader hears the new range when the page changes. */}
+        <Box component="span" aria-live="polite">
+          <Muted>
+            {`${String(first)} to ${String(Math.min(first + PAGE_SIZE - 1, total))} of ${String(total)}`}
+          </Muted>
+        </Box>
+      </Row>
+    </Box>
+  )
+}
