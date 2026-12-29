@@ -34,7 +34,7 @@
 | US1 | AC3 appears after a failed publish, no reload | `PublishHistory.spec.tsx` → "offers the live revision as soon as a publish fails on this page (Git Issue 182)" | `PublishPage.tsx` | Pass |
 | US1 | AC4 not offered when the live revision is the newest | the same test, before the publish; `rollbackOutcome.spec.ts` → "finds none when the live revision is the newest, when nothing is live or when the history is empty" | `rollbackOutcome.ts` | Pass |
 | US1 | AC5 nothing for a contributor | `PublishHistory.spec.tsx` → "shows a contributor neither the button nor the reason after a failed attempt (Git Issue 182)" | `PublishPage.tsx` | Pass |
-| US2 | AC1 to AC3 accepted, refused as live, refused as running | `revisions.spec.ts`, its two Git Issue 182 cases and the existing refusal | `mock/revisions.ts` | Pass |
+| US2 | AC1 to AC3 accepted, refused as live, refused as running | `revisions.spec.ts`, its three Git Issue 182 cases and the existing refusal | `mock/revisions.ts` | Pass |
 
 ## 4. Edge Cases & Negative Tests
 
@@ -42,7 +42,11 @@
 | --- | --- | --- |
 | Several attempts after the live revision: the newest is named; a running one counts | `rollbackOutcome.spec.ts` → "finds the newest attempt after the live revision, whatever its state" | Pass |
 | Accessibility with the button and its reason | `PublishHistory.spec.tsx` → "has no accessibility violations with the live revision offered (Git Issue 182)" | Pass |
-| The live revision on a later page of the history; an older server | Not automated (section 7) | Not run |
+| The later attempt still running, then failed | `PublishHistory.spec.tsx` → "says that the later attempt is still running, and why the live revision is offered once it failed (Git Issue 182)" | Pass |
+| A colleague's publish since the page was read (FR-006) | `PublishHistory.spec.tsx` → "asks nothing and shows the current data when a colleague's publish landed meanwhile (Git Issue 182)" | Pass |
+| What is live can't be read again (FR-006) | `PublishHistory.spec.tsx` → "asks nothing when what is live could not be read again, and says so (Git Issue 182)" | Pass |
+| The live revision on a later page of the history | `PublishHistory.spec.tsx` → "says where to find the live revision when many attempts failed after it, until it is loaded (Git Issue 182)" | Pass |
+| An older server | Not automated (section 7) | Not run |
 
 ## 5. Manual & Exploratory Checklist
 
@@ -51,6 +55,7 @@ Seen on 2026-12-29, headless, sample data, signed in as an editor, no console er
 - [x] A failed publish makes revision 4; revision 3 gets the reason and the button without a reload.
 - [x] Button (by keyboard), confirmation, "Rolled back to revision 3 as revision 5"; the reason goes, focus is on revision 3's button.
 - [x] 360px, 768px and 1280px wide: no sideways scrolling. The dark theme at 1280px.
+- [ ] The review's changes (T008 to T011), made after this check
 - [ ] A screen reader
 - [ ] Firefox, Safari, Edge
 - [ ] Against a real API
@@ -59,28 +64,29 @@ Seen on 2026-12-29, headless, sample data, signed in as an editor, no console er
 
 ### `CI=true npm run verify`
 
-On `c604538`, in the gate container (`node:22-bookworm-slim`, `git` installed, a fresh `node_modules`), 2026-12-29. The
+On `9dbdeff`, after the review's fixes and the merge of `develop`, in the gate container (`node:22-bookworm-slim`, `git` installed, a fresh `node_modules`), 2026-12-30. The
 commit after it changes documents only.
 
 | Gate | Result | Notes |
 | --- | --- | --- |
 | lint | Pass | 0 warnings, 0 errors |
 | typecheck | Pass | |
-| test | Pass | 288 of 288 suites, 6674 of 6674 tests |
-| build and size | Pass | initial JS 139.04 kB gzip (budget 150 kB) |
+| test | Pass | 288 of 288 suites, 6694 of 6694 tests |
+| build and size | Pass | initial JS 139.05 kB gzip (budget 150 kB) |
 
 ### Coverage
 
 | Scope | Statements | Branches | Functions | Lines |
 | --- | --- | --- | --- | --- |
-| All files | 94.6% | 87.63% | 96.92% | 96.3% |
-| `src/features/publish/components/` | 98.29% | 92.89% | 98.07% | 98.71% |
-| `src/features/publish/model/` | 90.75% | 90.83% | 100% | 89.81% |
+| All files | 94.62% | 87.65% | 96.93% | 96.31% |
+| `src/features/publish/components/` | 98.41% | 92.88% | 98.14% | 98.81% |
+| `src/features/publish/model/` | 90.97% | 90.9% | 100% | 90.67% |
 
 ## 7. Known Gaps & Risks
 
 - The API's part must be released first or together: an older API still answers `ROLLBACK_TARGET_LIVE`.
-- With 20 or more attempts after the live revision, the button shows only once "Show more" has loaded it. Not automated.
+- A publish that lands between the page's check and the rollback is not caught: the API does not take the live number the
+  editor saw. For an issue of its own.
 
 ## 8. Sign-off
 
