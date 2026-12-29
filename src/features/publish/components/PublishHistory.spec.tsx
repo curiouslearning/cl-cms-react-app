@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
 import { renderApp } from '@/app/test/renderApp'
-import type { RevisionPreview } from '@/shared/api'
+import type { CmsApi, RevisionPreview } from '@/shared/api'
 import type { MockDb } from '@/shared/api/mock/db'
 import { defaultSeed } from '@/shared/api/mock/seed'
 
@@ -342,6 +342,18 @@ function withFailedAttempt(seed: MockDb): MockDb {
 
 const LATER_ATTEMPT = "Revision 4 was attempted after this one and may have left other files live. Roll back to put this revision's files back."
 
+/** Holds the next read of the live revision until the returned function is called. */
+function holdNextLiveRead(api: CmsApi): () => Promise<void> {
+  const real = api.revisions.live.bind(api.revisions)
+  let release: () => void = () => undefined
+  jest.spyOn(api.revisions, 'live').mockImplementationOnce(
+    () => new Promise((resolve, reject) => {
+      release = () => void real().then(resolve, reject)
+    }),
+  )
+  return () => act(async () => release())
+}
+
 const rollbackButton = (n: number) => screen.findByRole('button', { name: `Roll back to this: revision ${String(n)}` })
 
 describe('PublishPage: rollback (spec 025, US3)', () => {
@@ -591,6 +603,17 @@ describe('PublishPage: rollback (spec 025, US3)', () => {
     expect((await historyItems())[0]).toHaveTextContent('Failed')
     expect(screen.queryByRole('button', { name: /Roll back/ })).not.toBeInTheDocument()
     expect(screen.queryByText(LATER_ATTEMPT)).not.toBeInTheDocument()
+  })
+
+  it('does not ask once the editor left the page while it read what is live (Git Issue 182)', async () => {
+    const { api } = renderApp({ url: '/publish', signedInAs: 'user' })
+    const button = await rollbackButton(1)
+    const release = holdNextLiveRead(api)
+    await userEvent.click(button)
+    await userEvent.click(screen.getByRole('link', { name: 'Languages' }))
+    await screen.findByRole('heading', { level: 1, name: 'Languages' })
+    await release()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   it('has no accessibility violations with the live revision offered (Git Issue 182)', async () => {

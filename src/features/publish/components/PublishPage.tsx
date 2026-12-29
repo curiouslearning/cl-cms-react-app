@@ -54,6 +54,14 @@ export function PublishPage() {
   const [outcome, setOutcome] = useState<PublishOutcome | RollbackOutcome | null>(null)
   // Buttons are `aria-disabled` while busy (they keep focus, T013), so this guard is what stops a second action.
   const inFlight = useRef(false)
+  // The confirmation belongs to the app, not to this page: it must not open once the editor left (Git Issue 182).
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
   const titleRef = useRef<HTMLHeadingElement>(null)
   const focusTitleAfterCheck = useRef(false)
 
@@ -122,6 +130,7 @@ export function PublishPage() {
 
   const confirmAndRollBack = async (target: RevisionListItem) => {
     const refusal = await checkBeforeRollback()
+    if (!mounted.current) return
     if (refusal !== null) {
       setOutcome({ kind: 'rollback-failed', view: refusal })
       status.reload()

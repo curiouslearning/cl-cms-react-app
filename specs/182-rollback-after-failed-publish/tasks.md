@@ -54,6 +54,19 @@ No setup or foundational phase: nothing is installed or shared.
 - [X] T014 TESTSPEC counts and its fragment.
 - [X] T015 The full `verify` again: `test-plan.md` and `182-testspec-7.md`.
 
+## Phase 5: The second review
+
+- [X] T016 (M1) The confirmation doesn't open when the editor left the page while it read what is live.
+- [ ] T017 (M2) "Is still running" only for the attempt the live status names; one past the API's 10-minute limit gets the
+  other reason.
+- [ ] T018 (L1) The last message goes before the page reads what is live again, so a repeated refusal is announced.
+- [ ] T019 (L2) The buttons are disabled while the page reads what is live.
+- [ ] T020 (L4) When the refusal's reload fails and the buttons go, the focus moves to the "Live revision" heading.
+- [ ] T021 (L3) "Roll back to this" waits until the page's own last action shows in the history.
+- [ ] T022 UISPEC S27 and DEVSPEC section 21.
+- [ ] T023 TESTSPEC counts.
+- [ ] T024 The full `verify` again: `test-plan.md` and `182-testspec-7.md`.
+
 Left for an issue of its own: the API taking the live number the editor saw, and refusing when it changed. The page's
 check cannot close the time between it and the rollback.
 
