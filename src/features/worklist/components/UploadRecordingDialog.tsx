@@ -122,7 +122,7 @@ export function UploadRecordingDialog({
         <Stack component="form" noValidate onSubmit={(event: FormEvent) => void submit(event)} sx={{ gap: 2 }}>
           <Field>
             <Label htmlFor={`${id}-file`}>Audio file</Label>
-            {/* What is being sent stays what the form shows; the note keeps its focus, so it only ignores typing. */}
+            {/* What is being sent stays what the form shows; the note is read-only, which keeps its focus. */}
             <Input
               id={`${id}-file`}
               type="file"
@@ -135,7 +135,7 @@ export function UploadRecordingDialog({
             {problem ? <ErrorText id={`${id}-problem`}>{problem}</ErrorText> : <Muted id={`${id}-hint`}>MP3, WAV, OGG or WebM, up to 5 MB.</Muted>}
           </Field>
           <div>
-            <NoteField label="Note about the recording (optional)" value={note} onChange={(next) => (busy ? undefined : setNote(next))} />
+            <NoteField label="Note about the recording (optional)" value={note} readOnly={busy} onChange={setNote} />
             {/* Always there and only its text changes, so a screen reader announces it; empty, it takes no height. */}
             <Muted>
               <span role="status">{busy ? 'Uploading…' : null}</span>
