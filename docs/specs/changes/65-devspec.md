@@ -1,0 +1,1 @@
+- George Dzavashvili — Groups (Git Issue #65, slice 1): the `/groups` routes and menu item, the `groups` namespace, new section 7.6 on the feature and its mock, and the contract snapshot from the API branch.

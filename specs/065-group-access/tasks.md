@@ -62,7 +62,7 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
 - [X] T008 `docs/specs/PRD.md`: the web row of R-64, with `docs/specs/changes/65-prd.md`.
 - [X] T009 `docs/specs/UISPEC.md`: S41 Groups, the menu, S37's refused delete, S38's kind, the visibility matrix, with
   `65-uispec.md`.
-- [ ] T010 `docs/specs/DEVSPEC.md`: the route, the client, the feature, with `65-devspec.md`.
+- [X] T010 `docs/specs/DEVSPEC.md`: the route, the client, the feature, with `65-devspec.md`.
 - [ ] T011 `docs/specs/TESTSPEC.md`: the new spec files, with `65-testspec.md`.
 - [ ] T012 `CHANGELOG.md` and `specs/065-group-access/test-plan.md`, with what the browser check showed.
   (FR-014, SC-001 to SC-004)
