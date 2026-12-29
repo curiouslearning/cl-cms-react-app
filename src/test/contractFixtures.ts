@@ -801,7 +801,7 @@ export const auditEntryListJson = {
 export const recordingWorklistJson = {
   languageCode: 'sw',
   counts: { grapheme: 1, syllable: 0, word: 1, sentence: 0 },
-  games: [{ appId: 'word-garden:the-fox::sw', title: 'The Fox', status: 'blocking', message: null, toRecord: 1, notInLibrary: 12 }],
+  games: [{ appId: 'word-garden:the-fox::sw', title: 'The Fox', status: 'blocking', message: null, short: 13, toRecord: 1, notInLibrary: 12 }],
   items: [
     {
       id: graphemeJson.id,
@@ -811,8 +811,8 @@ export const recordingWorklistJson = {
       gloss: null,
       pronunciation: null,
       neededBy: [{ appId: 'word-garden:the-fox::sw', title: 'The Fox' }],
-      pendingMediaDrafts: 0,
-      sounds: [{ id: soundJson.id, phoneme: soundJson.phoneme }],
+      pendingDraft: null,
+      sounds: [{ id: soundJson.id, phoneme: soundJson.phoneme, pendingDraft: true }],
     },
     {
       id: wordJson.id,
@@ -822,7 +822,7 @@ export const recordingWorklistJson = {
       gloss: 'book',
       pronunciation: 'k i t a b u',
       neededBy: [],
-      pendingMediaDrafts: 1,
+      pendingDraft: true,
       sounds: null,
     },
   ],

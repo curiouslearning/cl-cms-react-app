@@ -14,6 +14,7 @@ export function WorklistGames({ games, language }: { readonly games: readonly Wo
           <TableHeader>
             <TableRow>
               <TableHead>Game</TableHead>
+              <TableHead>Still needs</TableHead>
               <TableHead>Items to record</TableHead>
               <TableHead>Items not in the library</TableHead>
             </TableRow>
@@ -34,17 +35,18 @@ export function WorklistGames({ games, language }: { readonly games: readonly Wo
 
 function GameNeeds({ game }: { readonly game: WorklistGame }) {
   if (game.status === 'check-failed') {
-    return <TableCell colSpan={2}>{`The check couldn't run: ${game.message ?? 'no reason given'}`}</TableCell>
+    return <TableCell colSpan={3}>{`The check couldn't run: ${game.message ?? 'no reason given'}`}</TableCell>
   }
   if (game.status === 'no-requirements') {
     return (
-      <TableCell colSpan={2}>
+      <TableCell colSpan={3}>
         <Muted>No requirements list in use, so nothing is checked</Muted>
       </TableCell>
     )
   }
   return (
     <>
+      <TableCell>{game.short === 0 ? 'Nothing more' : `${String(game.short)} more`}</TableCell>
       <TableCell>{game.toRecord}</TableCell>
       {/* An upper bound: two rules may ask for the same missing item. */}
       <TableCell>{game.notInLibrary === 0 ? 0 : `Up to ${String(game.notInLibrary)}`}</TableCell>

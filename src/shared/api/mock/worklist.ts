@@ -9,6 +9,9 @@ import { badRequest, notFound, type MockRuntime } from './runtime'
 
 const DEFAULT_LIMIT = 50
 
+/** Characters as a reader counts them, as the API's length check does. */
+const letters = new Intl.Segmenter('und', { granularity: 'grapheme' })
+
 type Summary = ReturnType<typeof entries>[number]['summary']
 
 const isRecorded = (type: string): type is RecordedType => (RECORDED_TYPES as readonly string[]).includes(type)
@@ -21,12 +24,41 @@ function matching(all: readonly Summary[], rule: RequirementRule): Summary[] {
   )
 }
 
-function unrecordedSounds(db: MockDb, letterId: string): NonNullable<WorklistItem['sounds']> {
+/** An item against a rule, as far as the mock checks: its recording and its length. It does not count a word's stones. */
+function checked(a: Summary, rule: RequirementRule) {
+  const fails = (type: 'audioRequired' | 'maxTextLength', severity?: 'blocking') =>
+    rule.validations.some(
+      (v) => v.type === type && (severity === undefined || v.severity === severity) && (v.type === 'audioRequired' ? a.audioState === 'missing' : v.type === 'maxTextLength' && [...letters.segment(a.text)].length > v.max),
+    )
+  return {
+    passes: !fails('audioRequired', 'blocking') && !fails('maxTextLength', 'blocking'),
+    // A recording cannot make an item pass whose text is too long.
+    needsRecording: fails('audioRequired') && !fails('maxTextLength', 'blocking'),
+  }
+}
+
+/** What a game's rules ask for: how many more items, and which a recording helps. A rule already met needs no recording. */
+function needsOf(library: readonly Summary[], rules: readonly RequirementRule[]) {
+  const results = rules.map((rule) => {
+    const items = matching(library, rule)
+    const needed = rule.allMustPass ? Math.max(rule.minCount, items.length) : rule.minCount
+    const short = Math.max(0, needed - items.filter((a) => checked(a, rule).passes).length)
+    return { short, notInLibrary: Math.max(0, needed - items.length), ids: short > 0 ? items.filter((a) => checked(a, rule).needsRecording).map((a) => a.id) : [] }
+  })
+  return {
+    short: results.reduce((sum, r) => sum + r.short, 0),
+    notInLibrary: results.reduce((sum, r) => sum + r.notInLibrary, 0),
+    // A phoneme's id too: a game that needs one needs the letters' unrecorded sounds that use it.
+    ids: new Set(results.flatMap((r) => r.ids)),
+  }
+}
+
+function unrecordedSounds(db: MockDb, letterId: string, waiting: ReadonlySet<string>): NonNullable<WorklistItem['sounds']> {
   return soundsOf(db, letterId)
     .filter((sound) => sound.audio === null)
     .map((sound) => {
       const phoneme = db.phonemes.find((p) => p.id === sound.phonemeId)
-      return { id: sound.id, phoneme: { id: sound.phonemeId, label: phoneme?.label ?? '?', ipa: phoneme?.ipa ?? null } }
+      return { id: sound.id, phoneme: { id: sound.phonemeId, label: phoneme?.label ?? '?', ipa: phoneme?.ipa ?? null }, pendingDraft: waiting.has(sound.id) }
     })
 }
 
@@ -44,22 +76,13 @@ export function mockWorklist(rt: MockRuntime, lists: MockRequirementLists): Libr
         throw badRequest(`"${neededBy}" is not a game switched on in "${language}"`)
       }
       const library = entries(db, language).map((e) => e.summary)
-      const needs = on.map((game) => {
-        const rules = lists.rules({ engineSlug: game.engine, coreSlug: game.book }) ?? []
-        const failing = rules
-          .filter((rule) => rule.validations.some((v) => v.type === 'audioRequired'))
-          .flatMap((rule) => matching(library, rule).filter((a) => a.audioState === 'missing'))
-        return {
-          game,
-          // A phoneme's id too: a game that needs one needs the letters' unrecorded sounds that use it.
-          ids: new Set(failing.map((a) => a.id)),
-          notInLibrary: rules.reduce((sum, rule) => sum + Math.max(0, rule.minCount - matching(library, rule).length), 0),
-        }
-      })
+      const needs = on.map((game) => ({ game, ...needsOf(library, lists.rules({ engineSlug: game.engine, coreSlug: game.book }) ?? []) }))
+      // The items, or a letter's sounds, whose recording waits for review; a picture does not count.
+      const waiting = new Set(db.mediaDrafts.filter((d) => d.field === 'audio' && d.status === 'pending').map((d) => d.soundId ?? d.assetId))
       const all = library
         .flatMap((a): WorklistItem[] => {
           if (!isRecorded(a.type) || a.audioState === 'linked') return []
-          const sounds = a.type === 'grapheme' ? unrecordedSounds(db, a.id) : null
+          const sounds = a.type === 'grapheme' ? unrecordedSounds(db, a.id, waiting) : null
           return [
             {
               id: a.id,
@@ -71,7 +94,7 @@ export function mockWorklist(rt: MockRuntime, lists: MockRequirementLists): Libr
               neededBy: needs
                 .filter(({ ids }) => ids.has(a.id) || (sounds ?? []).some(({ phoneme }) => ids.has(phoneme.id)))
                 .map(({ game: { appId, title } }) => ({ appId, title })),
-              pendingMediaDrafts: a.pendingMediaDrafts,
+              pendingDraft: sounds === null ? waiting.has(a.id) : null,
               sounds,
             },
           ]
@@ -91,11 +114,12 @@ export function mockWorklist(rt: MockRuntime, lists: MockRequirementLists): Libr
       return {
         languageCode: language,
         counts: { grapheme: countOf('grapheme'), syllable: countOf('syllable'), word: countOf('word'), sentence: countOf('sentence') },
-        games: needs.map(({ game, notInLibrary }) => ({
+        games: needs.map(({ game, short, notInLibrary }) => ({
           appId: game.appId,
           title: game.title,
           status: game.check?.status ?? 'no-requirements',
           message: game.check?.message ?? null,
+          short,
           toRecord: all.filter((item) => isNeededBy(item, game.appId)).length,
           notInLibrary,
         })),

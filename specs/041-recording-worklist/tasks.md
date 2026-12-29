@@ -49,6 +49,23 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(041-record
 - [X] T010 The page seen in a headless browser at desktop and phone widths, light and dark; the full `verify`;
   `test-plan.md` and the TESTSPEC section 7 entry (fragment `41-testspec-7.md`).
 
+## Phase 7: The reviews' findings (2026-12-29)
+
+- [X] T011 The API's contract after its review: `pendingDraft` per recording and `short` per game, in the client, the mock,
+  the fixture, the snapshot and the page ("212 more").
+- [ ] T012 M1: a dialog closed after a failed attempt reads the list again.
+- [ ] T013 M2: a sound's label is shown as text in the language's script, its IPA in brackets.
+- [ ] T014 M3: "Showing X of N" is always shown and announced, and never for the view before.
+- [ ] T015 L1: the file and the note keep still while a recording uploads.
+- [ ] T016 L2: a failed request is not a fault of the file field.
+- [ ] T017 L5: the recording just saved has no "Upload" while the list is read again.
+- [ ] T018 L6: "Uploading…" is announced.
+- [ ] T019 L8: the mock sorts as the API and refuses a bad `type`, `limit` or `offset`.
+- [ ] T020 API L3: after an upload the list is read from its first page.
+- [ ] T021 L9: the paths without a test; `/library/worklist` in the reviewer's redirects.
+- [ ] T022 The living documents: PRD, UISPEC (with L4 and the stale sentence of 7.2), DEVSPEC, TESTSPEC, `CHANGELOG.md`.
+- [ ] T023 The full `verify` again; `test-plan.md` and the entry in `41-testspec-7.md`.
+
 ## Dependencies and strategy
 
-T001 → T002 → T003 → T004 → T005 to T010. No two tasks run in parallel. T001 to T003 alone are a releasable slice.
+T001 → T002 → T003 → T004 → T005 to T010 → T011 to T023. No two tasks run in parallel. T001 to T003 alone are a releasable slice.

@@ -23,14 +23,14 @@ const item = (text: string, over: Partial<WorklistItem> = {}): WorklistItem => (
   gloss: null,
   pronunciation: null,
   neededBy: [],
-  pendingMediaDrafts: 0,
+  pendingDraft: false,
   sounds: null,
   ...over,
 })
 const answer = (items: readonly WorklistItem[], over: Partial<RecordingWorklist> = {}): RecordingWorklist => ({
   languageCode: 'en',
   counts: { grapheme: 0, syllable: 0, word: items.length, sentence: 0 },
-  games: [{ ...FOX, status: 'blocking', message: null, toRecord: 0, notInLibrary: 0 }],
+  games: [{ ...FOX, status: 'blocking', message: null, short: 0, toRecord: 0, notInLibrary: 0 }],
   items,
   total: items.length,
   limit: 50,
@@ -67,9 +67,9 @@ describe('WorklistPage: the list (Git Issue 41, US1)', () => {
     const phoneme = (label: string) => ({ id: `p-${label}`, label, ipa: null })
     const { container } = renderAnswer(
       answer([
-        item('zebra', { neededBy: [FOX, { appId: 'x::en', title: 'Sight Words' }], pendingMediaDrafts: 1, gloss: 'an animal' }),
-        item('c', { type: 'grapheme', sounds: [{ id: 's1', phoneme: phoneme('/k/') }, { id: 's2', phoneme: phoneme('/s/') }] }),
-        item('q', { type: 'grapheme', sounds: [] }),
+        item('zebra', { neededBy: [FOX, { appId: 'x::en', title: 'Sight Words' }], pendingDraft: true, gloss: 'an animal' }),
+        item('c', { type: 'grapheme', pendingDraft: null, sounds: [{ id: 's1', phoneme: phoneme('/k/'), pendingDraft: false }, { id: 's2', phoneme: phoneme('/s/'), pendingDraft: true }] }),
+        item('q', { type: 'grapheme', pendingDraft: null, sounds: [] }),
       ]),
     )
     const rows = within(await list()).getAllByRole('row').slice(1)
@@ -80,6 +80,9 @@ describe('WorklistPage: the list (Git Issue 41, US1)', () => {
     expect(zebra?.getByText('an animal')).toBeInTheDocument()
     expect(c?.getByText('/k/')).toBeInTheDocument()
     expect(c?.getByText('/s/')).toBeInTheDocument()
+    // Only the sound whose recording waits says so.
+    expect(c?.getAllByText('Draft waiting')).toHaveLength(1)
+    expect(c?.getByText('/s/').parentElement).toHaveTextContent('/s/Draft waiting')
     expect(c?.getByText('No game')).toBeInTheDocument()
     expect(q?.getByText('No sound yet: add one in the library')).toBeInTheDocument()
     expect(await axe(container)).toHaveNoViolations()
@@ -196,11 +199,11 @@ describe('WorklistPage: upload onto the item (Git Issue 41, US2)', () => {
 
 describe('WorklistPage: what each game needs (Git Issue 41, US3)', () => {
   const table = async () => within(await screen.findByRole('region', { name: 'What each game needs in English' })).getAllByRole('row').slice(1)
-  const game = (over: Partial<RecordingWorklist['games'][number]>) => ({ ...FOX, status: 'blocking' as const, message: null, toRecord: 0, notInLibrary: 0, ...over })
+  const game = (over: Partial<RecordingWorklist['games'][number]>) => ({ ...FOX, status: 'blocking' as const, message: null, short: 0, toRecord: 0, notInLibrary: 0, ...over })
 
-  it('counts the items to record and the items the library lacks, for each game', async () => {
-    renderAnswer(answer([], { games: [game({ toRecord: 3, notInLibrary: 12 }), game({ appId: 'b::en', title: 'Sight Words', status: 'complete' })] }))
-    expect((await table()).map((row) => row.textContent)).toEqual(['The Fox3Up to 12', 'Sight Words00'])
+  it('says how many more items each game needs, how many to record and how many the library lacks', async () => {
+    renderAnswer(answer([], { games: [game({ short: 15, toRecord: 3, notInLibrary: 12 }), game({ appId: 'b::en', title: 'Sight Words', status: 'complete' })] }))
+    expect((await table()).map((row) => row.textContent)).toEqual(['The Fox15 more3Up to 12', 'Sight WordsNothing more00'])
   })
 
   it('says why a check could not run, and that a game without a list is not checked', async () => {

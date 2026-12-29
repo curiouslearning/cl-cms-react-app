@@ -652,7 +652,9 @@ export interface WorklistGame {
   readonly status: LanguageAppCheckStatus
   /** Why the check couldn't run; null otherwise. */
   readonly message: string | null
-  /** Items of the whole worklist this game needs recorded. */
+  /** How many more items its rules ask for that pass their checks, recorded ones included; an upper bound when rules overlap. */
+  readonly short: number
+  /** Items of the whole worklist this game needs recorded; an upper bound when letters share a sound. */
   readonly toRecord: number
   /** Items its rules ask for beyond what the library has; an upper bound when rules overlap. */
   readonly notInLibrary: number
@@ -666,10 +668,12 @@ export interface WorklistItem {
   readonly text: string
   readonly gloss: string | null
   readonly pronunciation: string | null
+  /** The games with a rule that is short of items and fails this one for its recording. */
   readonly neededBy: readonly { readonly appId: string; readonly title: string }[]
-  readonly pendingMediaDrafts: number
+  /** A recording sent for it waits for review; null for a letter, whose sounds each say so. */
+  readonly pendingDraft: boolean | null
   /** A letter's unrecorded sounds, each one recording to upload (`[]`: no sound yet); null for every other type. */
-  readonly sounds: readonly { readonly id: string; readonly phoneme: PhonemeRef }[] | null
+  readonly sounds: readonly { readonly id: string; readonly phoneme: PhonemeRef; readonly pendingDraft: boolean }[] | null
 }
 
 /** What still needs a recording in a language: what a game needs first, then by type and text. */

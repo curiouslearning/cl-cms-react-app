@@ -38,7 +38,7 @@ export function WorklistTable({ items, language, onUpload }: WorklistTableProps)
                 <RouterLink to={libraryPath(item)} underline="hover">
                   <ContentText lang={language.code}>{item.text}</ContentText>
                 </RouterLink>
-                {item.pendingMediaDrafts > 0 ? <Badge variant="warning">Draft waiting</Badge> : null}
+                {item.pendingDraft ? <DraftWaiting /> : null}
               </Row>
               {item.gloss ? <Muted>{item.gloss}</Muted> : null}
               {item.pronunciation ? (
@@ -59,6 +59,11 @@ export function WorklistTable({ items, language, onUpload }: WorklistTableProps)
   )
 }
 
+/** A recording sent for the item, or the sound beside it, waits for review in the library. */
+function DraftWaiting() {
+  return <Badge variant="warning">Draft waiting</Badge>
+}
+
 /** The recordings an item lacks: a letter has one for each sound, every other item has one. */
 function ToRecord({ item, onUpload }: { readonly item: WorklistItem } & Pick<WorklistTableProps, 'onUpload'>) {
   const name = `Upload the recording of the ${KINDS[item.type].one.toLowerCase()} ${item.text}`
@@ -75,6 +80,7 @@ function ToRecord({ item, onUpload }: { readonly item: WorklistItem } & Pick<Wor
       {item.sounds.map((sound) => (
         <Row key={sound.id}>
           <Phonetic>{sound.phoneme.label}</Phonetic>
+          {sound.pendingDraft ? <DraftWaiting /> : null}
           {upload(sound)}
         </Row>
       ))}

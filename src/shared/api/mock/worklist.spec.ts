@@ -54,7 +54,7 @@ describe('mock recording worklist (Git Issue 41, API DEVSPEC section 42)', () =>
     const list = await api.library.worklist('en')
     expect(names(list.items.slice(0, 3))).toEqual(['word cat', 'word dog', 'word map'])
     expect(list.items[0]?.neededBy.map((game) => game.appId)).toContain(appId)
-    expect(list.games.find((game) => game.appId === appId)).toMatchObject({ toRecord: 3, notInLibrary: 7 })
+    expect(list.games.find((game) => game.appId === appId)).toMatchObject({ short: 10, toRecord: 3, notInLibrary: 7 })
     expect((await api.library.worklist('en', { neededBy: 'any' })).total).toBe(3)
     expect((await api.library.worklist('en', { neededBy: appId, limit: 2, offset: 2 })).items).toHaveLength(1)
   })
@@ -66,6 +66,34 @@ describe('mock recording worklist (Git Issue 41, API DEVSPEC section 42)', () =>
     expect(needed.items.every((item) => item.type === 'grapheme')).toBe(true)
     const words = await withList([rule('word', 1, false)])
     expect((await words.api.library.worklist('en', { neededBy: 'any' })).total).toBe(0)
+  })
+
+  it('needs no recording for a rule already met, nor for an item whose text is too long for the rule', async () => {
+    const met = await withList([rule('word', 1)])
+    await met.api.words.uploadAudio(seedIds.word('cat'), mp3())
+    const list = await met.api.library.worklist('en', { type: 'word' })
+    expect(names(list.items)).toEqual(['word dog', 'word map'])
+    expect(list.items.flatMap((item) => item.neededBy)).toEqual([])
+    expect(list.games.find((game) => game.appId === met.appId)).toMatchObject({ short: 0, toRecord: 0 })
+    const long = await withList([{ ...rule('word', 3), validations: [...rule('word', 3).validations, { type: 'maxTextLength', severity: 'blocking', max: 2 }] }])
+    expect((await long.api.library.worklist('en', { neededBy: 'any' })).total).toBe(0)
+    expect((await long.api.library.worklist('en')).games.find((game) => game.appId === long.appId)).toMatchObject({ short: 3, toRecord: 0 })
+  })
+
+  it('says which recording waits for review, not a picture', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user' })
+    const draft = controls.db.mediaDrafts[0]
+    if (!draft) throw new Error('The seed has no media draft')
+    const sound = controls.db.sounds.find((s) => s.graphemeId === seedIds.grapheme('c'))
+    controls.db.mediaDrafts = [
+      { ...draft, id: 'd1', assetId: seedIds.word('cat'), assetType: 'word', field: 'audio', soundId: null, status: 'pending' },
+      { ...draft, id: 'd2', assetId: seedIds.word('dog'), assetType: 'word', field: 'image', soundId: null, status: 'pending' },
+      { ...draft, id: 'd3', assetId: seedIds.grapheme('c'), assetType: 'grapheme', field: 'audio', soundId: sound?.id ?? null, status: 'pending' },
+    ]
+    const { items } = await api.library.worklist('en', { limit: 200 })
+    const of = (id: string) => items.find((item) => item.id === id)
+    expect([of(seedIds.word('cat'))?.pendingDraft, of(seedIds.word('dog'))?.pendingDraft]).toEqual([true, false])
+    expect(of(seedIds.grapheme('c'))).toMatchObject({ pendingDraft: null, sounds: [{ id: sound?.id, pendingDraft: true }] })
   })
 
   it('refuses an unknown language and a game that is not switched on', async () => {
