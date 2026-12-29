@@ -1,0 +1,1 @@
+- George Dzavashvili — Review status of library items and recordings, the web part (Git Issue #40, `specs/040-asset-review-status`): S10 adds the "Review" column and filter, the "Review status" section with its history and the editors' form, each recording's own state, and AC7.

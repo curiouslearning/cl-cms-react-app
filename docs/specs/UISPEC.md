@@ -489,14 +489,15 @@ left, panel named "Asset detail" right).
 | Empty type | "No <plural> in <language> yet"; editors also see "Add or upload to create one." |
 | No match | "No items match these filters" with a way to clear filters |
 | Filter refused (unknown "Used by") | The API's message in the filter bar; no list |
-| Populated | Table "<Noun>" (with a "Draft waiting" badge under the item when an AI client's picture or recording waits for review, Git Issue #83, which also describes the row's button), "Audio" ("Audio linked" or "Audio missing", play button), "Used by" ("Not used yet" or "<n> app(s)"); pager "Previous", "Page <p> of <n>", next; 50 per page |
+| Populated | Table "<Noun>" (with a "Draft waiting" badge under the item when an AI client's picture or recording waits for review, Git Issue #83, which also describes the row's button), "Audio" ("Audio linked" or "Audio missing", play button), "Review" (the item's state in words: "Not reviewed", "AI checked", "Native reviewed" or "Problem found"; Git Issue #40), "Used by" ("Not used yet" or "<n> app(s)"); pager "Previous", "Page <p> of <n>", next; 50 per page |
 | Nothing selected | Panel: "Select an item to see its details." |
-| Item selected | Panel: "<Noun> · …", key (mono), tags, sections "Audio", "Sounds" (letters), "Sounds that use it" (phonemes), "Segments" (words), "Recordings" (all but phonemes, Git Issue #39), "Waiting for review" (when an AI client sent a picture or recording, Git Issue #83), "Used by", and "Actions" for editors |
+| Item selected | Panel: "<Noun> · …", key (mono), tags, sections "Audio", "Sounds" (letters), "Sounds that use it" (phonemes), "Segments" (words), "Review status" (Git Issue #40), "Recordings" (all but phonemes, Git Issue #39), "Waiting for review" (when an AI client sent a picture or recording, Git Issue #83), "Used by", and "Actions" for editors |
 | Item gone | "This item no longer exists" |
 | Item failed | "Couldn't load the item: <message>" with "Try again" |
 
 **Filter bar** (`AssetFilterBar.tsx`): Audio select ("Any audio", "Audio missing", "Audio linked"), "Drafts" select
-("Any drafts", "Draft waiting", "No draft waiting"; Git Issue #83), "Used by"
+("Any drafts", "Draft waiting", "No draft waiting"; Git Issue #83), "Review" select ("Any review" and the four states;
+Git Issue #40), "Used by"
 select ("Used by any app", one per app, "Not used yet"), search field "Search by text" (placeholder "Search",
 debounced), and a polite summary "Showing <x> of <n> · Page <p> of <n> · snapshot <id>" (or "· no snapshot yet").
 
@@ -519,7 +520,20 @@ label "Served to the apps" on the one the apps get, its note, a native player na
 <email>, <time>" ("Uploaded <time>" for contributors; "From before versions were kept" when nobody knows). "No recordings
 yet" when there is none; "Couldn't load the recordings: <message>" with "Try again". The list follows an upload, a removal
 or an accepted draft. After a removal no recording is marked. There is no control to serve an old one again: it is
-uploaded again.
+uploaded again. Each recording says its own review state in words and has its own review button ("Review status" below).
+
+**Review status** (Git Issue #40, R-61, `AssetReviews.tsx`, every role): the item's state in words, "Set <time>" once it was
+reviewed, and "Changed since its review" when the item's content changed after it (the state stays). Information only: what the
+apps get and what Publish ships do not depend on it. One button, with its expanded state, opens the history, read only then:
+"Review" ("Close review") for editors, "Show history" ("Hide history") for contributors, named for what it is about ("Review:
+cat", "Review: Version 2"). The history is newest first: the state, or "Comment" for a comment alone, the comment, and "By
+<email>, <time>" ("By <email> with a token, <time>"; contributors read the time, and "With a token", without the name). "No
+reviews yet" when there is none; "Couldn't load the review history: <message>" with "Try again". A recording's entries are
+under that recording, the item's under the item. Above the history, editors get a form: "State" (starts on "Comment only",
+then the four states), "Comment" (at most 500 characters) and "Save review" ("Saving…"). Neither a state nor a comment:
+"Choose a state or write a comment"; Problem found without a comment: "Say what the problem is"; both at the comment, which
+takes the focus, and nothing is sent. A failed save shows the API's message and keeps what was typed. After a save: toast
+"Review saved", an empty form, focus still on the button, and the section, the history and the list's row show the new state.
 
 **Waiting for review** (Git Issue #83, R-58, `AssetMediaDrafts.tsx`): one bordered item per pending media draft, newest
 first: what it is ("Picture", "Recording", or "Recording of the sound /k/"), the words "Not served to the apps until
@@ -551,6 +565,8 @@ then they are read through MCP or the REST API (decided 2026-12-28, #78).
 - AC5. Given "Audio missing" is chosen, when the list reloads, then the URL carries it and the page returns to 1.
 - AC6. Given a word whose recording was replaced, when "Show recordings" is pressed, then both recordings are listed and
   play, the newer one marked "Served to the apps" (Git Issue #39).
+- AC7. Given an editor on an item, when they pick "Problem found" without a comment and save, then nothing is sent and the
+  form asks what the problem is; with a comment, the panel, the history and the row say "Problem found" (Git Issue #40).
 
 ### S11. Add or upload dialog (`src/features/library/components/AddAssetDialog.tsx`)
 
