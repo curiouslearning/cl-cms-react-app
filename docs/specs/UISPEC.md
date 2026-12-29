@@ -537,7 +537,8 @@ then the four states; what was typed is kept when the button closes the form and
 takes the focus, and nothing is sent. A refusal or an error goes when a field changes. A failed save shows the API's message and keeps what was typed; when the item is gone (a 404) it says
 "This item no longer exists." ("This recording or its item no longer exists.") with "Reload", which reads the panel and the list again. A review is about the content on the panel: when that changed meanwhile
 (a 409), nothing is saved and it says "This item changed after you opened it. Reload it and check it again." with the same "Reload", which moves the focus to
-"Comment" and keeps what was typed. After a save: toast
+"Comment" and keeps what was typed. However the item is read again with other content, that message goes, and a form that holds a
+state or a comment says beside its button "The item changed since you started this review. Check it again before you save.", until it is saved or emptied. After a save: toast
 "Review saved", an empty form (what was typed while it saved stays), focus still on the button, and the section, the history and the list's row show the new state.
 
 **Waiting for review** (Git Issue #83, R-58, `AssetMediaDrafts.tsx`): one bordered item per pending media draft, newest

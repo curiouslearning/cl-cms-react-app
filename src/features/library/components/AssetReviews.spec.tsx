@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
+import { useState } from 'react'
 
 import type { AssetReview } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
@@ -162,8 +163,31 @@ describe('AssetDetail: review status (Git Issue 40)', () => {
     expect((await section()).queryByRole('alert')).not.toBeInTheDocument()
     expect((await section()).getByRole('textbox', { name: 'Comment' })).toHaveFocus()
     expect((await section()).getByRole('combobox', { name: 'State' })).toHaveValue('nativeReviewed')
+    expect((await section()).getByRole('status')).toHaveTextContent(CHANGED)
     await press('Save review')
     expect(await screen.findByText('Review saved')).toBeInTheDocument()
+    expect((await section()).getByRole('status')).toBeEmptyDOMElement()
+  })
+
+  it('drops the message about old content when the panel is read again by another way, and speaks of a draft only', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const e = seedIds.grapheme('e')
+    renderRoute(<Panel assetId={e} />, { api: mock.api, controls: mock.controls, requireSession: false })
+    await press('Review: e')
+    await mock.api.graphemes.update(e, { text: 'é' })
+    await userEvent.click(screen.getByRole('button', { name: 'Read again' }))
+    await screen.findByRole('button', { name: 'Close review: é' })
+    expect((await section()).getByRole('status')).toBeEmptyDOMElement()
+    await userEvent.type((await section()).getByRole('textbox', { name: 'Comment' }), 'Hm')
+    await mock.api.graphemes.update(e, { text: 'ê' })
+    await press('Save review')
+    expect(await (await section()).findByRole('alert')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Read again' }))
+    await screen.findByRole('button', { name: 'Close review: ê' })
+    expect((await section()).queryByRole('alert')).not.toBeInTheDocument()
+    expect((await section()).getByRole('status')).toHaveTextContent(CHANGED)
+    await userEvent.clear((await section()).getByRole('textbox', { name: 'Comment' }))
+    expect((await section()).getByRole('status')).toBeEmptyDOMElement()
   })
 
   it('keeps the item and the draft on screen when the Reload fails, until "Try again" reads it', async () => {
@@ -293,3 +317,18 @@ describe('AssetDetail: review status (Git Issue 40)', () => {
     expect(await axe(view.container)).toHaveNoViolations()
   })
 })
+
+const CHANGED = 'The item changed since you started this review. Check it again before you save.'
+
+/** The panel as the page drives it: a change elsewhere bumps `refresh`. */
+function Panel({ assetId }: { readonly assetId: string }) {
+  const [refresh, setRefresh] = useState(0)
+  return (
+    <>
+      <button type="button" onClick={() => setRefresh((n) => n + 1)}>
+        Read again
+      </button>
+      <AssetDetail assetId={assetId} refresh={refresh} playback={playback()} onClear={jest.fn()} editable />
+    </>
+  )
+}

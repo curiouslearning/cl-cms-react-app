@@ -167,6 +167,16 @@ function ReviewForm({ assetId, versionId, contentMarker, what, onSaved }: Omit<R
   const [stale, setStale] = useState<'gone' | 'changed' | null>(null)
   const { busy, error, setError, run } = useFormAction()
 
+  // The panel read the item again, with other content: what was said about the old one is over, and a draft was written about it.
+  const [marker, setMarker] = useState(contentMarker)
+  const [outdated, setOutdated] = useState(false)
+  const draft = state !== '' || comment.trim() !== ''
+  if (marker !== contentMarker) {
+    setMarker(contentMarker)
+    setStale(null)
+    setOutdated(draft)
+  } else if (outdated && !draft) setOutdated(false)
+
   const needsComment = state === 'problemFound'
 
   /** What was said about the last try no longer holds once a field changes. */
@@ -197,6 +207,7 @@ function ReviewForm({ assetId, versionId, contentMarker, what, onSaved }: Omit<R
       // What was typed while it saved is kept for the next one.
       setState((now) => (now === state ? '' : now))
       setComment((now) => (now === comment ? '' : now))
+      setOutdated(false)
       toast.show('Review saved')
       onSaved()
     })
@@ -264,6 +275,8 @@ function ReviewForm({ assetId, versionId, contentMarker, what, onSaved }: Omit<R
         <Button type="submit" size="sm" aria-disabled={busy || undefined}>
           {busy ? 'Saving…' : 'Save review'}
         </Button>
+        {/* Always there, so a screen reader hears what appears in it. */}
+        <Box role="status">{outdated ? <Muted>The item changed since you started this review. Check it again before you save.</Muted> : null}</Box>
       </Row>
     </Box>
   )
