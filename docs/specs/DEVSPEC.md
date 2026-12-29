@@ -451,10 +451,10 @@ DEVSPEC section 42.
 
 ### 8.1 The `CmsApi` contract
 
-`src/shared/api/CmsApi.ts` defines one interface with 25 namespaces: `session`, `languages`, `stateMachines`,
+`src/shared/api/CmsApi.ts` defines one interface with 27 namespaces: `session`, `languages`, `stateMachines`,
 `content`, `slugs`, `uploads`, `tokens`, `users`, `graphemes`, `phonemes`, `words`, `syllables`, `sentences`,
 `uiTexts`, `library`, `apps`, `schemas`, `appContents`, `requirements`, `revisions`, `languageApps`,
-`activityLibrary`, `home`, `gameManifests`, `groups`, `review`. The old model's `manifests` and `publish` namespaces were removed by spec 044.
+`activityLibrary`, `home`, `gameManifests`, `groups`, `auditLog`, `review`. The old model's `manifests` and `publish` namespaces were removed by spec 044.
 Two implementations exist: `src/shared/api/http/createHttpApi.ts` (the real API) and
 `src/shared/api/mock/createMockApi.ts` (in-browser). The HTTP client follows the API's `docs/openapi.yaml` as mapped
 in `specs/003-http-client/contracts/http-mapping.md` and later specs' contracts; it names contract v0.4.0. The

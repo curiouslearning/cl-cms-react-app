@@ -115,6 +115,9 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
   to reopen the group, take the manifest away and close it again; `spec.md`, UISPEC S37 and S41. Test:
   `ManifestPage.spec.tsx`.
 
+- [X] T028 DEVSPEC 8.1 counts and lists the 27 namespaces; the TESTSPEC rows, the fragments and `test-plan.md` cover T017 to
+  T027.
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T013 last. Nothing runs in parallel: the page's

@@ -36,7 +36,7 @@
 | US1 | AC6 what it takes the place of | `GroupPage.spec.tsx` "says beforehand which manifest…" | Pass |
 | US1 | AC7 taking it away | `GroupPage.spec.tsx` "takes a manifest away once confirmed…" | Pass |
 | US1 | AC8 a contributor | `GroupPage.spec.tsx` "offers a contributor nothing that changes the group" | Pass |
-| US1 | AC9 changed by someone else | `GroupPage.spec.tsx` "overwrites nothing when someone else changed the group…" | Pass |
+| US1 | AC9 changed by someone else | `GroupPage.spec.tsx` "keeps the typed text when someone else changed the group…" | Pass |
 | US2 | AC1 closing | `GroupPage.spec.tsx` "closes a group once confirmed…" | Pass |
 | US2 | AC2 reopening | `GroupPage.spec.tsx` "reopens without asking…" | Pass |
 | US3 | AC1 a refused delete | `ManifestPage.spec.tsx` "keeps a manifest groups list…" | Pass |
@@ -48,6 +48,8 @@
 | --- | --- | --- |
 | No groups; an unknown address; a failed list | `GroupsPage.spec.tsx` | Pass |
 | No manifest left to give; it is gone when saved | `GroupPage.spec.tsx` | Pass |
+| The group closed by someone else, or the manifest gone, while a dialog is open | `GroupPage.spec.tsx` | Pass |
+| A dialog asked to close, or a form submitted twice, while it saves | `GroupPage.spec.tsx`, `GroupsPage.spec.tsx` | Pass |
 | The browser refuses the clipboard | `GroupPage.spec.tsx` | Pass |
 | A malformed refusal | `listingGroups.spec.ts` | Pass |
 | Long names at 375 px | Browser (section 6) | Pass |
