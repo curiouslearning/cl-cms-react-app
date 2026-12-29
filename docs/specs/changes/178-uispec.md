@@ -1,1 +1,0 @@
-- George Dzavashvili — Audit log, a person's access (Git Issue #178): S38's panel says what a change to a person's access was, with the role and languages before and after, and its closing sentence now speaks of the entry's own change, with another wording where these values are kept (AC7).

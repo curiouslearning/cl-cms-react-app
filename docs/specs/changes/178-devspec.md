@@ -1,1 +1,0 @@
-- George Dzavashvili — Audit log, a person's access (Git Issue #178): section 23.1 on `AuditChange.access`, how it is read and worded, what a person's history must ask for, and the mock's entries for changes of people, and section 8.1 on the contract snapshot.

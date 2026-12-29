@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.42 (Git Issue #181) · **Last updated:** 2026-12-29
-**Trace targets:** PRD v0.30 (R-01…R-51) · UISPEC v0.36 · TESTSPEC v0.44
+**Status:** v0.43 (Git Issue #178) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.31 (R-01…R-51) · UISPEC v0.37 · TESTSPEC v0.45
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -1514,3 +1514,4 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): `expectedReviewLanguages` on the Users page (23) and the refreshed contract snapshot.
 - 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): 13 adds the recordings' list and the note sent with an upload, the client's table names the new call, and the mock keeps every recording that was served.
 - 2026-12-29 — George Dzavashvili — Four fixes from the 29 Dec release review (Git Issue #181): section 23 on the languages dialog after a 404 or 409 and after Cancel, and section 23.1 on the rows that open nothing while entries load.
+- 2026-12-30 — George Dzavashvili — Audit log, a person's access (Git Issue #178): section 23.1 on `AuditChange.access`, how it is read and worded, what a person's history must ask for, and the mock's entries for changes of people, and section 8.1 on the contract snapshot.

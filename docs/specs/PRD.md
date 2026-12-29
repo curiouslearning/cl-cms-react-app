@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.30 (Git Issue #39) · **Last updated:** 2026-12-29
-**Trace targets:** DEVSPEC v0.41 · UISPEC v0.35 · TESTSPEC v0.43
+**Status:** v0.31 (Git Issue #178) · **Last updated:** 2026-12-30
+**Trace targets:** DEVSPEC v0.43 · UISPEC v0.37 · TESTSPEC v0.45
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -229,3 +229,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the reviews (Git Issue #61): R-59 says a game reviewer reads published games only, and that an admin adds reviewers only where the server's `REVIEWERS_ENABLED` is on.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): R-59 says a game reviewer reads what is live, not what staff changed since.
 - 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): R-60 says what the web shows of an item's recordings, that a language with recordings is not deleted, and what is not built.
+- 2026-12-30 — George Dzavashvili — Audit log, a person's access (Git Issue #178): the note on R-54 says that an entry of a change to a person's access shows the role and languages before and after.
