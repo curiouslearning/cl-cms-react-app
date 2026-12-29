@@ -529,7 +529,7 @@ apps get and what Publish ships do not depend on it. One button, with its expand
 cat", "Review: Version 2"). The history is newest first: the state, or "Comment" for a comment alone, the comment, and "By
 <email>, <time>" ("By <email> with a token, <time>"; contributors read the time, and "With a token", without the name). "No
 reviews yet" when there is none; "Couldn't load the review history: <message>" with "Try again". A recording's entries are
-under that recording, the item's under the item. Above the history, editors get a form: "State" (starts on "Comment only",
+under that recording, the item's under the item. Above the history, editors get a form, named for what it is about ("Review of cat", "Review of Version 2"): "State" (starts on "Comment only",
 then the four states), "Comment" (at most 500 characters) and "Save review" ("Saving…"). Neither a state nor a comment:
 "Choose a state or write a comment"; Problem found without a comment: "Say what the problem is"; both at the comment, which
 takes the focus, and nothing is sent. A failed save shows the API's message and keeps what was typed. After a save: toast

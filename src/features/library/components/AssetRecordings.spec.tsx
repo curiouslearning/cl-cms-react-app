@@ -125,6 +125,9 @@ describe('AssetDetail: recordings (Git Issue 39)', () => {
     expect(own.getByText('Not reviewed')).toBeInTheDocument()
     await userEvent.click(own.getByRole('button', { name: 'Review: cat' }))
     expect(await own.findByText('No reviews yet')).toBeInTheDocument()
+    // Both forms are open: each says what it is about.
+    expect(screen.getByRole('form', { name: 'Review of Version 1' })).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Review of cat' })).toBeInTheDocument()
   })
 
   it('shows a failed load with "Try again", and the rest of the panel works', async () => {

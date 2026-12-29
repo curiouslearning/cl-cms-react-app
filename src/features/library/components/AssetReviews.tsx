@@ -49,7 +49,7 @@ export interface ReviewHistoryProps {
   readonly assetId: string
   /** The recording the entries are about; `null` for the item itself. */
   readonly versionId: string | null
-  /** Names the button: several are on the panel. */
+  /** Names the button and the form: several are on the panel. */
   readonly what: string
   /** Shows the form (editors). */
   readonly editable: boolean
@@ -78,7 +78,7 @@ export function ReviewHistory(props: ReviewHistoryProps) {
   )
 }
 
-function Opened({ assetId, versionId, editable, onSaved }: ReviewHistoryProps) {
+function Opened({ assetId, versionId, what, editable, onSaved }: ReviewHistoryProps) {
   const api = useApi()
   const history = useAsync(() => api.library.reviews(assetId), [api, assetId])
   return (
@@ -87,6 +87,7 @@ function Opened({ assetId, versionId, editable, onSaved }: ReviewHistoryProps) {
         <ReviewForm
           assetId={assetId}
           versionId={versionId}
+          what={what}
           onSaved={() => {
             history.reload()
             onSaved()
@@ -127,7 +128,7 @@ function Entries({ entries }: { readonly entries: readonly AssetReview[] }) {
   )
 }
 
-function ReviewForm({ assetId, versionId, onSaved }: Pick<ReviewHistoryProps, 'assetId' | 'versionId' | 'onSaved'>) {
+function ReviewForm({ assetId, versionId, what, onSaved }: Omit<ReviewHistoryProps, 'editable'>) {
   const api = useApi()
   const toast = useToast()
   const id = useId()
@@ -158,7 +159,7 @@ function ReviewForm({ assetId, versionId, onSaved }: Pick<ReviewHistoryProps, 'a
   }
 
   return (
-    <Box component="form" noValidate onSubmit={submit} sx={{ display: 'grid', gap: 1.5, minWidth: 0 }}>
+    <Box component="form" aria-label={`Review of ${what}`} noValidate onSubmit={submit} sx={{ display: 'grid', gap: 1.5, minWidth: 0 }}>
       <Field>
         <Label htmlFor={`${id}-state`}>State</Label>
         <NativeSelect id={`${id}-state`} value={state} onChange={(e) => setState(REVIEW_STATES.find((s) => s === e.target.value) ?? '')}>

@@ -132,6 +132,20 @@ describe('AssetDetail: review status (Git Issue 40)', () => {
     expect((await section()).getByRole('textbox', { name: 'Comment' })).toHaveValue('Clear, and slow')
   })
 
+  it('says that the item no longer exists on a 404, and Reload reads the panel again', async () => {
+    const { mock, onChanged } = open('e')
+    await press('Review: e')
+    await mock.api.graphemes.remove(seedIds.grapheme('e'))
+    await userEvent.type((await section()).getByRole('textbox', { name: 'Comment' }), 'Hm')
+    await press('Save review')
+    expect(await (await section()).findByRole('alert')).toHaveTextContent('This item no longer exists.')
+    expect((await section()).getByRole('textbox', { name: 'Comment' })).toHaveValue('Hm')
+    expect(onChanged).not.toHaveBeenCalled()
+    await press('Reload')
+    expect(await screen.findByText('This item no longer exists')).toBeInTheDocument()
+    expect(onChanged).toHaveBeenCalledTimes(1)
+  })
+
   it('gives a contributor the state and the history without names, and no form', async () => {
     open('a', { role: 'contributor' })
     await press('Show history: a')
