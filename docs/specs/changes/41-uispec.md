@@ -1,0 +1,1 @@
+- George Dzavashvili — Recording worklist, the web half of Git Issue #41 (`specs/041-recording-worklist`): new screen S40 with its games, filters, list, upload dialog, states and what is not built, its link in S10's header, its route outside the menu, the picker in its header, focus after an upload, its wording and its rows in the visibility matrix.
