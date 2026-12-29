@@ -36,7 +36,7 @@ No setup or foundational phase: nothing is installed or shared.
 - [X] T004 [P] UISPEC: S27's history, the confirmation and an acceptance criterion; fragment `182-uispec.md`.
 - [X] T005 [P] TESTSPEC: the per-section counts and checks of the touched spec files; fragment `182-testspec.md`.
 - [X] T006 [P] `CHANGELOG.md` under Unreleased.
-- [ ] T007 `test-plan.md`, with the full run's and the browser check's results, and TESTSPEC section 7's entry in
+- [X] T007 `test-plan.md`, with the full run's and the browser check's results, and TESTSPEC section 7's entry in
   fragment `182-testspec-7.md`.
 
 The PRD is unchanged: its row for R-34 names the requirement only; the API's PRD holds the words.
