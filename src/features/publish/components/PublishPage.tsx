@@ -20,6 +20,7 @@ import {
   changedMeanwhile,
   describeRollbackFailure,
   laterAttempt,
+  laterAttemptHint,
   laterAttemptReason,
   notChecked,
   rollbackDescription,
@@ -224,6 +225,9 @@ export function PublishPage() {
         {status.status === 'loading' ? <LoadState /> : null}
         {status.status === 'error' ? <LoadFailure message={errorMessage(status.error)} onRetry={status.reload} /> : null}
         {ready ? <LiveRevision status={ready} onCheckAgain={checkAgain} /> : null}
+        {editor && liveNumber !== null && attemptedSince !== null && !history.items.some((r) => r.number === liveNumber) ? (
+          <Muted>{laterAttemptHint(attemptedSince, liveNumber)}</Muted>
+        ) : null}
       </SectionCard>
       <SectionCard
         title="Preview"

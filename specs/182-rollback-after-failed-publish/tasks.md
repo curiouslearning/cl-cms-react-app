@@ -48,7 +48,7 @@ No setup or foundational phase: nothing is installed or shared.
   running publish in the history, as the API does; "Check again" reads the history too.
 - [X] T010 (WEB-1) Before the confirmation the page reads the live revision and the newest attempt again; when either
   changed, it opens nothing, says so and shows the current data.
-- [ ] T011 (WEB-4) The live revision beyond the loaded history: the reason and where to find it, in "Live revision".
+- [X] T011 (WEB-4) The live revision beyond the loaded history: the reason and where to find it, in "Live revision".
 - [ ] T012 (WEB-5) UISPEC S27: T008 to T011, and the paragraph re-wrapped.
 - [ ] T013 DEVSPEC section 21, the changelog and their fragments.
 - [ ] T014 TESTSPEC counts and its fragment.

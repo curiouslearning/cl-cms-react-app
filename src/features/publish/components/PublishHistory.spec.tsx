@@ -317,6 +317,13 @@ describe('PublishPage: history (spec 025, US2)', () => {
   })
 })
 
+/** The seed with 21 publishes that failed after the live revision 3, so it is on the history's second page. */
+function withManyFailedAttempts(seed: MockDb): MockDb {
+  withManyRevisions(seed, 21)
+  seed.revisions.list = seed.revisions.list.map((r) => (r.number > 3 ? { ...r, state: 'failed', summary: null } : r))
+  return seed
+}
+
 /** The seed with revision 4, a publish that failed after the live revision 3 (Git Issue 182). */
 function withFailedAttempt(seed: MockDb): MockDb {
   seed.revisions.list.push({
@@ -514,6 +521,23 @@ describe('PublishPage: rollback (spec 025, US3)', () => {
     await userEvent.click(publishButton())
     await userEvent.click((await confirmDialog('Publish to app users?')).getByRole('button', { name: 'Publish' }))
     expect(await rollbackButton(3)).toHaveAccessibleDescription(LATER_ATTEMPT)
+  })
+
+  it('says where to find the live revision when many attempts failed after it, until it is loaded (Git Issue 182)', async () => {
+    const hint =
+      'Revision 24 was attempted after this one and may have left other files live. To roll back to revision 3, use "Show more revisions" in the history until it shows.'
+    renderApp({ url: '/publish', signedInAs: 'user', seed: withManyFailedAttempts(defaultSeed()) })
+    expect(await historyItems()).toHaveLength(20)
+    expect((await region('Live revision')).getByText(hint)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Show more revisions' }))
+    expect(await rollbackButton(3)).toHaveAccessibleDescription(/^Revision 24 was attempted after this one/)
+    expect(screen.queryByText(hint)).not.toBeInTheDocument()
+  })
+
+  it('does not say it to a contributor, who cannot roll back (Git Issue 182)', async () => {
+    renderApp({ url: '/publish', signedInAs: 'contributor', seed: withManyFailedAttempts(defaultSeed()) })
+    expect(await historyItems()).toHaveLength(20)
+    expect(screen.queryByText(/may have left other files live/)).not.toBeInTheDocument()
   })
 
   it("asks nothing and shows the current data when a colleague's publish landed meanwhile (Git Issue 182)", async () => {

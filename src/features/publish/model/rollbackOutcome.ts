@@ -59,6 +59,12 @@ export function laterAttemptReason(attempt: RevisionListItem): string {
   return `Revision ${n} was attempted after this one and may have left other files live. Roll back to put this revision's files back.`
 }
 
+/** The same in the "Live revision" card, while the live revision's own row is further down the history than is loaded. */
+export function laterAttemptHint(attempt: RevisionListItem, liveNumber: number): string {
+  if (attempt.state === 'running') return laterAttemptReason(attempt)
+  return `Revision ${String(attempt.number)} was attempted after this one and may have left other files live. To roll back to revision ${String(liveNumber)}, use "Show more revisions" in the history until it shows.`
+}
+
 /** What the confirmation says; `attempt` is the later attempt when the target is the live revision, else null. */
 export function rollbackDescription(target: RevisionListItem, attempt: RevisionListItem | null): string {
   const n = String(target.number)
