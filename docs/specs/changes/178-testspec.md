@@ -1,0 +1,1 @@
+- George Dzavashvili — Audit log, a person's access (Git Issue #178): sections 13 and 14 count one more block each in the HTTP and mock `auditLog.spec.ts`, section 31.3 three more in `AuditLogPage.spec.tsx` and two in `entryText.spec.ts`, section 13 names the contract snapshot's new source, and section 7 has the branch's full run.
