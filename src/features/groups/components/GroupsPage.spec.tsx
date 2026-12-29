@@ -96,6 +96,25 @@ describe('GroupsPage: a new group (Git Issue 65, US1)', () => {
     await waitFor(async () => expect(await rows()).toHaveLength(3))
   })
 
+  it('stays open while the group is made, whatever asks it to close, and can be closed again after a refusal', async () => {
+    const { api } = open()
+    let refuse!: (reason: Error) => void
+    jest.spyOn(api.groups, 'create').mockReturnValueOnce(new Promise<Group>((_done, fail) => (refuse = fail)))
+    const dialog = await openDialog()
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Name' }), 'Arm A')
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Code' }), 'arm-a')
+    await userEvent.click(dialog.getByRole('button', { name: 'Create group' }))
+    expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    expect(dialog.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(screen.getByRole('dialog').parentElement ?? document.body)
+    expect(screen.getByRole('dialog', { name: 'New group' })).toBeInTheDocument()
+    refuse(new ApiError('Boom', 500))
+    expect(await dialog.findByRole('alert')).toHaveTextContent("Couldn't create the group: Boom")
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
   it('says the code is permanent and that people are not to be named, and checks both fields before sending', async () => {
     const { controls } = open()
     const dialog = await openDialog()

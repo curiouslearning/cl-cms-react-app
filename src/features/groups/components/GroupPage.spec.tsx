@@ -2,13 +2,34 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
-import { ApiError } from '@/shared/api'
+import { ApiError, type Group } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { renderSection } from '@/test/renderSection'
 
 import { GroupsPage } from './GroupsPage'
 
 const GROUP_ROUTES = [{ path: '/groups', element: <GroupsPage />, children: [{ index: true, element: null }, { path: ':id', element: null }] }]
+
+/** A promise the test settles itself, to act while a request is on its way. */
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
+}
+
+/** Escape, the backdrop, Close and Cancel: none closes a dialog that is saving. */
+async function expectStaysOpen(name: string) {
+  const dialog = screen.getByRole('dialog', { name })
+  expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeDisabled()
+  expect(within(dialog).queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
+  const backdrop = dialog.parentElement
+  if (!backdrop) throw new Error('a dialog has a container')
+  await userEvent.click(backdrop)
+  expect(screen.getByRole('dialog', { name })).toBeInTheDocument()
+}
 
 /** The seed's open group with a Swahili study manifest, opened as `role`. */
 async function open({ role = 'user' }: { readonly role?: 'user' | 'contributor' } = {}) {
@@ -119,6 +140,18 @@ describe('GroupPage: name and description (Git Issue 65, US1)', () => {
     expect(await api.groups.get(group.id)).toMatchObject({ name: 'Pilot schools, north 2', description: 'Eleven schools.', version: group.version + 2 })
   })
 
+  it('stays open while it saves, whatever asks it to close', async () => {
+    const { api, group } = await open()
+    const dialog = await edit()
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Name' }), ' 2')
+    const saved = deferred<Group>()
+    jest.spyOn(api.groups, 'update').mockReturnValueOnce(saved.promise)
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
+    await expectStaysOpen('Name and description')
+    saved.resolve({ ...group, name: 'Pilot schools, north 2' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
   it('says so in the dialog when someone else closed the group, and sends nothing more', async () => {
     const { api, group } = await open()
     const dialog = await edit()
@@ -200,6 +233,19 @@ describe('GroupPage: give and take away (Git Issue 65, US1)', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Give manifest' }))
     expect(await table().findByRole('link', { name: 'English pilot' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('stays open while it gives the manifest, whatever asks it to close', async () => {
+    const { api, group } = await open()
+    const pilot = await api.gameManifests.create({ purpose: 'pilot', langCode: 'en', name: 'English pilot' })
+    const dialog = await openGive()
+    await userEvent.selectOptions(await dialog.findByRole('combobox', { name: 'Manifest' }), pilot.id)
+    const given = deferred<Group>()
+    jest.spyOn(api.groups, 'give').mockReturnValueOnce(given.promise)
+    await userEvent.click(dialog.getByRole('button', { name: 'Give manifest' }))
+    await expectStaysOpen('Give a manifest')
+    given.resolve(group)
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
   it('asks to choose again when someone else gave the chosen manifest, and says so when the group was closed', async () => {

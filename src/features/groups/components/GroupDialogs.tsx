@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 
 import { ApiError, errorMessage, useApi, type Group, type GroupChange } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
@@ -60,13 +60,18 @@ function NameFields({
   )
 }
 
-/** Git Issue 65 (US1): "New group" for editors. A refusal stays in the dialog with its reason. */
-export function NewGroupDialog({ open, onClose, onCreated }: { readonly open: boolean; readonly onClose: () => void; readonly onCreated: (group: Group) => void }) {
+/** A dialog around a form. While it saves nothing closes it, so its answer is always seen. */
+function FormDialog({ saving, onClose, children }: { readonly saving: boolean; readonly onClose: () => void; readonly children: ReactNode }) {
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      {open ? <NewGroupForm onClose={onClose} onCreated={onCreated} /> : null}
+    <Dialog open onOpenChange={(next) => !next && !saving && onClose()}>
+      <DialogContent showCloseButton={!saving}>{children}</DialogContent>
     </Dialog>
   )
+}
+
+/** Git Issue 65 (US1): "New group" for editors. A refusal stays in the dialog with its reason. */
+export function NewGroupDialog({ open, onClose, onCreated }: { readonly open: boolean; readonly onClose: () => void; readonly onCreated: (group: Group) => void }) {
+  return open ? <NewGroupForm onClose={onClose} onCreated={onCreated} /> : null
 }
 
 function NewGroupForm({ onClose, onCreated }: { readonly onClose: () => void; readonly onCreated: (group: Group) => void }) {
@@ -100,7 +105,7 @@ function NewGroupForm({ onClose, onCreated }: { readonly onClose: () => void; re
   }
 
   return (
-    <DialogContent>
+    <FormDialog saving={saving} onClose={onClose}>
       <Stack component="form" noValidate onSubmit={(e) => void submit(e)} sx={{ gap: 2 }}>
         <DialogHeader>
           <DialogTitle>New group</DialogTitle>
@@ -116,7 +121,7 @@ function NewGroupForm({ onClose, onCreated }: { readonly onClose: () => void; re
         </Field>
         {error ? <ErrorText>{error}</ErrorText> : null}
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" disabled={saving}>
@@ -124,7 +129,7 @@ function NewGroupForm({ onClose, onCreated }: { readonly onClose: () => void; re
           </Button>
         </DialogFooter>
       </Stack>
-    </DialogContent>
+    </FormDialog>
   )
 }
 
@@ -137,11 +142,7 @@ interface EditGroupProps {
 
 /** Git Issue 65 (US1): "Edit name and description" for editors. Nothing changed closes it without a request. */
 export function EditGroupDialog({ open, ...form }: EditGroupProps & { readonly open: boolean }) {
-  return (
-    <Dialog open={open} onOpenChange={(next) => !next && form.onClose()}>
-      {open ? <EditGroupForm {...form} /> : null}
-    </Dialog>
-  )
+  return open ? <EditGroupForm {...form} /> : null
 }
 
 function EditGroupForm({ group, onClose, onSave }: EditGroupProps) {
@@ -175,7 +176,7 @@ function EditGroupForm({ group, onClose, onSave }: EditGroupProps) {
   }
 
   return (
-    <DialogContent>
+    <FormDialog saving={saving} onClose={onClose}>
       <Stack component="form" noValidate onSubmit={(e) => void submit(e)} sx={{ gap: 2 }}>
         <DialogHeader>
           <DialogTitle>Name and description</DialogTitle>
@@ -184,7 +185,7 @@ function EditGroupForm({ group, onClose, onSave }: EditGroupProps) {
         <NameFields prefix="edit-group" name={name} description={description} onName={setName} onDescription={setDescription} />
         {closed || error ? <ErrorText>{closed ? CLOSED : error}</ErrorText> : null}
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" disabled={saving} aria-disabled={closed || undefined}>
@@ -192,7 +193,7 @@ function EditGroupForm({ group, onClose, onSave }: EditGroupProps) {
           </Button>
         </DialogFooter>
       </Stack>
-    </DialogContent>
+    </FormDialog>
   )
 }
 
@@ -206,11 +207,7 @@ interface GiveManifestProps {
 
 /** Git Issue 65 (US1): "Give a manifest" for editors. It says which manifest of the language the choice takes the place of. */
 export function GiveManifestDialog({ open, ...form }: GiveManifestProps & { readonly open: boolean }) {
-  return (
-    <Dialog open={open} onOpenChange={(next) => !next && form.onClose()}>
-      {open ? <GiveManifestForm {...form} /> : null}
-    </Dialog>
-  )
+  return open ? <GiveManifestForm {...form} /> : null
 }
 
 function GiveManifestForm({ group, names, onClose, onGive }: GiveManifestProps) {
@@ -242,7 +239,7 @@ function GiveManifestForm({ group, names, onClose, onGive }: GiveManifestProps) 
   }
 
   return (
-    <DialogContent>
+    <FormDialog saving={saving} onClose={onClose}>
       <Stack component="form" noValidate onSubmit={(e) => void submit(e)} sx={{ gap: 2 }}>
         <DialogHeader>
           <DialogTitle>Give a manifest</DialogTitle>
@@ -274,7 +271,7 @@ function GiveManifestForm({ group, names, onClose, onGive }: GiveManifestProps) 
         )}
         {closed || error ? <ErrorText>{closed ? CLOSED : error}</ErrorText> : null}
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
             Cancel
           </Button>
           {offered.length > 0 ? (
@@ -284,6 +281,6 @@ function GiveManifestForm({ group, names, onClose, onGive }: GiveManifestProps) 
           ) : null}
         </DialogFooter>
       </Stack>
-    </DialogContent>
+    </FormDialog>
   )
 }

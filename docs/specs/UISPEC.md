@@ -1536,6 +1536,8 @@ content in every language."
   with what was typed or chosen; a field nobody typed in follows the group, and the next save uses the new version. When
   the group is now closed, the dialog says "Someone else closed this group, so it takes no changes. Reopen it first." and
   sends nothing.
+- While one of the three dialogs saves, "Cancel" is disabled, the Close button is hidden, and Escape and the backdrop do
+  nothing.
 
 - AC1. Given anyone signed in, when they open "Groups", then every group shows, open ones first, and the note says that
   groups don't reach phones yet.
