@@ -6,7 +6,7 @@
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
 and what it must do. This document does not repeat that text. It says what the web app's part of the product is and
-which requirement ids (R-01 to R-62) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
+which requirement ids (R-01 to R-63) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
 
 Written from the API repo's PRD v0.1 and from reading the code at `4614e2f`; not checked by running the app.
 
@@ -93,6 +93,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-58 | An AI client's letter pictures and recordings land as drafts, never served; a signed-in editor finds them from the list ("Draft waiting") and accepts or discards each | `library` |
 | R-59 | Outside reviewers sign in with limited access: an asset reviewer reads text, pictures and recordings, a game reviewer the published games (what is live, not what staff changed since), in their languages only; an admin adds them and picks the languages, only where the server's `REVIEWERS_ENABLED` is on (off by default) | `review`, `users`, `auth` |
 | R-62 | Anyone signed in (contributors included) tries a gameplay document in its game from the app page ("Launch"), disabled with a reason when the app would get nothing | `apps` |
+| R-63 | Recording worklist: what still needs a recording in a language, what a game needs first, with what each game still needs; editors upload a recording straight onto the item | `worklist` (reached from `library`) |
 
 Notes on what is partly built in the web app, as found while writing these specs:
 
@@ -133,6 +134,10 @@ Notes on what is partly built in the web app, as found while writing these specs
   words; an upload takes a note, here and on a letter's sounds.
   Removing a recording says it is kept, and deleting a language that has recordings shows the API's refusal (R-09). Not built: an old snapshot's recordings and a deleted
   item's (the API answers both; the web has no screen that shows either). The API's part releases first.
+- R-63: the Recording worklist page (Git Issue #41) lists a language's letters, syllables, words and sentences without a
+  recording, by kind and by game, and what each game switched on there still needs. An editor's upload takes a note and
+  becomes the item's served recording (R-60). Not built, slice 2 of the issue: placeholders for the items a new game
+  needs (the page only counts them), and recording in the browser. The API's part releases first.
 - R-56: the content form (Git Issue #120) shows a document's pending drafts as a note and a shown draft as a
   read-only "Draft, not live" region where editors accept or discard it; the contents table marks a document with a
   draft, and the version history names each draft's status. Not built: one list of every draft across the apps, and
@@ -141,7 +146,7 @@ Notes on what is partly built in the web app, as found while writing these specs
   the target language's library lists what is missing by type and gives each item that several target items could
   match a picker, and when nothing is missing and each has a choice, "Create draft" stores the draft, always for the
   language checked, and opens it for review (R-56; Git Issue #170). Not built: choosing another target item for one
-  the library matched by itself (the API takes it), a partial version, a worklist of missing items (#41) and starting from an empty
+  the library matched by itself (the API takes it), a partial version, a link to the worklist of missing recordings (R-63) and starting from an empty
   journey. The API's part releases first.
 - R-53: editors add and remove games, move a pin, switch a game on or off, retitle and reorder it there; the page also
   shows the language library assets the language's visible apps need and what the manifest's games are short of (from

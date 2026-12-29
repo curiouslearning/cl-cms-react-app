@@ -38,7 +38,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(041-record
 
 ## Phase 5: The documents (fragments in `docs/specs/changes/`)
 
-- [ ] T005 PRD: the web row of R-63; fragment `41-prd.md`.
+- [X] T005 PRD: the web row of R-63; fragment `41-prd.md`.
 - [ ] T006 UISPEC: S40, the library's link, the routes and the visibility matrix; fragment `41-uispec.md`.
 - [ ] T007 DEVSPEC: the route, the client, the feature; fragment `41-devspec.md`.
 - [ ] T008 TESTSPEC: the page's specs; fragment `41-testspec.md`.

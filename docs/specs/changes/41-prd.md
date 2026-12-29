@@ -1,0 +1,1 @@
+- George Dzavashvili — Recording worklist, the web half of Git Issue #41 (`specs/041-recording-worklist`): R-63 delivered by the new `worklist` feature, with what is left to slice 2.
