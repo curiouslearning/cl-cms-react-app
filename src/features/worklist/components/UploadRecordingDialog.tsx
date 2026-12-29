@@ -136,12 +136,17 @@ export function UploadRecordingDialog({
           </Field>
           <NoteField label="Note about the recording (optional)" value={note} onChange={(next) => (busy ? undefined : setNote(next))} />
           {failure ? <ErrorText>{failure}</ErrorText> : null}
+          {busy ? (
+            <Muted>
+              <span role="status">Uploading…</span>
+            </Muted>
+          ) : null}
           <DialogFooter>
             <Button type="button" variant="outline" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : onClose(attempted))}>
               Cancel
             </Button>
             <Button type="submit" aria-disabled={busy || undefined}>
-              {busy ? 'Uploading…' : 'Upload recording'}
+              Upload recording
             </Button>
           </DialogFooter>
         </Stack>

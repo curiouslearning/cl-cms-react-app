@@ -59,7 +59,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(041-record
 - [X] T015 L1: the file and the note keep still while a recording uploads.
 - [X] T016 L2: a failed request is not a fault of the file field.
 - [X] T017 L5: the recording just saved has no "Upload" while the list is read again.
-- [ ] T018 L6: "Uploading…" is announced.
+- [X] T018 L6: "Uploading…" is announced.
 - [ ] T019 L8: the mock sorts as the API and refuses a bad `type`, `limit` or `offset`.
 - [ ] T020 API L3: after an upload the list is read from its first page.
 - [ ] T021 L9: the paths without a test; `/library/worklist` in the reviewer's redirects.
