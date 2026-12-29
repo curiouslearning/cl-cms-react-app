@@ -17,7 +17,7 @@ description: "Tasks for Git Issue 183 (web): every change of a user says which r
 
 ## Phase 2: Living documents (fragments in `docs/specs/changes/`)
 
-- [ ] T002 DEVSPEC section 23; fragment `183-devspec.md`.
+- [X] T002 DEVSPEC section 23; fragment `183-devspec.md`.
 - [ ] T003 TESTSPEC section 13; fragment `183-testspec.md`.
 
 ## Phase 3: Delivery

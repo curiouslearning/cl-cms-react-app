@@ -1,0 +1,1 @@
+- George Dzavashvili — A change of a user says which role the page showed (Git Issue #183, `specs/183-expected-role`): section 23 says that the client's type requires `expectedRole`.

@@ -1114,8 +1114,8 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   roles are offered only with `canAddReviewers` (section 10), plus the role a row already has; the API's 400 shows as any
   failure does. The dialog reads the languages again before it saves and leaves out codes that are gone. `confirmRole` asks
   before a change between staff and reviewer, both ways.
-- Every role change sends `expectedRole`, the role the row showed; the API answers 409 when the user has another (Git
-  Issue #61). After any failed role change, and after a 404 or 409 on the languages, the list loads again.
+- Every change of a user sends `expectedRole`, the role the page showed: `AllowedUserPatch` requires it, as the API does
+  (400 without it, Git Issue #183), and the API answers 409 when the user has another (Git Issue #61). After any failed role change, and after a 404 or 409 on the languages, the list loads again.
 - After that 404 or 409, `saveLanguages` hands the open dialog the reloaded reviewer (Git Issue #181). The dialog starts
   its ticks again from any new `user` object, and asks for the languages again only when the reviewer's differ
   (`LanguageChoice` is keyed on them). A row whose role or languages are no longer those the dialog opened with goes the
