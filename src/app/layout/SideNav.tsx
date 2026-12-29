@@ -1,5 +1,6 @@
 import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined'
 import ExtensionOutlined from '@mui/icons-material/ExtensionOutlined'
+import GroupsOutlined from '@mui/icons-material/GroupsOutlined'
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined'
 import HomeOutlined from '@mui/icons-material/HomeOutlined'
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined'
@@ -41,6 +42,7 @@ const ICONS: Record<string, SvgIconComponent> = {
   '/inventory': Inventory2Outlined,
   '/upload': UploadFileOutlined,
   '/manifests': ListAltOutlined,
+  '/groups': GroupsOutlined,
   '/publish': PublishOutlined,
   '/tokens': KeyOutlined,
   '/users': PeopleOutlined,

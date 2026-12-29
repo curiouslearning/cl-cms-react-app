@@ -1,0 +1,119 @@
+import Stack from '@mui/material/Stack'
+import { useState, type FormEvent } from 'react'
+
+import { ApiError, errorMessage, useApi, type Group } from '@/shared/api'
+import { Button } from '@/shared/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { Input } from '@/shared/ui/input'
+import { Label } from '@/shared/ui/label'
+import { ErrorText, Field, Muted } from '@/shared/ui/layout'
+import { Textarea } from '@/shared/ui/textarea'
+
+import { codeProblem } from '../model/groupCode'
+
+const CODE_MAX = 32
+const NAME_MAX = 200
+const DESCRIPTION_MAX = 2000
+
+/** The name and description fields. The CMS holds nobody's personal details (R-43), and these are free text. */
+function NameFields({
+  prefix,
+  name,
+  description,
+  onName,
+  onDescription,
+}: {
+  readonly prefix: string
+  readonly name: string
+  readonly description: string
+  readonly onName: (name: string) => void
+  readonly onDescription: (description: string) => void
+}) {
+  return (
+    <>
+      <Field>
+        <Label htmlFor={`${prefix}-name`}>Name</Label>
+        <Input id={`${prefix}-name`} value={name} maxLength={NAME_MAX} required aria-describedby={`${prefix}-people`} onChange={(e) => onName(e.target.value)} />
+      </Field>
+      <Field>
+        <Label htmlFor={`${prefix}-description`}>Description (optional)</Label>
+        <Textarea
+          id={`${prefix}-description`}
+          value={description}
+          maxLength={DESCRIPTION_MAX}
+          aria-describedby={`${prefix}-people`}
+          onChange={(e) => onDescription(e.target.value)}
+        />
+        <Muted id={`${prefix}-people`}>Don&apos;t enter names, phone numbers or device ids of the people in the group.</Muted>
+      </Field>
+    </>
+  )
+}
+
+/** Git Issue 65 (US1): "New group" for editors. A refusal stays in the dialog with its reason. */
+export function NewGroupDialog({ open, onClose, onCreated }: { readonly open: boolean; readonly onClose: () => void; readonly onCreated: (group: Group) => void }) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      {open ? <NewGroupForm onClose={onClose} onCreated={onCreated} /> : null}
+    </Dialog>
+  )
+}
+
+function NewGroupForm({ onClose, onCreated }: { readonly onClose: () => void; readonly onCreated: (group: Group) => void }) {
+  const api = useApi()
+  const [name, setName] = useState('')
+  const [code, setCode] = useState('')
+  const [description, setDescription] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (saving) return
+    const problem = name.trim() === '' ? 'Give the group a name.' : codeProblem(code)
+    if (problem !== null) {
+      setError(problem)
+      return
+    }
+    setSaving(true)
+    setError(null)
+    try {
+      onCreated(await api.groups.create({ code, name: name.trim(), ...(description.trim() ? { description: description.trim() } : {}) }))
+    } catch (e) {
+      setError(
+        e instanceof ApiError && e.code === 'GROUP_CODE_TAKEN'
+          ? `Another group, open or closed, has the code "${code}". Choose another one.`
+          : `Couldn't create the group: ${errorMessage(e)}`,
+      )
+      setSaving(false)
+    }
+  }
+
+  return (
+    <DialogContent>
+      <Stack component="form" noValidate onSubmit={(e) => void submit(e)} sx={{ gap: 2 }}>
+        <DialogHeader>
+          <DialogTitle>New group</DialogTitle>
+          <DialogDescription>A pilot, a study or one arm of a study. It gets the normal content until you give it a manifest.</DialogDescription>
+        </DialogHeader>
+        <NameFields prefix="new-group" name={name} description={description} onName={setName} onDescription={setDescription} />
+        <Field>
+          <Label htmlFor="new-group-code">Code</Label>
+          <Input id="new-group-code" value={code} maxLength={CODE_MAX} required autoCapitalize="none" spellCheck={false} aria-describedby="new-group-code-hint" onChange={(e) => setCode(e.target.value)} />
+          <Muted id="new-group-code-hint">
+            Lower-case letters, digits and hyphens, such as pilot-north. Phones will hold it, so it can never be changed or used again, even after the group is closed.
+          </Muted>
+        </Field>
+        {error ? <ErrorText>{error}</ErrorText> : null}
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={saving}>
+            Create group
+          </Button>
+        </DialogFooter>
+      </Stack>
+    </DialogContent>
+  )
+}

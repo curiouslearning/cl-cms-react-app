@@ -29,7 +29,7 @@ None: no dependency and no setting.
 
 **Goal**: make a group and give it a manifest. **Independent test**: spec.md, story 1.
 
-- [ ] T002 [US1] The page: menu item, route, chunk, icon, prefetch; the notice; the list with search, "Closed" and the
+- [X] T002 [US1] The page: menu item, route, chunk, icon, prefetch; the notice; the list with search, "Closed" and the
   number of languages; "New group" with the code's check, in `src/features/groups/{index.ts,components/GroupsPage.tsx,
   components/GroupList.tsx,components/GroupDialogs.tsx,model/groupCode.ts,model/groupWords.ts}` and `src/app`. Tests:
   `GroupsPage.spec.tsx`, `groupCode.spec.ts`, `groupWords.spec.ts`, `SideNav.spec.tsx`, `breadcrumbs.spec.ts`,
@@ -67,9 +67,11 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
 - [ ] T012 `CHANGELOG.md` and `specs/065-group-access/test-plan.md`, with what the browser check showed.
   (FR-014, SC-001 to SC-004)
 
+- [ ] T013 `src/test/contract/openapi-schemas.json` is taken again from the API branch, so it names the commit.
+
 ## Dependencies
 
-T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T012 last. Nothing runs in parallel: the page's
+T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T013 last. Nothing runs in parallel: the page's
 tasks share its files.
 
 ## Implementation strategy
