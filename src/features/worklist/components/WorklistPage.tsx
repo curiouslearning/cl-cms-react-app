@@ -62,13 +62,15 @@ function Worklist({ language }: { readonly language: Language }) {
       }),
     [api, language.code, type, neededBy, page],
   )
-  // The language's last answer: the filters, the games and the page buttons stay in place while the next one loads.
-  const [kept, setKept] = useState<RecordingWorklist | null>(null)
-  if (list.status === 'ready' && kept !== list.data) setKept(list.data)
-  const last = kept?.languageCode === language.code ? kept : null
+  // The language's last answer: the filters and the games stay in place while the next one loads, and the page buttons
+  // while another page of the same view does.
+  const [kept, setKept] = useState<(Pick<WorklistView, 'type' | 'neededBy'> & { readonly answer: RecordingWorklist }) | null>(null)
+  if (list.status === 'ready' && kept?.answer !== list.data) setKept({ type, neededBy, answer: list.data })
+  const last = kept?.answer.languageCode === language.code ? kept.answer : null
+  const sameView = kept?.type === type && kept.neededBy === neededBy
 
   // The list may have become shorter: go to the page that is now the last.
-  const total = last?.total ?? 0
+  const total = sameView ? (last?.total ?? 0) : 0
   const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const tooFar = list.status === 'ready' && list.data.total === total && page > lastPage
   useEffect(() => {
@@ -104,7 +106,14 @@ function Worklist({ language }: { readonly language: Language }) {
         </Box>
       )}
       {last ? <WorklistGames games={last.games} language={language} /> : null}
-      <FilterBar>
+      <FilterBar
+        summary={
+          // In the page from the start and emptied while a view loads, so a screen reader hears each new count.
+          <span role="status">
+            {list.status === 'ready' ? `Showing ${String(list.data.items.length)} of ${String(list.data.total)}${lastPage > 1 ? ` · Page ${String(page)} of ${String(lastPage)}` : ''}` : null}
+          </span>
+        }
+      >
         <NativeSelect
           compact
           aria-label="Kind of item"
@@ -168,12 +177,8 @@ function Pages({ page, lastPage, total, onPage }: { readonly page: number; reado
         <Button variant="outline" size="sm" aria-disabled={page === lastPage || undefined} onClick={() => (page === lastPage ? undefined : onPage(page + 1))}>
           Next
         </Button>
-        {/* In the page from the start, so a screen reader hears the new range when the page changes. */}
-        <Box component="span" aria-live="polite">
-          <Muted>
-            {`${String(first)} to ${String(Math.min(first + PAGE_SIZE - 1, total))} of ${String(total)}`}
-          </Muted>
-        </Box>
+        {/* Not announced: the filter bar's count says the page. */}
+        <Muted>{`${String(first)} to ${String(Math.min(first + PAGE_SIZE - 1, total))} of ${String(total)}`}</Muted>
       </Row>
     </Box>
   )

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
@@ -122,6 +122,22 @@ describe('WorklistPage: the list (Git Issue 41, US1)', () => {
     expect(await screen.findByText('1 to 50 of 60')).toBeInTheDocument()
     expect(read).toHaveBeenLastCalledWith('en', { limit: 50, offset: 0 })
     expect(search(router)).toBe('')
+  })
+
+  it('announces how many show, and never the count of the view before', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const read = jest.spyOn(mock.api.library, 'worklist').mockResolvedValue(answer([item('cat')], { total: 60 }))
+    render(PATH, 'user', mock)
+    const status = await screen.findByText('Showing 1 of 60 · Page 1 of 2')
+    expect(status).toHaveAttribute('role', 'status')
+    let arrive: (result: RecordingWorklist) => void = () => undefined
+    read.mockReturnValue(new Promise((resolve) => (arrive = resolve)))
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Kind of item' }), 'word')
+    expect(status).toBeEmptyDOMElement()
+    expect(screen.queryByText(/of 60/)).not.toBeInTheDocument()
+    act(() => arrive(answer([item('cat')])))
+    // The same element says it, so a screen reader hears it, also when one page holds everything.
+    await waitFor(() => expect(status).toHaveTextContent(/^Showing 1 of 1$/))
   })
 
   it('says when nothing is left, and offers to clear filters that match nothing', async () => {
