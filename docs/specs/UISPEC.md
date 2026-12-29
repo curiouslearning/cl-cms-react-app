@@ -521,7 +521,7 @@ label "Served to the apps" on the one the apps get, its note, a native player na
 <email>, <time>" ("Uploaded <time>" for contributors; "From before versions were kept" when nobody knows). "No recordings
 yet" when there is none; "Couldn't load the recordings: <message>" with "Try again". The list follows an upload, a removal
 or an accepted draft. After a removal no recording is marked. There is no control to serve an old one again: it is
-uploaded again. Each recording says its own review state in words and has its own review button ("Review status" below).
+uploaded again. Each recording says its own review state in words, with "Its item changed since this review" when it did, and has its own review button ("Review status" below).
 
 **Review status** (Git Issue #40, R-61, `AssetReviews.tsx`, every role): the item's state in words, "Set <time>" once it was
 reviewed, and "Changed since its review" when what a learner sees or hears described changed after it: text, gloss, picture, sounds, segments or pronunciation, not

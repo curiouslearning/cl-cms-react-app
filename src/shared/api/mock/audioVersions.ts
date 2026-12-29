@@ -53,7 +53,8 @@ function servedOf(db: MockDb, assetId: string): { readonly slot: Slot; readonly 
   )
 }
 
-export function audioVersionsOf(rt: MockRuntime, assetId: string): AudioVersion[] {
+/** `content` is the item's now, for its recordings' review states. */
+export function audioVersionsOf(rt: MockRuntime, assetId: string, content: string): AudioVersion[] {
   const { db } = rt
   const served = servedOf(db, assetId)
   if (!served) throw notFound('Asset not found')
@@ -70,7 +71,7 @@ export function audioVersionsOf(rt: MockRuntime, assetId: string): AudioVersion[
       contentType: file.type,
       bytes: null,
       uploadedBy: rt.user?.role === 'contributor' ? null : v.uploadedBy,
-      review: recordingReview(db, v.id),
+      review: recordingReview(db, v.id, content),
       fileUrl: file.dataUrl,
     }))
 }

@@ -118,7 +118,7 @@ export interface AudioVersionRecord {
 
 /** Git Issue 40: one entry of a review history; rows are only added, oldest first. */
 export interface ReviewRecord extends AssetReview {
-  /** The item's content when it was reviewed; `null` for a recording, and for a seeded entry whose item never counts as changed. */
+  /** The item's content when it was reviewed; `null` for a seeded entry whose item never counts as changed. */
   readonly content: string | null
 }
 

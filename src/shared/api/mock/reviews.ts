@@ -1,4 +1,4 @@
-import type { AssetReview, AssetReviewState, CurrentReview, ReviewInput } from '../types'
+import type { AssetReview, CurrentReview, ReviewInput } from '../types'
 import { newUuid, type MockDb, type ReviewRecord } from './db'
 import { badRequest, type MockRuntime } from './runtime'
 
@@ -6,24 +6,16 @@ import { badRequest, type MockRuntime } from './runtime'
 
 const MAX_COMMENT = 500
 
-function newest(db: MockDb, wanted: (review: ReviewRecord) => boolean): (CurrentReview & Pick<ReviewRecord, 'content'>) | undefined {
-  for (const review of [...db.reviews].reverse()) {
-    if (review.state !== null && wanted(review)) return { state: review.state, reviewedAt: review.createdAt, content: review.content }
-  }
-  return undefined
+/** The state the newest of these entries set, against the item's content now. */
+function current(db: MockDb, content: string, wanted: (review: ReviewRecord) => boolean): CurrentReview {
+  const review = [...db.reviews].reverse().find((r) => r.state !== null && wanted(r))
+  const state = review?.state ?? 'notReviewed'
+  return { state, reviewedAt: review?.createdAt ?? null, changedSince: state !== 'notReviewed' && review != null && review.content !== null && review.content !== content }
 }
 
-/** An item's own state, against its content now. */
-export function itemReview(db: MockDb, assetId: string, content: string): AssetReviewState {
-  const review = newest(db, (r) => r.assetId === assetId && r.audioVersionId === null)
-  if (!review) return { state: 'notReviewed', reviewedAt: null, changedSince: false }
-  return { state: review.state, reviewedAt: review.reviewedAt, changedSince: review.state !== 'notReviewed' && review.content !== null && review.content !== content }
-}
+export const itemReview = (db: MockDb, assetId: string, content: string): CurrentReview => current(db, content, (r) => r.assetId === assetId && r.audioVersionId === null)
 
-export function recordingReview(db: MockDb, versionId: string): CurrentReview {
-  const review = newest(db, (r) => r.audioVersionId === versionId)
-  return { state: review?.state ?? 'notReviewed', reviewedAt: review?.reviewedAt ?? null }
-}
+export const recordingReview = (db: MockDb, versionId: string, content: string): CurrentReview => current(db, content, (r) => r.audioVersionId === versionId)
 
 const view = ({ content: _content, ...review }: ReviewRecord): AssetReview => review
 

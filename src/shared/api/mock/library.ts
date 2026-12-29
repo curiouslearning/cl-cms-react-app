@@ -592,7 +592,7 @@ export function mockLibrary(rt: MockRuntime): LibraryApi {
         return review(rt, draft, 'accepted')
       }),
     discardMediaDraft: (id) => rt.call('editor', () => review(rt, pendingMediaDraft(rt.db, id), 'discarded')),
-    audioVersions: (id) => rt.call('signed-in', () => audioVersionsOf(rt, id)),
+    audioVersions: (id) => rt.call('signed-in', () => audioVersionsOf(rt, id, contentOf(rt.db, id))),
     reviews: (id) => rt.call('signed-in', () => {
       const all = reviewsOf(rt, findEntry(rt.db, id).summary.id)
       return { items: all.slice(0, MAX_LIMIT), total: all.length, limit: MAX_LIMIT, offset: 0 }
@@ -608,8 +608,9 @@ export function mockLibrary(rt: MockRuntime): LibraryApi {
         const version = rt.db.audioVersions.find((v) => v.id === versionId)
         if (!version) throw notFound('Recording not found')
         const assetId = findEntry(rt.db, version.assetId).summary.id
-        refuseChanged(contentOf(rt.db, assetId), input)
-        return addReview(rt, { assetId, audioVersionId: versionId, content: null }, input)
+        const content = contentOf(rt.db, assetId)
+        refuseChanged(content, input)
+        return addReview(rt, { assetId, audioVersionId: versionId, content }, input)
       }),
   }
 }

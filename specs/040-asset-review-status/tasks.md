@@ -66,7 +66,7 @@ Each has its failing test first and its own commit; UISPEC and DEVSPEC change wi
 ## The second review of the branch
 
 - [X] T026 The filter offers "Changed since its review" (`review=changed`)
-- [ ] T027 A recording says that its item changed since its review, as the API does
+- [X] T027 A recording says that its item changed since its review, as the API does
 - [ ] T028 Drafts and a running save survive "Hide recordings"
 - [ ] T029 The item stays on screen when reading it again fails, so a draft survives
 - [ ] T030 A form whose item was read again with other content drops the old message, and says so when it holds a draft

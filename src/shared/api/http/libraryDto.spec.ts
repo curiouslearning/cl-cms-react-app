@@ -170,10 +170,10 @@ describe('library decoders (contract §1, §2)', () => {
     const { audioVersions } = libraryDecoders('https://api.test')
     const known = { id: 'v2', assetId: 'w1', assetType: 'word', soundId: null, version: 2, current: true, contentType: 'audio/mpeg', bytes: 1000, note: 'less echo', uploadedAt: '2026-12-28T09:00:00.000Z', uploadedBy: 'ed@example.org', fileUrl: '/api/library/audio-versions/v2/file' }
     const old = { ...known, id: 'v1', version: 1, current: false, bytes: null, note: null, uploadedAt: null, uploadedBy: null, fileUrl: '/api/library/audio-versions/v1/file' }
-    expect(decode(audioVersions, [{ ...known, review: { state: 'aiChecked', reviewedAt: fx.T } }, old, { ...old, fileUrl: 'https://evil.test/x' }])).toEqual([
-      { ...known, review: { state: 'aiChecked', reviewedAt: fx.T }, fileUrl: 'https://api.test/api/library/audio-versions/v2/file' },
+    expect(decode(audioVersions, [{ ...known, review: { state: 'aiChecked', reviewedAt: fx.T, changedSince: true } }, old, { ...old, fileUrl: 'https://evil.test/x' }])).toEqual([
+      { ...known, review: { state: 'aiChecked', reviewedAt: fx.T, changedSince: true }, fileUrl: 'https://api.test/api/library/audio-versions/v2/file' },
       // Git Issue 40: an API without review states.
-      { ...old, review: { state: 'notReviewed', reviewedAt: null }, fileUrl: 'https://api.test/api/library/audio-versions/v1/file' },
+      { ...old, review: { state: 'notReviewed', reviewedAt: null, changedSince: false }, fileUrl: 'https://api.test/api/library/audio-versions/v1/file' },
     ])
   })
 

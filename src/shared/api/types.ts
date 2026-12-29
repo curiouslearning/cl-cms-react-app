@@ -510,15 +510,12 @@ export const ASSET_TYPES: readonly AssetType[] = ['grapheme', 'phoneme', 'syllab
 export const REVIEW_STATES = ['notReviewed', 'aiChecked', 'nativeReviewed', 'problemFound'] as const
 export type ReviewState = (typeof REVIEW_STATES)[number]
 
-/** A recording's review state and when it was set (`null`: never). */
+/** The review state of an item or of one of its recordings. */
 export interface CurrentReview {
   readonly state: ReviewState
+  /** When it was set; `null`: never. */
   readonly reviewedAt: string | null
-}
-
-/** An item's own. */
-export interface AssetReviewState extends CurrentReview {
-  /** The item's content changed after its state was set. */
+  /** The item's content changed after the state was set. */
   readonly changedSince: boolean
 }
 
@@ -572,7 +569,7 @@ export interface LibraryAssetSummary {
   /** Git Issue 83: how many pictures or recordings an AI client sent wait for review (a letter counts its sounds'). */
   readonly pendingMediaDrafts: number
   /** Git Issue 40. */
-  readonly review: AssetReviewState
+  readonly review: CurrentReview
   readonly createdAt: string
   readonly updatedAt: string
 }

@@ -130,6 +130,19 @@ describe('AssetDetail: recordings (Git Issue 39)', () => {
     expect(screen.getByRole('form', { name: 'Review of cat' })).toBeInTheDocument()
   })
 
+  it('says on a recording that its item changed since its review (Git Issue 40)', async () => {
+    const mock = await twice()
+    const [, first] = await mock.api.library.audioVersions(CAT)
+    await mock.api.library.addRecordingReview(first?.id ?? '', { state: 'nativeReviewed' })
+    await mock.api.words.update(CAT, { gloss: 'another pet' })
+    open(mock)
+    await show()
+    const items = (await (await section()).findAllByRole('listitem')).map((item) => within(item))
+    expect(items[1]?.getByText('Native reviewed')).toBeInTheDocument()
+    expect(items[1]?.getByText('Its item changed since this review')).toBeInTheDocument()
+    expect(items[0]?.queryByText(/changed since/i)).not.toBeInTheDocument()
+  })
+
   it('shows a failed load with "Try again", and the rest of the panel works', async () => {
     const mock = await twice()
     jest.spyOn(mock.api.library, 'audioVersions').mockRejectedValueOnce(new Error('boom'))

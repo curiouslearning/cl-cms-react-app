@@ -86,6 +86,7 @@ function Recording({ version, what }: { readonly version: AudioVersion; readonly
         {version.current ? <StatusChip tone="green">Served to the apps</StatusChip> : null}
         <ReviewChip state={version.review.state} />
       </Row>
+      {version.review.changedSince ? <Typography variant="body2">Its item changed since this review</Typography> : null}
       {version.note === null ? null : <Typography variant="body2">{version.note}</Typography>}
       <Box component="audio" controls preload="none" src={version.fileUrl} aria-label={what} sx={{ width: '100%', maxWidth: 320 }} />
       <Muted>

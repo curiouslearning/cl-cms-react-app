@@ -437,6 +437,11 @@ describe('mock library: review states (Git Issue 40)', () => {
     await api.words.uploadAudio(cat, file())
     expect(await states(api, cat)).toEqual(['notReviewed', 'problemFound'])
     expect((await api.library.asset(cat)).review).toEqual({ state: 'notReviewed', reviewedAt: null, changedSince: false })
+    // Each says when the item changed since its own review.
+    const changed = async () => (await api.library.audioVersions(cat)).map((v) => v.review.changedSince)
+    expect(await changed()).toEqual([false, false])
+    await api.words.update(cat, { gloss: 'another pet' })
+    expect(await changed()).toEqual([false, true])
   })
 
   it('refuses a review of an item or a recording whose content is not the one it names', async () => {
