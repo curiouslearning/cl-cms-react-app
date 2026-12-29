@@ -46,7 +46,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(041-record
 
 ## Phase 6: The checks
 
-- [ ] T010 The page seen in a headless browser at desktop and phone widths, light and dark; the full `verify`;
+- [X] T010 The page seen in a headless browser at desktop and phone widths, light and dark; the full `verify`;
   `test-plan.md` and the TESTSPEC section 7 entry (fragment `41-testspec-7.md`).
 
 ## Dependencies and strategy

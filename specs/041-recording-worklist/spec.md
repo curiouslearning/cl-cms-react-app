@@ -9,7 +9,7 @@ are the product owner's (29 Dec 2026); the clarify and analyze answers are the a
 
 **Input**: the web half of Git Issue #41, "F5 · Recording and upload worklist" (roadmap Stage 1).
 
-**Issue**: curiouslearning/cl-cms-express-api#41. **API side**: `specs/041-recording-worklist` there (the read
+**Issue**: curiouslearning/cl-cms-express-api#41. **API side**: `specs/173-recording-worklist` there (the read
 `GET /api/languages/{code}/worklist`). The API is released first.
 
 **Requirements touched**: new **R-63**. Read, not changed: **R-11** and **R-60** (uploads, notes, versions), **R-58** (a
