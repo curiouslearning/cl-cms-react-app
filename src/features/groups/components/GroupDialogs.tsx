@@ -20,7 +20,6 @@ import { Textarea } from '@/shared/ui/textarea'
 import { codeProblem } from '../model/groupCode'
 import { givableManifests } from '../model/groupWords'
 
-const CODE_MAX = 32
 const NAME_MAX = 200
 const DESCRIPTION_MAX = 2000
 const CLOSED = 'Someone else closed this group, so it takes no changes. Reopen it first.'
@@ -114,7 +113,7 @@ function NewGroupForm({ onClose, onCreated }: { readonly onClose: () => void; re
         <NameFields prefix="new-group" name={name} description={description} onName={setName} onDescription={setDescription} />
         <Field>
           <Label htmlFor="new-group-code">Code</Label>
-          <Input id="new-group-code" value={code} maxLength={CODE_MAX} required autoCapitalize="none" spellCheck={false} aria-describedby="new-group-code-hint" onChange={(e) => setCode(e.target.value)} />
+          <Input id="new-group-code" value={code} required autoCapitalize="none" spellCheck={false} aria-describedby="new-group-code-hint" onChange={(e) => setCode(e.target.value)} />
           <Muted id="new-group-code-hint">
             Lower-case letters, digits and hyphens, such as pilot-north. Phones will hold it, so it can never be changed or used again, even after the group is closed.
           </Muted>

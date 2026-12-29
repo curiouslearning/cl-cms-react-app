@@ -97,6 +97,9 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
 - [X] T021 A 404 on a change loads the group again, and a refused give loads the manifests on offer again. UISPEC S41, DEVSPEC
   7.6. Tests: `GroupPage.spec.tsx`.
 
+- [X] T022 A code longer than 32 characters is refused with the rule, no longer cut while it is typed or pasted. UISPEC S41.
+  Test: `GroupsPage.spec.tsx`.
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T013 last. Nothing runs in parallel: the page's

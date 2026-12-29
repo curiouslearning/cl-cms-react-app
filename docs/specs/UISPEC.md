@@ -1516,7 +1516,7 @@ content in every language."
   enter names, phone numbers or device ids of the people in the group."; the code has "Lower-case letters, digits and
   hyphens, such as pilot-north. Phones will hold it, so it can never be changed or used again, even after the group is
   closed." Checked before sending: "Give the group a name.", "A code is 3 to 32 lower-case letters, digits and single
-  hyphens, such as pilot-north." A refusal stays in the dialog: "Another group, open or closed, has the code "<code>".
+  hyphens, such as pilot-north." (a long code is refused, never cut). A refusal stays in the dialog: "Another group, open or closed, has the code "<code>".
   Choose another one." or "Couldn't create the group: <reason>". The new group opens.
 - "Give a manifest": the select "Manifest" with every study, pilot and other manifest the group does not list, "<language>
   (<code>): <name> (<purpose>, <state>)"; when the group has one for that language, "It takes the place of "<name>",

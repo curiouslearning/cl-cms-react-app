@@ -145,6 +145,18 @@ describe('GroupsPage: a new group (Git Issue 65, US1)', () => {
     expect(controls.db.groups).toHaveLength(2)
   })
 
+  it('refuses a code that is too long instead of cutting it', async () => {
+    const { controls } = open()
+    const dialog = await openDialog()
+    const long = `pilot-${'a'.repeat(30)}`
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Name' }), 'Arm A')
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Code' }), long)
+    expect(dialog.getByRole('textbox', { name: 'Code' })).toHaveValue(long)
+    await userEvent.click(dialog.getByRole('button', { name: 'Create group' }))
+    expect(dialog.getByRole('alert')).toHaveTextContent(/^A code is 3 to 32 lower-case letters/)
+    expect(controls.db.groups).toHaveLength(2)
+  })
+
   it('stays open and says so when the code is taken, by a closed group too', async () => {
     open()
     const dialog = await openDialog()
