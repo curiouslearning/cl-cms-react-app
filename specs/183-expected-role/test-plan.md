@@ -47,20 +47,20 @@ Every test passes.
 
 ### Full run
 
-The gate container (`node:22-bookworm-slim` with `git`), `CI=true npm run verify` on the branch at `8653a30`:
+The gate container (`node:22-bookworm-slim` with `git`), `CI=true npm run verify` on the branch at `000db12`, after the review and with `develop` merged in:
 
 | Gate | Result |
 | ---- | ------ |
 | lint | 0 errors |
 | typecheck | 0 errors |
-| test | 288 suites, 6674 tests passed |
-| build, size | initial JS 139.05 kB gzip (budget 150 kB) |
+| test | 289 suites, 6756 tests passed |
+| build, size | initial JS 139.12 kB gzip (budget 150 kB) |
 
 ### Coverage
 
 | Scope | Statements | Branches | Functions | Lines |
 | ----- | ---------- | -------- | --------- | ----- |
-| All files | 94.61% | 87.61% | 96.92% | 96.3% |
+| All files | 94.69% | 87.81% | 96.98% | 96.35% |
 
 ## 7. Known Gaps & Risks
 
