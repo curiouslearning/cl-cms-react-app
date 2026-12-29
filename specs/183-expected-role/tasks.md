@@ -24,6 +24,10 @@ description: "Tasks for Git Issue 183 (web): every change of a user says which r
 
 - [X] T004 `test-plan.md`, with the full run in Docker, and its TESTSPEC section 7 entry (`183-testspec-7.md`).
 
+## Phase 4: Review of the branch
+
+- [X] T005 L3: `test-plan.md` says what a Users page loaded before `2443c9e` was deployed gets from the new API.
+
 ## Dependencies
 
-T001 before T002 and T003; T004 last.
+T001 before T002 and T003; T004 after them; T005 last.

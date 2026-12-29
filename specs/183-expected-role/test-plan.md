@@ -66,6 +66,8 @@ The gate container (`node:22-bookworm-slim` with `git`), `CI=true npm run verify
 
 - The web release of 23 December (`9d0b3b1`) and older do not send the role: rolled back that far with the new API, a
   change of a role answers 400 and changes nothing.
+- A Users page that was open before `2443c9e` was deployed still runs the older code and sends only the new role: with the
+  new API it gets the same 400, and nothing changes, until the page is loaded again.
 
 ## 8. Sign-off
 
