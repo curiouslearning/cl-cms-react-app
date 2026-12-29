@@ -443,7 +443,8 @@ DEVSPEC section 42.
 - `features/manifests/model/listingGroups.ts` reads the groups of a refused manifest delete (409 `MANIFEST_IN_GROUPS`,
   `details.groups`), which the manifest's panel shows as links.
 - The mock (`mock/groups.ts`) keeps the API's rules in memory: codes unique among closed groups too, the version checked
-  before "closed", one manifest per language. The seed has an open and a closed group, neither with a manifest, as it has
+  first, a closed group refusing only what would change it (200 when nothing would, 404 for a manifest it does not list),
+  400 for an id that is not a UUID, one manifest per language. The seed has an open and a closed group, neither with a manifest, as it has
   language manifests only.
 
 ## 8. API client

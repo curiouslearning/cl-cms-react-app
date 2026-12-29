@@ -102,6 +102,9 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
 
 - [X] T023 The description is trimmed when it is edited, as when a group is made. UISPEC S41. Test: `GroupPage.spec.tsx`.
 
+- [X] T024 The mock answers a closed group as the API does: 200 when nothing would change, 404 when the manifest to take away
+  is not listed. DEVSPEC 7.6. Test: `mock/groups.spec.ts`.
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T013 last. Nothing runs in parallel: the page's

@@ -69,6 +69,17 @@ describe('mock groups (Git Issue 65, API DEVSPEC 42)', () => {
     await expect(api.groups.update(group.id, { status: 'open' }, 3)).resolves.toMatchObject({ status: 'open', version: 4 })
   })
 
+  it('answers a closed group as the API does: 200 when nothing would change, 404 for a manifest it does not list', async () => {
+    const { api, group, study } = await setup()
+    await api.groups.give(group.id, study.id, 1)
+    await api.groups.update(group.id, { status: 'closed' }, 2)
+    await expect(api.groups.update(group.id, { name: 'Arm A', status: 'closed' }, 3)).resolves.toMatchObject({ status: 'closed', version: 3 })
+    await expect(api.groups.give(group.id, study.id, 3)).resolves.toMatchObject({ version: 3 })
+    const other = await api.gameManifests.create({ purpose: 'pilot', langCode: 'sw', name: 'Swahili pilot' })
+    await expect(api.groups.take(group.id, other.id, 3)).rejects.toMatchObject({ status: 404 })
+    await expect(api.groups.give(group.id, other.id, 3)).rejects.toMatchObject({ status: 409, code: 'GROUP_CLOSED' })
+  })
+
   it('keeps a manifest a group lists: its delete is refused, naming the groups', async () => {
     const { api, group, study } = await setup()
     await api.groups.give(group.id, study.id, 1)

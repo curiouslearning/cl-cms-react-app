@@ -37,14 +37,16 @@ export function mockGroups(rt: MockRuntime): GroupsApi {
     if (!record) throw notFound(`Group "${id}" not found`)
     return record
   }
-  /** The version first, then "closed", as the API checks them. */
-  const forWrite = (id: string, expectedVersion: number, reopens = false): GroupRecord => {
+  /** The version comes first, as in the API; whether the group is closed is checked only when something would change. */
+  const forWrite = (id: string, expectedVersion: number): GroupRecord => {
     const record = find(id)
     if (record.version !== expectedVersion) {
       throw refused(409, 'GROUP_CHANGED', `The group is at version ${String(record.version)}; reload it and try again`, { version: record.version })
     }
-    if (record.status === 'closed' && !reopens) throw refused(409, 'GROUP_CLOSED', 'The group is closed. Reopen it to change it')
     return record
+  }
+  const assertOpen = (record: GroupRecord) => {
+    if (record.status === 'closed') throw refused(409, 'GROUP_CLOSED', 'The group is closed. Reopen it to change it')
   }
   const changed = (record: GroupRecord) => {
     record.version += 1
@@ -95,10 +97,11 @@ export function mockGroups(rt: MockRuntime): GroupsApi {
       }),
     update: (id, change, expectedVersion) =>
       rt.call('editor', () => {
-        const record = forWrite(id, expectedVersion, change.status === 'open')
+        const record = forWrite(id, expectedVersion)
         const next = { name: change.name?.trim() ?? record.name, description: change.description ?? record.description, status: change.status ?? record.status }
         if (next.name === '') throw badRequest('name: required')
         if (next.name !== record.name || next.description !== record.description || next.status !== record.status) {
+          if (next.status === 'closed') assertOpen(record)
           Object.assign(record, next)
           changed(record)
         }
@@ -113,6 +116,7 @@ export function mockGroups(rt: MockRuntime): GroupsApi {
         }
         const record = forWrite(id, expectedVersion)
         if (!record.manifests.some((m) => m.manifestId === manifestId)) {
+          assertOpen(record)
           record.manifests = [
             ...record.manifests.filter((m) => manifestOf(m.manifestId).langCode !== manifest.langCode),
             { manifestId, givenAt: rt.nowIso(), givenBy: rt.actor() ?? '' },
@@ -126,6 +130,7 @@ export function mockGroups(rt: MockRuntime): GroupsApi {
         checkIds(id, manifestId)
         const record = forWrite(id, expectedVersion)
         if (!record.manifests.some((m) => m.manifestId === manifestId)) throw notFound(`The group does not list the manifest "${manifestId}"`)
+        assertOpen(record)
         record.manifests = record.manifests.filter((m) => m.manifestId !== manifestId)
         changed(record)
         return view(rt.db, record)
