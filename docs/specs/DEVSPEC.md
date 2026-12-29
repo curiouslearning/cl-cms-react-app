@@ -508,7 +508,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `languages` | `GET /api/languages[?status=a,b]`; `POST /api/languages`; `PATCH /api/languages/:code`; `POST /api/languages/:code/status`; `POST /api/languages/:code/seed-from-template`; `DELETE /api/languages/:code` |
 | `stateMachines` | `GET /api/languages/_states` |
 | `languageApps` | `GET /api/languages/:code/apps`; `PUT …/apps/:appKey/state`; `PUT …/apps/:appKey/title`; `PUT …/apps/order`; `DELETE …/apps/:appKey/override` |
-| `library` | `GET /api/library/summary`; `GET /api/library/assets`; `GET /api/library/assets/:id`; `GET …/:id/usages`; `POST /api/library/snapshots`; `GET /api/library/snapshots[/latest|/:id]`; `GET /api/library/assets/:id/audio-versions` (Git Issue #39) |
+| `library` | `GET /api/library/summary`; `GET /api/library/assets`; `GET /api/library/assets/:id`; `GET …/:id/usages`; `POST /api/library/snapshots`; `GET /api/library/snapshots[/latest|/:id]`; `GET /api/library/assets/:id/audio-versions`; `GET` and `POST /api/library/assets/:id/reviews`, `POST /api/library/audio-versions/:versionId/reviews` (Git Issue #40) (Git Issue #39) |
 | `graphemes` | `GET /api/graphemes?language=`; `GET/PATCH/DELETE /api/graphemes/:id`; `POST /api/graphemes`; `PUT/DELETE …/image`; `POST …/sounds`; `PATCH/DELETE …/sounds/:soundId`; `PUT/DELETE …/sounds/:soundId/audio`; `GET …/usages`; `GET …/sounds/:soundId/usages` |
 | `phonemes` | `GET /api/phonemes?language=`; `POST`; `PATCH/DELETE /api/phonemes/:id` |
 | `words`, `syllables`, `sentences` | `GET /api/<type>?language=`; `GET/PATCH/DELETE /api/<type>/:id`; `POST /api/<type>`; `PUT/DELETE …/:id/audio`; `GET …/:id/usages` |
@@ -667,7 +667,7 @@ contents and users include only the fields being changed.
 
 - **View in the URL** (`model/libraryParams.ts`): `tab` (`letters`, `phonemes`, `syllables`, `words`, `sentences`;
   default `letters`), `audio` (`any`, `missing`, `linked`), `mediaDrafts` (`any`, `pending`, `none`; Git Issue #83,
-  sent as the list's `mediaDrafts`), `usedBy` (`any`, `none` or an app id), `q` (at most 100
+  sent as the list's `mediaDrafts`), `review` (`any` or a review state; Git Issue #40, sent as the list's `review`), `usedBy` (`any`, `none` or an app id), `q` (at most 100
   characters), `page` (1-based, at most 1 000 000), `asset` (selected id). Unknown values fall back to defaults. A tab
   change or selection pushes a history entry; other changes replace it. Switching tab clears filters, page and
   selection. Switching language resets to page 1 with nothing selected.
@@ -691,6 +691,13 @@ contents and users include only the fields being changed.
   is `kept` (a letter's sounds; its removal then says the recording is kept). `inSoundOrder` and `versionWhats` in
   `model/mediaDrafts.ts` order a letter's recordings as its sounds and number the names that read the same. A media draft's `note` is null from an API without it. Needs the API's part of Git Issue
   #39, which is released first: an older API answers the list with a 404, shown as a failed load.
+- **Review status** (Git Issue #40, R-61; `AssetReviews.tsx`, the words and tones in `model/reviews.ts`): the current state
+  comes with the asset, on the list and the detail, and with each audio version (`review`: `state`, `reviewedAt`, and for an
+  asset `changedSince`), so no extra read shows it. The history, `GET /api/library/assets/:id/reviews`, holds the item's
+  entries and its recordings' together; it loads when a section is opened and each shows its own by `audioVersionId`. A
+  save posts to the asset or to the recording (`api.library.addReview`, `addRecordingReview`), then reloads the history, the
+  panel and the row. The page refuses what the API would (neither a state nor a comment, `problemFound` without one). An
+  API from before Git Issue #40 sends no `review`: it reads as `notReviewed`. Needs the API's part, which is released first.
 - **Editors only** see "Take snapshot", "Add or upload", Edit, Delete and audio buttons; contributors get a read-only
   note.
 - **Add** (`AddAssetDialog`) uses the type's form: `GraphemeForm` (graphemes feature), `PhonemeForm`, `SyllableForm`,
@@ -1186,7 +1193,9 @@ picture or sound at the draft's file and marks it `accepted` with the reviewer a
 asset is gone, 409 when it is not pending; `discardMediaDraft` marks it `discarded`. Recordings (Git Issue #39,
 `mock/audioVersions.ts`) are kept in `db.audioVersions`: an upload or an accepted recording is its item's or sound's next
 version, a served recording nothing recorded becomes one first with its uploader and time null, the served one is the one
-holding the item's own file, none is ever removed, their language cannot be deleted (409), and a contributor reads `uploadedBy` null. Uploads are for editors (403 for a
+holding the item's own file, none is ever removed, their language cannot be deleted (409), and a contributor reads `uploadedBy` null.
+Reviews (Git Issue #40, `mock/reviews.ts`) are kept in `db.reviews` and only added to; the letters a, b, c and d are seeded in
+different states, and a contributor reads `createdBy` null. Uploads are for editors (403 for a
 contributor's session, as on the API; the mock has no tokens). The mock opens no ZIP: an engine upload answers `schema: {outcome:'none'}` and `requirements` none, a book upload
 `schema: null`. Schema proposals (Git Issue #119) are kept in `db.schemaProposals`, one per app, seeded for Feed The
 Monster (revision 1's definition at 2.2.0); `schemas.proposal` checks it against the latest version when read and

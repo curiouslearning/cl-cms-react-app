@@ -1,0 +1,1 @@
+- George Dzavashvili — Review status of library items and recordings, the web part (Git Issue #40, `specs/040-asset-review-status`): 13 adds the review state, its calls and its filter, the client's table names the three new calls, and the mock keeps reviews with four seeded letters.
