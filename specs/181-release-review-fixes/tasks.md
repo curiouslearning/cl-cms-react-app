@@ -16,7 +16,7 @@ independent. T001 alone is a releasable first step.
 
 **Independent test**: hold back page 2, press "Next", pick a row of page 1: nothing opens.
 
-- [ ] T001 [US1] Rows are inert while a page or filter loads (FR-001) in `src/features/audit-log/components/AuditTable.tsx`
+- [X] T001 [US1] Rows are inert while a page or filter loads (FR-001) in `src/features/audit-log/components/AuditTable.tsx`
   and `AuditLogPage.tsx`. Tests in `AuditLogPage.spec.tsx`: picks by row, button and keyboard while loading open nothing
   and leave the address; the button is `aria-disabled` and focusable; no axe violation; a pick works once loaded; the
   same after a filter change.

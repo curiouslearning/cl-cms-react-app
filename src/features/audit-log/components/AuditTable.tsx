@@ -17,6 +17,11 @@ export interface AuditTableProps {
   readonly result: Page<AuditEntry>
   /** The page asked for; `result` can still be the one before, while it loads. */
   readonly page: number
+  /**
+   * `result` is not what the address asks for yet: its rows open nothing, as an entry picked now would not be among the
+   * ones that arrive (Git Issue 181).
+   */
+  readonly loading: boolean
   readonly onPage: (page: number) => void
   /** The way back from a page past the last. */
   readonly onFirstPage: () => void
@@ -30,7 +35,7 @@ export interface AuditTableProps {
 }
 
 /** The entries of one page, newest first, with Previous and Next (Git Issue 171). */
-export function AuditTable({ result, page, onPage, onFirstPage, filtered, onClearFilters, selectedId, onSelect }: AuditTableProps) {
+export function AuditTable({ result, page, loading, onPage, onFirstPage, filtered, onClearFilters, selectedId, onSelect }: AuditTableProps) {
   if (result.items.length === 0) {
     return (
       <Stack sx={{ py: 3, gap: 1, alignItems: 'flex-start' }}>
@@ -71,9 +76,9 @@ export function AuditTable({ result, page, onPage, onFirstPage, filtered, onClea
           </TableHeader>
           <TableBody>
             {result.items.map((entry) => (
-              <TableRow key={entry.id} selected={entry.id === selectedId} onActivate={() => onSelect(entry.id, false)}>
+              <TableRow key={entry.id} selected={entry.id === selectedId} onActivate={loading ? undefined : () => onSelect(entry.id, false)}>
                 <TableCell>
-                  <What entry={entry} selected={entry.id === selectedId} onSelect={(byKeyboard) => onSelect(entry.id, byKeyboard)} />
+                  <What entry={entry} selected={entry.id === selectedId} disabled={loading} onSelect={(byKeyboard) => onSelect(entry.id, byKeyboard)} />
                 </TableCell>
                 <TableCell>{recordText(entry.recordType)}</TableCell>
                 <TableCell>
@@ -111,8 +116,15 @@ function Wrapping({ value }: { readonly value: string }) {
   ))
 }
 
-/** The row's button: a row is not focusable, so the keyboard opens an entry here. */
-function What({ entry, selected, onSelect }: { readonly entry: AuditEntry; readonly selected: boolean; readonly onSelect: (byKeyboard: boolean) => void }) {
+interface WhatProps {
+  readonly entry: AuditEntry
+  readonly selected: boolean
+  readonly disabled: boolean
+  readonly onSelect: (byKeyboard: boolean) => void
+}
+
+/** The row's button: a row is not focusable, so the keyboard opens an entry here. It keeps focus while disabled, as `Pager`. */
+function What({ entry, selected, disabled, onSelect }: WhatProps) {
   const note = noteText(entry)
   return (
     <Box
@@ -122,7 +134,10 @@ function What({ entry, selected, onSelect }: { readonly entry: AuditEntry; reado
       // Whole, as the places where the note may wrap would otherwise split its words for some screen readers.
       aria-label={note === null ? undefined : `${actionText(entry.kind)} ${note}`}
       aria-current={selected ? 'true' : undefined}
-      onClick={(event) => onSelect(event.detail === 0)}
+      aria-disabled={disabled || undefined}
+      onClick={(event) => {
+        if (!disabled) onSelect(event.detail === 0)
+      }}
       sx={{
         all: 'unset',
         boxSizing: 'border-box',
@@ -132,6 +147,7 @@ function What({ entry, selected, onSelect }: { readonly entry: AuditEntry; reado
         minWidth: '9rem',
         maxWidth: '100%',
         borderRadius: 0.5,
+        '&[aria-disabled="true"]': { opacity: 0.5, cursor: 'default' },
         '&:focus-visible': { outline: 2, outlineStyle: 'solid', outlineColor: 'primary.main', outlineOffset: 2 },
       }}
     >
