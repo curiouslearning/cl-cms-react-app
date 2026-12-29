@@ -25,30 +25,40 @@ interface RecordingsProps {
 
 /**
  * Git Issue 39: every recording the item ever had, newest first, to play and compare; the one the apps get is marked in
- * words, and each has its own review state (Git Issue 40). The list is read only when it is opened, and again when the panel reads the item again.
+ * words, and each has its own review state (Git Issue 40). The list is read only when it is opened,
+ * and again each time it is opened after that or the panel reads the item again.
  */
 export function AssetRecordings(props: RecordingsProps) {
   const { asset } = props
   const [open, setOpen] = useState(false)
+  const [opened, setOpened] = useState(false)
+  const list = useRef<HTMLDivElement>(null)
   const listId = useId()
   if (asset.type === 'phoneme') return null
+  const toggle = () => {
+    // A hidden player can't be stopped.
+    if (open) list.current?.querySelectorAll('audio').forEach((player) => player.pause())
+    setOpen(!open)
+    setOpened(true)
+  }
   return (
     <PanelSection title="Recordings">
       <Row>
-        <Button variant="outline" size="sm" aria-expanded={open} aria-controls={open ? listId : undefined} onClick={() => setOpen(!open)}>
+        <Button variant="outline" size="sm" aria-expanded={open} aria-controls={open ? listId : undefined} onClick={toggle}>
           {open ? 'Hide recordings' : 'Show recordings'}
         </Button>
       </Row>
-      {open ? (
-        <Box id={listId}>
-          <Recordings {...props} />
+      {/* Once opened it stays, hidden when closed, as a review form in it: a draft, and a save still running, are there when it opens again. */}
+      {opened ? (
+        <Box id={listId} ref={list} sx={{ display: open ? 'block' : 'none' }}>
+          <Recordings {...props} open={open} />
         </Box>
       ) : null}
     </PanelSection>
   )
 }
 
-function Recordings({ asset, editable, onReviewed }: RecordingsProps) {
+function Recordings({ asset, editable, onReviewed, open }: RecordingsProps & { readonly open: boolean }) {
   const api = useApi()
   const result = useAsync(() => api.library.audioVersions(asset.id), [api, asset.id])
   const seen = useRef(asset)
@@ -58,6 +68,11 @@ function Recordings({ asset, editable, onReviewed }: RecordingsProps) {
     seen.current = asset
     void reload()
   }, [asset, reload])
+  const shown = useRef(open)
+  useEffect(() => {
+    if (open && !shown.current) void reload()
+    shown.current = open
+  }, [open, reload])
   if (result.status === 'loading') return <LoadState />
   if (result.status === 'error') return <LoadFailure message={`Couldn't load the recordings: ${errorMessage(result.error)}`} onRetry={reload} />
   if (result.data.length === 0) return <Muted>No recordings yet</Muted>

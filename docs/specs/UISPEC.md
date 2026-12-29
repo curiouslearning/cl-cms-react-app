@@ -513,7 +513,7 @@ audio of "<text>"?", "The apps stop getting it. The recording is kept.", destruc
 "No audio yet" when none, and "Couldn't play the audio" on a playback failure.
 
 **Recordings** (Git Issue #39, R-60, `AssetRecordings.tsx`, every role): "Show recordings" ("Hide recordings", with its
-expanded state), which loads the list only then. Every recording the item was ever served, newest first (a letter's by
+expanded state), which loads the list only then, and again each time it is shown. Hiding it stops a player and keeps what was typed in a review form. Every recording the item was ever served, newest first (a letter's by
 sound, in the order the panel lists its sounds, removed sounds last): "Version 2" ("Sound /k/, version 2" for a letter, "A
 removed sound, version 2" once the sound is gone; those that read the same are numbered, "A removed sound, version 1 (1 of
 2)"), the green
