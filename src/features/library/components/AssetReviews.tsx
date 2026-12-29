@@ -149,8 +149,9 @@ function ReviewForm({ assetId, versionId, onSaved }: Pick<ReviewHistoryProps, 'a
     const input = { ...(state === '' ? {} : { state }), ...(text === '' ? {} : { comment: text }) }
     void run(async () => {
       await (versionId === null ? api.library.addReview(assetId, input) : api.library.addRecordingReview(versionId, input))
-      setState('')
-      setComment('')
+      // What was typed while it saved is kept for the next one.
+      setState((now) => (now === state ? '' : now))
+      setComment((now) => (now === comment ? '' : now))
       toast.show('Review saved')
       onSaved()
     })

@@ -45,7 +45,7 @@ Independent test: a state set on version 1 leaves version 2 and the item as they
 Each has its failing test first and its own commit; UISPEC and DEVSPEC change with the behaviour.
 
 - [X] T010 (M3) The mock's "changed since" follows the API's content fields per type (`src/shared/api/mock/library.ts`)
-- [ ] T011 (M1) What is typed while a save runs stays (`components/AssetReviews.tsx`)
+- [X] T011 (M1) What is typed while a save runs stays (`components/AssetReviews.tsx`)
 - [ ] T012 (M2) Each review form is named for what it is about
 - [ ] T013 (M4) A 404 at save says the item or recording no longer exists and offers Reload
 - [ ] T014 (L1) A changed field clears the refusal and an earlier error

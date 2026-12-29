@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
+import type { AssetReview } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { seedIds } from '@/shared/api/mock/seed'
 import { renderRoute } from '@/test/render'
@@ -114,6 +115,21 @@ describe('AssetDetail: review status (Git Issue 40)', () => {
     await press('Save review')
     expect(await (await section()).findByText('gone')).toBeInTheDocument()
     expect((await section()).getByRole('textbox', { name: 'Comment' })).toHaveValue('Hm')
+  })
+
+  it('keeps what is typed while a save runs: only what was sent is cleared', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    let done: (review: AssetReview) => void = () => undefined
+    jest.spyOn(mock.api.library, 'addReview').mockReturnValueOnce(new Promise((resolve) => { done = resolve }))
+    open('e', { mock })
+    await press('Review: e')
+    await userEvent.selectOptions((await section()).getByRole('combobox', { name: 'State' }), 'aiChecked')
+    await userEvent.type((await section()).getByRole('textbox', { name: 'Comment' }), 'Clear')
+    await press('Save review')
+    await userEvent.type((await section()).getByRole('textbox', { name: 'Comment' }), ', and slow')
+    done({} as AssetReview)
+    await waitFor(async () => expect((await section()).getByRole('combobox', { name: 'State' })).toHaveValue(''))
+    expect((await section()).getByRole('textbox', { name: 'Comment' })).toHaveValue('Clear, and slow')
   })
 
   it('gives a contributor the state and the history without names, and no form', async () => {

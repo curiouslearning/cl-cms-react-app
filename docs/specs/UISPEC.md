@@ -533,7 +533,7 @@ under that recording, the item's under the item. Above the history, editors get 
 then the four states), "Comment" (at most 500 characters) and "Save review" ("Saving…"). Neither a state nor a comment:
 "Choose a state or write a comment"; Problem found without a comment: "Say what the problem is"; both at the comment, which
 takes the focus, and nothing is sent. A failed save shows the API's message and keeps what was typed. After a save: toast
-"Review saved", an empty form, focus still on the button, and the section, the history and the list's row show the new state.
+"Review saved", an empty form (what was typed while it saved stays), focus still on the button, and the section, the history and the list's row show the new state.
 
 **Waiting for review** (Git Issue #83, R-58, `AssetMediaDrafts.tsx`): one bordered item per pending media draft, newest
 first: what it is ("Picture", "Recording", or "Recording of the sound /k/"), the words "Not served to the apps until
