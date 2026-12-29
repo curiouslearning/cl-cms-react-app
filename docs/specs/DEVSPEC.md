@@ -757,8 +757,8 @@ works in the current language (section 11) and carries the picker in its header,
   as it is when read. A recording saved onto the answer on screen has no upload until the next answer. A dialog closed
   after a failed attempt (`onClose(attempted)`) reads the same page again.
 - The mock (`mock/worklist.ts`) works the list out from its own library. Its requirement checks match no library item, so a
-  game's need comes from the rules in force there (`MockRequirementLists.rules`): an unrecorded item that fails the `audioRequired`
-  validation of a rule that is short of items, unless its text is too long for the rule. It does not count a word's stones
+  game's need comes from the rules in force there (`MockRequirementLists.rules`): an unrecorded item that fails the blocking
+  `audioRequired` validation of a rule that is short of items, unless its text is too long for the rule. It does not count a word's stones
   (`maxStones`). It sorts with the API's collation and refuses a bad `type`, `limit` or `offset` with 400.
 
 ## 14. Graphemes (R-10, R-11, R-12)
