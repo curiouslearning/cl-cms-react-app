@@ -23,6 +23,7 @@ import {
   type ItemRecord,
   type MockDb,
 } from './db'
+import { assertInNoGroup } from './groups'
 import type { MockRequirementLists } from './requirements'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 
@@ -425,6 +426,7 @@ export function mockGameManifests(rt: MockRuntime, lists: MockRequirementLists):
       rt.call('editor', () => {
         const record = forWrite(id, expectedVersion)
         if (record.purpose === 'language') throw refused(409, 'LANGUAGE_MANIFEST', "A language manifest can't be deleted.")
+        assertInNoGroup(rt.db, id)
         rt.db.gameManifests = rt.db.gameManifests.filter((m) => m.id !== id)
       }),
     changeEntry: (id, appKey, change, expectedVersion) =>

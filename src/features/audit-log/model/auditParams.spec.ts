@@ -10,7 +10,7 @@ describe('the audit log address (Git Issue 171)', () => {
   })
 
   it('reads a kind of record the API does not take, or a person longer than any id, as no filter', () => {
-    expect(read('record=group&person=u1')).toEqual({ ...DEFAULT_VIEW, person: 'u1' })
+    expect(read('record=cohort&person=u1')).toEqual({ ...DEFAULT_VIEW, person: 'u1' })
     expect(read(`record=library&person=${'x'.repeat(201)}`)).toEqual({ ...DEFAULT_VIEW, record: 'library' })
     expect(read(`person=${'x'.repeat(200)}`).person).toHaveLength(200)
   })

@@ -9,6 +9,7 @@ import type {
   Engine,
   GameManifestPurpose,
   GameManifestState,
+  GroupStatus,
   InventoryItem,
   ItemKind,
   JsonObject,
@@ -366,6 +367,21 @@ export interface GameManifestRecord {
   updatedBy: string
 }
 
+/** Git Issue 65: a group; its manifests by id, their languages being the manifests' own. */
+export interface GroupRecord {
+  readonly id: string
+  readonly code: string
+  name: string
+  description: string
+  status: GroupStatus
+  version: number
+  manifests: { readonly manifestId: string; readonly givenAt: string; readonly givenBy: string }[]
+  readonly createdAt: string
+  readonly createdBy: string
+  updatedAt: string
+  updatedBy: string
+}
+
 /** Which sign-in the mock "server" reports (spec 010): the role picker, or Google through a fake. */
 export type MockProvider = 'mock' | 'firebase'
 
@@ -422,6 +438,8 @@ export interface MockDb {
    * named is Production); `null` once it has run, after which a language manifest made later starts in Development.
    */
   manifestChangeOver: Readonly<Record<string, GameManifestState>> | null
+  /** Git Issue 65: groups; two samples, one closed. */
+  groups: GroupRecord[]
   /** Git Issue 171: the audit log's sample entries. */
   auditEntries: AuditEntry[]
   nextId: number
@@ -520,6 +538,11 @@ export function manifestsPinning(db: MockDb, itemId: string): PinningManifest[] 
     .filter((m) => m.entries.some((e) => e.pins.engine === itemId || e.pins.core === itemId || e.pins.lang === itemId))
     .sort(byManifestListOrder)
     .map((m) => ({ id: m.id, name: m.name, langCode: m.langCode }))
+}
+
+/** The groups that list a manifest, open and closed: what blocks deleting it (Git Issue 65). */
+export function groupsListing(db: MockDb, manifestId: string): Pick<GroupRecord, 'id' | 'code' | 'name'>[] {
+  return db.groups.filter((g) => g.manifests.some((m) => m.manifestId === manifestId)).map(({ id, code, name }) => ({ id, code, name }))
 }
 
 /** The language as the API returns it: derived transitions and live library counts, plus the games counts. */

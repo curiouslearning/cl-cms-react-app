@@ -19,7 +19,8 @@ describe('the words of an audit entry (Git Issue 171)', () => {
   it("names a kind of record by the menu's words, an unknown one as sent, and says when there is none", () => {
     expect(recordText('content-item')).toBe('Content versions')
     expect(recordText('library')).toBe('Library and UI text')
-    expect(recordText('group')).toBe('group')
+    expect(recordText('group')).toBe('Groups')
+    expect(recordText('cohort')).toBe('cohort')
     expect(recordText(null)).toBe('Not known')
     expect(RECORD_TYPES.map((r) => r.id).sort()).toEqual([...AUDIT_RECORD_TYPES].sort())
   })

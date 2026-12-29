@@ -6,6 +6,7 @@ import { httpAuditLog } from './auditLog'
 import { httpAppContents, httpApps } from './apps'
 import { httpContent } from './content'
 import { httpGameManifests } from './gameManifests'
+import { httpGroups } from './groups'
 import { httpGraphemes } from './graphemes'
 import { httpHome } from './home'
 import { httpLanguages } from './languages'
@@ -71,6 +72,7 @@ export function createHttpApi({ baseUrl, fetch = browserFetch, googleSignIn = fi
     activityLibrary: httpActivityLibrary(transport),
     home: httpHome(transport),
     gameManifests: httpGameManifests(transport),
+    groups: httpGroups(transport),
     auditLog: httpAuditLog(transport),
     review: httpReview(transport),
   }

@@ -19,10 +19,11 @@ None: no dependency and no setting.
 
 ## Phase 2: Foundational
 
-- [ ] T001 The client: `Group`, `GroupManifest`, `GroupInput`, `GroupChange` in `src/shared/api/types.ts`, `GroupsApi`
+- [X] T001 The client: `Group`, `GroupManifest`, `GroupInput`, `GroupChange` in `src/shared/api/types.ts`, `GroupsApi`
   in `CmsApi.ts`, `http/groups.ts`, `mock/groups.ts` with sample groups in `mock/seed.ts`, the session guard, fixtures and
-  the refreshed contract snapshot; the mock's manifest delete refuses a listed manifest. Tests: `http/groups.spec.ts`,
-  `mock/groups.spec.ts`, `contractFixtures.spec.ts`, `createHttpApi.spec.ts`. (FR-006 to FR-012, the API's rules)
+  the refreshed contract snapshot; the mock's manifest delete refuses a listed manifest; the audit log's
+  kind of record "Groups". Tests: `http/groups.spec.ts`,
+  `mock/groups.spec.ts`, `contractFixtures.spec.ts`, `createHttpApi.spec.ts`. (FR-006 to FR-013, the API's rules)
 
 ## Phase 3: User story 1, say which content a group gets (P1)
 
@@ -52,8 +53,9 @@ None: no dependency and no setting.
 
 - [ ] T006 [US3] A refused manifest delete names the groups, with links, in
   `src/features/manifests/components/ManifestPage.tsx`. Test: `ManifestPage.spec.tsx`. (FR-012)
-- [ ] T007 [US3] The audit log's kind of record "Groups", in `src/features/audit-log/model/entryText.ts` and
-  `src/shared/api/types.ts`. Test: `entryText.spec.ts`. (FR-013)
+
+T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contractFixtures.spec.ts` and
+`entryText.spec.ts` refuse a contract snapshot whose kinds the app does not name.
 
 ## Phase 6: The browser check and the documents
 
@@ -67,7 +69,7 @@ None: no dependency and no setting.
 
 ## Dependencies
 
-T001 → T002 → T003 → T004 → T005; T006 and T007 need T001 only. T008 to T012 last. Nothing runs in parallel: the page's
+T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T012 last. Nothing runs in parallel: the page's
 tasks share its files.
 
 ## Implementation strategy

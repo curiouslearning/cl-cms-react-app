@@ -181,7 +181,7 @@ describe('AuditLogPage: the filters (Git Issue 171, US2)', () => {
   })
 
   it('says when nothing matches, and Clear filters shows everything again', async () => {
-    const { router } = open('/audit-log?person=gone&record=group')
+    const { router } = open('/audit-log?person=gone&record=cohort')
     expect(await screen.findByText('No entries match these filters')).toBeInTheDocument()
     // A person no longer listed stays chosen, by the id in the address; a kind the API does not take is no filter.
     expect(screen.getByRole('combobox', { name: 'Person' })).toHaveDisplayValue('gone')

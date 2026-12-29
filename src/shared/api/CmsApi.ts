@@ -112,6 +112,9 @@ import type {
   GameManifestEntryChange,
   GameManifestInput,
   GameManifestSummary,
+  Group,
+  GroupChange,
+  GroupInput,
   ReviewAssetPage,
   ReviewAssetQuery,
   ReviewGame,
@@ -159,6 +162,8 @@ export interface CmsApi {
   readonly home: HomeApi
   /** Git Issue 123 (R-52, R-53): manifests, their games and pinned versions. */
   readonly gameManifests: GameManifestsApi
+  /** Git Issue 65 (R-64): groups and the manifests each gets. */
+  readonly groups: GroupsApi
   /** Git Issue 171 (R-54): the audit log, admins only. */
   readonly auditLog: AuditLogApi
   /** Git Issue 61 (R-59): what an outside reviewer reads; refused to staff. */
@@ -650,7 +655,8 @@ export interface GameManifestsApi {
   create(input: GameManifestInput): Promise<GameManifest>
   /** Git Issue 116: renames and/or describes; a change that changes nothing keeps the version. */
   update(id: string, change: GameManifestChange, expectedVersion: number): Promise<GameManifest>
-  /** Git Issue 116: deletes a study, pilot or other manifest; a language manifest is 409 `LANGUAGE_MANIFEST`. */
+  /** Git Issue 116: deletes a study, pilot or other manifest; a language manifest is 409 `LANGUAGE_MANIFEST`, one a group
+   *  lists 409 `MANIFEST_IN_GROUPS` (`details.groups`, Git Issue 65). */
   remove(id: string, expectedVersion: number): Promise<void>
   /** Git Issue 116: switches a game on or off and/or sets its title. */
   changeEntry(id: string, appKey: string, change: GameManifestEntryChange, expectedVersion: number): Promise<GameManifest>
@@ -663,6 +669,22 @@ export interface GameManifestsApi {
   promote(id: string, expectedVersion: number): Promise<GameManifest>
   /** Git Issue 122: QA back to Development, session only, editors; 409 `MANIFEST_NOT_IN_QA` (`details.state`). */
   demote(id: string, expectedVersion: number): Promise<GameManifest>
+}
+
+/** Git Issue 65: any staff member reads; editors change. Every change sends the version shown (409 `GROUP_CHANGED`). */
+export interface GroupsApi {
+  /** Every group: open ones first, then by name. */
+  list(): Promise<Group[]>
+  /** One group; 404 unknown. */
+  get(id: string): Promise<Group>
+  /** A new open group with no manifests; 409 `GROUP_CODE_TAKEN`. */
+  create(input: GroupInput): Promise<Group>
+  /** Renames, describes, closes or reopens; a closed group takes only a reopen (409 `GROUP_CLOSED`). */
+  update(id: string, change: GroupChange, expectedVersion: number): Promise<Group>
+  /** Gives the manifest for its language, in place of the one the group had; 422 `LANGUAGE_PURPOSE`. */
+  give(id: string, manifestId: string, expectedVersion: number): Promise<Group>
+  /** Takes the manifest away: the language gets the normal content again. */
+  take(id: string, manifestId: string, expectedVersion: number): Promise<Group>
 }
 
 export interface AuditLogApi {
