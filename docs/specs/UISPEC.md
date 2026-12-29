@@ -1299,14 +1299,16 @@ missing engine or book pack reads "Its engine has no uploaded pack." or "The boo
 never "in production".
 
 **"History"** (`RevisionHistory.tsx`): a list "Revisions" with status chips "Published" (green), "Failed" (red),
-"Running" (blue) and "Live" (purple), paged; editors see "Roll back to this" on older published revisions.
+"Running" (blue) and "Live" (purple), paged; editors see "Roll back to this" on older published revisions. The live revision has it too once a later
+publish or rollback was attempted (Git Issue #182), under the note "Revision <n> was attempted after this one and may
+have left other files live. Roll back to put this revision's files back.", which also describes the button.
 
 | Outcome | Visible |
 |---|---|
 | Publish confirm | "Publish to app users?" with "<n> languages and <m> apps will be live. It takes a few seconds." and "Publish" |
 | Published | "Published revision <n>: <n> languages, <m> apps." plus "Devices may take a few minutes to see the change." when relevant |
 | Publish failed | A headline and a next step from `src/features/publish/model/publishOutcome.ts` (for example "A publish by <who> is already running." / "Wait for it to finish."; "The content storage couldn't be reached." / "Try again in a minute."), with missing files and warnings listed |
-| Rollback confirm | "Roll back to revision <n>?" with "App users get revision <n> again (<counts>), as a new revision. The CMS content does not change." and "Roll back" |
+| Rollback confirm | "Roll back to revision <n>?" with "App users get revision <n> again (<counts>), as a new revision. The CMS content does not change." and "Roll back". For the live revision it starts with "Revision <m> was attempted after revision <n> and may have left other files live." |
 | Rolled back | "Rolled back to revision <n> as revision <m>: <counts>." |
 | Rollback failed | Headline and next step from `src/features/publish/model/rollbackOutcome.ts`, with missing apps |
 | Live is a rollback | Amber note "App users have revision <n> again. The next Publish publishes the current CMS data, including whatever the rollback undid." |
@@ -1320,6 +1322,9 @@ never "in production".
 - AC4. Given a running publish, when the page shows, then it names who started it, Publish is disabled, and "Check
   again" reads the status again.
 - AC5. Given the page, when it renders, then no delivery banner and no CMS/PUBLIC labels are shown.
+- AC6. Given an editor and a history whose newest revision is a failed attempt after the live revision, when the page
+  shows, then the live revision has "Roll back to this" with the reason; when the live revision is the newest, it has
+  neither.
 
 ### S28. MCP & developer tools (`src/features/tokens/components/TokensPage.tsx`, `TokenRevealDialog.tsx`)
 
