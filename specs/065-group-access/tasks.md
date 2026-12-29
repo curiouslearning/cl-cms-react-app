@@ -76,6 +76,8 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
   `features/manifests`, so its chunk imported that page's lazy chunk. They move to `src/shared/lib/manifestLabels.ts`
   and `src/shared/ui/panel.ts`, with their three tests; the DEVSPEC, TESTSPEC and UISPEC say so.
 
+- [X] T016 The full gates' results: `docs/specs/changes/65-testspec-7.md` and `test-plan.md` section 6.
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T013 last. Nothing runs in parallel: the page's
