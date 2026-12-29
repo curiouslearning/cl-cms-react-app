@@ -35,7 +35,7 @@ independent. T001 alone is a releasable first step.
 
 **Independent test**: hold back A's save, cancel, open B's dialog, let A's save finish, then fail.
 
-- [ ] T003 [US3] A save closes or writes into only the dialog it was started from; its failure otherwise shows as a toast
+- [X] T003 [US3] A save closes or writes into only the dialog it was started from; its failure otherwise shows as a toast
   naming the person (FR-003) in `ReviewLanguagesDialog.tsx` and `UsersPage.tsx`. Tests in `UsersPage.reviewers.spec.tsx`:
   success, failure and conflict after Cancel with B's dialog open; the same reviewer's dialog opened again.
 

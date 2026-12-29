@@ -220,8 +220,73 @@ describe('UsersPage: letting a reviewer in (Git Issue 61, US4)', () => {
     controls.db.users = controls.db.users.map((u) => (u.email === EMAIL ? { ...u, reviewLanguages: ['en'] } : u))
     jest.spyOn(api.users, 'list').mockRejectedValueOnce(new Error('No answer'))
     await userEvent.click(dialog.getByRole('button', { name: 'Save languages' }))
-    expect(await screen.findByText(`The languages of ${EMAIL} were changed by someone else; reload and try again`)).toBeInTheDocument()
+    expect(await screen.findByText(`Languages of ${EMAIL} not saved: The languages of ${EMAIL} were changed by someone else; reload and try again`)).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  describe('a save whose dialog was cancelled out of while it ran (Git Issue 181)', () => {
+    const OTHER = 'asha@partner.org'
+    const both = (controls: MockControls) => {
+      withReviewer('game-reviewer', ['sw'])(controls)
+      controls.db.users = controls.db.users.flatMap((u) => (u.email === EMAIL ? [u, { ...u, id: '00000000-0000-4000-8000-000000000062', email: OTHER }] : [u]))
+    }
+    const openDialog = async (email: string) => {
+      await userEvent.click(await screen.findByRole('button', { name: `Change languages of ${email}` }))
+      return within(await screen.findByRole('dialog', { name: `Languages of ${email}` }))
+    }
+    /** Juma's save held back and cancelled out of, then `email`'s dialog opened and English ticked in it. */
+    const cancelAndOpen = async (email: string) => {
+      const { api, controls } = renderApp({ url: '/users', signedInAs: 'admin', beforeRender: both })
+      const update = api.users.update
+      let go: () => void = () => undefined
+      const held = new Promise<void>((resolve) => (go = resolve))
+      const sent = jest.spyOn(api.users, 'update').mockImplementationOnce(async (...args) => {
+        await held
+        return update(...args)
+      })
+      const first = await openDialog(EMAIL)
+      await userEvent.click(await first.findByRole('checkbox', { name: 'Hindi (hi)' }))
+      await userEvent.click(first.getByRole('button', { name: 'Save languages' }))
+      await waitFor(() => expect(sent).toHaveBeenCalled())
+      await userEvent.click(first.getByRole('button', { name: 'Cancel' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      const second = await openDialog(email)
+      await userEvent.click(await second.findByRole('checkbox', { name: 'English (en)' }))
+      return { controls, go }
+    }
+    const expectUntouched = (email: string) => {
+      const dialog = within(screen.getByRole('dialog', { name: `Languages of ${email}` }))
+      expect(dialog.getByRole('checkbox', { name: 'English (en)' })).toBeChecked()
+      expect(dialog.getByRole('checkbox', { name: 'Swahili (sw)' })).toBeChecked()
+      expect(dialog.queryByRole('alert')).not.toBeInTheDocument()
+    }
+
+    it.each([
+      ["another reviewer's dialog", OTHER],
+      ["the same reviewer's dialog, opened again,", EMAIL],
+    ])('leaves %s and its ticks alone when it succeeds', async (_which, email) => {
+      const { controls, go } = await cancelAndOpen(email)
+      go()
+      expect(await screen.findByText('Languages updated')).toBeInTheDocument()
+      expect(stored(controls)?.reviewLanguages).toEqual(['sw', 'hi'])
+      expectUntouched(email)
+    })
+
+    it('says whose languages were not saved, and why, when it fails', async () => {
+      const { controls, go } = await cancelAndOpen(OTHER)
+      controls.failNext('Internal Server Error')
+      go()
+      expect(await screen.findByText(`Languages of ${EMAIL} not saved: Internal Server Error`)).toBeInTheDocument()
+      expectUntouched(OTHER)
+    })
+
+    it.each([OTHER, EMAIL])('says so when it is refused as out of date, and leaves the open dialog of %s alone', async (email) => {
+      const { controls, go } = await cancelAndOpen(email)
+      controls.db.users = controls.db.users.map((u) => (u.email === EMAIL ? { ...u, reviewLanguages: [] } : u))
+      go()
+      expect(await screen.findByText(new RegExp(`^Languages of ${EMAIL} not saved: Someone else changed this reviewer`))).toBeInTheDocument()
+      expectUntouched(email)
+    })
   })
 
   it('brings a deactivated reviewer back with their languages', async () => {

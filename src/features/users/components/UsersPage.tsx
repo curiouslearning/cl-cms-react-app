@@ -127,7 +127,8 @@ export function UsersPage() {
     if (button) actions.current.set(email, button)
     else actions.current.delete(email)
   }
-  // The reviewer whose languages are being changed (Git Issue 61).
+  // The reviewer whose languages are being changed (Git Issue 61). A copy for each opening, so that a save still running
+  // from an earlier one is told apart from the dialog open now (Git Issue 181).
   const [languagesOf, setLanguagesOf] = useState<AllowedUser | null>(null)
   const [changed, setChanged] = useState<{ readonly email: string } | null>(null)
   const focused = useRef<{ readonly email: string } | null>(null)
@@ -193,7 +194,7 @@ export function UsersPage() {
       const now = users?.find((u) => u.id === user.id && u.status === 'active' && isReviewer(u.role))
       if (!now) {
         // No reviewer to go on with: returning closes the dialog.
-        toast.show(errorMessage(e), 'error')
+        toast.show(`Languages of ${user.email} not saved: ${errorMessage(e)}`, 'error')
         return
       }
       setLanguagesOf((open) => (open === user ? now : open))
@@ -325,7 +326,7 @@ export function UsersPage() {
                         <Row>
                           <Muted>{u.reviewLanguages.length > 0 ? `Languages: ${u.reviewLanguages.join(', ')}` : 'No languages: they see nothing yet'}</Muted>
                           {u.status === 'active' ? (
-                            <Button variant="link" size="sm" aria-label={`Change languages of ${u.email}`} onClick={() => setLanguagesOf(u)}>
+                            <Button variant="link" size="sm" aria-label={`Change languages of ${u.email}`} onClick={() => setLanguagesOf({ ...u })}>
                               Change languages
                             </Button>
                           ) : null}
