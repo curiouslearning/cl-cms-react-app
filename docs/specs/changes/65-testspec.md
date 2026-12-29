@@ -1,1 +1,2 @@
 - George Dzavashvili — Groups (Git Issue #65, slice 1): new section 31.5 for the `groups` feature, the HTTP and mock rows, the refused manifest delete, three more addresses in the accessibility sweep and the trace of R-64.
+- George Dzavashvili — The three tests of a manifest's purpose, state and author in words move from the manifests feature to `shared/lib/manifestLabels.spec.ts` (Git Issue #65).

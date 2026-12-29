@@ -1,4 +1,4 @@
-/** Git Issue 116: the design's panel surface (paper, outline, card radius), for both panels of the Manifests page. */
+/** Git Issue 116: the design's panel surface (paper, outline, card radius), for both panels of the Manifests and Groups pages. */
 export const panelSx = {
   bgcolor: 'background.paper',
   border: 1,

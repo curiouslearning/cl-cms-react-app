@@ -1772,8 +1772,9 @@ named in each section. Strings that several places share, or that map codes to s
 | `src/features/apps/model/languageVersion.ts` | S19 "Another language’s version": the result line, the missing groups and item lines |
 | `src/features/upload/model/uploadRules.ts` | S26 requirements notices |
 | `src/features/publish/model/previewWords.ts` | S27 preview wording |
-| `src/features/manifests/model/manifestWords.ts` | S36 and S37 purposes, parts, game problems, shipping and check chips, the cross-check notice; `manifestList.ts` S36's groups; `deliveredAssets.ts` S37's asset card |
+| `src/features/manifests/model/manifestWords.ts` | S36 and S37 parts, game problems, shipping and check chips, the cross-check notice; `manifestList.ts` S36's groups; `deliveredAssets.ts` S37's asset card |
 | `src/features/inventory/components/useDeleteVersion.ts` | S20's delete confirmations and the pinned-version message |
+| `src/shared/lib/manifestLabels.ts` | S36, S37 and S41 purposes, states and "the CMS" |
 | `src/features/groups/components/*.tsx`, `model/groupWords.ts`, `model/groupCode.ts` | S41 |
 | `src/features/audit-log/model/entryText.ts` | S38 actions, kinds of record, outcomes and how a change was made |
 | `src/features/review/components/*.tsx` | S39, inline |

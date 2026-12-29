@@ -72,6 +72,10 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
 - [X] T014 `src/features/auth/model/permissions.spec.ts` counts the Groups entry for a contributor. T002 was committed
   with this one test failing; its gate line is wrong about that.
 
+- [X] T015 The full `verify` failed at `npm run size`: the Groups page took its words and panel style from
+  `features/manifests`, so its chunk imported that page's lazy chunk. They move to `src/shared/lib/manifestLabels.ts`
+  and `src/shared/ui/panel.ts`, with their three tests; the DEVSPEC, TESTSPEC and UISPEC say so.
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T013 last. Nothing runs in parallel: the page's

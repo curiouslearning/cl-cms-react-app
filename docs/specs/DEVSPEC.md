@@ -60,7 +60,7 @@ src/
   features/<feature>/    components/ (pages, parts and their hooks), model/ (plain TS rules, no React), index.ts (the public API)
   shared/api/            CmsApi contract, errors, ApiProvider, session guard, http/ client, mock/ data layer
   shared/hooks/          useAsync, useStateMachine, usePickableLanguages, useLanguageNames
-  shared/lib/            formatting, media checks, state-config helpers, text helpers
+  shared/lib/            formatting, media checks, state-config helpers, text helpers, a manifest's purpose, state and author in words
   shared/ui/             thin MUI wrappers, layout pieces, toasts, confirmation dialogs
   test/                  Jest environment, setup, render helpers, fakes
 ```
@@ -431,8 +431,9 @@ slice 1: nothing it changes reaches a phone, and `GroupsPage` shows a note sayin
 DEVSPEC section 42.
 
 - One lazy section, two panels and one route pattern as section 7.4 (`loadGroups`, prefetch key `/groups`, `useMatch`,
-  one panel below `lg`). It takes `panelSx`, `purposeLabel`, `stateLabel` and `personText` from the manifests feature, so
-  both pages say the same.
+  one panel below `lg`). Both pages take `purposeLabel`, `stateLabel` and `personText` from `shared/lib/manifestLabels.ts`
+  and `panelSx` from `shared/ui/panel.ts`, so they say the same. Taken from `features/manifests`, they would make this
+  page's chunk import the Manifests page's lazy chunk, which `npm run size` refuses (section 3).
 - `GroupPage` runs one write at a time (`write`), each with the version shown. 409 `GROUP_CHANGED` reads the group and the
   list again; any other refusal goes to the open dialog or a toast. `EditGroupDialog` and `GiveManifestDialog` save
   through it; `NewGroupDialog` creates by itself, as no group is shown yet.

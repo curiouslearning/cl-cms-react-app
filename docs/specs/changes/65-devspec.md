@@ -1,1 +1,2 @@
 - George Dzavashvili — Groups (Git Issue #65, slice 1): the `/groups` routes and menu item, the `groups` namespace, new section 7.6 on the feature and its mock, and the contract snapshot from the API branch.
+- George Dzavashvili — The words and the panel style that the Manifests and Groups pages share are in `src/shared` (Git Issue #65): sections 3 and 7.6.
