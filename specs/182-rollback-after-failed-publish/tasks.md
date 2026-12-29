@@ -61,7 +61,7 @@ No setup or foundational phase: nothing is installed or shared.
   other reason.
 - [X] T018 (L1) The last message goes before the page reads what is live again, so a repeated refusal is announced.
 - [X] T019 (L2) The buttons are disabled while the page reads what is live.
-- [ ] T020 (L4) When the refusal's reload fails and the buttons go, the focus moves to the "Live revision" heading.
+- [X] T020 (L4) When the refusal's reload fails and the buttons go, the focus moves to the "Live revision" heading.
 - [ ] T021 (L3) "Roll back to this" waits until the page's own last action shows in the history.
 - [ ] T022 UISPEC S27 and DEVSPEC section 21.
 - [ ] T023 TESTSPEC counts.

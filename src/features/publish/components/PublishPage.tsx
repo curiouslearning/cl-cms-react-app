@@ -85,6 +85,14 @@ export function PublishPage() {
     if (ready.running === null) titleRef.current?.focus()
   }, [ready])
 
+  // Git Issue 182: a refusal's reload can fail and take the pressed button away: the focus then goes to the heading too.
+  const refusedButton = useRef<Element | null>(null)
+  useEffect(() => {
+    if (refusedButton.current === null || refusedButton.current.isConnected) return
+    refusedButton.current = null
+    if (document.activeElement === document.body) titleRef.current?.focus()
+  })
+
   const checkAgain = () => {
     focusTitleAfterCheck.current = true
     status.reload()
@@ -134,11 +142,13 @@ export function PublishPage() {
   const confirmAndRollBack = async (target: RevisionListItem) => {
     // Before the read: the same refusal twice is a new message, and none stays behind the confirmation.
     setOutcome(null)
+    refusedButton.current = null
     setChecking(true)
     const refusal = await checkBeforeRollback()
     setChecking(false)
     if (!mounted.current) return
     if (refusal !== null) {
+      refusedButton.current = document.activeElement
       setOutcome({ kind: 'rollback-failed', view: refusal })
       status.reload()
       readAgain()

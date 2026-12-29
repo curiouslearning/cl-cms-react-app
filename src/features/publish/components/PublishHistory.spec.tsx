@@ -659,6 +659,16 @@ describe('PublishPage: rollback (spec 025, US3)', () => {
     await waitFor(() => expect(button).toHaveFocus())
   })
 
+  it('moves the focus to "Live revision" when the refusal\'s reload fails too and takes the button away (Git Issue 182)', async () => {
+    const { controls } = renderApp({ url: '/publish', signedInAs: 'user' })
+    const button = await rollbackButton(1)
+    controls.setOffline(true)
+    await userEvent.click(button)
+    expect(await screen.findByText("What is live now couldn't be read, so nothing was rolled back.")).toBeInTheDocument()
+    await waitFor(() => expect(button).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Live revision' })).toHaveFocus())
+  })
+
   it('has no accessibility violations with the live revision offered (Git Issue 182)', async () => {
     const { container } = renderApp({ url: '/publish', signedInAs: 'user', seed: withFailedAttempt(defaultSeed()) })
     await rollbackButton(3)
