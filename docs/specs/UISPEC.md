@@ -1401,7 +1401,12 @@ deleted language they did not have is left out of what is saved. When they are n
 cannot be loaded again, the dialog closes and a message says "Languages of <email> not saved: <reason>"; focus goes to the
 row's action button, or stays on "Change languages" when the row still has it. A save goes on
 after "Cancel", but closes no dialog opened since and leaves its ticks alone; if it fails, the same message says so.
-Known limit: while a dialog is open, a screen reader does not reach the page behind it, the messages included. This
+Known limit: while a dialog is open, a screen reader does not reach the page behind it, the messages included.
+Known limit: when the dialog closes itself, the message is the only explanation; it shows for 2.6 seconds and may not be
+announced.
+Known limit: a list of users asked for before another change to a row can arrive after it, and shows the older row until
+the next load.
+This
 page is the one place an outside reviewer is let in: nobody is one until an admin adds them, and none is to be added
 before the owner says so (decision of 28 Dec 2026). Where the server has reviewers switched off and the page still
 offers a level (it was switched off after the page loaded), its answer shows: "Reviewer accounts are not switched on in

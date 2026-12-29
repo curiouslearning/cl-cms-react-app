@@ -223,6 +223,7 @@ describe('UsersPage: letting a reviewer in (Git Issue 61, US4)', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Save languages' }))
     expect(await screen.findByText(`Languages of ${EMAIL} not saved: The languages of ${EMAIL} were changed by someone else; reload and try again`)).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: `Change languages of ${EMAIL}` })).toHaveFocus()
   })
 
   describe('a save whose dialog was cancelled out of while it ran (Git Issue 181)', () => {
