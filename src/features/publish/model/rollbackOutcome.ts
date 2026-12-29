@@ -46,22 +46,24 @@ export function rolledBackSummary(revision: Revision): string {
  * have left other files live, so the live revision can be rolled back to. `newestFirst` starts with the newest revision;
  * when that one is published it is live itself, and `liveNumber` is out of date.
  */
-export function laterAttempt(newestFirst: readonly RevisionListItem[], liveNumber: number | null): number | null {
+export function laterAttempt(newestFirst: readonly RevisionListItem[], liveNumber: number | null): RevisionListItem | null {
   const newest = newestFirst[0]
   if (newest === undefined || newest.state === 'published' || liveNumber === null) return null
-  return newest.number > liveNumber ? newest.number : null
+  return newest.number > liveNumber ? newest : null
 }
 
-/** Why the live revision has "Roll back to this": shown with the button. */
-export function laterAttemptReason(attempt: number): string {
-  return `Revision ${String(attempt)} was attempted after this one and may have left other files live. Roll back to put this revision's files back.`
+/** Why the live revision has "Roll back to this", shown with the button; while the attempt runs, why it waits. */
+export function laterAttemptReason(attempt: RevisionListItem): string {
+  const n = String(attempt.number)
+  if (attempt.state === 'running') return `Revision ${n} is still running.`
+  return `Revision ${n} was attempted after this one and may have left other files live. Roll back to put this revision's files back.`
 }
 
 /** What the confirmation says; `attempt` is the later attempt when the target is the live revision, else null. */
-export function rollbackDescription(target: RevisionListItem, attempt: number | null): string {
+export function rollbackDescription(target: RevisionListItem, attempt: RevisionListItem | null): string {
   const n = String(target.number)
   const counts = countsOf(target)
-  const why = attempt === null ? '' : `Revision ${String(attempt)} was attempted after revision ${n} and may have left other files live. `
+  const why = attempt === null ? '' : `Revision ${String(attempt.number)} was attempted after revision ${n} and may have left other files live. `
   return `${why}App users get revision ${n} again${counts ? ` (${counts})` : ''}, as a new revision. The CMS content does not change.`
 }
 

@@ -274,6 +274,19 @@ describe('mock revisions: preview, history and rollback (spec 025)', () => {
     await expect(api.revisions.rollback(1)).rejects.toMatchObject({ status: 403 })
   })
 
+  it('lists a running publish first in the history, as the API does, a page at a time (Git Issue 182)', async () => {
+    const seed = defaultSeed()
+    seed.revisions.running = running
+    const { api } = createMockApi({ signedInAs: 'contributor', seed })
+    const first = await api.revisions.list({ limit: 1, offset: 0 })
+    expect(first.total).toBe(4)
+    expect(first.items).toEqual([
+      { number: 9, state: 'running', startedBy: running.startedBy, startedAt: running.startedAt, finishedAt: null, summary: null, warnings: [], rollbackOf: null, error: null },
+    ])
+    const rest = await api.revisions.list({ limit: 20, offset: 1 })
+    expect(rest.items.map((r) => r.number)).toEqual([3, 2, 1])
+  })
+
   it('rolls back to the live revision once an attempt was made after it, as the API does (Git Issue 182)', async () => {
     const { api, controls } = createMockApi({ signedInAs: 'user' })
     controls.failNextRevision({ status: 503, code: 'PUBLISH_NOT_RECORDED', message: 'Not recorded.', details: {} })

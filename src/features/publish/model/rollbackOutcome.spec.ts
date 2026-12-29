@@ -39,8 +39,10 @@ describe('a rollback to the live revision (Git Issue 182)', () => {
   })
 
   it('finds the newest attempt after the live revision, whatever its state', () => {
-    expect(laterAttempt([revision(5, 'failed'), revision(4, 'failed'), revision(3, 'published')], 3)).toBe(5)
-    expect(laterAttempt([revision(4, 'running'), revision(3, 'published')], 3)).toBe(4)
+    const failed = revision(5, 'failed')
+    const running = revision(4, 'running')
+    expect(laterAttempt([failed, revision(4, 'failed'), revision(3, 'published')], 3)).toBe(failed)
+    expect(laterAttempt([running, revision(3, 'published')], 3)).toBe(running)
   })
 
   it('finds none when the live revision is the newest, when nothing is live or when the history is empty', () => {
@@ -54,15 +56,19 @@ describe('a rollback to the live revision (Git Issue 182)', () => {
   })
 
   it('says why next to the button, naming the attempt', () => {
-    expect(laterAttemptReason(4)).toBe(
+    expect(laterAttemptReason(revision(4, 'failed'))).toBe(
       "Revision 4 was attempted after this one and may have left other files live. Roll back to put this revision's files back.",
     )
+  })
+
+  it('says only that the attempt is running while it is, as nothing can be rolled back then (review, WEB-3)', () => {
+    expect(laterAttemptReason(revision(4, 'running'))).toBe('Revision 4 is still running.')
   })
 
   it('says why in the confirmation for the live revision only', () => {
     const plain = 'App users get revision 3 again (2 languages, 3 apps), as a new revision. The CMS content does not change.'
     expect(rollbackDescription(revision(3, 'published'), null)).toBe(plain)
-    expect(rollbackDescription(revision(3, 'published'), 4)).toBe(
+    expect(rollbackDescription(revision(3, 'published'), revision(4, 'failed'))).toBe(
       `Revision 4 was attempted after revision 3 and may have left other files live. ${plain}`,
     )
   })

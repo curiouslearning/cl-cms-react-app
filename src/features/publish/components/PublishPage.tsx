@@ -68,6 +68,8 @@ export function PublishPage() {
   const checkAgain = () => {
     focusTitleAfterCheck.current = true
     status.reload()
+    // Git Issue 182: the attempt's row says whether it is still running, and decides the live revision's button.
+    history.reload()
   }
 
   const publish = async () => {

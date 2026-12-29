@@ -516,6 +516,21 @@ describe('PublishPage: rollback (spec 025, US3)', () => {
     expect(await rollbackButton(3)).toHaveAccessibleDescription(LATER_ATTEMPT)
   })
 
+  it('says that the later attempt is still running, and why the live revision is offered once it failed (Git Issue 182)', async () => {
+    const seed = defaultSeed()
+    seed.revisions.running = { number: 4, startedBy: 'other@curiouslearning.org', startedAt: '2026-11-25T11:58:00.000Z', releasesAt: '2026-11-25T12:08:00.000Z' }
+    const { controls } = renderApp({ url: '/publish', signedInAs: 'user', seed })
+    const button = await rollbackButton(3)
+    expect(button).toHaveAccessibleDescription('Revision 4 is still running.')
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect((await historyItems())[0]).toHaveTextContent('Revision 4Running')
+    withFailedAttempt(controls.db)
+    controls.db.revisions.running = null
+    await userEvent.click(screen.getByRole('button', { name: 'Check again' }))
+    await waitFor(() => expect(button).toHaveAccessibleDescription(LATER_ATTEMPT))
+    expect(button).not.toHaveAttribute('aria-disabled')
+  })
+
   it('shows a contributor neither the button nor the reason after a failed attempt (Git Issue 182)', async () => {
     renderApp({ url: '/publish', signedInAs: 'contributor', seed: withFailedAttempt(defaultSeed()) })
     expect((await historyItems())[0]).toHaveTextContent('Failed')

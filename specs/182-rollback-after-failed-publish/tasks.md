@@ -44,7 +44,7 @@ No setup or foundational phase: nothing is installed or shared.
 `develop` is merged first (WEB-6, a merge commit, no task).
 
 - [X] T008 (WEB-2) `laterAttempt` finds nothing when the history's newest revision is published: it is live itself.
-- [ ] T009 (WEB-3) While the later attempt runs, the reason is "Revision <n> is still running."; the sample data lists a
+- [X] T009 (WEB-3) While the later attempt runs, the reason is "Revision <n> is still running."; the sample data lists a
   running publish in the history, as the API does; "Check again" reads the history too.
 - [ ] T010 (WEB-1) Before the confirmation the page reads the live revision and the newest attempt again; when either
   changed, it opens nothing, says so and shows the current data.
