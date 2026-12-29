@@ -54,7 +54,7 @@ independent. T001 alone is a releasable first step.
 ## Phase 6: Living documents and delivery
 
 - [X] T006 `docs/specs/UISPEC.md` (S7, S29, S38) and its fragment `docs/specs/changes/181-uispec.md`
-- [ ] T007 `docs/specs/DEVSPEC.md` (23, 23.1) and its fragment `docs/specs/changes/181-devspec.md`
+- [X] T007 `docs/specs/DEVSPEC.md` (23, 23.1) and its fragment `docs/specs/changes/181-devspec.md`
 - [ ] T008 `docs/specs/TESTSPEC.md` (14, 18, 29, 31.3: counts and what the cases check) and its fragment
   `docs/specs/changes/181-testspec.md`
 - [ ] T009 `CHANGELOG.md` under Unreleased

@@ -1116,6 +1116,11 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   before a change between staff and reviewer, both ways.
 - Every role change sends `expectedRole`, the role the row showed; the API answers 409 when the user has another (Git
   Issue #61). After any failed role change, and after a 404 or 409 on the languages, the list loads again.
+- After that 404 or 409, `saveLanguages` hands the open dialog the reloaded reviewer; the dialog starts its ticks again
+  from any new `user` object and asks for the languages again (Git Issue #181). With no active reviewer in the answer, or
+  no answer, it shows a toast and returns, which closes the dialog. `ReviewLanguagesDialog` calls `onClose` or shows an
+  error only while it is mounted, and otherwise shows a toast. `languagesOf` is a copy of the row's user made at each
+  opening, so a save left over from an earlier opening never changes the dialog open now.
 - `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the decoder ignores the field the API still
   sends until #45.
 
@@ -1136,7 +1141,9 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 - `AuditLogPage` keeps what a person has just opened (`OpenRequest`): the panel moves focus to the heading after a
   keyboard pick and scrolls it into view when the panel is stacked under the list, and then uses the pick up
   (`onShown`), so an entry the address opens, Back and Forward included, does neither. While a page loads, an entry not
-  among the rows still on screen shows as loading. Closing finds the row's button by `data-audit-entry`; the buttons
+  among the rows still on screen shows as loading, and those rows open nothing (`AuditTable`'s `loading`; Git Issue
+  #181): they may belong to another page or other filters than the address's, so an entry picked there would not be among
+  the ones that arrive. Closing finds the row's button by `data-audit-entry`; the buttons
   that go away once pressed move focus to the filter group first.
 - The previous page stays, marked busy, while the next loads; the page number shown is worked out from the answer's
   `offset` (`pageAt`). The people come from `users.list()`; its failure leaves the entries usable.
