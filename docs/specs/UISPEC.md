@@ -494,7 +494,7 @@ left, panel named "Asset detail" right).
 | Nothing selected | Panel: "Select an item to see its details." |
 | Item selected | Panel: "<Noun> · …", key (mono), tags, sections "Audio", "Sounds" (letters), "Sounds that use it" (phonemes), "Segments" (words), "Review status" (Git Issue #40), "Recordings" (all but phonemes, Git Issue #39), "Waiting for review" (when an AI client sent a picture or recording, Git Issue #83), "Used by", and "Actions" for editors |
 | Item gone | "This item no longer exists" |
-| Item failed | "Couldn't load the item: <message>" with "Try again" |
+| Item failed | "Couldn't load the item: <message>" with "Try again"; above the item as it was last read when reading it again failed, so what was typed stays |
 
 **Filter bar** (`AssetFilterBar.tsx`): Audio select ("Any audio", "Audio missing", "Audio linked"), "Drafts" select
 ("Any drafts", "Draft waiting", "No draft waiting"; Git Issue #83), "Review" select ("Any review", the four states, each out of date or not, and
@@ -519,7 +519,7 @@ removed sound, version 2" once the sound is gone; those that read the same are n
 2)"), the green
 label "Served to the apps" on the one the apps get, its note, a native player named as the recording, and "Uploaded by
 <email>, <time>" ("Uploaded <time>" for contributors; "From before versions were kept" when nobody knows). "No recordings
-yet" when there is none; "Couldn't load the recordings: <message>" with "Try again". The list follows an upload, a removal
+yet" when there is none; "Couldn't load the recordings: <message>" with "Try again", above the list as it was last read when there is one. The list follows an upload, a removal
 or an accepted draft. After a removal no recording is marked. There is no control to serve an old one again: it is
 uploaded again. Each recording says its own review state in words, with "Its item changed since this review" when it did, and has its own review button ("Review status" below).
 

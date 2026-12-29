@@ -16,6 +16,7 @@ import { VISUALLY_HIDDEN } from '@/shared/ui/visually-hidden'
 import { nounOf } from '../model/assetTypes'
 import { hasSecondLine } from '../model/rowText'
 import type { AudioPlayback } from './useAudioPlayback'
+import { useLastReady } from './useLastReady'
 import { AssetAudio } from './AssetAudio'
 import { AssetMediaDrafts } from './AssetMediaDrafts'
 import { AssetRecordings } from './AssetRecordings'
@@ -67,6 +68,7 @@ export function AssetDetail({ assetId, ...rest }: AssetDetailProps) {
 function Loaded({ assetId, refresh = 0, playback, focusRequest = null, onAnnounce, onClear, usedByHeadingRef, editable = false, onChanged, children }: AssetDetailProps & { readonly assetId: string; readonly onAnnounce: (text: string) => void }) {
   const api = useApi()
   const result = useAsync(() => api.library.asset(assetId), [api, assetId])
+  const asset = useLastReady(result)
   // A change elsewhere (an edit, an audio upload) reloads the asset, keeping the panel's content on screen meanwhile.
   const seen = useRef(refresh)
   const { reload } = result
@@ -84,27 +86,25 @@ function Loaded({ assetId, refresh = 0, playback, focusRequest = null, onAnnounc
     heading.current?.focus()
     onAnnounce(`Details: ${loadedText}`)
   }, [loadedText, focusRequest, assetId, onAnnounce])
-  if (result.status === 'error') {
-    if (isNotFound(result.error)) {
-      return (
-        <Stack sx={{ gap: 1, alignItems: 'flex-start' }}>
-          <Typography>This item no longer exists</Typography>
-          <Button variant="outline" size="sm" onClick={onClear}>
-            Clear selection
-          </Button>
-        </Stack>
-      )
-    }
-    return <LoadFailure message={`Couldn't load the item: ${errorMessage(result.error)}`} onRetry={result.reload} />
+  if (result.status === 'error' && isNotFound(result.error)) {
+    return (
+      <Stack sx={{ gap: 1, alignItems: 'flex-start' }}>
+        <Typography>This item no longer exists</Typography>
+        <Button variant="outline" size="sm" onClick={onClear}>
+          Clear selection
+        </Button>
+      </Stack>
+    )
   }
-  if (result.status === 'loading') return <LoadState />
-  const asset = result.data
+  const failure = result.status === 'error' ? <LoadFailure message={`Couldn't load the item: ${errorMessage(result.error)}`} onRetry={result.reload} /> : null
+  if (asset === null) return failure ?? <LoadState />
   const changed = () => {
     reload()
     onChanged?.()
   }
   return (
     <Stack sx={{ gap: 2.5 }}>
+      {failure}
       <Header asset={asset} headingRef={heading} />
       {asset.type === 'word' || asset.type === 'syllable' || asset.type === 'sentence' ? <AssetAudio asset={asset} playback={playback} editable={editable} {...(onChanged ? { onChanged } : {})} /> : null}
       <AssetSounds asset={asset} playback={playback} />

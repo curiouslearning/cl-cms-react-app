@@ -14,6 +14,7 @@ import { StatusChip } from '@/shared/ui/status-chip'
 import { inSoundOrder, versionWhats } from '../model/mediaDrafts'
 import { ReviewChip, ReviewHistory } from './AssetReviews'
 import { PanelSection } from './PanelSection'
+import { useLastReady } from './useLastReady'
 
 interface RecordingsProps {
   readonly asset: LibraryAssetDetail
@@ -73,21 +74,25 @@ function Recordings({ asset, editable, onReviewed, open }: RecordingsProps & { r
     if (open && !shown.current) void reload()
     shown.current = open
   }, [open, reload])
-  if (result.status === 'loading') return <LoadState />
-  if (result.status === 'error') return <LoadFailure message={`Couldn't load the recordings: ${errorMessage(result.error)}`} onRetry={reload} />
-  if (result.data.length === 0) return <Muted>No recordings yet</Muted>
+  const recordings = useLastReady(result)
+  const failure = result.status === 'error' ? <LoadFailure message={`Couldn't load the recordings: ${errorMessage(result.error)}`} onRetry={reload} /> : null
+  if (recordings === null) return failure ?? <LoadState />
+  if (recordings.length === 0) return failure ?? <Muted>No recordings yet</Muted>
   const sounds = asset.detail.type === 'grapheme' ? asset.detail.sounds : []
-  const versions = inSoundOrder(result.data, sounds)
+  const versions = inSoundOrder(recordings, sounds)
   const names = versionWhats(versions, sounds)
   return (
-    <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 1.5 }}>
-      {versions.map((version, index) => (
-        <Box component="li" key={version.id} sx={{ display: 'grid', gap: 0.5, minWidth: 0, overflowWrap: 'anywhere' }}>
-          <Recording version={version} what={names[index] ?? ''} />
-          <ReviewHistory assetId={asset.id} versionId={version.id} contentMarker={asset.contentMarker} what={names[index] ?? ''} editable={editable} onSaved={onReviewed} />
-        </Box>
-      ))}
-    </Box>
+    <>
+      {failure}
+      <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 1.5 }}>
+        {versions.map((version, index) => (
+          <Box component="li" key={version.id} sx={{ display: 'grid', gap: 0.5, minWidth: 0, overflowWrap: 'anywhere' }}>
+            <Recording version={version} what={names[index] ?? ''} />
+            <ReviewHistory assetId={asset.id} versionId={version.id} contentMarker={asset.contentMarker} what={names[index] ?? ''} editable={editable} onSaved={onReviewed} />
+          </Box>
+        ))}
+      </Box>
+    </>
   )
 }
 

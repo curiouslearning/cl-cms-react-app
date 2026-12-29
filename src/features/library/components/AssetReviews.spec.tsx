@@ -166,6 +166,40 @@ describe('AssetDetail: review status (Git Issue 40)', () => {
     expect(await screen.findByText('Review saved')).toBeInTheDocument()
   })
 
+  it('keeps the item and the draft on screen when the Reload fails, until "Try again" reads it', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    open('e', { mock })
+    await press('Review: e')
+    await mock.api.graphemes.update(seedIds.grapheme('e'), { text: 'é' })
+    await userEvent.type((await section()).getByRole('textbox', { name: 'Comment' }), 'Half a sentence')
+    await press('Save review')
+    await (await section()).findByRole('alert')
+    jest.spyOn(mock.api.library, 'asset').mockRejectedValueOnce(new Error('offline'))
+    await press('Reload')
+    expect(await screen.findByText("Couldn't load the item: offline")).toBeInTheDocument()
+    expect((await section()).getByRole('textbox', { name: 'Comment' })).toHaveValue('Half a sentence')
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('button', { name: 'Close review: é' })).toBeInTheDocument()
+    expect(screen.queryByText("Couldn't load the item: offline")).not.toBeInTheDocument()
+    expect((await section()).getByRole('textbox', { name: 'Comment' })).toHaveValue('Half a sentence')
+  })
+
+  it("keeps a recording's draft when its list can't be read again", async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    await mock.api.words.uploadAudio(seedIds.word('cat'), new File(['a'], 'a.mp3', { type: 'audio/mpeg' }))
+    renderRoute(<AssetDetail assetId={seedIds.word('cat')} playback={playback()} onClear={jest.fn()} editable />, { api: mock.api, controls: mock.controls, requireSession: false })
+    const recordings = async () => within(await screen.findByRole('region', { name: 'Recordings' }))
+    await userEvent.click((await recordings()).getByRole('button', { name: 'Show recordings' }))
+    await userEvent.click(await (await recordings()).findByRole('button', { name: 'Review: Version 1' }))
+    await userEvent.type((await recordings()).getByRole('textbox', { name: 'Comment' }), 'echo')
+    await mock.api.words.update(seedIds.word('cat'), { gloss: 'another pet' })
+    await userEvent.click((await recordings()).getByRole('button', { name: 'Save review' }))
+    jest.spyOn(mock.api.library, 'audioVersions').mockRejectedValueOnce(new Error('offline'))
+    await userEvent.click(await (await recordings()).findByRole('button', { name: 'Reload' }))
+    expect(await (await recordings()).findByText("Couldn't load the recordings: offline")).toBeInTheDocument()
+    expect((await recordings()).getByRole('textbox', { name: 'Comment' })).toHaveValue('echo')
+  })
+
   it('says when only the newest entries of a long history are shown', async () => {
     const mock = createMockApi({ signedInAs: 'user' })
     const reviews = mock.api.library.reviews
