@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.44 (Git Issue #181) · **Last updated:** 2026-12-29
-**Trace targets:** PRD v0.30 · DEVSPEC v0.42 · UISPEC v0.36
+**Status:** v0.45 (Git Issue #178) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.31 · DEVSPEC v0.43 · UISPEC v0.37
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,19 +102,19 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 138 | 1535 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 138 | 1540 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 26 | 224 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 101 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 31 | 351 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 31 | 353 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 31 | 405 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 31 | 406 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 132 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **288** | **2954** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 189 |
+| **Total** | | **288** | **2962** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 191 |
 
 Checks outside Jest:
 
@@ -218,6 +218,8 @@ and concurrency above (section 12).
   (constitution). These are written by hand and not checked by any test.
 
 ## 7. Current pass count
+
+**Gates on a person's access in the audit log's panel (Git Issue #178, `specs/178-audit-access-panel`), in the gate container, 2026-12-30.** `node:22-bookworm-slim`, `git` installed, a fresh `node_modules`: `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size), after the review's fixes and before the commit of this entry, all passing: 288 suites and 6699 tests; coverage (floor 80%) statements 94.62%, branches 87.66%, functions 96.93%, lines 96.31%; initial JS 139.04 kB gzip (budget 150 kB). The branch adds 8 blocks and removes none.
 
 **Gates on the four fixes from the 29 Dec release review (Git Issue #181, `specs/181-release-review-fixes`), in the gate container, 2026-12-29.** `node:22-bookworm-slim`, `git` installed, a fresh `node_modules`: `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size) and `npm run specs:check -- --base origin/develop`, after both reviews' fixes and before the commit of this entry, all passing: 288 suites and 6675 tests; coverage (floor 80%) statements 94.61%, branches 87.62%, functions 96.92%, lines 96.3%; initial JS 139.05 kB gzip (budget 150 kB). The branch adds 9 blocks and removes none.
 
@@ -484,8 +486,7 @@ module's exports through a name-to-schema map; an export the map does not name f
 answers (`ContentInvalid`, `SchemaFetchFailed`) point at the generic `Error` schema only, so no 422 body has a schema of
 its own to check. The snapshot is
 refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs --api <path>`; it comes from the API's
-branch `172-release-cleanup` at `72cbfde9` (Git Issue #172; before, it was merged by hand from two branches and lacked Git Issue #118's
-`AuditChange`). It holds Git Issue #55's
+`develop` at `2c41ff5a` (Git Issue #178, which adds `AccessChange` and `UserAccess`). It holds Git Issue #55's
 `LanguageVersionResult` with its review's `matched`, `needsChoice`, `pendingDraft` and `supersededDraftId`, a draft
 summary's `source` and the version source `generated`, and carries Git Issue #120's content `drafts` and `proposed`,
 `DraftContentVersion` and a version's draft status, Git Issue #114's five reference kinds
@@ -512,7 +513,7 @@ and Git Issue #121's game manifest schemas. `GameManifestEntry`'s problem items 
 | `http/uiTexts.spec.ts` | 6 | R-47 to R-49 |
 | `http/activityLibrary.spec.ts` | 6 | R-21 (the tree, an engine, a game's and a book's language tier, refusals) |
 | `http/gameManifests.spec.ts` | 18 | R-52, R-53, R-55 (the list, a manifest with `include=checks` decoded field for field, packs as parts, a gone pin and an unknown problem code, adding, removing and moving a pin with `expectedVersion`, a malformed answer refused, `MANIFEST_CHANGED` kept with its code; Git Issue #116: creating, renaming and describing, deleting with a 204, switching and retitling a game, ordering; Git Issue #122: the state read and an unknown one refused, promoting and moving back with the shown version, the cross-check refusal with its games) |
-| `http/auditLog.spec.ts` | 2 | R-54 (a page field for field with every filter sent; unset filters left out, an unknown kind of entry or record kept) |
+| `http/auditLog.spec.ts` | 4 | R-54 (a page field for field with every filter sent; unset filters left out, an unknown kind of entry or record kept; Git Issue #178: a change of a person's access with either side null, an unknown role kept, none from an older API, each wrong shape read as none) |
 | `http/home.spec.ts` | 6 | R-51 (the summary field for field, the drop reason `manifest-in-development` (Git Issue #122), an unavailable preview and nothing live, an unknown app problem code kept, a malformed answer refused, an API error) |
 
 ## 14. Mock API, the test backend (supports all web R-ids) [auto]
@@ -533,7 +534,7 @@ references, versions). They test the mock, not the API.
 | `uiTexts.spec.ts` (13) | R-47 to R-49 |
 | `activityLibrary.spec.ts` (6) | R-21 (tree order, unset-up nodes, details, lists in force, 404s) |
 | `gameManifests.spec.ts` (25) | R-52, R-53, R-19, R-55 (Git Issue #148: each content version's `pinnedBy` in the list's order, none on an unpinned one, a moved pin, a new upload pinned by nothing; one language manifest per language made on first read, list order, the pins and newer versions, adding with `ENTRY_EXISTS`, removing, moving a pin with `UNKNOWN_VERSION`, `PIN_WRONG_SLOT` and no bump for the same pin, `MANIFEST_CHANGED` with the current version, a pinned version's delete refused with `VERSION_IS_PINNED`; Git Issue #116: creating a study manifest, `LANGUAGE_PURPOSE`, `LANGUAGE_RETIRED` and an unknown language, renaming with no bump when nothing changes, deleting and `LANGUAGE_MANIFEST`, switching and retitling a game, ordering and an order that misses a game; Git Issue #122: the seed's three states, a later language and a new manifest in Development, every change of a manifest in QA refused with `MANIFEST_IN_QA` before the version, Production kept on a change, promote and move back with the version kept, the refusals in the API's order with `details.state` and `details.games`, contributors refused, promote and move back answered without the per-game checks as the API does) |
-| `auditLog.spec.ts` (2) | R-54 (newest first, paged, admins only; person, kind of record and time as the API filters, 400 for an unknown kind of record) |
+| `auditLog.spec.ts` (3) | R-54 (newest first, paged, admins only; person, kind of record and time as the API filters, 400 for an unknown kind of record; Git Issue #178: an entry for each change of a person, by id and with the access before and after, none for a refused one) |
 | `home.spec.ts` (8) | R-51 (the counts, rows in code order without retired languages, library and UI text counts as their own endpoints give them, app problems and short checks, the live revision, a running publish and the preview, nothing live, a session needed) |
 
 ## 15. Shared UI, hooks and helpers (R-46 and supporting) [auto]
@@ -742,10 +743,10 @@ The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `
 
 | File (`src/features/audit-log/`) | Blocks | Checks |
 |---|---|---|
-| `components/AuditLogPage.spec.tsx` | 29 | The list (columns, order, outcome in words), where an email, an operation and a time may wrap and the region that scrolls, 50 a page with Next and Previous in the address, the page number of the entries on screen while the next page loads, dimmed rows that open nothing by mouse or keyboard while a page or a filter's entries load (axe; Git Issue #181), a page past the last, nothing recorded, a failed load with "Try again", not for a user or a contributor with no request sent; person (deactivated ones too) and kind of record, days and a day half typed, a day left unfinished, days reversed, back to page 1, nothing matching and a filtered load that failed with "Clear filters", people that could not load; a change, a token's change, a publish with every manifest and a failed rollback in the panel, focus by keyboard only, closed with "Close" or Escape with focus back on the row, scrolled into view on a narrow screen when a person opens it, neither focus nor scroll when Back opens it again, one step of history for an entry picked twice, loading while its page loads, an entry not on the page; focus on the filters when the button pressed goes away |
+| `components/AuditLogPage.spec.tsx` | 32 | The list (columns, order, outcome in words), where an email, an operation and a time may wrap and the region that scrolls, 50 a page with Next and Previous in the address, the page number of the entries on screen while the next page loads, dimmed rows that open nothing by mouse or keyboard while a page or a filter's entries load (axe; Git Issue #181), a page past the last, nothing recorded, a failed load with "Try again", not for a user or a contributor with no request sent; person (deactivated ones too) and kind of record, days and a day half typed, a day left unfinished, days reversed, back to page 1, nothing matching and a filtered load that failed with "Clear filters", people that could not load; a change, a token's change, a publish with every manifest and a failed rollback in the panel, focus by keyboard only, closed with "Close" or Escape with focus back on the row, scrolled into view on a narrow screen when a person opens it, neither focus nor scroll when Back opens it again, one step of history for an entry picked twice, loading while its page loads, an entry not on the page; focus on the filters when the button pressed goes away; a change of a person's access in words with its closing sentence (axe), a language gone from the CMS and an unknown role as sent, no request for languages when there are none, codes when their names can't load (Git Issue #178) |
 | `model/auditParams.spec.ts` | 7 | Reading and writing the address, values the API would refuse read as no filter, the page's offset, real days from 2000 to 2100 only, whole local days in the request, what counts as filtered |
 | `model/auditParams.zone.spec.ts` | 1 (`it.each`, 3 days) | The whole local day in `America/New_York`, the days of both clock changes included, as literal instants |
-| `model/entryText.spec.ts` | 5 | The words for kinds of entry, kinds of record (every one the API takes), the line beside them, outcomes and how a change was made, with unknown values as sent |
+| `model/entryText.spec.ts` | 7 | What a change did to a person's access and one side of it in words (Git Issue #178); the words for kinds of entry, kinds of record (every one the API takes), the line beside them, outcomes and how a change was made, with unknown values as sent |
 
 The page is also in `a11y.spec.tsx`, `focus.spec.tsx`, `navLabels.spec.tsx`, `permissions.spec.ts` and `SideNav.spec.tsx`.
 
@@ -943,3 +944,4 @@ of these checks has a matching R-id.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): sections 13, 14 and 29 count and describe the new cases for languages that are out of date.
 - 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): section 19 adds `AssetRecordings.spec.tsx`, the shared `media-file.spec.tsx` and `LanguagesPage.spec.tsx` (the refusal for a language with recordings) gain cases, sections 13, 14, 19 and 20 count the new cases of the client, the mock and the panels, and section 32 adds R-60.
 - 2026-12-29 — George Dzavashvili — Four fixes from the 29 Dec release review (Git Issue #181): section 29 counts eight more blocks in `UsersPage.reviewers.spec.tsx` (its deleted-language case now deletes a real language) and section 31.3 one more in `AuditLogPage.spec.tsx`, sections 14 and 18 say what the changed cases check, and section 7 has the branch's full run.
+- 2026-12-30 — George Dzavashvili — Audit log, a person's access (Git Issue #178): section 13 counts two more blocks in the HTTP `auditLog.spec.ts` and section 14 one more in the mock's, section 31.3 three more in `AuditLogPage.spec.tsx` and two in `entryText.spec.ts`, section 13 names the contract snapshot's new source, and section 7 has the branch's full run.
