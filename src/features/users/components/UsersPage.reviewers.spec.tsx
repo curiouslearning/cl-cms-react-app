@@ -190,6 +190,8 @@ describe('UsersPage: letting a reviewer in (Git Issue 61, US4)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect((await row()).getByRole('combobox', { name: `Role of ${EMAIL}` })).toHaveValue('user')
     expect((await row()).queryByRole('button', { name: /^Change languages/ })).not.toBeInTheDocument()
+    // The button that opened the dialog is gone: focus is on the row's action (Git Issue 181).
+    await waitFor(() => expect(screen.getByRole('button', { name: `Deactivate ${EMAIL}` })).toHaveFocus())
   })
 
   it('does not give back a language another admin took away while the dialog was open: it says why, shows the real list and saves from there (Git Issue 181)', async () => {

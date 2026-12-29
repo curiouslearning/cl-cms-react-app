@@ -72,7 +72,7 @@ Each finding of the independent review is a task and a commit of its own.
   the admin's own earlier save; a dialog whose row has changed since it opened sends no stale save. `UsersPage.tsx`; the
   same reviewer's dialog opened again presses "Save languages" in `UsersPage.reviewers.spec.tsx`; `spec.md`, UISPEC S29,
   TESTSPEC 29.
-- [ ] T013 Fix T002 (review L1): when the dialog closes itself, focus goes to the row's action button. `UsersPage.tsx`,
+- [X] T013 Fix T002 (review L1): when the dialog closes itself, focus goes to the row's action button. `UsersPage.tsx`,
   `UsersPage.reviewers.spec.tsx`, UISPEC S29.
 - [ ] T014 Fix T001 (review L5): the whole row is dimmed while entries load, with no hover colour. `AuditTable.tsx`,
   `AuditLogPage.spec.tsx`, UISPEC S38.

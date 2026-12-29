@@ -121,7 +121,7 @@ export function UsersPage() {
   const { email: me, canAddReviewers = false } = useCurrentUser()
   // Manifest v2 (spec 023, spec 044): users have no auto-add manifest, so the page loads users only.
   const result = useAsync(async () => ({ users: await api.users.list() }), [api])
-  // After a deactivation or a reactivation the row stays, its action now the opposite one: once the list has reloaded,
+  // After a deactivation or a reactivation (or a languages dialog that closed itself) the row stays, its action now the opposite one: once the list has reloaded,
   // focus goes back to that row's action button. Once only: a later load (after "Try again") leaves focus alone. And
   // only if focus is still on that button or nowhere: an admin who moved on while the list reloaded keeps their place.
   const actions = useRef(new Map<string, HTMLButtonElement>())
@@ -201,7 +201,10 @@ export function UsersPage() {
       if (!isOpen()) throw e
       const now = users?.find((u) => u.id === user.id && u.status === 'active' && isReviewer(u.role))
       if (!now) {
-        // No reviewer to go on with: returning closes the dialog.
+        // No reviewer to go on with. The dialog closes, and as the row's "Change languages" may be gone, focus goes to its
+        // action; both in one update, so that focus is free by then.
+        setLanguagesOf(null)
+        setChanged({ email: user.email })
         toast.show(`Languages of ${user.email} not saved: ${errorMessage(e)}`, 'error')
         return
       }

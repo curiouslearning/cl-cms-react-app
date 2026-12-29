@@ -1398,7 +1398,8 @@ was changed meanwhile. The languages shown are the ones they have now; choose ag
 made since the dialog opened are dropped. The change can be the admin's own: an earlier save that went on after "Cancel",
 or one whose answer was lost. When the row already shows it, the save is not even sent. That also happens when one of the reviewer's languages was deleted meanwhile, which is then no longer offered; a
 deleted language they did not have is left out of what is saved. When they are no longer an active reviewer, or the list
-cannot be loaded again, the dialog closes and a message says "Languages of <email> not saved: <reason>". A save goes on
+cannot be loaded again, the dialog closes and a message says "Languages of <email> not saved: <reason>"; focus goes to the
+row's action button, or stays on "Change languages" when the row still has it. A save goes on
 after "Cancel", but closes no dialog opened since and leaves its ticks alone; if it fails, the same message says so.
 Known limit: while a dialog is open, a screen reader does not reach the page behind it, the messages included. This
 page is the one place an outside reviewer is let in: nobody is one until an admin adds them, and none is to be added
