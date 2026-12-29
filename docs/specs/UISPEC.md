@@ -116,6 +116,7 @@ navigation landmark named "Sections" with the groups below, in this order. Label
 | Games | Content versions | `/inventory` | Inventory box | all roles |
 | Games | Upload content | `/upload` | Upload file | all roles |
 | Release | Manifests | `/manifests` | List | all roles |
+| Release | Groups | `/groups` | Groups (three people) | all roles |
 | Release | Publish | `/publish` | Publish | all roles |
 | Advanced (collapsible) | MCP & developer tools | `/tokens` | Key | all roles |
 | Advanced (collapsible) | Users | `/users` | People | admin only |
@@ -1232,7 +1233,10 @@ the games staying on screen.
   and "Couldn't save the name and description: <reason>" in it.
 - "Delete manifest" asks "Delete <manifest>?" ("Its games list goes with it. Language manifests aren't affected.",
   destructive "Delete"); toast "Manifest deleted"; the list drops it, and the page goes to `/manifests` with focus on
-  the manifests list (unless the person chose another manifest while the delete ran: then the address stays). A
+  the manifests list (unless the person chose another manifest while the delete ran: then the address stays). A manifest
+  groups list stays (Git Issue #65), with an alert in the panel until the next change: "This manifest wasn't deleted:
+  groups get it. Take it away from each one first. A closed group must be reopened for that." and a list named "Groups
+  that get this manifest", each a link to S41. A
   language manifest offers no delete (the API refuses it).
 - Every change sends the version shown. When someone else changed the manifest first, the error toast says "Someone
   else changed this manifest. It was loaded again, so check it and try again." and the page reads it again (and the
@@ -1461,6 +1465,69 @@ is chosen, and the choice is not remembered).
 - AC3. Given an asset reviewer, then no games show; given a game reviewer, then no assets show.
 - AC4. Given more than 50 assets, when "Next" is pressed, then the next 50 show and "Next" keeps focus.
 
+### S41. Groups (`src/features/groups/components/GroupsPage.tsx`, `GroupList.tsx`, `GroupPage.tsx`, `GroupDialogs.tsx`)
+
+**Route:** `/groups` and `/groups/:id` (one page, two panels). **Who:** all roles; changes for editors. **Serves:**
+R-64 (Git Issue #65, F15, slice 1).
+
+Header: h1 "Groups", "Which content a pilot or a study gets, language by language. Everyone else gets the normal
+content.", and for editors "New group". In every state a note under it: "Groups don't reach phones yet. You can prepare
+them here, but nothing on this page changes what any phone gets." Contributors also see "Contributors have read-only
+access to groups."
+
+Two panels as on S36: the list, and the group of `/groups/:id` or "Choose a group from the list." (not shown when there
+are none). Below `lg` one shows at a time, and the group has "All groups" back. The page never scrolls sideways; the
+table of a group scrolls in its own region.
+
+**List:** "Search groups by name or code", then a navigation "Groups list": each group a link with its name, a grey chip
+"Closed" when closed, and "<code> · Normal content in every language" or "<code> · Own content in <n> language(s)". Open
+ones first, then by name (the API's order). `aria-current` marks the selected one.
+
+| State | Visible |
+|---|---|
+| Loading | "Loading…" in the panel that loads |
+| Error | "Couldn't load the groups: <message>" or "Couldn't load the group: <message>", each with "Try again" (named "Try again: load the groups" / "load the group") |
+| Empty | "There are no groups yet." |
+| No match | "No group matches "<text>"." |
+| Unknown id | "This group doesn't exist. Check the address, or choose a group from the list."; the list stays |
+
+**Group** (a region named by its h2, the group's name, with the chip "Closed" when closed): "Code" and the code with
+"Copy code" (toast "Code copied", or "Couldn't copy the code. Select it and copy it yourself."), "Version <n> · changed
+<local time> by <who>", the description, then "What this group gets": a table in the region "Languages with their own
+content" with "Language", "Manifest" (a link to S37), "Purpose", "State" and, for editors on an open group, "Actions";
+under it "Every other language gets the normal content." With none: "This group has no manifests, so it gets the normal
+content in every language."
+
+- "New group": "Name", "Description (optional)", "Code", "Create group" and "Cancel". The first two have the hint "Don't
+  enter names, phone numbers or device ids of the people in the group."; the code has "Lower-case letters, digits and
+  hyphens, such as pilot-north. Phones will hold it, so it can never be changed or used again, even after the group is
+  closed." Checked before sending: "Give the group a name.", "A code is 3 to 32 lower-case letters, digits and single
+  hyphens, such as pilot-north." A refusal stays in the dialog: "Another group, open or closed, has the code "<code>".
+  Choose another one." or "Couldn't create the group: <reason>". The new group opens.
+- "Give a manifest": the select "Manifest" with every study, pilot and other manifest the group does not list, "<language>
+  (<code>): <name> (<purpose>, <state>)"; when the group has one for that language, "It takes the place of "<name>",
+  which the group has for <language> now."; "Give manifest". Nothing chosen: "Choose a manifest." None left: "There is no
+  study, pilot or other manifest left to give. Make one first." with "Go to Manifests". Toast "Manifest given".
+- "Take away" (named "Take away <manifest>") asks "Take <manifest> away?" ("The group gets the normal content in
+  <language> again. The manifest itself stays.", destructive "Take away"); toast "Manifest taken away"; focus goes to
+  "Give a manifest".
+- "Edit name and description": "The code <code> stays as it is.", the two fields with the hint, "Save"; nothing changed
+  sends nothing; toast "Name and description saved".
+- "Close group" asks "Close <group>?" ("Its manifests stay listed. It takes no other change until it is reopened, and its
+  code stays taken.", "Close group"); toast "Group closed". A closed group offers only "Reopen group", which asks nothing;
+  toast "Group reopened". Focus goes to the other of the two.
+- Every change sends the version on screen. When someone else changed the group: the error toast "Someone else changed
+  this group. It was loaded again, so check it and try again.", and the group and the list are read again. Any other
+  refusal is "Couldn't <action>: <reason>", in the dialog when one is open, else in a toast.
+
+- AC1. Given anyone signed in, when they open "Groups", then every group shows, open ones first, and the note says that
+  groups don't reach phones yet.
+- AC2. Given an editor, when they make a group and give it a manifest, then the group lists the language with it.
+- AC3. Given a group with a manifest for a language, when another of that language is chosen, then the dialog says which
+  one it takes the place of before it is given.
+- AC4. Given a closed group, then its code and manifests stay and only "Reopen group" is offered.
+- AC5. Given a contributor, then everything shows and only "Copy code" is offered.
+
 ### S38. Audit log (`src/features/audit-log/components/AuditLogPage.tsx` and siblings)
 
 **Route:** `/audit-log` (under "Advanced"). **Who:** admin (others get S6). **Serves:** R-54 (Git Issue #171).
@@ -1470,7 +1537,7 @@ removed." The page only reads: it has no action on an entry.
 
 **Filters** (a `FilterBar`), each keeping the others and going back to page 1: "Person" ("Anyone", then every user by
 email, a deactivated one followed by "(deactivated)"); "Kind of record" ("Any kind of record", "Languages", "Library and
-UI text", "Game library", "Engines and slugs", "Content versions", "Asset requirements", "Manifests", "Publish", "MCP
+UI text", "Game library", "Engines and slugs", "Content versions", "Asset requirements", "Manifests", "Groups", "Publish", "MCP
 tokens", "Users"); "From" and "To", two days in the reader's time zone, both included, in the years 2000 to 2100. A day
 still being typed changes nothing, and left unfinished the field shows the day in use again. At the end of the row, a
 status text "Showing X of N · Page p of q", of the entries on screen: the page before while the next one loads. When the
@@ -1636,7 +1703,7 @@ upload-only tokens. They can reserve slugs and upload on S26.
 
 ### 7.5 Focus and accessibility (R-46)
 
-- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx`, `a11y.library.spec.tsx`, `a11y.forms.spec.tsx` and the three per-role files `src/app/a11y.<role>.spec.tsx` check: 25 URLs for each role (S23, S25, S36 and an S34 language with no versions among them), S37 opened from S36
+- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx`, `a11y.library.spec.tsx`, `a11y.forms.spec.tsx` and the three per-role files `src/app/a11y.<role>.spec.tsx` check: 28 URLs for each role (S23, S25, S36, S41 with an open and a closed group, and an S34 language with no versions among them), S37 opened from S36
   for each role (the dialogs "New manifest", "Name and description" and "Title of <game>" and the delete confirmation
   are checked in the manifests feature's own specs), the
   editor forms, Users and Audit log for one role, dialogs, the drawer and "Advanced" open. S24 is checked as an editor
@@ -1689,6 +1756,7 @@ named in each section. Strings that several places share, or that map codes to s
 | `src/features/publish/model/previewWords.ts` | S27 preview wording |
 | `src/features/manifests/model/manifestWords.ts` | S36 and S37 purposes, parts, game problems, shipping and check chips, the cross-check notice; `manifestList.ts` S36's groups; `deliveredAssets.ts` S37's asset card |
 | `src/features/inventory/components/useDeleteVersion.ts` | S20's delete confirmations and the pinned-version message |
+| `src/features/groups/components/*.tsx`, `model/groupWords.ts`, `model/groupCode.ts` | S41 |
 | `src/features/audit-log/model/entryText.ts` | S38 actions, kinds of record, outcomes and how a change was made |
 | `src/features/review/components/*.tsx` | S39, inline |
 | `src/features/home/model/homeWords.ts` | S35 counts, attention items, app problems, Publish card lines, readiness cells and status words |
@@ -1731,6 +1799,7 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 | S26 Upload content | Yes | Yes | Yes (engine settings locked once set) | No |
 | S36 Manifests | Yes | Yes | View | No |
 | S37 Manifest | Yes | Yes | View | No |
+| S41 Groups | Yes | Yes | View | No |
 | S27 Publish | Yes | Yes | View | No |
 | S28 MCP & developer tools | Yes (+ All tokens) | Yes | Yes (upload-only) | No |
 | S29 Users | Yes | S6 | S6 | No |
@@ -1766,6 +1835,7 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 | Switch a game on or off, retitle or reorder it in a manifest | S37 | Yes | Yes | No |
 | Create a study, pilot or other manifest | S36 | Yes | Yes | No |
 | Rename or describe a manifest; delete a study, pilot or other one | S37 | Yes | Yes | No |
+| Create, rename, describe, close or reopen a group; give it a manifest or take it away | S41 | Yes | Yes | No |
 | Publish, roll back | S27 | Yes | Yes | No |
 | Refresh preview, check again | S27 | Yes | Yes | Yes |
 | Create upload-only token | S28 | Yes | Yes | Yes |

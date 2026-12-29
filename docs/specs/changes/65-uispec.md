@@ -1,0 +1,1 @@
+- George Dzavashvili — Groups (Git Issue #65, slice 1): new screen S41 with its note that groups do not reach phones yet, Groups in the Release group of the menu, the groups S37 names when it refuses a delete, the kind of record "Groups" on S38, and the visibility tables.
