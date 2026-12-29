@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.41 (Git Issue #39) · **Last updated:** 2026-12-29
-**Trace targets:** PRD v0.30 (R-01…R-51) · UISPEC v0.35 · TESTSPEC v0.43
+**Status:** v0.42 (Git Issue #181) · **Last updated:** 2026-12-29
+**Trace targets:** PRD v0.30 (R-01…R-51) · UISPEC v0.36 · TESTSPEC v0.44
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -1116,6 +1116,16 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   before a change between staff and reviewer, both ways.
 - Every role change sends `expectedRole`, the role the row showed; the API answers 409 when the user has another (Git
   Issue #61). After any failed role change, and after a 404 or 409 on the languages, the list loads again.
+- After that 404 or 409, `saveLanguages` hands the open dialog the reloaded reviewer (Git Issue #181). The dialog starts
+  its ticks again from any new `user` object, and asks for the languages again only when the reviewer's differ
+  (`LanguageChoice` is keyed on them). A row whose role or languages are no longer those the dialog opened with goes the
+  same way without sending the update; the lists are still read. With no active reviewer in the answer, or no answer, the page shows a toast, closes the
+  dialog and asks for the focus as after a deactivation (`setChanged`). Once the dialog was cancelled out of (`onSave`'s
+  `isOpen`), the error is passed on as it came: the API's or, when "Cancel" was pressed while the languages were read and the row
+  was already out of date, the page's own "This reviewer was changed meanwhile."; with no active reviewer in the answer, `setChanged` takes the
+  focus that was lost with "Change languages" to the row's action button. `ReviewLanguagesDialog` calls `onClose` or shows an
+  error only while it is mounted, and otherwise shows a toast. `languagesOf` is a copy of the row's user made at each
+  opening, so a save left over from an earlier opening never changes the dialog open now.
 - `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the decoder ignores the field the API still
   sends until #45.
 
@@ -1136,7 +1146,9 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 - `AuditLogPage` keeps what a person has just opened (`OpenRequest`): the panel moves focus to the heading after a
   keyboard pick and scrolls it into view when the panel is stacked under the list, and then uses the pick up
   (`onShown`), so an entry the address opens, Back and Forward included, does neither. While a page loads, an entry not
-  among the rows still on screen shows as loading. Closing finds the row's button by `data-audit-entry`; the buttons
+  among the rows still on screen shows as loading, and those rows open nothing (`AuditTable`'s `loading`; Git Issue
+  #181): they may belong to another page or other filters than the address's, so an entry picked there would not be among
+  the ones that arrive. Closing finds the row's button by `data-audit-entry`; the buttons
   that go away once pressed move focus to the filter group first.
 - The previous page stays, marked busy, while the next loads; the page number shown is worked out from the answer's
   `offset` (`pageAt`). The people come from `users.list()`; its failure leaves the entries usable.
@@ -1489,3 +1501,4 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): `expectedRole` and the reload on the Users page (23), the mock's live games (27) and the refreshed contract snapshot.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): `expectedReviewLanguages` on the Users page (23) and the refreshed contract snapshot.
 - 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): 13 adds the recordings' list and the note sent with an upload, the client's table names the new call, and the mock keeps every recording that was served.
+- 2026-12-29 — George Dzavashvili — Four fixes from the 29 Dec release review (Git Issue #181): section 23 on the languages dialog after a 404 or 409 and after Cancel, and section 23.1 on the rows that open nothing while entries load.

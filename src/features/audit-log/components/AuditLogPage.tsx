@@ -95,6 +95,7 @@ export function AuditLogPage() {
                   <AuditTable
                     result={result}
                     page={page}
+                    loading={list.status === 'loading'}
                     onPage={(next) => show({ ...view, page: next, entry: null })}
                     filtered={isFiltered(view)}
                     onFirstPage={() => showFromFilters({ ...view, page: 1, entry: null })}

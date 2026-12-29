@@ -27,6 +27,7 @@ export function mockTokens(rt: MockRuntime): TokensApi {
         if (input.permission === 'edit' && rt.user?.role === 'contributor') {
           throw new ApiError('Contributors can only create upload tokens', 403)
         }
+        const createdAt = rt.nowIso()
         const token = `crmcp_${randomHex(48)}`
         const record = {
           id: newId(rt.db, 'tok'),
@@ -34,8 +35,8 @@ export function mockTokens(rt: MockRuntime): TokensApi {
           name,
           permission: input.permission,
           last4: token.slice(-4),
-          createdAt: rt.nowIso(),
-          expiresAt: tokenExpiry(rt.nowIso()),
+          createdAt,
+          expiresAt: tokenExpiry(createdAt),
         }
         rt.db.tokens.push(record)
         return { token, record }
