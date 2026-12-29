@@ -27,15 +27,13 @@ function matching(all: readonly Summary[], rule: RequirementRule): Summary[] {
 
 /** An item against a rule, as far as the mock checks: its recording and its length. It does not count a word's stones. */
 function checked(a: Summary, rule: RequirementRule) {
-  const fails = (type: 'audioRequired' | 'maxTextLength', severity?: 'blocking') =>
+  const blockedBy = (type: 'audioRequired' | 'maxTextLength') =>
     rule.validations.some(
-      (v) => v.type === type && (severity === undefined || v.severity === severity) && (v.type === 'audioRequired' ? a.audioState === 'missing' : v.type === 'maxTextLength' && [...letters.segment(a.text)].length > v.max),
+      (v) => v.type === type && v.severity === 'blocking' && (v.type === 'audioRequired' ? a.audioState === 'missing' : v.type === 'maxTextLength' && [...letters.segment(a.text)].length > v.max),
     )
-  return {
-    passes: !fails('audioRequired', 'blocking') && !fails('maxTextLength', 'blocking'),
-    // A recording cannot make an item pass whose text is too long.
-    needsRecording: fails('audioRequired') && !fails('maxTextLength', 'blocking'),
-  }
+  const [silent, tooLong] = [blockedBy('audioRequired'), blockedBy('maxTextLength')]
+  // A recording cannot make an item pass whose text is too long, and a rule that only warns passes the item without one.
+  return { passes: !silent && !tooLong, needsRecording: silent && !tooLong }
 }
 
 /** What a game's rules ask for: how many more items, and which a recording helps. A rule already met needs no recording. */

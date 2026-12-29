@@ -80,6 +80,12 @@ describe('mock recording worklist (Git Issue 41, API DEVSPEC section 42)', () =>
     expect((await long.api.library.worklist('en')).games.find((game) => game.appId === long.appId)).toMatchObject({ short: 3, toRecord: 0 })
   })
 
+  it('needs no recording that a rule only warns about', async () => {
+    const { api, appId } = await withList([{ ...rule('word', 10), validations: [{ type: 'audioRequired', severity: 'warning' }] }])
+    expect((await api.library.worklist('en', { neededBy: 'any' })).total).toBe(0)
+    expect((await api.library.worklist('en')).games.find((game) => game.appId === appId)).toMatchObject({ short: 7, toRecord: 0 })
+  })
+
   it('says which recording waits for review, not a picture', async () => {
     const { api, controls } = createMockApi({ signedInAs: 'user' })
     const draft = controls.db.mediaDrafts[0]
