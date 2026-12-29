@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.45 (Git Issue #178) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.31 · DEVSPEC v0.43 · UISPEC v0.37
+**Status:** v0.46 (Git Issue #40) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.32 · DEVSPEC v0.44 · UISPEC v0.38
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,18 +102,18 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 138 | 1540 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 139 | 1566 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 26 | 224 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 101 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 31 | 353 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 31 | 355 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 31 | 406 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 31 | 414 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 132 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **288** | **2962** |
+| **Total** | | **289** | **2998** |
 | Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 191 |
 
 Checks outside Jest:
@@ -218,6 +218,8 @@ and concurrency above (section 12).
   (constitution). These are written by hand and not checked by any test.
 
 ## 7. Current pass count
+
+**The full gates of Git Issue #40's branch `40-asset-review-status`, 2026-12-30.** `CI=true npm run verify` at `ba0db30`, after the second review's findings and the merge of `develop` with Git Issue #181, in the gate container (`node:22-bookworm-slim`): 289 suites, 6733 tests, all pass; 139.12 kB of the 150 kB startup budget. The commit after it changes only documents.
 
 **Gates on a person's access in the audit log's panel (Git Issue #178, `specs/178-audit-access-panel`), in the gate container, 2026-12-30.** `node:22-bookworm-slim`, `git` installed, a fresh `node_modules`: `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size), after the review's fixes and before the commit of this entry, all passing: 288 suites and 6699 tests; coverage (floor 80%) statements 94.62%, branches 87.66%, functions 96.93%, lines 96.31%; initial JS 139.04 kB gzip (budget 150 kB). The branch adds 8 blocks and removes none.
 
@@ -945,3 +947,4 @@ of these checks has a matching R-id.
 - 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): section 19 adds `AssetRecordings.spec.tsx`, the shared `media-file.spec.tsx` and `LanguagesPage.spec.tsx` (the refusal for a language with recordings) gain cases, sections 13, 14, 19 and 20 count the new cases of the client, the mock and the panels, and section 32 adds R-60.
 - 2026-12-29 — George Dzavashvili — Four fixes from the 29 Dec release review (Git Issue #181): section 29 counts eight more blocks in `UsersPage.reviewers.spec.tsx` (its deleted-language case now deletes a real language) and section 31.3 one more in `AuditLogPage.spec.tsx`, sections 14 and 18 say what the changed cases check, and section 7 has the branch's full run.
 - 2026-12-30 — George Dzavashvili — Audit log, a person's access (Git Issue #178): section 13 counts two more blocks in the HTTP `auditLog.spec.ts` and section 14 one more in the mock's, section 31.3 three more in `AuditLogPage.spec.tsx` and two in `entryText.spec.ts`, section 13 names the contract snapshot's new source, and section 7 has the branch's full run.
+- 2026-12-30 — George Dzavashvili — Review status of library items and recordings, the web part (Git Issue #40, `specs/040-asset-review-status`): section 19 adds `AssetReviews.spec.tsx`, sections 13, 14 and 19 count the new cases of the client, the mock, the page and the recordings, and section 32 adds R-61.
