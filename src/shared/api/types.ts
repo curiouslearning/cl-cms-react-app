@@ -641,6 +641,45 @@ export interface LibrarySummary {
   readonly latestSnapshotId: string | null
 }
 
+/** Git Issue 41: the types with recordings of their own (a phoneme's is its letters' sounds'), in the worklist's order. */
+export const RECORDED_TYPES = ['grapheme', 'syllable', 'word', 'sentence'] as const
+export type RecordedType = (typeof RECORDED_TYPES)[number]
+
+/** A game switched on in the language, and what it still needs. */
+export interface WorklistGame {
+  readonly appId: string
+  readonly title: string
+  readonly status: LanguageAppCheckStatus
+  /** Why the check couldn't run; null otherwise. */
+  readonly message: string | null
+  /** Items of the whole worklist this game needs recorded. */
+  readonly toRecord: number
+  /** Items its rules ask for beyond what the library has; an upper bound when rules overlap. */
+  readonly notInLibrary: number
+}
+
+/** A library item that is not fully recorded. */
+export interface WorklistItem {
+  readonly id: string
+  readonly key: string
+  readonly type: RecordedType
+  readonly text: string
+  readonly gloss: string | null
+  readonly pronunciation: string | null
+  readonly neededBy: readonly { readonly appId: string; readonly title: string }[]
+  readonly pendingMediaDrafts: number
+  /** A letter's unrecorded sounds, each one recording to upload (`[]`: no sound yet); null for every other type. */
+  readonly sounds: readonly { readonly id: string; readonly phoneme: PhonemeRef }[] | null
+}
+
+/** What still needs a recording in a language: what a game needs first, then by type and text. */
+export interface RecordingWorklist extends Page<WorklistItem> {
+  readonly languageCode: string
+  /** Items per type in the whole worklist, whatever the filter. */
+  readonly counts: Readonly<Record<RecordedType, number>>
+  readonly games: readonly WorklistGame[]
+}
+
 export interface LibrarySnapshot {
   /** `<languageCode>-<YYYY-MM-DD>.<n>` */
   readonly id: string

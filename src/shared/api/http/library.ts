@@ -1,7 +1,7 @@
 import type { LibraryApi, LibraryQuery } from '../CmsApi'
 import { LIBRARY_PAGE_SIZE } from '../types'
 import { array } from './decode'
-import { createdSnapshot, libraryDecoders, librarySnapshot, librarySnapshotDetail, librarySummary, page } from './libraryDto'
+import { createdSnapshot, libraryDecoders, librarySnapshot, librarySnapshotDetail, librarySummary, page, recordingWorklist } from './libraryDto'
 import { usage } from './schemaDto'
 import type { Transport } from './transport'
 
@@ -44,6 +44,15 @@ export function httpLibrary(transport: Transport, baseUrl: string): LibraryApi {
       }),
     acceptMediaDraft: (id) => transport.request('POST', `${draftPath(id)}/accept`, mediaDraft),
     discardMediaDraft: (id) => transport.request('POST', `${draftPath(id)}/discard`, mediaDraft),
+    worklist: (language, query = {}) =>
+      transport.request('GET', `/api/languages/${encodeURIComponent(language)}/worklist`, recordingWorklist, {
+        query: {
+          ...(query.type === undefined ? {} : { type: query.type }),
+          ...(query.neededBy === undefined ? {} : { neededBy: query.neededBy }),
+          limit: String(query.limit ?? LIBRARY_PAGE_SIZE),
+          ...(query.offset === undefined ? {} : { offset: String(query.offset) }),
+        },
+      }),
     audioVersions: (id) => transport.request('GET', `${assetPath(id)}/audio-versions`, audioVersions),
   }
 }

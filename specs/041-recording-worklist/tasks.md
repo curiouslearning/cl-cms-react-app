@@ -15,7 +15,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(041-record
 
 ## Phase 1: Foundational
 
-- [ ] T001 The client: `Worklist` types in `src/shared/api/types.ts`, `LibraryApi.worklist`, `http/library.ts`,
+- [X] T001 The client: `Worklist` types in `src/shared/api/types.ts`, `LibraryApi.worklist`, `http/library.ts`,
   `mock/worklist.ts`, a fixture and the refreshed contract snapshot. Tests: `http/library.spec.ts`,
   `http/createHttpApi.spec.ts`, `src/test/contractFixtures.spec.ts`, `mock/worklist.spec.ts`.
 

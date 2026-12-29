@@ -82,7 +82,7 @@ function soundView(db: MockDb, sound: SoundRecord): SoundView {
 }
 
 /** Every live asset of a language, as the registry lists it. */
-function entries(db: MockDb, language: string, only?: AssetType): Entry[] {
+export function entries(db: MockDb, language: string, only?: AssetType): Entry[] {
   const out: Entry[] = []
   const want = (type: AssetType) => only === undefined || only === type
   const summaryOf = (base: Omit<LibraryAssetSummary, 'usedByApps' | 'pendingMediaDrafts'>, targets: readonly Target[]) => ({
@@ -490,7 +490,8 @@ export function libraryCounts(db: MockDb, language: string): LibrarySummary['cou
   return { grapheme: count('grapheme'), phoneme: count('phoneme'), syllable: count('syllable'), word: count('word'), sentence: count('sentence') }
 }
 
-export function mockLibrary(rt: MockRuntime): LibraryApi {
+/** All but the worklist, which also reads the games (`worklist.ts`). */
+export function mockLibrary(rt: MockRuntime): Omit<LibraryApi, 'worklist'> {
   return {
     summary: (language) =>
       rt.call('signed-in', () => {
