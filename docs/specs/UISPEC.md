@@ -1525,8 +1525,8 @@ content in every language."
 - "Take away" (named "Take away <manifest>") asks "Take <manifest> away?" ("The group gets the normal content in
   <language> again. The manifest itself stays.", destructive "Take away"); toast "Manifest taken away"; focus goes to
   "Give a manifest".
-- "Edit name and description": "The code <code> stays as it is.", the two fields with the hint, "Save"; nothing changed
-  sends nothing; toast "Name and description saved".
+- "Edit name and description": "The code <code> stays as it is.", the two fields with the hint, "Save"; both are saved
+  without the spaces around them, as in "New group"; nothing changed sends nothing; toast "Name and description saved".
 - "Close group" asks "Close <group>?" ("Its manifests stay listed. It takes no other change until it is reopened, and its
   code stays taken.", "Close group"); toast "Group closed". A closed group offers only "Reopen group", which asks nothing;
   toast "Group reopened". Focus goes to the other of the two.

@@ -100,6 +100,8 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
 - [X] T022 A code longer than 32 characters is refused with the rule, no longer cut while it is typed or pasted. UISPEC S41.
   Test: `GroupsPage.spec.tsx`.
 
+- [X] T023 The description is trimmed when it is edited, as when a group is made. UISPEC S41. Test: `GroupPage.spec.tsx`.
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T013 last. Nothing runs in parallel: the page's

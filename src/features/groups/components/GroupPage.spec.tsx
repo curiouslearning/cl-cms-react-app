@@ -140,6 +140,21 @@ describe('GroupPage: name and description (Git Issue 65, US1)', () => {
     expect(await api.groups.get(group.id)).toMatchObject({ name: 'Pilot schools, north 2', description: 'Eleven schools.', version: group.version + 2 })
   })
 
+  it('saves the description without the spaces around it, and sends nothing when only those were added', async () => {
+    const { api, group } = await open()
+    const update = jest.spyOn(api.groups, 'update')
+    let dialog = await edit()
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Description (optional)' }), '  ')
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(update).not.toHaveBeenCalled()
+    dialog = await edit()
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Description (optional)' }), ' Then twenty. ')
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(update).toHaveBeenCalledWith(group.id, { name: group.name, description: 'Ten schools, first term. Then twenty.' }, group.version)
+  })
+
   it('stays open while it saves, whatever asks it to close', async () => {
     const { api, group } = await open()
     const dialog = await edit()

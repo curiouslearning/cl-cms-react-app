@@ -161,13 +161,14 @@ function EditGroupForm({ group, onClose, onSave }: EditGroupProps) {
       setError('Give the group a name.')
       return
     }
-    if (name.trim() === group.name && description === group.description) {
+    const change = { name: name.trim(), description: description.trim() }
+    if (change.name === group.name && change.description === group.description) {
       onClose()
       return
     }
     setSaving(true)
     setError(null)
-    const refused = await onSave({ name: name.trim(), description })
+    const refused = await onSave(change)
     if (refused !== null) {
       setError(refused)
       setSaving(false)
