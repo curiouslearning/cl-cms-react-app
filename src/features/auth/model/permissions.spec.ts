@@ -53,7 +53,7 @@ describe('permissions', () => {
     ])
     expect(labels('user')).not.toContain('Users')
     expect(labels('user')).not.toContain('Audit log')
-    expect(labels('contributor')).toHaveLength(11)
+    expect(labels('contributor')).toHaveLength(12)
   })
 })
 

@@ -69,6 +69,9 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
 
 - [ ] T013 `src/test/contract/openapi-schemas.json` is taken again from the API branch, so it names the commit.
 
+- [X] T014 `src/features/auth/model/permissions.spec.ts` counts the Groups entry for a contributor. T002 was committed
+  with this one test failing; its gate line is wrong about that.
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T013 last. Nothing runs in parallel: the page's
