@@ -139,6 +139,8 @@ function ReviewForm({ assetId, versionId, what, onSaved }: Omit<ReviewHistoryPro
   const [gone, setGone] = useState(false)
   const { busy, error, setError, run } = useFormAction()
 
+  const needsComment = state === 'problemFound'
+
   /** What was said about the last try no longer holds once a field changes. */
   const edited = () => {
     setMissing(null)
@@ -148,7 +150,7 @@ function ReviewForm({ assetId, versionId, what, onSaved }: Omit<ReviewHistoryPro
   const submit = (event: FormEvent) => {
     event.preventDefault()
     const text = comment.trim()
-    const problem = text !== '' || (state !== '' && state !== 'problemFound') ? null : state === '' ? 'Choose a state or write a comment' : 'Say what the problem is'
+    const problem = text !== '' || (state !== '' && !needsComment) ? null : state === '' ? 'Choose a state or write a comment' : 'Say what the problem is'
     setMissing(problem)
     if (problem !== null) {
       commentBox.current?.focus()
@@ -205,9 +207,10 @@ function ReviewForm({ assetId, versionId, what, onSaved }: Omit<ReviewHistoryPro
             edited()
           }}
           aria-invalid={missing ? true : undefined}
-          aria-describedby={missing ? `${id}-missing` : undefined}
+          aria-required={needsComment || undefined}
+          aria-describedby={missing ? `${id}-missing` : needsComment ? `${id}-needed` : undefined}
         />
-        {missing ? <ErrorText id={`${id}-missing`}>{missing}</ErrorText> : null}
+        {missing ? <ErrorText id={`${id}-missing`}>{missing}</ErrorText> : needsComment ? <Muted id={`${id}-needed`}>Problem found needs a comment</Muted> : null}
       </Field>
       {error ? <ErrorText>{error}</ErrorText> : null}
       {gone ? (

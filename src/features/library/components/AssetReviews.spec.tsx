@@ -161,6 +161,20 @@ describe('AssetDetail: review status (Git Issue 40)', () => {
     expect((await section()).queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('says before the save that Problem found needs a comment', async () => {
+    open('e')
+    await press('Review: e')
+    const state = (await section()).getByRole('combobox', { name: 'State' })
+    const comment = (await section()).getByRole('textbox', { name: 'Comment' })
+    expect(comment).not.toBeRequired()
+    await userEvent.selectOptions(state, 'problemFound')
+    expect(comment).toBeRequired()
+    expect(comment).toHaveAccessibleDescription('Problem found needs a comment')
+    await userEvent.selectOptions(state, 'aiChecked')
+    expect(comment).not.toBeRequired()
+    expect(comment).not.toHaveAccessibleDescription()
+  })
+
   it('gives a contributor the state and the history without names, and no form', async () => {
     open('a', { role: 'contributor' })
     await press('Show history: a')
