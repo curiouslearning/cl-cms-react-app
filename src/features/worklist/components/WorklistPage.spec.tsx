@@ -82,10 +82,20 @@ describe('WorklistPage: the list (Git Issue 41, US1)', () => {
     expect(c?.getByText('/s/')).toBeInTheDocument()
     // Only the sound whose recording waits says so.
     expect(c?.getAllByText('Draft waiting')).toHaveLength(1)
-    expect(c?.getByText('/s/').parentElement).toHaveTextContent('/s/Draft waiting')
+    expect(c?.getByText('/s/').parentElement?.parentElement).toHaveTextContent('/s/Draft waiting')
     expect(c?.getByText('No game')).toBeInTheDocument()
     expect(q?.getByText('No sound yet: add one in the library')).toBeInTheDocument()
     expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it("shows a sound's label as text in the language's script, with its IPA in brackets", async () => {
+    renderAnswer(answer([item('त', { type: 'grapheme', pendingDraft: null, sounds: [{ id: 's1', phoneme: { id: 'p1', label: 'त', ipa: 't̪' }, pendingDraft: false }] })]))
+    const row = within(await list()).getAllByRole('row')[1]
+    if (!row) throw new Error('No row')
+    const [, label] = within(row).getAllByText('त')
+    expect(label).toHaveAttribute('lang', 'en')
+    expect(within(row).getByText('t̪')).toHaveAttribute('lang', 'und-fonipa')
+    expect(label?.parentElement).toHaveTextContent('त [t̪]')
   })
 
   it('filters by kind and by game, in the address, from page 1', async () => {

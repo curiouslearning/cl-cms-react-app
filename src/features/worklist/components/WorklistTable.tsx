@@ -9,6 +9,7 @@ import { RouterLink } from '@/shared/ui/link'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
 import { KINDS, libraryPath } from '../model/worklistParams'
+import { SoundName } from './SoundName'
 import type { MissingRecording } from './UploadRecordingDialog'
 
 export interface WorklistTableProps {
@@ -49,7 +50,7 @@ export function WorklistTable({ items, language, onUpload }: WorklistTableProps)
             </TableCell>
             <TableCell>{KINDS[item.type].one}</TableCell>
             <TableCell>
-              <ToRecord item={item} onUpload={onUpload} />
+              <ToRecord item={item} lang={language.code} onUpload={onUpload} />
             </TableCell>
             <TableCell>{item.neededBy.length > 0 ? item.neededBy.map((game) => game.title).join(', ') : <Muted>No game</Muted>}</TableCell>
           </TableRow>
@@ -65,7 +66,7 @@ function DraftWaiting() {
 }
 
 /** The recordings an item lacks: a letter has one for each sound, every other item has one. */
-function ToRecord({ item, onUpload }: { readonly item: WorklistItem } & Pick<WorklistTableProps, 'onUpload'>) {
+function ToRecord({ item, lang, onUpload }: { readonly item: WorklistItem; readonly lang: string } & Pick<WorklistTableProps, 'onUpload'>) {
   const name = `Upload the recording of the ${KINDS[item.type].one.toLowerCase()} ${item.text}`
   const upload = (sound: MissingRecording['sound']) =>
     onUpload ? (
@@ -79,7 +80,7 @@ function ToRecord({ item, onUpload }: { readonly item: WorklistItem } & Pick<Wor
     <Stack sx={{ gap: 1 }}>
       {item.sounds.map((sound) => (
         <Row key={sound.id}>
-          <Phonetic>{sound.phoneme.label}</Phonetic>
+          <SoundName sound={sound} lang={lang} />
           {sound.pendingDraft ? <DraftWaiting /> : null}
           {upload(sound)}
         </Row>

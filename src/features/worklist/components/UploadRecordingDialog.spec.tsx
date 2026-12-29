@@ -52,6 +52,9 @@ describe('UploadRecordingDialog (Git Issue 41, US2)', () => {
   it("uploads a letter's recording onto the sound", async () => {
     const { mock, recording, onSaved } = await open('grapheme')
     const upload = jest.spyOn(mock.api.graphemes, 'uploadSoundAudio')
+    const description = screen.getByText(/^Letter/)
+    expect(within(description).getByText(recording.sound?.phoneme.label ?? '')).toHaveAttribute('lang', 'en')
+    expect(description).toHaveTextContent(`sound ${recording.sound?.phoneme.label ?? ''} [${recording.sound?.phoneme.ipa ?? ''}], in English`)
     const file = mp3()
     await user().upload(fileField(), file)
     await user().click(send())

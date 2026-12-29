@@ -4,7 +4,7 @@ import { useId, useState, type ChangeEvent, type FormEvent } from 'react'
 import { errorMessage, useApi, type CmsApi, type Language, type WorklistItem } from '@/shared/api'
 import { acceptFor, checkFile } from '@/shared/lib/media'
 import { Button } from '@/shared/ui/button'
-import { ContentText, Phonetic } from '@/shared/ui/content-text'
+import { ContentText } from '@/shared/ui/content-text'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
@@ -13,6 +13,7 @@ import { NoteField } from '@/shared/ui/note-field'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { KINDS } from '../model/worklistParams'
+import { SoundName } from './SoundName'
 
 /** One missing recording: an item's own, or that of one of a letter's sounds. */
 export interface MissingRecording {
@@ -109,7 +110,7 @@ export function UploadRecordingDialog({
             {sound ? (
               <>
                 {', sound '}
-                <Phonetic>{sound.phoneme.label}</Phonetic>
+                <SoundName sound={sound} lang={language.code} />
               </>
             ) : null}
             {`, in ${language.displayName}`}
