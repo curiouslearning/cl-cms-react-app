@@ -83,17 +83,21 @@ function soundView(db: MockDb, sound: SoundRecord): SoundView {
 }
 
 /**
- * Git Issue 40: what a review of the item is about, the fields the API's content fingerprint takes for each type: not a
- * word's pronunciation, which comes from its sounds, nor any recording, which has a state of its own.
+ * Git Issue 40: what a learner sees or hears described in an item, the fields of the API's review marker for each type: not
+ * its tags or notes, nor any recording, which has a state of its own.
  */
 function contentOf(db: MockDb, id: string): string {
   const of = (...fields: readonly unknown[]) => JSON.stringify(fields)
+  const spoken = ({ phoneme }: SoundView) => phoneme.ipa ?? phoneme.label
   const g = db.graphemes.find((x) => x.id === id)
-  if (g) return of(g.text, g.notes, g.image, soundsOf(db, id).map((s) => [s.id, s.phonemeId, s.sortOrder]))
+  if (g) return of(g.text, g.image, soundsOf(db, id).map((s) => [s.phonemeId, spoken(soundView(db, s))]))
   const p = db.phonemes.find((x) => x.id === id)
   if (p) return of(p.label, p.ipa)
   const w = db.words.find((x) => x.id === id)
-  if (w) return of(w.text, w.gloss, w.tags, w.segments)
+  if (w) {
+    const segments = w.segments.flatMap((soundId) => db.sounds.filter((s) => s.id === soundId)).map((s) => soundView(db, s))
+    return of(w.text, w.gloss, segments.map((s) => [s.id, s.graphemeText, spoken(s)]))
+  }
   const s = db.sentences.find((x) => x.id === id)
   if (s) return of(s.text, s.gloss)
   return of(db.syllables.find((x) => x.id === id)?.text)

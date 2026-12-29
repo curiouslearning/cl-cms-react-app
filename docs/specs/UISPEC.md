@@ -523,7 +523,8 @@ or an accepted draft. After a removal no recording is marked. There is no contro
 uploaded again. Each recording says its own review state in words and has its own review button ("Review status" below).
 
 **Review status** (Git Issue #40, R-61, `AssetReviews.tsx`, every role): the item's state in words, "Set <time>" once it was
-reviewed, and "Changed since its review" when the item's content changed after it (the state stays). Information only: what the
+reviewed, and "Changed since its review" when what a learner sees or hears described changed after it: text, gloss, picture, sounds, segments or pronunciation, not
+tags, notes or recordings (the state stays). Information only: what the
 apps get and what Publish ships do not depend on it. One button, with its expanded state, opens the history, read only then:
 "Review" ("Close review") for editors, "Show history" ("Hide history") for contributors, named for what it is about ("Review:
 cat", "Review: Version 2"). The history is newest first: the state, or "Comment" for a comment alone, the comment, and "By

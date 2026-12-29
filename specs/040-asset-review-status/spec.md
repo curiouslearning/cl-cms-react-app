@@ -54,7 +54,9 @@ the history show it.
    state and the history starts with the new entry.
 3. **Given** "Problem found" without a comment, or neither a state nor a comment, **When** they save, **Then** nothing is
    sent, and the form says what is missing at the field concerned.
-4. **Given** an item changed after its review, **When** it is shown, **Then** the panel says so beside the state.
+4. **Given** an item changed after its review, **When** it is shown, **Then** the panel says so beside the state. "Changed"
+   is content only (george, 29 December 2026; D8 of the API's spec): what a learner sees or hears described, a phoneme's IPA
+   in the letters and words that show it included; not tags, internal notes or recordings.
 5. **Given** a contributor, **When** they open the item, **Then** they read the state and the history without names, and
    cannot add to it.
 6. **Given** an entry a token made, **When** the history is read, **Then** the entry says it was made with a token.

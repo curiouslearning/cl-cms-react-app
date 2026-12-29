@@ -56,8 +56,10 @@ Each has its failing test first and its own commit; UISPEC and DEVSPEC change wi
 - [X] T019 (L7) DEVSPEC, the client's table: the tag of Git Issue #39 stands after its call
 - [X] T020 (L8) Missing tests: a double submit, a save that takes the row out of the filter and empties the last page, focus after
   the API's refusal
-- [ ] T021 The content marker of the API review (its M1): sent with every review, its 409 handled like the 404
-- [ ] T022 TESTSPEC counts, the test plan and the changelog
+- [X] T021 "Changed since its review" is content only (george, 29 December 2026; the API's D8): the mock follows the API's
+  marker, field by field
+- [ ] T022 The content marker of the API review (its M1): sent with every review, its 409 handled like the 404; the paged history
+- [ ] T023 TESTSPEC counts, the test plan and the changelog
 
 Not changed (L4): an API rolled back to before this change ignores the filter; `test-plan.md`, section 7.
 
