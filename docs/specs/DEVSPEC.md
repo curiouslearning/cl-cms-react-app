@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.44 (Git Issue #40) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.32 (R-01…R-51) · UISPEC v0.38 · TESTSPEC v0.46
+**Status:** v0.45 (Git Issue #182) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.32 (R-01…R-51) · UISPEC v0.39 · TESTSPEC v0.47
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -1059,11 +1059,17 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
 - **Preview** (R-33): per language and per app, with problems keeping apps out; "Refresh preview" reads it again.
 - **History and rollback** (R-34): 20 revisions per page with "Show more" (offset paging, duplicates removed by
   number). After an action the history is read again with as many rows as were shown (up to 200). Editors see "Roll
-  back to this" on published revisions other than the live one; a confirmation, then
+  back to this" on published revisions other than the live one, and on the live one too, with the reason, once the
+  history's newest revision has a higher number and is not published: that attempt may have left other files live (Git
+  Issue #182, `laterAttempt` in `src/features/publish/model/rollbackOutcome.ts`). The API and the sample data accept
+  that rollback, and refuse the live revision as `ROLLBACK_TARGET_LIVE` when it is the newest. The page first reads
+  `GET /live` and the newest history row again, and asks nothing when either number changed (`changedMeanwhile`) or the page is gone; the
+  API does not check the number the editor saw, so a publish after that check is not caught. A confirmation, then
   `POST /api/revisions/:n/rollback`. Rollback failures: `ROLLBACK_TARGET_NOT_PUBLISHED`, `ROLLBACK_TARGET_LIVE`,
   `NOT_FOUND` (404), plus the publish write codes. A banner shows when the live revision is a rollback.
-- One action (publish or rollback) at a time. The page does not poll a running publish; "Check again" reloads the
-  live status.
+- One action (publish or rollback) at a time, the check before a rollback included; a rollback also waits for the
+  reload after the last action. The page does not poll a running publish; "Check again" reloads the
+  live status and the history.
 - The CDN purge and the 60-second cache time are server behaviour (PRD R-32; API DEVSPEC).
 
 ## 22. Tokens: MCP & developer tools (R-04, R-38)
@@ -1527,3 +1533,4 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-29 — George Dzavashvili — Four fixes from the 29 Dec release review (Git Issue #181): section 23 on the languages dialog after a 404 or 409 and after Cancel, and section 23.1 on the rows that open nothing while entries load.
 - 2026-12-30 — George Dzavashvili — Audit log, a person's access (Git Issue #178): section 23.1 on `AuditChange.access`, how it is read and worded, what a person's history must ask for, and the mock's entries for changes of people, and section 8.1 on the contract snapshot.
 - 2026-12-30 — George Dzavashvili — Review status of library items and recordings, the web part (Git Issue #40, `specs/040-asset-review-status`): 13 adds the review state, its calls and its filter, the client's table names the three new calls, a review carries the content marker the panel read (409 `REVIEW_CONTENT_CHANGED`), the history is read as one page, and the mock keeps reviews with four seeded letters.
+- 2026-12-30 — George Dzavashvili — Rolling back to the live revision after a later attempt (Git Issue #182): section 21 says when the live revision has "Roll back to this" and when the rollback is refused as live, and what the page reads again before it asks.

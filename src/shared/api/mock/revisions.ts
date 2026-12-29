@@ -31,6 +31,14 @@ function toRevision({ error: _error, ...revision }: RevisionListItem): Revision 
   return revision
 }
 
+/** The running publish as the history lists it: the API stores its row when it starts (Git Issue 182). */
+function runningRow(db: MockDb): RevisionListItem[] {
+  const running = db.revisions.running
+  if (running === null) return []
+  const { number, startedBy, startedAt } = running
+  return [{ number, state: 'running', startedBy, startedAt, finishedAt: null, summary: null, warnings: [], rollbackOf: null, error: null }]
+}
+
 /** The live revision: the published one with the highest number (Git Issue 111 reads it too). */
 export function liveOf(db: MockDb): RevisionListItem | null {
   return db.revisions.list.reduce<RevisionListItem | null>(
@@ -224,7 +232,7 @@ export function mockRevisions(rt: MockRuntime): RevisionsApi {
     list: ({ limit, offset }) =>
       rt.call('signed-in', () => {
         readFailure('list')
-        const newestFirst = [...rt.db.revisions.list].sort((a, b) => b.number - a.number)
+        const newestFirst = [...runningRow(rt.db), ...rt.db.revisions.list].sort((a, b) => b.number - a.number)
         return { items: newestFirst.slice(offset, offset + limit), total: newestFirst.length, limit, offset }
       }),
     get: (number, options) =>
@@ -245,7 +253,9 @@ export function mockRevisions(rt: MockRuntime): RevisionsApi {
         if (found.state !== 'published' || db.revisions.files[String(target)] === undefined) {
           fail(409, 'ROLLBACK_TARGET_NOT_PUBLISHED', `Revision ${String(target)} was not published`, { number: target, state: found.state })
         }
-        if (liveOf(db)?.number === target) fail(409, 'ROLLBACK_TARGET_LIVE', `Revision ${String(target)} is already live`, { number: target })
+        // Git Issue 182, as the API: live with nothing attempted after it. A running publish is a later attempt too.
+        const newest = Math.max(db.revisions.running?.number ?? 0, ...db.revisions.list.map((r) => r.number))
+        if (newest === target) fail(409, 'ROLLBACK_TARGET_LIVE', `Revision ${String(target)} is already live`, { number: target })
         refuseWhileRunning()
         const number = nextNumber(rt)
         const startedAt = rt.nowIso()

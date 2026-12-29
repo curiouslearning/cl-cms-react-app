@@ -1,4 +1,4 @@
-import type { MissingFile, Revision } from '@/shared/api'
+import type { MissingFile, Revision, RevisionListItem } from '@/shared/api'
 import type { RollbackError } from '@/shared/api/revisionErrors'
 
 import { countsOf, describeFailure, UNCHANGED, type FailureView } from './publishOutcome'
@@ -39,6 +39,64 @@ export function rolledBackSummary(revision: Revision): string {
   const counts = countsOf(revision)
   const target = revision.rollbackOf === null ? '' : ` to revision ${String(revision.rollbackOf)}`
   return `Rolled back${target} as revision ${String(revision.number)}${counts ? `: ${counts}` : ''}.`
+}
+
+/**
+ * The newest attempt made after the live revision, or null (Git Issue 182). Such an attempt, whatever its state, may
+ * have left other files live, so the live revision can be rolled back to. `newestFirst` starts with the newest revision;
+ * when that one is published it is live itself, and `liveNumber` is out of date.
+ */
+export function laterAttempt(newestFirst: readonly RevisionListItem[], liveNumber: number | null): RevisionListItem | null {
+  const newest = newestFirst[0]
+  if (newest === undefined || newest.state === 'published' || liveNumber === null) return null
+  return newest.number > liveNumber ? newest : null
+}
+
+/**
+ * Why the live revision has "Roll back to this", shown with the button; while the attempt runs, why it waits. `running`
+ * is the number the live status names: past the API's 10-minute limit it names none, though the row still says running.
+ */
+export function laterAttemptReason(attempt: RevisionListItem, running: number | null): string {
+  const n = String(attempt.number)
+  if (attempt.number === running) return `Revision ${n} is still running.`
+  return `Revision ${n} was attempted after this one and may have left other files live. Roll back to put this revision's files back.`
+}
+
+/** The same in the "Live revision" card, while the live revision's own row is further down the history than is loaded. */
+export function laterAttemptHint(attempt: RevisionListItem, liveNumber: number, running: number | null): string {
+  if (attempt.number === running) return laterAttemptReason(attempt, running)
+  return `Revision ${String(attempt.number)} was attempted after this one and may have left other files live. To roll back to revision ${String(liveNumber)}, use "Show more revisions" in the history until it shows.`
+}
+
+/** What the confirmation says; `attempt` is the later attempt when the target is the live revision, else null. */
+export function rollbackDescription(target: RevisionListItem, attempt: RevisionListItem | null): string {
+  const n = String(target.number)
+  const counts = countsOf(target)
+  const why = attempt === null ? '' : `Revision ${String(attempt.number)} was attempted after revision ${n} and may have left other files live. `
+  return `${why}App users get revision ${n} again${counts ? ` (${counts})` : ''}, as a new revision. The CMS content does not change.`
+}
+
+/** What a rollback is decided on: the live revision's number and the newest attempt's (Git Issue 182). */
+export interface RevisionNumbers {
+  readonly live: number | null
+  readonly newest: number | null
+}
+
+const NOT_ASKED = { since: null, missing: [], missingApps: [], live: 'unknown', liveText: null } as const
+
+/** Why the page doesn't ask to confirm: something was published or attempted since it was read. Null when nothing was. */
+export function changedMeanwhile(seen: RevisionNumbers, now: RevisionNumbers): RollbackFailureView | null {
+  if (seen.live === now.live && seen.newest === now.newest) return null
+  const what =
+    seen.live === now.live
+      ? `Revision ${String(now.newest)} was started meanwhile.`
+      : `The live content changed meanwhile: revision ${String(now.live)} is live now.`
+  return { ...NOT_ASKED, headline: `${what} Nothing was rolled back.`, next: 'Check the live revision and the history, then choose again.' }
+}
+
+/** The page couldn't read what is live before asking to confirm. */
+export function notChecked(message: string): RollbackFailureView {
+  return { ...NOT_ASKED, headline: "What is live now couldn't be read, so nothing was rolled back.", next: message }
 }
 
 type Words = Pick<FailureView, 'headline' | 'next'>

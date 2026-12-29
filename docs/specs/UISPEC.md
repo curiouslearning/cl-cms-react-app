@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.38 (Git Issue #40) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.32 (R-01 to R-51) · DEVSPEC v0.44 · TESTSPEC v0.46
+**Status:** v0.39 (Git Issue #182) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.32 (R-01 to R-51) · DEVSPEC v0.45 · TESTSPEC v0.47
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -1323,13 +1323,30 @@ never "in production".
 **"History"** (`RevisionHistory.tsx`): a list "Revisions" with status chips "Published" (green), "Failed" (red),
 "Running" (blue) and "Live" (purple), paged; editors see "Roll back to this" on older published revisions.
 
+The live revision has it too once a later publish or rollback was attempted and did not succeed (Git Issue #182), under
+the note "Revision <n> was attempted after this one and may have left other files live. Roll back to put this
+revision's files back.", which also describes the button. While the live status names that attempt as running, the note is
+"Revision <n> is still running." and the button is disabled. An attempt that stopped without an outcome is no longer
+named after the API's 10-minute limit: its row keeps the "Running" chip, and the live revision has the button with the
+first note. When the live revision is further down the history than is loaded, the "Live
+revision" card tells editors: "Revision <n> was attempted after this one and may have left other files live. To roll
+back to revision <m>, use "Show more revisions" in the history until it shows."
+
+"Roll back to this" reads the live revision and the newest attempt again before it asks, with "Publish" and every "Roll
+back to this" disabled meanwhile and the last outcome's message gone. When either changed, no confirmation opens and the
+page shows the current data (the outcomes below); if that reload fails too and the button goes, the focus moves to the
+"Live revision" heading. Nothing opens once the editor has left the page. After an action, "Roll back to this" stays
+disabled until the history shows it.
+
 | Outcome | Visible |
 |---|---|
 | Publish confirm | "Publish to app users?" with "<n> languages and <m> apps will be live. It takes a few seconds." and "Publish" |
 | Published | "Published revision <n>: <n> languages, <m> apps." plus "Devices may take a few minutes to see the change." when relevant |
 | Publish failed | A headline and a next step from `src/features/publish/model/publishOutcome.ts` (for example "A publish by <who> is already running." / "Wait for it to finish."; "The content storage couldn't be reached." / "Try again in a minute."), with missing files and warnings listed |
-| Rollback confirm | "Roll back to revision <n>?" with "App users get revision <n> again (<counts>), as a new revision. The CMS content does not change." and "Roll back" |
+| Rollback confirm | "Roll back to revision <n>?" with "App users get revision <n> again (<counts>), as a new revision. The CMS content does not change." and "Roll back". For the live revision it starts with "Revision <m> was attempted after revision <n> and may have left other files live." |
 | Rolled back | "Rolled back to revision <n> as revision <m>: <counts>." |
+| Changed meanwhile | "The live content changed meanwhile: revision <n> is live now. Nothing was rolled back." or "Revision <n> was started meanwhile. Nothing was rolled back.", then "Check the live revision and the history, then choose again." |
+| What is live couldn't be read | "What is live now couldn't be read, so nothing was rolled back." and the error's message |
 | Rollback failed | Headline and next step from `src/features/publish/model/rollbackOutcome.ts`, with missing apps |
 | Live is a rollback | Amber note "App users have revision <n> again. The next Publish publishes the current CMS data, including whatever the rollback undid." |
 
@@ -1342,6 +1359,11 @@ never "in production".
 - AC4. Given a running publish, when the page shows, then it names who started it, Publish is disabled, and "Check
   again" reads the status again.
 - AC5. Given the page, when it renders, then no delivery banner and no CMS/PUBLIC labels are shown.
+- AC6. Given an editor and a history whose newest revision is a failed attempt after the live revision, when the page
+  shows, then the live revision has "Roll back to this" with the reason; when the live revision is the newest, it has
+  neither.
+- AC7. Given a colleague's publish lands after the page was read, when an editor presses "Roll back to this", then no
+  confirmation opens, nothing is rolled back, and the page says that the live content changed and shows it.
 
 ### S28. MCP & developer tools (`src/features/tokens/components/TokensPage.tsx`, `TokenRevealDialog.tsx`)
 
@@ -1897,3 +1919,4 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-29 — George Dzavashvili — Four fixes from the 29 Dec release review (Git Issue #181): S38's rows open nothing while another page or a filter's entries load (AC6), S29's languages dialog goes on from the reviewer as they are now after a conflict and a cancelled save touches no other dialog and says when it failed, and S7's delete question and tooltip no longer say the language has no content.
 - 2026-12-30 — George Dzavashvili — Audit log, a person's access (Git Issue #178): S38's panel says what a change to a person's access was, with the role and languages before and after, and its closing sentence now speaks of the entry's own change, with another wording where these values are kept (AC7).
 - 2026-12-30 — George Dzavashvili — Review status of library items and recordings, the web part (Git Issue #40, `specs/040-asset-review-status`): S10 adds the "Review" column and filter, the "Review status" section with its history and the editors' form, each recording's own state, and AC7; a review is about the content on the panel, so an item that changed or went meanwhile is said in a sentence with "Reload".
+- 2026-12-30 — George Dzavashvili — Rolling back to the live revision after a later attempt (Git Issue #182): S27 offers "Roll back to this" on the live revision with the reason, the confirmation says it too, and the page reads what is live again before it asks; AC6 and AC7 are new.
