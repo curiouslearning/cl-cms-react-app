@@ -958,7 +958,8 @@ cards and a note.
   exist". People are ids and roles, as the API sends no name or email. `published` is the newest Publish that sent the
   version, with its languages: snapshot (a link to `/library/snapshots/:id`), review-state counts and `record: null` for
   "not recorded". The API lists the items only for one language, so a version sent in several reads them with `langCode`
-  and `revision` when "Show the <n> library items" is pressed. The Publish page shows the warning
+  and `revision` when "Show the <n> library items" is pressed. That answer holds them all; the table shows 50 at a time with
+  the shared `PagerButton` (`src/shared/ui/pager-button.tsx`), asking for nothing more. The Publish page shows the warning
   `PROVENANCE_NOT_RECORDED` in the API's words, as it shows any other.
 - No link leads to the requirements screens from here; they are reached from the activity library (section 17.1).
 - Not built in the web app, by decision (#78, 2026-12-28): removing superseded versions after a preview (part of R-19).

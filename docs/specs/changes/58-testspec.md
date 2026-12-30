@@ -1,0 +1,1 @@
+- George Dzavashvili — Sections 13, 15 and 22: 5 blocks added, none removed, for the paged library items, the shared `pager-button.spec.tsx` and the mock's refusal to delete a language with snapshots (Git Issue #58, after the review).

@@ -1239,7 +1239,8 @@ with "Try again".
   per language: "Games", "Library snapshot" (a link to S45; "None: these games used no library item"), "Review states
   then" (a chip per state with its number; "No items"), or "Not recorded" for both. "Show the <n> library items" / "Hide
   …" opens a table: the item's key, its review state then (", changed since" when it had changed after the review), each
-  recording's version and state, and the audio fingerprint ("No audio").
+  recording's version and state, and the audio fingerprint ("No audio"). It shows 50 items at a time, with "Previous", "Next"
+  and "<first> to <last> of <n>" under it when there are more.
 - Never sent: h2 "Not published", "No Publish has sent this version yet."
 
 - AC1. Given an uploaded version, then the page shows the uploader's id and role, the time and the checksum.
