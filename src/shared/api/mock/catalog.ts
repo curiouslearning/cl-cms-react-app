@@ -1,7 +1,7 @@
 import type { ContentApi, LanguagesApi, SessionApi, SlugsApi, UploadsApi } from '../CmsApi'
 import { ApiError } from '../errors'
 import { signInWithGoogle } from '../googleSignIn'
-import type { DeleteVersionResult, InventoryItem, ItemKind, Orientation, RequirementsUploadNotice, SchemaUploadNotice, SignInMethod } from '../types'
+import type { DeleteVersionResult, InventoryItem, ItemKind, Orientation, RequirementsUploadNotice, SchemaUploadNotice, SignInMethod, VersionProvenance } from '../types'
 import type { LanguageDirection, LanguageScript } from '../types'
 import { LANGUAGE_DIRECTIONS, LANGUAGE_SCRIPTS, LANGUAGE_STATUSES, ORIENTATIONS } from '../types'
 import {
@@ -22,6 +22,8 @@ import { allowedTransitionsOf } from './languageStatus'
 import { appContentUsage } from './apps'
 import { MOCK_FIREBASE_CONFIG, type FakeGoogle } from './fakeGoogle'
 import { ensureLanguageManifests } from './gameManifests'
+import { fingerprint } from './library'
+import { shippedVersion } from './revisions'
 import { lexiconUsage } from './lexicon'
 import { badRequest, notFound, SLUG_PATTERN, type MockRuntime } from './runtime'
 
@@ -248,6 +250,17 @@ export function mockContent(rt: MockRuntime): ContentApi {
         ensureLanguageManifests(rt.db, rt.nowIso())
         return [...rt.db.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((i) => toInventoryItem(rt.db, i))
       }),
+    item: (itemId) => rt.call('signed-in', () => toInventoryItem(rt.db, findItem(rt.db, itemId))),
+    // Git Issue 58: people are ids and roles only.
+    provenance: (itemId, options = {}) =>
+      rt.call('signed-in', (): VersionProvenance => {
+        const { id, createdAt, uploadedBy, uploadedRole, sha256 } = findItem(rt.db, itemId)
+        const userId = [...rt.db.users, ...rt.db.removedUsers].find((u) => u.email === uploadedBy)?.id ?? null
+        return {
+          origin: { uploadedAt: createdAt, uploadedBy: uploadedBy === null ? null : { userId, role: uploadedRole ?? null }, sha256: sha256 ?? null },
+          published: shippedVersion(rt.db, id, options),
+        }
+      }),
     engines: () => rt.call('signed-in', () => [...rt.db.engines].sort((a, b) => a.slug.localeCompare(b.slug))),
     setOrientation: (engineSlug, orientation) =>
       rt.call('editor', () => {
@@ -375,6 +388,9 @@ function addItem(
     versionNotes: versionNotes.trim(),
     createdAt: rt.nowIso(),
     uploadedBy: rt.actor(),
+    ...(rt.user ? { uploadedRole: rt.user.role } : {}),
+    // A stand-in with a checksum's shape: the mock never reads the ZIP.
+    sha256: fingerprint(`${file.name}:${String(file.size)}`),
   }
   rt.db.items.push(record)
   return toInventoryItem(rt.db, record)

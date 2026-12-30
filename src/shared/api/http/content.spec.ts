@@ -19,6 +19,20 @@ describe('HTTP content (US2)', () => {
     expect(fake.only()).toMatchObject({ method: 'GET', path: '/api/content-items', query: {} })
   })
 
+  it('reads one version, and what it was made from in one language (Git Issue 58)', async () => {
+    const { fake, content } = setup({
+      [`GET /api/content-items/${id}`]: { json: fx.contentItemJson },
+      [`GET /api/content-items/${id}/provenance`]: { json: fx.contentItemProvenanceJson },
+    })
+    await expect(content.item(id)).resolves.toMatchObject({ id, version: 3 })
+    const { origin, published } = fx.contentItemProvenanceJson
+    const { kind: _kind, snapshotId: _snapshot, ...uploaded } = origin
+    await expect(content.provenance(id, { revision: 4, langCode: 'sw' })).resolves.toEqual({ origin: uploaded, published })
+    expect(fake.calls.at(-1)).toMatchObject({ method: 'GET', query: { revision: '4', langCode: 'sw' } })
+    await content.provenance(id)
+    expect(fake.calls.at(-1)).toMatchObject({ query: {} })
+  })
+
   it('lists engines from GET /api/engines', async () => {
     const { content } = setup({ 'GET /api/engines': { json: [fx.engineJson] } })
     await expect(content.engines()).resolves.toEqual([expect.objectContaining({ slug: 'wordgarden', orientation: 'landscape' })])

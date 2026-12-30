@@ -151,6 +151,8 @@ export const seedIds = {
   mediaDraft: seedUuid(9, 1),
   /** Git Issue 62: the seeded review that is late, an editor's. */
   reviewAssignment: seedUuid('b', 1),
+  /** Git Issue 58: the first game's engine, which the live revision sends in two languages. */
+  publishedVersion: itemId(0),
 } as const
 
 /** A short silent WAV (8 kHz, 8-bit, mono, 0.05 s) as a `data:` URL: the seeded draft's recording. */
@@ -627,6 +629,7 @@ export function defaultSeed(): MockDb {
         '1': [itemId(0), itemId(2)],
         '3': ITEMS.flatMap((seed, index) => (seed.status === 'production' ? [itemId(index)] : [])),
       },
+      provenance: {},
       preview: null,
       readFailures: { preview: null, list: null },
       running: null,
