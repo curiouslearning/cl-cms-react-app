@@ -110,7 +110,13 @@ The reviewer answers item by item.
 ## Choices made while building
 
 - The menu item sits in "Language library", as only library items can be assigned in slice 1.
+- The list opens on "Assigned to me" for every admin and editor, also for one with nothing assigned: it then offers "Show
+  everyone's".
 - An item's questions are answered together: "Save and next" needs all of them, which is what makes an item done.
-- What was written stays while the reader moves between items, and is lost only when they leave the page and say so.
+- What was written stays while the reader moves between items, and is lost only when they leave the page and say so. It
+  lives in the open page only: nothing half answered is stored.
 - After an item changed, its answers not sent are cleared and the comments stay: an answer was about the old content.
+- "Your comment is kept" is said only when there was one, and no comment of a check that can't be answered any more counts.
+- While answers are saved the item stays: no other one opens and the fields can't be changed.
+- `answeredBy` is read from the API and no page shows it yet.
 - The change dialog after a 409 keeps the typing and the page is read again when it closes.

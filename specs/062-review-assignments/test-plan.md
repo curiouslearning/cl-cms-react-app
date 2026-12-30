@@ -30,11 +30,13 @@
 | Story | Acceptance criterion | Spec file and test |
 | --- | --- | --- |
 | US1 | AC1, AC2 the form, the count, the new assignment | `AssignmentsPage.spec.tsx` "counts the items, assigns the range…" |
+| US1 | AC2 what was left out | `AssignmentsPage.spec.tsx` "says that %i were left out" |
 | US1 | AC3 at its field, the typing kept | `AssignmentsPage.spec.tsx` "names what is missing…", "shows the API's refusal…" |
 | US2 | AC1, AC2 the questions, the next item | `AssignmentPage.spec.tsx` "asks about the text and the recording…" |
 | US2 | AC3 the comment | `AssignmentPage.spec.tsx` "needs an answer to each question…" |
 | US2 | AC4 an item that changed | `AssignmentPage.spec.tsx` "loads an item that changed again…" |
 | US2 | AC5 deleted or removed | `AssignmentPage.spec.tsx` "lets a deleted item only be skipped…", `answers.spec.ts` |
+| US2 | AC5 an answered recording removed | `AssignmentPage.spec.tsx` "does not stop the other checks…" |
 | US2 | AC6 cancelled meanwhile | `AssignmentPage.spec.tsx` "shows what was written when…" |
 | US3 | AC1 the reader's own first | `AssignmentsPage.spec.tsx` "opens on the reader's own…" |
 | US3 | AC2 the filters | `AssignmentsPage.spec.tsx` "shows everyone's…", `assignmentParams.spec.ts` |
@@ -49,6 +51,8 @@
 | Nothing assigned; nothing matches; a page past the end; a failed list | `AssignmentsPage.spec.tsx` |
 | Nothing to assign in the range's kind | `AssignmentsPage.spec.tsx` |
 | An address of no assignment, or that is no id | `AssignmentPage.spec.tsx` |
+| Typing, choosing another item or submitting again while answers are saved | `AssignmentPage.spec.tsx` |
+| 500 items: the keyboard, the scrolling, the rendering | `ItemList.spec.tsx` |
 | Skipping after "Yes" or "Problem" | `AssignmentPage.spec.tsx`, `answers.spec.ts` |
 | Long titles at 375 px | Browser (section 6) |
 
@@ -83,3 +87,5 @@ from end to end.
 - The API's part must be released first: without it the pages can't load.
 - The list has 500 items at most in one assignment, all rendered; not measured on a slow phone.
 - A dialog can't be closed while its request hangs, as no request of the web client has a time limit (as in #65).
+- Follow-up: the "Previous" and "Next" links under a list are written out in several features and could move to `src/shared/ui`, as the
+  form dialog and the titled panel did (first review, Low 1).
