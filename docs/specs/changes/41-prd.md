@@ -1,0 +1,1 @@
+- George Dzavashvili — R-63: the recording worklist shows what is still to be created for the games, and an editor adds it from there (Git Issue #41, slice 3, `specs/191-worklist-placeholders`).

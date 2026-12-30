@@ -94,7 +94,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-59 | Outside reviewers sign in with limited access: an asset reviewer reads text, pictures and recordings, a game reviewer the published games (what is live, not what staff changed since), in their languages only; an admin adds them and picks the languages, only where the server's `REVIEWERS_ENABLED` is on (off by default) | `review`, `users`, `auth` |
 | R-61 | An item and each of its recordings has a review state (Not reviewed, AI checked, Native reviewed, Problem found): staff see it, its history and a filter; editors set it or comment. Information only | `library` |
 | R-62 | Anyone signed in (contributors included) tries a gameplay document in its game from the app page ("Launch"), disabled with a reason when the app would get nothing | `apps` |
-| R-63 | Recording worklist: what still needs a recording in a language, what a game needs first, with what each game still needs; editors upload a recording, or record it in the browser, straight onto the item | `worklist` (reached from `library`) |
+| R-63 | Recording worklist: what still needs a recording in a language, what a game needs first, with what each game still needs and what is still to be created for it, which editors add there; editors upload a recording, or record it in the browser, straight onto the item | `worklist` (reached from `library`) |
 | R-64 | Groups: a pilot, a study or one arm of it gets its own manifest in a language, everything else is the normal content; editors create, describe, give, take away, close and reopen; nothing reaches phones yet | `groups`; `manifests` (a manifest a group lists is not deleted) |
 
 Notes on what is partly built in the web app, as found while writing these specs:
@@ -152,8 +152,10 @@ Notes on what is partly built in the web app, as found while writing these specs
   recording, by kind and by game, and what each game switched on there still needs: a game whose
   requirements are met needs no recording. An editor's upload takes a note and
   becomes the item's served recording (R-60); it is a chosen file, or one recorded with the microphone in the browser, in
-  WebM or Ogg, as the browser makes it. Not built: placeholders for the items a new game needs (the page only counts
-  them), until the product owner decides what one is, and recording elsewhere than on this page. The API's part releases first.
+  WebM or Ogg, as the browser makes it. What a game asks for
+  and the library does not have shows as lines "to be created", from which an editor creates the real item in the library. A line
+  is worked out from the games' rules, never stored or published (the product owner's choice). Not built: recording
+  elsewhere than on this page. The API's part releases first.
 - R-56: the content form (Git Issue #120) shows a document's pending drafts as a note and a shown draft as a
   read-only "Draft, not live" region where editors accept or discard it; the contents table marks a document with a
   draft, and the version history names each draft's status. Not built: one list of every draft across the apps, and
