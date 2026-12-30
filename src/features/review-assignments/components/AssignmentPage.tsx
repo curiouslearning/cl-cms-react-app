@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import { useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useRef, useState, type MouseEvent } from 'react'
 import { useParams } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
@@ -12,8 +12,8 @@ import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LocalTime } from '@/shared/ui/local-time'
 import { LoadState, PageHeader } from '@/shared/ui/page'
-import { panelSx } from '@/shared/ui/panel'
 import { StatusChip } from '@/shared/ui/status-chip'
+import { TitledPanel } from '@/shared/ui/titled-panel'
 import { useToast } from '@/shared/ui/toast-context'
 import { useLeaveGuard, useUnsavedChanges } from '@/shared/ui/unsaved-changes-context'
 
@@ -56,21 +56,21 @@ function Loaded({ id }: { readonly id: string }) {
   const result = useAsync(() => api.reviewAssignments.get(id), [api, id])
   if (result.status === 'loading') {
     return (
-      <Panel title="Review assignment">
+      <TitledPanel title="Review assignment">
         <LoadState />
-      </Panel>
+      </TitledPanel>
     )
   }
   if (result.status === 'error') {
     return (
-      <Panel title="Review assignment">
+      <TitledPanel title="Review assignment">
         {isNotFound(result.error) || (result.error instanceof ApiError && result.error.status === 400) ? (
           // Trying again can't help: the address holds no id (400) or no assignment has it.
           <Muted>This review assignment doesn&apos;t exist. Check the address, or choose one from the list.</Muted>
         ) : (
           <LoadFailure message={`Couldn't load the review assignment: ${errorMessage(result.error)}`} onRetry={result.reload} retryLabel="Try again: load the review assignment" />
         )}
-      </Panel>
+      </TitledPanel>
     )
   }
   return (
@@ -88,24 +88,6 @@ function Loaded({ id }: { readonly id: string }) {
         )
       }
     />
-  )
-}
-
-function Panel({ title, chip, actions, children }: { readonly title: string; readonly chip?: ReactNode; readonly actions?: ReactNode; readonly children: ReactNode }) {
-  const headingId = useId()
-  return (
-    <Box component="section" aria-labelledby={headingId} sx={{ ...panelSx, p: 2.5, mb: 2, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 1.5 }}>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 1.5 }}>
-        <Box sx={{ flex: '1 1 260px', minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-          <Typography component="h2" variant="h2" id={headingId} sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-            {title}
-          </Typography>
-          {chip}
-        </Box>
-        {actions}
-      </Box>
-      {children}
-    </Box>
   )
 }
 
@@ -145,8 +127,8 @@ function AssignmentView({
   const merge = (saved: ReviewAssignment) => onChanged((now) => ({ ...now, ...saved }))
 
   return (
-    <>
-      <Panel
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
+      <TitledPanel
         title={assignment.title}
         chip={<StatusChip tone={STATE_TONES[state]}>{STATE_LABELS[state]}</StatusChip>}
         actions={editable && state !== 'cancelled' ? <AssignmentActions assignment={assignment} onSaved={merge} reload={reload} /> : null}
@@ -167,7 +149,7 @@ function AssignmentView({
         {reviewer !== null && !reviewer.canReview ? <Typography variant="body2">{`${reviewer.email} can no longer review. ${editable && state !== 'cancelled' ? 'Give the rest to someone else.' : ''}`}</Typography> : null}
         {answering || state === 'cancelled' ? null : <Muted>Only the person it is assigned to can answer.</Muted>}
         {state === 'cancelled' ? <Muted>It was cancelled, so it takes no more answers. The review statuses already set stay.</Muted> : null}
-      </Panel>
+      </TitledPanel>
       {current ? (
         <Box
           sx={(theme) => ({
@@ -216,6 +198,6 @@ function AssignmentView({
           />
         </Box>
       ) : null}
-    </>
+    </Box>
   )
 }

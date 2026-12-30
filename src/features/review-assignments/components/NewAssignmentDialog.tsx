@@ -21,6 +21,7 @@ import { loadPickableLanguages } from '@/shared/hooks/usePickableLanguages'
 import { REVIEW_LABELS } from '@/shared/lib/reviewLabels'
 import { Button } from '@/shared/ui/button'
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { FormDialog } from '@/shared/ui/form-dialog'
 import { Input } from '@/shared/ui/input'
 import { ErrorText, FieldGrid, Muted } from '@/shared/ui/layout'
 import { LoadFailure } from '@/shared/ui/load-failure'
@@ -30,7 +31,7 @@ import { useToast } from '@/shared/ui/toast-context'
 
 import { CHECKLIST_LABELS, KINDS } from '../model/assignmentWords'
 import { refusalOf, TITLE_MAX, type FormProblem } from '../model/formProblem'
-import { DueField, FormDialog, FormField, ReviewerField } from './AssignmentForm'
+import { DueField, FormField, ReviewerField } from './AssignmentForm'
 
 const FIELDS = ['language', 'selection', 'selection.from', 'selection.to', 'checklist', 'reviewerId', 'dueOn', 'title'] as const
 

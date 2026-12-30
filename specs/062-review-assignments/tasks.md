@@ -49,7 +49,7 @@ One High, six Medium and eight Low findings on the web half. Paths are under `sr
 
 - [X] T012 (High) "All review assignments" asks before it discards answers not saved, through `useLeaveGuard()`, and leaves
   modified clicks alone. Tests: `AssignmentPage.spec.tsx`, inside `UnsavedChangesProvider`. (US2)
-- [ ] T013 (Low 1) `FormDialog` and the titled panel move to `src/shared/ui` and serve Groups, Manifests and this feature.
+- [X] T013 (Low 1) `FormDialog` and the titled panel move to `src/shared/ui` and serve Groups, Manifests and this feature.
   Tests: `form-dialog.spec.tsx`, `titled-panel.spec.tsx`, `ManifestsPage.spec.tsx`.
 - [ ] T014 (Medium 6) The focus goes to the assignment's `h2` after it was cancelled, after it was made, and when a refused
   save makes the page read only. Tests: `AssignmentPage.spec.tsx`. (FR-007)

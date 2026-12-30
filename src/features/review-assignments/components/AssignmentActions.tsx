@@ -7,6 +7,7 @@ import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { useConfirm } from '@/shared/ui/confirm-context'
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { FormDialog } from '@/shared/ui/form-dialog'
 import { Input } from '@/shared/ui/input'
 import { ErrorText } from '@/shared/ui/layout'
 import { LoadFailure } from '@/shared/ui/load-failure'
@@ -14,7 +15,7 @@ import { LoadState } from '@/shared/ui/page'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { refusalOf, TITLE_MAX, type FormProblem } from '../model/formProblem'
-import { DueField, FormDialog, FormField, ReviewerField } from './AssignmentForm'
+import { DueField, FormField, ReviewerField } from './AssignmentForm'
 
 export interface AssignmentActionsProps {
   readonly assignment: ReviewAssignment

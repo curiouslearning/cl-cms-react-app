@@ -1,22 +1,12 @@
 import type { ComponentProps, ReactNode } from 'react'
 
 import type { AssignableReviewer } from '@/shared/api'
-import { Dialog, DialogContent } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ErrorText, Field, Muted } from '@/shared/ui/layout'
 import { NativeSelect } from '@/shared/ui/native-select'
 
 /** What the new and the change form share (Git Issue 62). */
-
-/** A dialog around a form. While it saves nothing closes it, so its answer is always seen. */
-export function FormDialog({ saving, onClose, children }: { readonly saving: boolean; readonly onClose: () => void; readonly children: ReactNode }) {
-  return (
-    <Dialog open onOpenChange={(next) => !next && !saving && onClose()}>
-      <DialogContent showCloseButton={!saving}>{children}</DialogContent>
-    </Dialog>
-  )
-}
 
 interface FormFieldProps {
   readonly id: string
