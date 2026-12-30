@@ -5,6 +5,8 @@ export const loadLibrary = () => import('@/features/library')
 export const loadWorklist = () => import('@/features/worklist')
 // Git Issue #43: the parent app's UI text.
 export const loadUiText = () => import('@/features/ui-text')
+// Git Issue 62: the review assignments.
+export const loadReviewAssignments = () => import('@/features/review-assignments')
 export const loadInventory = () => import('@/features/inventory')
 export const loadUpload = () => import('@/features/upload')
 export const loadTokens = () => import('@/features/tokens')

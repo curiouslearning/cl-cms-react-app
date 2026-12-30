@@ -23,7 +23,7 @@ They are T012 to T021 of the API repository's `specs/062-review-assignments/task
 
 ## Phase 2: User stories
 
-- [ ] T002 [US3] The list page S42: menu item, route, chunk, icon, prefetch; the filters in the address, the states and
+- [X] T002 [US3] The list page S42: menu item, route, chunk, icon, prefetch; the filters in the address, the states and
   the progress in words. Tests: `AssignmentsPage.spec.tsx`, `assignmentParams.spec.ts`, `assignmentWords.spec.ts`, the
   shell's specs, `src/test/a11y.tsx`. (FR-001, FR-002, FR-004)
 - [ ] T003 [US1] "New assignment" on S42; the review statuses' words move to `src/shared/lib/reviewLabels.ts`. Tests:

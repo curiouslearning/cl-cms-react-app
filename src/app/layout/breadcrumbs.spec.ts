@@ -8,6 +8,8 @@ describe('breadcrumbFor (spec 015, US2 scenario 5)', () => {
     ['/languages/new', ['Language library', 'Languages']],
     ['/library', ['Language library', 'Library']],
     ['/ui-text', ['Language library', 'UI text']],
+    // Git Issue 62: the review assignments and one of them.
+    ['/review-assignments', ['Language library', 'Review assignments']],
     ['/activity-library', ['Games', 'Activity library']],
     ['/apps', ['Games', 'Game library']],
     ['/apps/40000000-0000-4000-8000-000000000001/edit', ['Games', 'Game library']],

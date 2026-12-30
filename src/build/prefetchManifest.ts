@@ -21,6 +21,7 @@ export const PREFETCH_TARGETS: Readonly<Record<string, string>> = {
   '/languages': 'src/features/languages/index.ts',
   '/library': 'src/features/library/index.ts',
   '/ui-text': 'src/features/ui-text/index.ts',
+  '/review-assignments': 'src/features/review-assignments/index.ts',
   '/inventory': 'src/features/inventory/index.ts',
   '/upload': 'src/features/upload/index.ts',
   '/manifests': 'src/features/manifests/index.ts',
