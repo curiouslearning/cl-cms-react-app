@@ -1,0 +1,1 @@
+- George Dzavashvili — What is still to be created on the recording worklist (Git Issue #41, slice 3, `specs/191-worklist-placeholders`): section 31.5 with `model/toCreate.spec.ts`, the mock's `worklist.spec.ts`, `AddAssetDialog.spec.tsx` and R-63's coverage; no test is removed.
