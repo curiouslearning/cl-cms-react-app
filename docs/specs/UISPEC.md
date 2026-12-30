@@ -731,7 +731,9 @@ join." Fields: "Language" (the languages that can be picked), "Kind of item" (Le
 are 214 words to choose from, in the library's order, by text. One assignment holds at most 500." (or that there are
 none, or that they couldn't be counted, which stops nothing), "Reviewer" (active admins and editors, with "The CMS sends
 no message, so tell them."), "Due date" (from today, UTC) and "Title (optional)" ("Left empty, it is made from the
-language, the kind and the numbers.").
+language, the kind and the numbers."). When "Audio only" is chosen and the range has an item that changed since its review,
+a second polite line says "Some of these items changed since their last review. "Audio only" does not clear that: choose
+"Text and audio" or "Text only"."
 
 - "Assign" waits for the count while "To number" follows it. It checks what is missing or out of order first, and says it under the field, which takes the focus. What the
   API refuses is said the same way when it names a field of the form, else "Couldn't assign the review: <message>" above
@@ -773,7 +775,10 @@ question the reviewer chooses "Yes", "Problem" or "I can't check this" and may w
 
 - An item whose content, or a recording it asks about, changed after its review status was set says "This item changed
   since its last review. Check it as it is now." above the questions, until "Yes" or "Problem" is saved for what changed. A
-  question answered before the change stands without a choice, its comment kept, so the same answer can be given again.
+  question answered before the change stands without a choice, its comment kept, so the same answer can be given again;
+  "Save and next" with nothing written asks for it ("Choose an answer"). When no question of the checklist is about what
+  changed ("Audio only" and a changed text, "Text only" and a recording's status), the line is "This item changed since its last review
+  in a way this checklist does not ask about. It stays marked as changed for a review that does."
 - "Save and next" saves the questions that were answered; the others can wait for another day. A question that was written
   on needs an answer ("Choose an answer"), and a comment for "Problem" ("Say what the problem is") and "I can't check
   this" ("Say why you can't check it"); then nothing is sent, and the first field with a problem takes the focus. With
@@ -797,7 +802,10 @@ question the reviewer chooses "Yes", "Problem" or "I can't check this" and may w
   the answer given before. Any other refusal loads the assignment again and says "Couldn't save the answer: <message>". When
   it was cancelled or given to someone else meanwhile, the page becomes read only, the assignment's title takes the
   focus, and what was written shows as "Not saved: <answer>. <comment>".
-- What is written stays while another item is opened; leaving the page asks first (§7.3).
+- An answer not saved whose item changed while another one was open is cleared when the item is opened again, which says
+  "This item changed after you answered it, so your answer was cleared: look at it and answer again.", with "Your comment is
+  kept." when there was one.
+- What is written stays while another item is opened, but for that; leaving the page asks first (§7.3).
 - For everyone else the answers show in words with their comment and time, or "Not answered yet".
 
 **Change** (editors, not on a cancelled one): a dialog with "Title", "Due date" and "Reviewer"; the answers so far stay.

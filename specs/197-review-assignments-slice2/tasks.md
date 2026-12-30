@@ -29,4 +29,4 @@
 - [X] T012 Fix T002: a comment typed and taken out again leaves nothing to save: `ItemPanel.tsx`.
 - [X] T013 An answer not saved is cleared, and the item says so, when what it was about changed while another item was open
   (older than this slice): `ItemPanel.tsx`, `answers.ts`.
-- [ ] T014 The contract snapshot and the living documents after T010 to T013; `CHANGELOG.md` unchanged.
+- [X] T014 The contract snapshot and the living documents after T010 to T013; `CHANGELOG.md` unchanged.

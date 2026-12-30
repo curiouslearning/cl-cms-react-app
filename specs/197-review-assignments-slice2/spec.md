@@ -89,3 +89,6 @@ called slices 2 to 4.
 - **A line for the whole item**, not one per question: "This item changed since its last review. Check it as it is now."
 - **The dimmed "Previous" and "Next"** of the library and the audit log take the shared button's look (70% instead of 50%),
   which keeps their words readable.
+- **What a checklist cannot clear** (after the independent review): the item's mark stays and the line says so. "New
+  assignment" looks at the range for "Audio only" alone: the library's list has the item's own mark, not its recordings'.
+- **An answer not saved whose item changed** while another one was open is cleared, a chosen "I can't check this" too.

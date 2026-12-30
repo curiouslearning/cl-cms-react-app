@@ -481,7 +481,7 @@ branch `41-recording-worklist` with `develop` merged in, at `71ddfb97`, which ad
 and for Git Issue #65 from the API's branch `65-group-access-slice1` at `183fe800`, which adds the group schemas and the
 audit log's kind `group`; and for Git Issue #62 from the API's branch `62-review-assignments` at `2f781370`, which adds the
 review assignments' schemas and the kind `review-assignment`; then from its branch `62-review-assignments-gate` at
-`b300bdbc`, which adds the session's `canUseReviewAssignments`, and from `62-review-assignments-slice2` at `24e1d19a`, which
+`b300bdbc`, which adds the session's `canUseReviewAssignments`, and from `62-review-assignments-slice2` at `d4c4e128`, which
 adds an assigned item's and its recordings' `changedSince`). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
@@ -869,7 +869,10 @@ permission counts as off. The audit log's type filter still offers "Review assig
   check, "To do" or "Part done": the first of them opens with the page, and `nextOpenItem` goes from one to the next.
 - **Changed since its review**: `changedSince`, on the item and on each recording, is false when an API from before it
   leaves it out. `ItemPanel` clears the one a stored Yes or Problem was about. A check answered before the change shows no
-  choice, and what is chosen is a draft with `again`, so an equal answer is sent too.
+  choice, and what is chosen is a draft with `again`, so an equal answer is sent too; it counts as unanswered when the item is
+  saved. "New assignment" with "Audio only" reads the range from the library, 200 at a time, until an item has `changedSince`.
+- **A draft names what it is about** (`about`: the content marker, and the recording's version). When the item is read again
+  and is something else, its verdict is cleared and its comment stays, as after a 409 `REVIEW_CONTENT_CHANGED`.
 - **Cancelling** is offered until the assignment is done. The API decides: after its 409 the assignment is read again.
 - **The item list** (`ItemList`) can hold 500 rows: they are memoised with plain values, so a keystroke renders one row at
   most, and only one is a tab stop (roving `tabIndex`).
