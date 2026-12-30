@@ -44,6 +44,7 @@ import {
   type TokenPermission,
   type Word,
   type WordSegment,
+  type VersionProvenance,
 } from '../types'
 import {
   array,
@@ -59,6 +60,7 @@ import {
   type Decoder,
   withDefault,
 } from './decode'
+import { reviewState } from './libraryDto'
 import { contentVersionSource, contentVersionSummary, draftContentVersion, integer, liveContentVersion, outdatedReference, problem } from './schemaDto'
 
 const ITEM_KINDS: readonly ItemKind[] = ['engine', 'core', 'lang']
@@ -202,6 +204,47 @@ export const inventoryItem: Decoder<InventoryItem> = object({
   createdAt: string,
   // Git Issue 148: absent when no manifest pins the version.
   pinnedBy: withDefault(array(object({ id: string, name: string, langCode: string })), []),
+})
+
+// ── Git Issue 58: a version's provenance ──
+
+const recordedReview = { state: reviewState, changedSince: boolean }
+
+const assetProvenance = object({
+  key: string,
+  audioFingerprint: nullable(string),
+  review: object(recordedReview),
+  recordings: array(object({ soundId: nullable(string), version: nullable(number), ...recordedReview })),
+})
+
+export const versionProvenance: Decoder<VersionProvenance> = object({
+  origin: object({
+    uploadedAt: string,
+    uploadedBy: nullable(object({ userId: nullable(string), role: nullable(string) })),
+    sha256: nullable(string),
+  }),
+  published: nullable(
+    object({
+      revision: number,
+      publishedAt: string,
+      rollbackOf: nullable(number),
+      live: boolean,
+      languages: array(
+        object({
+          langCode: string,
+          apps: array(string),
+          record: nullable(
+            object({
+              snapshotId: nullable(string),
+              assetsTotal: number,
+              reviewStates: object({ notReviewed: number, aiChecked: number, nativeReviewed: number, problemFound: number }),
+              assets: nullable(array(assetProvenance)),
+            }),
+          ),
+        }),
+      ),
+    }),
+  ),
 })
 
 /** `Preview` → what `PreviewInfo` needs; `entryUrl` is still relative to the API base URL. */

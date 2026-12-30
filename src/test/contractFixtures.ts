@@ -103,6 +103,43 @@ export const pinnedContentItemJson = {
   ],
 }
 
+/** Git Issue 58: a version uploaded and published since provenance is recorded, answered for its one language. */
+export const contentItemProvenanceJson = {
+  itemId: contentItemJson.id,
+  origin: {
+    kind: 'upload',
+    snapshotId: null,
+    uploadedAt: T,
+    uploadedBy: { userId: '6f1c2a3b-0000-4000-8000-000000000001', role: 'user' },
+    sha256: 'ab'.repeat(32),
+  },
+  published: {
+    revision: 4,
+    publishedAt: T,
+    rollbackOf: null,
+    live: true,
+    languages: [
+      {
+        langCode: 'sw',
+        apps: ['wordgarden::sw'],
+        record: {
+          snapshotId: 'sw-2026-10-01.1',
+          assetsTotal: 1,
+          reviewStates: { notReviewed: 0, aiChecked: 0, nativeReviewed: 1, problemFound: 0 },
+          assets: [
+            {
+              key: 'sw.word.paka',
+              audioFingerprint: 'cd'.repeat(32),
+              review: { state: 'nativeReviewed', changedSince: false },
+              recordings: [{ soundId: null, version: 2, state: 'notReviewed', changedSince: false }],
+            },
+          ],
+        },
+      },
+    ],
+  },
+}
+
 export const reservedEngineJson = {
   slug: 'wordgarden',
   initialized: true,

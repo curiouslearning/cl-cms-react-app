@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Where a content version came from** ([spec](specs/058-build-provenance/spec.md), Git Issue #58, F21): a version's
+  number on Content versions opens its page. It shows who uploaded the ZIP (user id and role, no name or email), when and
+  its checksum, and, per language, what the newest Publish that sent it was made from: the library snapshot, how many
+  items were in each review state, and each item's recordings and audio fingerprint as they were then. The snapshot has a
+  read-only page of its own. Long lists of items come 50 to a page. A language that
+  has snapshots, which a Publish takes, can only be retired, and the reason it can't be deleted says so. Older uploads and
+  publishes read "Not recorded". Needs the API's part, which is released
+  first.
 - **Review assignments** ([spec](specs/062-review-assignments/spec.md), Git Issue #62, F17): a new page in "Language
   library" where an editor asks an admin or editor to check a range of a language's letters, syllables, words or
   sentences by a date: the text, the recordings, or both. That person goes through them one by one and answers "Yes",

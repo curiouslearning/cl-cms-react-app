@@ -10,6 +10,7 @@ import type { InventoryItem } from '@/shared/api'
 import { fmtBytes } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
+import { RouterLink } from '@/shared/ui/link'
 
 import { gameTitle } from '../model/buildTree'
 import { pinnedByBadge } from '../model/pinnedBy'
@@ -80,7 +81,10 @@ export function ItemLine({ item, label, thumbnail, onEditNotes, onDelete }: Item
           {label}
         </Box>{' '}
         <Stack component="span" direction="row" sx={{ alignItems: 'center', gap: 1, color: 'text.secondary' }}>
-          <span>v{item.version}</span> <span>{fmtBytes(item.size)}</span>{' '}
+          {/* Git Issue 58: the version's page, where it came from. Its name starts with the text on screen. */}
+          <RouterLink to={`/inventory/versions/${encodeURIComponent(item.id)}`} aria-label={`v${String(item.version)}, ${label} of ${gameTitle(item)}: where it came from`}>
+            v{item.version}
+          </RouterLink> <span>{fmtBytes(item.size)}</span>{' '}
           {pinned ? <PinnedBy badge={pinned} /> : null}
           {onDelete ? (
             <Button variant="ghost" size="sm" aria-label={`Delete this version, ${notesLabel}`} onClick={(e) => onDelete(item, e.currentTarget)}>

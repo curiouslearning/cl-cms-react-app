@@ -31,11 +31,13 @@ import {
   SchemaVersionPage,
   SchemaVersionsPage,
   SignedInShell,
+  SnapshotPage,
   TokensPage,
   UiTextPage,
   UploadPage,
   AuditLogPage,
   UsersPage,
+  VersionPage,
   WorklistPage,
 } from './pages/lazyPages'
 import { LibraryRedirect } from './pages/LibraryRedirect'
@@ -80,6 +82,8 @@ function sectionRoutes(): RouteObject[] {
     { path: 'library', element: <LibraryPage /> },
     // Git Issue 41: what still needs a recording, reached from the library.
     { path: 'library/worklist', element: <WorklistPage /> },
+    // Git Issue 58: one snapshot, reached from a version's page.
+    { path: 'library/snapshots/:id', element: <SnapshotPage /> },
     // Git Issue #43: the parent app's UI text, in the language library group.
     { path: 'ui-text', element: <UiTextPage /> },
     // Git Issue 62 (R-65): review assignments, every role; editors assign, and the reviewer answers. Not found until the
@@ -92,6 +96,8 @@ function sectionRoutes(): RouteObject[] {
       ],
     },
     { path: 'inventory', element: <InventoryPage /> },
+    // Git Issue 58 (R-66): one version, reached from its number in the list.
+    { path: 'inventory/versions/:id', element: <VersionPage /> },
     // Game asset requirements. The Asset requirements page is retired (Git Issue #75): its address opens the activity
     // library; the versions, the editor and language assets stay here until #75's open question is answered.
     {

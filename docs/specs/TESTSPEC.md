@@ -1,11 +1,11 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.57 (Git Issue #62) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.40 · DEVSPEC v0.55 · UISPEC v0.47
+**Status:** v0.58 (Git Issue #58) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.41 · DEVSPEC v0.56 · UISPEC v0.48
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
-behaviour. Behaviour is in DEVSPEC.md, screens and wording in UISPEC.md, and the requirement ids (R-01 to R-65) in
+behaviour. Behaviour is in DEVSPEC.md, screens and wording in UISPEC.md, and the requirement ids (R-01 to R-66) in
 PRD.md (the same ids as the product PRD in `cl-cms-express-api/docs/specs/PRD.md`).
 
 Written from reading the code at `4614e2f` (`main`); not checked by running the app or the tests, except the pass
@@ -103,18 +103,18 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 156 | 1776 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 158 | 1787 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 27 | 227 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 102 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 33 | 370 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 33 | 371 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 34 | 452 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 34 | 456 |
 | Shared UI building blocks | `src/shared/ui/` | 27 | 140 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 10 | 44 |
 | Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **317** | **3276** |
+| **Total** | | **319** | **3292** |
 | Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 219 |
 
 Checks outside Jest:
@@ -421,13 +421,13 @@ time out (#47's first run, at load average 55 to 88, had 14 such timeouts in sui
 
 ## 8. Accessibility (R-46, R-02) [auto]
 
-`src/app/a11y.spec.tsx` and the three role files `src/app/a11y.contributor.spec.tsx`, `a11y.user.spec.tsx` and `a11y.admin.spec.tsx` (Git Issue #132; 147 tests in all): axe on the whole app via `renderApp()`. The sweep for a role is one file, defined once in `src/test/a11y.tsx` (`describeAccessibilityFor(role)`), so Jest runs the three side by side with the files that hold everything that is not that sweep (30 tests for each role, 57 for the rest). Those 57 are in three files since Git Issue #172, by screen: `a11y.library.spec.tsx` (the language library, 17), `a11y.forms.spec.tsx` (the editor forms, a content and the language selects' names, 11) and `a11y.spec.tsx` (the others, 29).
+`src/app/a11y.spec.tsx` and the three role files `src/app/a11y.contributor.spec.tsx`, `a11y.user.spec.tsx` and `a11y.admin.spec.tsx` (Git Issue #132; 153 tests in all): axe on the whole app via `renderApp()`. The sweep for a role is one file, defined once in `src/test/a11y.tsx` (`describeAccessibilityFor(role)`), so Jest runs the three side by side with the files that hold everything that is not that sweep (32 tests for each role, 57 for the rest). Those 57 are in three files since Git Issue #172, by screen: `a11y.library.spec.tsx` (the language library, 17), `a11y.forms.spec.tsx` (the editor forms, a content and the language selects' names, 11) and `a11y.spec.tsx` (the others, 29).
 
 - Every section for each role (one of the role files) at these URLs: Languages, a language's
   page (Apps tab), Library on each tab, the Recording worklist (Git Issue #41), a letter's and a word's detail, Content versions, Language assets, Upload
   content, Publish, MCP & developer tools, Game library list, an app, a content, schema versions, one version, UI text
   the activity library with a language tier picked and with a language that has no versions of a game (its check),
-  a game's Requirement versions, Home at `/`, Manifests, Groups with an open and a closed group, and Review assignments with one of them (31 URLs); and a manifest, opened from the Manifests list
+  a game's Requirement versions, Home at `/`, Manifests, Groups with an open and a closed group, and Review assignments with one of them, a content version's page and a library snapshot's address (33 URLs; Git Issue #58); and a manifest, opened from the Manifests list
   (its id is made by the mock on first read), for each role (Git Issue #123).
 - Editor forms (language new and edit, app new and edit, schema builder, the requirements editor on a book's list,
   new content), not-authorized screens for six role and URL pairs (the requirements editor for a user among them), not-found, sign-in (role picker and Google, in each state, including "not allowed"),
@@ -506,7 +506,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 
 Each HTTP spec drives one client module over `fakeFetch` and asserts method, path, query, body and the decoded
 answer, plus refusals of malformed answers. Fixtures follow the API contract as hand-copied in
-`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (6 blocks, one of them the audit log's kinds of record against the contract's enum (Git Issue #171); 60 fixtures, among them `groupJson` (Git Issue #65), the three of the review assignments (Git Issue #62) and `recordingWorklistJson` (Git Issue #41), among them `languageVersionResultJson` and `languageVersionCreatedJson` (Git Issue #55), among them `schemaProposalJson` (Git Issue #119), `pinnedContentItemJson` (a version two manifests pin, Git Issue #148), `gameManifestJson` and `gameManifestSummaryJson` (with `state` since Git Issue #122, against the snapshot from the API's pull request #156), `outdatedSentenceContentJson`, an outdated sentence reference, and Git Issue #120's `draftContentVersionJson`, `contentWithDraftJson`, `pendingDraftVersionJson` and `proposedContentJson`) validates each one
+`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (6 blocks, one of them the audit log's kinds of record against the contract's enum (Git Issue #171); 61 fixtures, among them `contentItemProvenanceJson` (Git Issue #58), `groupJson` (Git Issue #65), the three of the review assignments (Git Issue #62) and `recordingWorklistJson` (Git Issue #41), among them `languageVersionResultJson` and `languageVersionCreatedJson` (Git Issue #55), among them `schemaProposalJson` (Git Issue #119), `pinnedContentItemJson` (a version two manifests pin, Git Issue #148), `gameManifestJson` and `gameManifestSummaryJson` (with `state` since Git Issue #122, against the snapshot from the API's pull request #156), `outdatedSentenceContentJson`, an outdated sentence reference, and Git Issue #120's `draftContentVersionJson`, `contentWithDraftJson`, `pendingDraftVersionJson` and `proposedContentJson`) validates each one
 against its schema in `src/test/contract/openapi-schemas.json`, a committed snapshot of the contract's component
 schemas, refuses a broken fixture and any property its schema does not declare (nested and in composed objects too),
 and holds the fixtures' `CONTRACT_VERSION` to the snapshot's. The list of fixtures is derived from the fixture
@@ -534,7 +534,7 @@ and Git Issue #121's game manifest schemas. `GameManifestEntry`'s problem items 
 | `http/languages.spec.ts`, `http/stateMachines.spec.ts`, `http/languageApps.spec.ts` | 10, 2, 10 | R-06 to R-09, R-07, R-29, R-30 (Git Issue #124: the list's `manifest`, present, null or left out, an unknown state refused) |
 | `http/library.spec.ts`, `http/libraryDto.spec.ts`, `http/graphemes.spec.ts`, `http/phonemes.spec.ts`, `http/syllables.spec.ts`, `http/words.spec.ts`, `http/sentences.spec.ts` | 15, 20, 17, 4, 4, 10, 3 | R-63 (`library`: a worklist page field for field, one of an API without `toCreate`, its filters sent only when set; Git Issue #41); R-10 to R-14 (`libraryDto`: snapshot items of type `ui_text`, R-14, R-47; `library`, `libraryDto`: media drafts, their accept and discard, Git Issue #83, R-58; the recordings' list and an upload's note, Git Issue #39, R-60; review states, their history and an API without them, Git Issue #40, R-61) |
 | `http/slugs.spec.ts`, `http/uploads.spec.ts` | 4, 24 | R-16, R-18 (the schema notice, Git Issue #119) |
-| `http/content.spec.ts` | 17 | R-17, R-19, R-20 |
+| `http/content.spec.ts` | 18 | R-17, R-19, R-20; R-66 (one version and its provenance, for one language; Git Issue #58) |
 | `http/apps.spec.ts`, `http/schemas.spec.ts`, `http/schemaDto.spec.ts` | 25, 9, 5 | R-22 to R-24 (R-22: the engine link; R-23: the schema proposal, Git Issue #119); R-56 (`apps`: `?draft=true`, `?proposed=true`, accept and discard with no body); R-57 (`apps`: the language version's POST with only the fields given, its choices among them) |
 | `http/requirements.spec.ts` | 17 | R-26 to R-28: every call (`get`, `versions`, `version`, `save`, `activate`, `log`, `check` for a game and a book, `dryRun`, `importFile`, `languageAssets`), a book's path, the decoders' defaults and refusals |
 | `http/revisions.spec.ts` | 18 | R-32 to R-34 (Git Issue #122: the drop reason `manifest-in-development`) |
@@ -553,13 +553,13 @@ references, versions). They test the mock, not the API.
 
 | Files (blocks) | R-ids |
 |---|---|
-| `createMockApi.spec.ts` (38), `db.spec.ts` (10), `fakeGoogle.spec.ts` (4) | R-01, R-02 and general |
+| `createMockApi.spec.ts` (39), `db.spec.ts` (10), `fakeGoogle.spec.ts` (4) | R-01, R-02 and general |
 | `lexicon.spec.ts` (25), `library.spec.ts` (35), `phrases.spec.ts` (10), `usages.spec.ts` (5, with a syllable's and a sentence's usages and delete refusal, and the API's `REFERENCED` wording for all five kinds) | R-10 to R-14; `library.spec.ts`: the media drafts, the seeded one, accept and discard (Git Issue #83, R-58), and the audio versions (Git Issue #39, R-60), and the review states, their rules and filter (Git Issue #40, R-61) |
 | `languageApps.spec.ts` (15) | R-29, R-30, R-55 (Git Issue #122: an Apps tab change refused with `MANIFEST_IN_QA` while the language manifest is in QA, also before it is made; Git Issue #124: the list is the language manifest, each write raises its version and names who made it, a removed game leaves with its title and comes back at the end with its default title, a change on the Manifests page shows; the three override-row cases removed with the rows) |
 | `apps.spec.ts` (34, with the engine link rules and an app's delete taking its proposed documents), `schemas.spec.ts` (18, with the schema proposals and a replaced one's 409), `contentVersions.spec.ts` (21; Git Issue #120, R-56: drafts kept apart from versions, never live or served and read with `draft`, a proposed document listed only with `proposed`, read only as its draft and kept to its app, made a content by an accept (409 once a person's document took its name) and gone after a discard or a delete, accept with its 409s and 404, accept re-checked with 422, no draft counted for a schema version or its activation, discard), `seedApps.spec.ts` (6, the seeded pending drafts and proposed documents, Feed The Monster's among them, and Git Issue #55's Hindi and Haitian Creole letters: a ready check and a missing one), `languageVersion.spec.ts` (9; Git Issue #55, R-57: what the target library lacks counted per type with nothing stored, the same-key fill with the sound by its letter and phoneme, a dry run, a proposed document reused, the draft on the target document of that name, the refusals, editors only; the review: every pairing and a shared slug needing a choice, the waiting draft named and the replaced one given, a sound's slashes, its phoneme from the source language and a deleted item never matched; Git Issue #170: a choice taken before the match and a wrong one refused), `schema/*.spec.ts` (9 files, 67; `cms-syllable` and `cms-sentence` byte for byte, their resolution and outdated flags) | R-22 to R-24 |
 | `review.spec.ts` (9) | R-59 (only the languages an admin gave, none for a reviewer nobody added, assets paged by text in the API's order on any machine, the live revision's games only: not an edit since, after a Publish and a rollback, none when nothing is live, each role refused the other's reads, staff refused, a reviewer refused everything else) |
 | `curation.spec.ts` (19) | R-04 (tokens, with their expiry, from one reading of the clock); R-03 (user ids, deactivation and re-adding, active and deactivated users listed with their status, no change to one's own role; 7 cases); R-59 (a reviewer's languages kept, cleared for staff, refused; the setting off, where some can still be taken away; a change on a role or languages the user no longer has; tokens ended on becoming a reviewer or staff; a deleted language gone from every list) |
-| `revisions.spec.ts` (31) | R-32 to R-34, R-55 (Git Issue #182: a rollback to the live revision accepted once a later attempt exists, refused while a publish runs, which the history lists. Git Issue #148: Publish ships the language manifests' games that ship, with the versions they pin as the live ones; a new upload only once a pin moves to it; a game switched off or with a problem not shipped; the preview by the same rule. Git Issue #122: a language manifest in Development skipped with its drop reason, the shipped QA ones made Production) |
+| `revisions.spec.ts` (34) | R-32 to R-34, R-55, R-66 (Git Issue #58: a Publish records what each language was made from, a rollback keeps its target's record, an upload its checksum and role. Git Issue #182: a rollback to the live revision accepted once a later attempt exists, refused while a publish runs, which the history lists. Git Issue #148: Publish ships the language manifests' games that ship, with the versions they pin as the live ones; a new upload only once a pin moves to it; a game switched off or with a problem not shipped; the preview by the same rule. Git Issue #122: a language manifest in Development skipped with its drop reason, the shipped QA ones made Production) |
 | `requirements.spec.ts` (6) | R-28 (a language's asset set as the API answers it: the checks of the language manifest's games that ship and `published`; the letters live content points at, by key, with their files' bytes; 404 for an unknown language); R-27 (`check`: no list, the active list rule by rule, 404 for an unknown game, book or language) |
 | `uiTexts.spec.ts` (13) | R-47 to R-49 |
 | `activityLibrary.spec.ts` (6) | R-21 (tree order, unset-up nodes, details, lists in force, 404s) |
@@ -629,6 +629,7 @@ references, versions). They test the mock, not the API.
 | `components/PhonemeForm.spec.tsx`, `components/SyllableForm.spec.tsx`, `components/SentenceForm.spec.tsx` | 7, 5, 5 | Per-type forms (R-10) |
 | `components/AssetFilterBar.spec.tsx`, `components/AssetTable.spec.tsx` | 11, 6 | Filters (the "Drafts" and "Review" selects) and table text, with the "Draft waiting" badge and its axe check (R-13, R-58, R-61) |
 | `components/SnapshotAction.spec.tsx` | 5 | Take a snapshot (R-14) |
+| `components/SnapshotPage.spec.tsx` | 4 | One snapshot's facts and items, nobody named to a contributor, an unknown address, a failure (Git Issue #58) (R-14, R-66) |
 | `model/libraryParams.spec.ts`, `model/assetTypes.spec.ts`, `model/assetRules.spec.ts`, `model/duration.spec.ts`, `model/rowText.spec.ts`, `components/useAudioPlayback.spec.tsx` | 12, 3, 4, 2, 1, 5 | URL state, tabs, field rules, durations, playback |
 
 ## 20. Feature `graphemes` (R-10, R-11) [auto]
@@ -654,7 +655,8 @@ references, versions). They test the mock, not the API.
 |---|---|---|
 | `components/InventoryPage.spec.tsx` | 33 | No "Asset requirements" button (Git Issue #75); load failure with retry, tree by engine and core, notes, no version actions for contributors, "Pinned by" the manifests that pin each version (none on an unpinned one, a moved pin marking the older version, no badge moving after a delete (nor appearing on the version left when the newest, unpinned, is deleted), every name of a badge that names three in a tooltip on hover and keyboard focus and as its description; Git Issue #148), offline switch, delete a version with a second confirmation when live, a pinned version's refusal naming one, two or no manifests (`it.each`, 3 cases; Git Issue #123), a book's "core · <n> lang" counting languages, no two version or preview buttons with one name (Git Issue #150) (R-17, R-19) |
 | `components/CacheableControl.spec.tsx` | 4 | Offline switch (R-17) |
-| `components/ItemLine.spec.tsx` | 3 | The "Pinned by" badge in the neutral grey tone, not green: a pin is not a promise that the version ships (Git Issue #148) (R-53); the delete and notes buttons name the version's game, a book's with its engine (Git Issue #150) (R-46) |
+| `components/ItemLine.spec.tsx` | 3 | The "Pinned by" badge in the neutral grey tone, not green: a pin is not a promise that the version ships (Git Issue #148) (R-53); the delete and notes buttons name the version's game, a book's with its engine (Git Issue #150) (R-46); a version's number links to its page (Git Issue #58) (R-66) |
+| `components/VersionPage.spec.tsx` | 7 | An upload's id, role and checksum with no email, "Not recorded", each language's snapshot link and review states with its items read when asked, 50 to a page and no pager for one page, a rollback, an unknown address and a failure (Git Issue #58) (R-66) |
 | `components/NotesDialog.spec.tsx` | 5 | Version notes and orientation (R-17, R-19) |
 | `components/PreviewThumb.spec.tsx` | 1 | The preview button names the version's game (Git Issue #150) (R-20, R-46) |
 | `model/buildTree.spec.ts`, `model/pinnedBy.spec.ts` | 8, 2 | Tree building, each language counted once in "<n> lang" for an engine and a core, `gameTitle` (Git Issue #150); the "Pinned by" badge's words and tooltip, one to five manifests (Git Issue #148; `newestVersions.spec.ts`, 5 blocks, removed with its module) |
@@ -852,7 +854,7 @@ the server's default, is in `src/app/reviewAssignments.off.spec.tsx` (§9), the 
 | R-11 | `AssetAudio`, `PlayButton`, `GraphemeImage`, `SoundsSection`, `shared/lib/media.spec.ts`, `shared/ui/media-file.spec.tsx` |
 | R-12 | `AssetDetail`, `AssetActions`, mock `usages.spec.ts` (syllables and sentences included), `usage-list.spec.tsx` |
 | R-13 | `LibraryPage`, `AssetFilterBar`, `libraryParams`, `LanguageSelector`, `LibraryRedirect` |
-| R-14 | `SnapshotAction.spec.tsx`; `http/libraryDto.spec.ts` (snapshot items of type `ui_text`) |
+| R-14 | `SnapshotAction.spec.tsx`, `SnapshotPage.spec.tsx`; `http/libraryDto.spec.ts` (snapshot items of type `ui_text`) |
 | R-15 | Not served (MCP only) |
 | R-16 | `ReserveCards.spec.tsx`, `uploadRules.spec.ts` (the slug's format, Git Issue #150), `http/slugs.spec.ts` |
 | R-17 | `CacheableControl`, `NotesDialog` (orientation), `InventoryPage`, `http/content.spec.ts`; read only in `ActivityLibraryPage.spec.tsx` |
@@ -896,6 +898,7 @@ the server's default, is in `src/app/reviewAssignments.off.spec.tsx` (§9), the 
 | R-54 | `AuditLogPage.spec.tsx`, `model/auditParams.spec.ts`, `model/auditParams.zone.spec.ts`, `model/entryText.spec.ts` (§31.3), `http/auditLog.spec.ts`, mock `auditLog.spec.ts`, `contractFixtures.spec.ts` (`auditEntryListJson`), `a11y.spec.tsx` |
 | R-64 | `GroupsPage.spec.tsx`, `GroupPage.spec.tsx`, `model/groupCode.spec.ts`, `model/groupWords.spec.ts` (§31.6), `ManifestPage.spec.tsx` and `model/listingGroups.spec.ts` (§31.2), `http/groups.spec.ts`, mock `groups.spec.ts`, `contractFixtures.spec.ts` (`groupJson`), `a11y.<role>.spec.tsx` |
 | R-65 | `src/app/reviewAssignments.off.spec.tsx` (off until `REVIEWERS_ENABLED`), `AssignmentsPage.spec.tsx`, `AssignmentPage.spec.tsx`, `ItemList.spec.tsx`, `model/answers.spec.ts`, `model/assignmentParams.spec.ts`, `model/assignmentWords.spec.ts` (§31.7), `http/reviewAssignments.spec.ts`, mock `reviewAssignments.spec.ts`, `contractFixtures.spec.ts` (`reviewAssignmentWithItemsJson`, `reviewAssignmentItemJson`, `createdReviewAssignmentJson`), `a11y.<role>.spec.tsx` |
+| R-66 | `VersionPage.spec.tsx`, `ItemLine.spec.tsx` (§22), `SnapshotPage.spec.tsx` (§19), `http/content.spec.ts`, mock `revisions.spec.ts`, `contractFixtures.spec.ts` (`contentItemProvenanceJson`), `a11y.<role>.spec.tsx`. That a Publish records only what the games use is the API's test |
 | R-59 | `ReviewPage.spec.tsx` (§31.4), `src/app/reviewer.spec.tsx` (§9), `UsersPage.reviewers.spec.tsx` (§29), `permissions.spec.ts`, `http/review.spec.ts`, `http/users.spec.ts`, mock `review.spec.ts` and `curation.spec.ts`. That the API refuses a reviewer everything else is the API's test |
 | R-60 | `AssetRecordings.spec.tsx`, `AssetAudio.spec.tsx`, `SoundsSection.spec.tsx` (§19, §20), `model/mediaDrafts.spec.ts`, `shared/ui/media-file.spec.tsx`, `LanguagesPage.spec.tsx` (a language with recordings is not deleted), `http/libraryDto.spec.ts`, `http/words.spec.ts` (the note), mock `library.spec.ts` |
 | R-61 | `AssetReviews.spec.tsx`, `AssetRecordings.spec.tsx`, `AssetFilterBar.spec.tsx`, `LibraryPage.spec.tsx`, `model/libraryParams.spec.ts` (§19), `http/library.spec.ts`, `http/libraryDto.spec.ts`, mock `library.spec.ts` |
@@ -1045,5 +1048,8 @@ of these checks has a matching R-id.
 - 2026-12-30 — George Dzavashvili — After the review of Git Issue #62: section 31.7's rows and the new `ItemList.spec.tsx`, the HTTP and mock rows, `form-dialog` and `titled-panel` in section 15, and a manifest's dialog that stays open while it saves (31.2).
 - 2026-12-30 — George Dzavashvili — The review flow off (Git Issue #62, `specs/196-review-assignments-gate`): the new `src/app/reviewAssignments.off.spec.tsx` (section 9), one more block each in `breadcrumbs.spec.ts`, `permissions.spec.ts`, `sessionInfo.spec.ts`, `http/dto.spec.ts` and the mock's `reviewAssignments.spec.ts`, and the R-65 row.
 - 2026-12-30 — George Dzavashvili — `DocumentForm.spec.tsx` may take 60 s for each test, after one passed 15 s on a loaded machine (Git Issue #199).
+- 2026-12-30 — George Dzavashvili — Sections 8, 13, 14, 19 and 22 and the traceability table for R-66: 13 blocks added, with the new `VersionPage.spec.tsx` and `SnapshotPage.spec.tsx`; none removed (Git Issue #58).
+- 2026-12-30 — George Dzavashvili — Sections 13, 15 and 22: 5 blocks added, none removed, for the paged library items, the shared `pager-button.spec.tsx` and the mock's refusal to delete a language with snapshots (Git Issue #58, after the review).
 - 2026-12-30 — George Dzavashvili — The blocks for the closing rules of the upload and edit dialogs, the audit panel's person and the mock's `people`, and the requirement range reads R-01 to R-65 (Git Issue #200).
 - 2026-12-30 — George Dzavashvili — Section 31.7 (Git Issue #62, `specs/197-review-assignments-slice2`): 21 blocks added and none removed in `AssignmentPage.spec.tsx`, `AssignmentsPage.spec.tsx`, `assignmentWords.spec.ts`, the client's and the mock's `reviewAssignments.spec.ts` and the new `pager-button.spec.tsx`; sections 13 and 15 follow.
+- 2026-12-30 — George Dzavashvili — Merge of `develop` (Git Issues #200 and #62, slice 2) into build provenance (Git Issue #58): the blocks recounted on the merged tree.
