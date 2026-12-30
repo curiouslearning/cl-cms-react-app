@@ -1,6 +1,6 @@
 import type { AuditLogApi } from '../CmsApi'
 import type { AccessChange, AuditChange, AuditEntry, AuditLogQuery, Page, UserAccess } from '../types'
-import { array, DecodeError, nullable, number, object, oneOf, string, type Decoder } from './decode'
+import { array, DecodeError, nullable, number, object, oneOf, string, withDefault, type Decoder } from './decode'
 import type { Transport } from './transport'
 
 /** `role` is read as text, as an entry's `kind` is: a fallback would name a role the person never had. */
@@ -42,6 +42,8 @@ const entry: Decoder<AuditEntry> = object({
   reason: nullable(object({ code: string, message: string })),
   change: nullable(change),
   recordType: nullable(string),
+  // Git Issue 200: an API from before it sends none.
+  people: withDefault(array(object({ userId: string, email: string })), []),
 })
 
 const entryPage: Decoder<Page<AuditEntry>> = object({ items: array(entry), total: number, limit: number, offset: number })

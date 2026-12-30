@@ -2546,6 +2546,11 @@ export interface AuditEntry {
   readonly change: AuditChange | null
   /** The part of the CMS it is about; open like `kind`, null when the API can't tell. */
   readonly recordType: string | null
+  /**
+   * The people among `change.records`, by user id, with their email as it is when the log is read (Git Issue 200);
+   * absent from an API from before it.
+   */
+  readonly people?: readonly { readonly userId: string; readonly email: string }[]
 }
 
 /** The kinds of record the API's `recordType` filter takes; it answers 400 for any other. */
