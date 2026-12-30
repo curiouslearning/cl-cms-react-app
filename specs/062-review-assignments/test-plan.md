@@ -68,7 +68,15 @@ the sample's overdue assignment opened, an assignment refused with fields missin
 saved, the next item opened with the focus on its heading, the change dialog, the assignment cancelled. No console
 error, no request to another host, no page wider than the screen.
 
-Fast mode for each commit (counts in its `Gates` line). The full gates' results are added by T011.
+Fast mode for each commit (counts in its `Gates` line).
+The full gates (`CI=true npm run verify`), in the gate container (`node:22-bookworm-slim`), on `75b369b2`: one run, passed
+from end to end.
+
+| Gate | Result |
+| --- | --- |
+| lint, typecheck, build | Pass |
+| tests | 311 of 311 suites, 7258 of 7258 tests; coverage 94.79%, 87.88%, 96.95%, 96.54% |
+| size | Pass: initial JS 139.76 kB gzip (budget 150 kB), 92 chunks, no cycles |
 
 ## 7. Known Gaps & Risks
 

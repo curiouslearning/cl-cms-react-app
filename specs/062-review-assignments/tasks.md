@@ -41,4 +41,4 @@ They are T012 to T021 of the API repository's `specs/062-review-assignments/task
 - [X] T008 `docs/specs/DEVSPEC.md`: the routes, the client, section 13.3, with `62-devspec.md`
 - [X] T009 `docs/specs/TESTSPEC.md`: the new spec files, with `62-testspec.md`
 - [X] T010 `CHANGELOG.md` and `specs/062-review-assignments/test-plan.md`, with what the browser check showed (FR-009)
-- [ ] T011 The full gates' results: `docs/specs/changes/62-testspec-7.md` and `test-plan.md` section 6
+- [X] T011 The full gates' results: `docs/specs/changes/62-testspec-7.md` and `test-plan.md` section 6
