@@ -94,9 +94,9 @@ The error kinds an API implementation must report (`ApiError`, `SessionExpiredEr
 
 ## Routes
 
-`/sign-in` · `/` (Home, where the CMS starts) · `/languages` (`/new`, `/:code`, `/:code/edit`) · `/library` · `/ui-text` · `/apps` (`/new`, `/:id`,
+`/sign-in` · `/` (Home, where the CMS starts) · `/languages` (`/new`, `/:code`, `/:code/edit`) · `/library` · `/library/snapshots/:id` · `/ui-text` · `/apps` (`/new`, `/:id`,
 `/:id/edit`, `/:id/schema`, `/:id/schema/versions`, `/:id/schema/versions/:revision`, `/:id/contents/new`,
-`/:id/contents/:contentId`) · `/inventory` · `/inventory/requirements` (`/language-assets`, `/:engine/versions`,
+`/:id/contents/:contentId`) · `/inventory` · `/inventory/versions/:id` · `/inventory/requirements` (`/language-assets`, `/:engine/versions`,
 `/:engine/edit`; the bare address opens `/activity-library`) · `/activity-library` · `/upload` · `/manifests` (`/:id`) · `/publish` · `/tokens` · `/users` (admins only). The old `/graphemes` and `/words` addresses redirect to the Library's tabs. The full table,
 with who may open each route, is in the [DEVSPEC](docs/specs/DEVSPEC.md) (route table); the Library and UI text show the
 language chosen in the header's picker. The `/new` and `/edit` addresses of languages and contents are for editors;

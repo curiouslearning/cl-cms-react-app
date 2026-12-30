@@ -9,9 +9,11 @@ import type {
   RevisionListItem,
   RevisionPreview,
   RevisionWarning,
+  VersionProvenance,
 } from '../types'
 import { languageManifestState, type MockDb, type MockRevisionApp, type MockRevisionFailure } from './db'
 import { ensureLanguageManifests, shippingGames } from './gameManifests'
+import { provenanceOf } from './library'
 import type { MockRuntime } from './runtime'
 
 const NOTHING_TO_PUBLISH = 'Nothing to publish: make at least one language Active and give it an app whose packs are ready.'
@@ -142,6 +144,38 @@ export function previewOf(db: MockDb, now: string): RevisionPreview {
   }
 }
 
+/** Git Issue 58: the newest published revision that sent a version (or `revision`, a 404 when it did not), and what it was made from. */
+export function shippedVersion(db: MockDb, itemId: string, options: { readonly revision?: number; readonly langCode?: string }): VersionProvenance['published'] {
+  const appsOf = (number: number) => (db.revisions.files[String(number)] ?? []).filter((a) => a.itemIds.includes(itemId))
+  const found = db.revisions.list
+    .filter((r) => r.state === 'published' && appsOf(r.number).length > 0 && (options.revision === undefined || r.number === options.revision))
+    .sort((a, b) => b.number - a.number)[0]
+  if (!found) {
+    if (options.revision === undefined) return null
+    throw new ApiError(`Revision ${String(options.revision)} did not ship this version`, 404, { code: 'NOT_FOUND' })
+  }
+  const apps = appsOf(found.number)
+  const codes = languagesOf(apps).filter((code) => options.langCode === undefined || code === options.langCode)
+  const languages = codes.map((langCode) => {
+    const record = db.revisions.provenance[String(found.number)]?.find((p) => p.langCode === langCode)
+    const reviewStates = { notReviewed: 0, aiChecked: 0, nativeReviewed: 0, problemFound: 0 }
+    for (const asset of record?.assets ?? []) reviewStates[asset.review.state] += 1
+    return {
+      langCode,
+      apps: apps.filter((a) => a.langCode === langCode).map((a) => a.appId),
+      record: record
+        ? {
+            snapshotId: record.assets.length > 0 ? record.snapshotId : null,
+            assetsTotal: record.assets.length,
+            reviewStates,
+            assets: codes.length === 1 ? record.assets : null,
+          }
+        : null,
+    }
+  })
+  return { revision: found.number, publishedAt: found.finishedAt ?? found.startedAt, rollbackOf: found.rollbackOf, live: liveOf(db)?.number === found.number, languages }
+}
+
 /**
  * The v2 Publish, in memory (spec 021), with its preview, history and rollback (spec 025). An "app" is a game of an
  * Active language's language manifest that ships, with the versions it pins (Git Issue 148); a language counts when it
@@ -213,6 +247,7 @@ export function mockRevisions(rt: MockRuntime): RevisionsApi {
         const warnings = rt.db.revisions.nextWarnings
         const published = record({ number, state: 'published', startedBy, startedAt, finishedAt: rt.nowIso(), summary: summaryOf(apps), warnings, rollbackOf: null }, apps)
         rt.db.revisions.liveItemIds = itemIds
+        rt.db.revisions.provenance[String(number)] = languagesOf(apps).map((code) => provenanceOf(rt, code))
         rt.db.revisions.itemIds[String(number)] = rt.db.revisions.liveItemIds
         // Git Issue 122: each language manifest this publish shipped from QA is Production now.
         const shipped = new Set(languagesOf(apps))
@@ -275,6 +310,9 @@ export function mockRevisions(rt: MockRuntime): RevisionsApi {
         const existing = new Set(db.items.map((i) => i.id))
         db.revisions.liveItemIds = (db.revisions.itemIds[String(target)] ?? []).filter((id) => existing.has(id))
         db.revisions.itemIds[String(number)] = db.revisions.liveItemIds
+        // Git Issue 58: a rollback keeps the record of the revision it puts back.
+        const recorded = db.revisions.provenance[String(target)]
+        if (recorded) db.revisions.provenance[String(number)] = recorded
         return rolledBack
       }),
   }

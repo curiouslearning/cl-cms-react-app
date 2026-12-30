@@ -188,6 +188,57 @@ export interface InventoryItem {
   readonly pinnedBy: readonly PinningManifest[]
 }
 
+/** Git Issue 58: a review state as it was at a Publish. */
+export type RecordedReview = Pick<CurrentReview, 'state' | 'changedSince'>
+
+/** Git Issue 58: one library item a published version's games used, as it was then. */
+export interface AssetProvenance {
+  readonly key: string
+  /** The audio it had, as in the snapshot; `null` without audio. */
+  readonly audioFingerprint: string | null
+  readonly review: RecordedReview
+  /** The recordings it served: one, or one per sound of a letter. */
+  readonly recordings: readonly (RecordedReview & {
+    readonly soundId: string | null
+    /** `null` when no version was kept of the recording. */
+    readonly version: number | null
+  })[]
+}
+
+/** Git Issue 58: a language a Publish sent the version in, and what the games that use it there were made from. */
+export interface PublishedProvenance {
+  readonly langCode: string
+  readonly apps: readonly string[]
+  /** `null`: not recorded. */
+  readonly record: {
+    /** `null` when these games used no library item. */
+    readonly snapshotId: string | null
+    readonly assetsTotal: number
+    readonly reviewStates: Readonly<Record<ReviewState, number>>
+    /** `null` when the answer has several languages: ask for one. */
+    readonly assets: readonly AssetProvenance[] | null
+  } | null
+}
+
+/** Git Issue 58 (R-66): where an uploaded version came from, and what the newest Publish that sent it was made from. */
+export interface VersionProvenance {
+  readonly origin: {
+    readonly uploadedAt: string
+    /** Ids and roles only, never a name or an email; `null` where it is not known. */
+    readonly uploadedBy: { readonly userId: string | null; readonly role: string | null } | null
+    /** SHA-256 of the ZIP; `null`: not recorded. */
+    readonly sha256: string | null
+  }
+  /** `null` when no Publish sent the version. */
+  readonly published: {
+    readonly revision: number
+    readonly publishedAt: string
+    readonly rollbackOf: number | null
+    readonly live: boolean
+    readonly languages: readonly PublishedProvenance[]
+  } | null
+}
+
 export interface PreviewInfo {
   readonly title: string
   readonly orientation: Orientation
@@ -1734,13 +1785,13 @@ export interface RevisionSummary {
 }
 
 /**
- * A warning stored on a revision: `CDN_PURGE_FAILED`, or `RESTORED_INACTIVE_LANGUAGE` with its `langCode` (a rollback put
+ * A warning stored on a revision: `CDN_PURGE_FAILED`, `PROVENANCE_NOT_RECORDED` (Git Issue 58), or `RESTORED_INACTIVE_LANGUAGE` with its `langCode` (a rollback put
  * back a language that isn't active in the CMS, spec 025); others are kept as text.
  */
 export interface RevisionWarning {
   readonly code: string
   readonly message: string
-  /** The restored language, for `RESTORED_INACTIVE_LANGUAGE`; `null` or absent otherwise. */
+  /** The restored language (`RESTORED_INACTIVE_LANGUAGE`) or the one not recorded (`PROVENANCE_NOT_RECORDED`); `null` or absent otherwise. */
   readonly langCode?: string | null
 }
 

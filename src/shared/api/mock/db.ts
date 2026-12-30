@@ -1,4 +1,5 @@
 import type {
+  AssetProvenance,
   AllowedUser,
   AppState,
   AssetReview,
@@ -64,6 +65,16 @@ export interface ItemRecord {
   versionNotes: string
   readonly createdAt: string
   readonly uploadedBy: string | null
+  /** Git Issue 58: the uploader's role and the ZIP's checksum; absent on the seed's versions, uploaded before they were kept. */
+  readonly uploadedRole?: string
+  readonly sha256?: string
+}
+
+/** Git Issue 58: what a published language was made from. */
+export interface MockProvenance {
+  readonly langCode: string
+  readonly snapshotId: string
+  readonly assets: readonly AssetProvenance[]
 }
 
 /** What the mock stores of a language; `allowedTransitions` and `counts` are derived on every read. */
@@ -324,6 +335,8 @@ export interface RevisionsRecord {
    * target's versions live again (the API checks a version against the live revision's files).
    */
   itemIds: Record<string, readonly string[]>
+  /** Git Issue 58: what each published revision was made from, by number; the seed's revisions are from before it. */
+  provenance: Record<string, readonly MockProvenance[]>
   /** Spec 025: answered by `preview()` instead of the computed preview, while set. */
   preview: RevisionPreview | null
   /** Spec 025: the next `preview()` or `list()` read fails with this message (500). */

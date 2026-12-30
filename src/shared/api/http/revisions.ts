@@ -18,7 +18,7 @@ import { array, boolean, isRecord, nullable, number, object, oneOf, string, with
 import type { Transport } from './transport'
 
 const summary = object({ languageCount: number, appCount: number })
-/** `langCode` (spec 025) only comes with `RESTORED_INACTIVE_LANGUAGE`: absent stays absent. */
+/** `langCode` (spec 025) only comes with `RESTORED_INACTIVE_LANGUAGE` and `PROVENANCE_NOT_RECORDED`: absent stays absent. */
 const warning: Decoder<RevisionWarning> = (value, path) => {
   const base = object({ code: string, message: string })(value, path)
   return isRecord(value) && 'langCode' in value ? { ...base, langCode: nullable(string)(value['langCode'], `${path}.langCode`) } : base

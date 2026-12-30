@@ -1,7 +1,7 @@
 import type { ContentApi, LanguagesApi, SessionApi, SlugsApi, UploadsApi } from '../CmsApi'
 import { ApiError } from '../errors'
 import { signInWithGoogle } from '../googleSignIn'
-import type { DeleteVersionResult, InventoryItem, ItemKind, Orientation, RequirementsUploadNotice, SchemaUploadNotice, SignInMethod } from '../types'
+import type { DeleteVersionResult, InventoryItem, ItemKind, Orientation, RequirementsUploadNotice, SchemaUploadNotice, SignInMethod, VersionProvenance } from '../types'
 import type { LanguageDirection, LanguageScript } from '../types'
 import { LANGUAGE_DIRECTIONS, LANGUAGE_SCRIPTS, LANGUAGE_STATUSES, ORIENTATIONS } from '../types'
 import {
@@ -23,6 +23,8 @@ import { appContentUsage } from './apps'
 import { MOCK_FIREBASE_CONFIG, type FakeGoogle } from './fakeGoogle'
 import { ensureLanguageManifests } from './gameManifests'
 import { buildLanguageApps } from './languageApps'
+import { fingerprint } from './library'
+import { shippedVersion } from './revisions'
 import { lexiconUsage } from './lexicon'
 import { badRequest, notFound, SLUG_PATTERN, type MockRuntime } from './runtime'
 
@@ -211,6 +213,13 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
         if (rt.db.audioVersions.some((v) => v.languageCode === code)) {
           throw new ApiError('This language has recordings that are kept; it cannot be deleted; retire it instead', 409)
         }
+        // Git Issue 58: neither are library snapshots.
+        if (rt.db.snapshots.some((s) => s.languageCode === code)) {
+          throw new ApiError(
+            `Language "${code}" has library snapshots, which are never deleted (a Publish takes one), so it can only be retired, not deleted; retire it instead`,
+            409,
+          )
+        }
         rt.db.languages = rt.db.languages.filter((l) => l.code !== code)
         // Git Issue 61: it leaves every reviewer's list with it, so a later language of the same code is nobody's.
         const without = <T extends { readonly reviewLanguages: readonly string[] }>(user: T): T => ({ ...user, reviewLanguages: user.reviewLanguages.filter((c) => c !== code) })
@@ -248,6 +257,17 @@ export function mockContent(rt: MockRuntime): ContentApi {
         // Git Issue 148: each version names the manifests that pin it; the API's start-up step has made them by then.
         ensureLanguageManifests(rt.db, rt.nowIso())
         return [...rt.db.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((i) => toInventoryItem(rt.db, i))
+      }),
+    item: (itemId) => rt.call('signed-in', () => toInventoryItem(rt.db, findItem(rt.db, itemId))),
+    // Git Issue 58: people are ids and roles only.
+    provenance: (itemId, options = {}) =>
+      rt.call('signed-in', (): VersionProvenance => {
+        const { id, createdAt, uploadedBy, uploadedRole, sha256 } = findItem(rt.db, itemId)
+        const userId = [...rt.db.users, ...rt.db.removedUsers].find((u) => u.email === uploadedBy)?.id ?? null
+        return {
+          origin: { uploadedAt: createdAt, uploadedBy: uploadedBy === null ? null : { userId, role: uploadedRole ?? null }, sha256: sha256 ?? null },
+          published: shippedVersion(rt.db, id, options),
+        }
       }),
     engines: () => rt.call('signed-in', () => [...rt.db.engines].sort((a, b) => a.slug.localeCompare(b.slug))),
     setOrientation: (engineSlug, orientation) =>
@@ -397,6 +417,9 @@ function addItem(
     versionNotes: versionNotes.trim(),
     createdAt: rt.nowIso(),
     uploadedBy: rt.actor(),
+    ...(rt.user ? { uploadedRole: rt.user.role } : {}),
+    // A stand-in with a checksum's shape: the mock never reads the ZIP.
+    sha256: fingerprint(`${file.name}:${String(file.size)}`),
   }
   rt.db.items.push(record)
   return toInventoryItem(rt.db, record)

@@ -321,3 +321,53 @@ describe('mock revisions: preview, history and rollback (spec 025)', () => {
     await expect(api.revisions.list({ limit: 20, offset: 0 })).rejects.toMatchObject({ status: 500 })
   })
 })
+
+describe('mock provenance (Git Issue 58, as the API)', () => {
+  it('records what a Publish was made from, by language, and lists the items only for one language', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user', now: () => NOW })
+    const sent = (number: number) => controls.db.revisions.files[String(number)]?.find((a) => a.appId === 'feed-the-monster::en')?.itemIds ?? []
+    // Published before provenance was recorded.
+    expect((await api.content.provenance(sent(3)[1] ?? '')).published).toMatchObject({ revision: 3, live: true, languages: [{ langCode: 'en', record: null }] })
+    const { number } = await api.revisions.publish()
+    const engine = sent(number)[0] ?? ''
+    const all = await api.content.provenance(engine)
+    expect(all.published).toMatchObject({ revision: number, rollbackOf: null, live: true })
+    expect(all.published?.languages.length).toBeGreaterThan(1)
+    for (const language of all.published?.languages ?? []) expect(language.record?.assets).toBeNull()
+    const one = (await api.content.provenance(engine, { langCode: 'en' })).published?.languages
+    expect(one).toHaveLength(1)
+    const record = one?.[0]?.record
+    expect(record?.snapshotId).toBe('en-2026-11-25.1')
+    await expect(api.library.snapshot('en-2026-11-25.1')).resolves.toMatchObject({ languageCode: 'en' })
+    expect(record?.assets).toHaveLength(record?.assetsTotal ?? -1)
+    // The seed's reviewed letters (a, b, c and d).
+    expect(record?.reviewStates).toMatchObject({ aiChecked: 1, problemFound: 1 })
+    await expect(api.content.provenance(engine, { revision: 2 })).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('keeps the record when a rollback puts the revision back', async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user', now: () => NOW })
+    const first = await api.revisions.publish()
+    await api.revisions.publish()
+    const back = await api.revisions.rollback(first.number)
+    const english = controls.db.revisions.files[String(first.number)]?.[0]?.itemIds[1] ?? ''
+    expect((await api.content.provenance(english)).published).toMatchObject({
+      revision: back.number,
+      rollbackOf: first.number,
+      languages: [{ record: { snapshotId: 'en-2026-11-25.1' } }],
+    })
+  })
+
+  it("records an upload's checksum and its uploader's id and role; the seed's versions have neither", async () => {
+    const { api, controls } = createMockApi({ signedInAs: 'user', now: () => NOW })
+    const item = await api.uploads.uploadLanguagePack({ engineSlug: 'feed-the-monster', langCode: 'sw', bookSlug: null, versionNotes: '', file: zip(), icon: new File(['png'], 'icon.png') })
+    const me = controls.db.users.find((u) => u.email === controls.db.session.user?.email)
+    await expect(api.content.provenance(item.id)).resolves.toEqual({
+      origin: { uploadedAt: NOW.toISOString(), uploadedBy: { userId: me?.id, role: 'user' }, sha256: expect.stringMatching(/^[0-9a-f]{64}$/) },
+      published: null,
+    })
+    const [seeded] = defaultSeed().items
+    expect((await api.content.provenance(seeded?.id ?? '')).origin).toMatchObject({ uploadedBy: { role: null }, sha256: null })
+    await expect(api.content.item('nope')).rejects.toMatchObject({ status: 404 })
+  })
+})

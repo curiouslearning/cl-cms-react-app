@@ -39,12 +39,16 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   [`/library?tab=words&asset=${seedIds.word('cat')}`, 'Language library'],
   // Git Issue 41: what still needs a recording.
   ['/library/worklist', 'Recording worklist'],
+  // Git Issue 58: a snapshot's address (the seed has none; the page's own spec checks one with axe).
+  ['/library/snapshots/en-2026-10-01.1', 'Library snapshot'],
   // Git Issue 43: the parent app's UI text (empty in the seed; the page's own spec checks it with strings).
   ['/ui-text', 'UI text'],
   // Git Issue 62: the review assignments, and the seed's overdue one.
   ['/review-assignments', 'Review assignments'],
   [`/review-assignments/${seedIds.reviewAssignment}`, 'Review assignments'],
   ['/inventory', 'Content versions'],
+  // Git Issue 58: a version's page, of a published one.
+  [`/inventory/versions/${seedIds.publishedVersion}`, 'Content version'],
   // Git Issue 46: the activity library, with a book's language tier picked.
   ['/activity-library?engine=word-garden&book=the-fox&language=sw', 'Activity library'],
   // Git Issue 75 (US6): a language with no versions of a game, checked against the game's lists (the check path).

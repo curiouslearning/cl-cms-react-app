@@ -2,7 +2,7 @@ import type { ContentApi } from '../CmsApi'
 import { ApiError, NetworkError } from '../errors'
 import type { DeleteVersionResult, PreviewInfo } from '../types'
 import { array, isRecord, object, string } from './decode'
-import { draftPreview, engine, inventoryItem, preview } from './dto'
+import { draftPreview, engine, inventoryItem, preview, versionProvenance } from './dto'
 import type { FetchLike, Transport } from './transport'
 
 const item = (id: string) => `/api/content-items/${encodeURIComponent(id)}`
@@ -58,6 +58,11 @@ export function httpContent(transport: Transport, baseUrl: string, fetch: FetchL
     // Cookie-authenticated, so it loads as a same-origin <img> (http-mapping.md, mismatch 4).
     iconUrl: (itemId) => `${baseUrl}${item(itemId)}/icon`,
     inventory: () => transport.request('GET', '/api/content-items', array(inventoryItem)),
+    item: (itemId) => transport.request('GET', item(itemId), inventoryItem),
+    provenance: (itemId, { revision, langCode } = {}) =>
+      transport.request('GET', `${item(itemId)}/provenance`, versionProvenance, {
+        query: { ...(revision === undefined ? {} : { revision: String(revision) }), ...(langCode === undefined ? {} : { langCode }) },
+      }),
     engines: () => transport.request('GET', '/api/engines', array(engine)),
     setOrientation: async (engineSlug, orientation) =>
       (

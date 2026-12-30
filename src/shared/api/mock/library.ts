@@ -1,6 +1,7 @@
 import type { LibraryApi, LibraryQuery } from '../CmsApi'
 import {
   ASSET_TYPES,
+  type AssetProvenance,
   type AssetType,
   type AssetUsedBy,
   type CreatedSnapshot,
@@ -18,7 +19,7 @@ import {
 } from '../types'
 import { assetKey } from './assetKeys'
 import { audioVersionsOf, recordAudio } from './audioVersions'
-import type { MediaDraftRecord, MockDb, SoundRecord, StoredFile } from './db'
+import type { MediaDraftRecord, MockDb, MockProvenance, SoundRecord, StoredFile } from './db'
 import { findLanguage } from './db'
 import { graphemeTargets, soundsOf } from './lexicon'
 import { ApiError } from '../errors'
@@ -476,6 +477,48 @@ function snapshotItems(db: MockDb, language: string): SnapshotItem[] {
     .sort((a, b) => TYPE_ORDER[a.type] - TYPE_ORDER[b.type] || a.key.localeCompare(b.key))
 }
 
+/** The language's snapshot now: the latest one when nothing changed. */
+function takeSnapshot(rt: MockRuntime, code: string): CreatedSnapshot {
+  if (!findLanguage(rt.db, code)) throw badRequest(`Unknown language "${code}"`)
+  const items = snapshotItems(rt.db, code)
+  const digest = fingerprint(items.map((i) => `${i.assetId}:${i.contentFingerprint}:${i.audioFingerprint ?? ''}`).join('\n'))
+  const latest = latestOf(rt.db, code)
+  if (latest && latest.digest === digest) return { ...latest, unchanged: true }
+  const createdAt = rt.nowIso()
+  const day = createdAt.slice(0, 10)
+  const n = rt.db.snapshots.filter((s) => s.languageCode === code && s.day === day).length + 1
+  const counts: Record<AssetType, number> = { grapheme: 0, phoneme: 0, syllable: 0, word: 0, sentence: 0 }
+  for (const item of items) if (item.type !== 'ui_text') counts[item.type] += 1
+  const snapshot: LibrarySnapshotDetail = {
+    id: `${code}-${day}.${String(n)}`,
+    languageCode: code,
+    day,
+    n,
+    digest,
+    assetCount: items.length,
+    counts,
+    createdAt,
+    createdBy: rt.actor() ?? 'unknown',
+    items,
+  }
+  rt.db.snapshots.push(snapshot)
+  return { ...snapshot, unchanged: false }
+}
+
+/** Git Issue 58: what a language's games are made from at a Publish. The mock counts every library item as used; the API only those the games use. */
+export function provenanceOf(rt: MockRuntime, code: string): MockProvenance {
+  const { id, items } = takeSnapshot(rt, code)
+  const assets = items.map(({ assetId, key, audioFingerprint }): AssetProvenance => {
+    const content = contentOf(rt.db, assetId)
+    const { state, changedSince } = itemReview(rt.db, assetId, content)
+    const recordings = audioVersionsOf(rt, assetId, content)
+      .filter((v) => v.current)
+      .map((v) => ({ soundId: v.soundId, version: v.version, state: v.review.state, changedSince: v.review.changedSince }))
+    return { key, audioFingerprint, review: { state, changedSince }, recordings }
+  })
+  return { langCode: code, snapshotId: id, assets: assets.sort((a, b) => (a.key < b.key ? -1 : 1)) }
+}
+
 function withoutItems({ items: _items, ...snapshot }: LibrarySnapshotDetail) {
   return snapshot
 }
@@ -533,38 +576,7 @@ export function mockLibrary(rt: MockRuntime): Omit<LibraryApi, 'worklist'> {
     assets: (query) => rt.call('signed-in', () => listAssets(rt, query)),
     asset: (id) => rt.call('signed-in', () => detailOf(rt.db, findEntry(rt.db, id))),
     usages: (id) => rt.call('signed-in', () => usagesOf(rt.db, findEntry(rt.db, id).targets)),
-    createSnapshot: (languageCode) =>
-      rt.call('editor', () => {
-        const code = requireCode(languageCode, 'languageCode')
-        if (!findLanguage(rt.db, code)) throw badRequest(`Unknown language "${code}"`)
-        const items = snapshotItems(rt.db, code)
-        const digest = fingerprint(items.map((i) => `${i.assetId}:${i.contentFingerprint}:${i.audioFingerprint ?? ''}`).join('\n'))
-        const latest = latestOf(rt.db, code)
-        if (latest && latest.digest === digest) {
-          const same: CreatedSnapshot = { ...latest, unchanged: true }
-          return same
-        }
-        const createdAt = rt.nowIso()
-        const day = createdAt.slice(0, 10)
-        const n = rt.db.snapshots.filter((s) => s.languageCode === code && s.day === day).length + 1
-        const counts: Record<AssetType, number> = { grapheme: 0, phoneme: 0, syllable: 0, word: 0, sentence: 0 }
-        for (const item of items) if (item.type !== 'ui_text') counts[item.type] += 1
-        const snapshot: LibrarySnapshotDetail = {
-          id: `${code}-${day}.${String(n)}`,
-          languageCode: code,
-          day,
-          n,
-          digest,
-          assetCount: items.length,
-          counts,
-          createdAt,
-          createdBy: rt.actor() ?? 'unknown',
-          items,
-        }
-        rt.db.snapshots.push(snapshot)
-        const created: CreatedSnapshot = { ...snapshot, unchanged: false }
-        return created
-      }),
+    createSnapshot: (languageCode) => rt.call('editor', () => takeSnapshot(rt, requireCode(languageCode, 'languageCode'))),
     latestSnapshot: (language) =>
       rt.call('signed-in', () => {
         const latest = latestOf(rt.db, requireCode(language, 'language'))
