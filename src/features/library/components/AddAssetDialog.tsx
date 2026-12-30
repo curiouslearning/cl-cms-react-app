@@ -4,13 +4,13 @@ import { GraphemeForm } from '@/features/graphemes'
 import { WordForm } from '@/features/words'
 import { errorMessage, useApi, type AssetType, type Language } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
+import { AudioFileField } from '@/shared/ui/audio-file-field'
 import { Button } from '@/shared/ui/button'
 import { ErrorText, Muted, Row } from '@/shared/ui/layout'
 import { LoadState } from '@/shared/ui/page'
 
 import { hasOwnAudio, nounOf } from '../model/assetTypes'
 import { AssetDialog } from './AssetDialog'
-import { AudioFileField } from './AudioFileField'
 import { PhonemeForm } from './PhonemeForm'
 import { SentenceForm } from './SentenceForm'
 import { SyllableForm } from './SyllableForm'
@@ -74,7 +74,7 @@ export function AddAssetDialog({ type, language, onClose, onAdded }: AddAssetDia
     onClose()
   }
 
-  const extra = hasOwnAudio(type) ? <AudioFileField file={file} onChange={setFile} /> : undefined
+  const extra = hasOwnAudio(type) ? <AudioFileField label="Audio file (optional)" file={file} onChange={setFile} /> : undefined
   return (
     <AssetDialog title={`Add a ${noun}`} description={`Create a ${noun} in ${language.displayName}.`} onClose={onClose} busy={busy}>
       {partial ? (

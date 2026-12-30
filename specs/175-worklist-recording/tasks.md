@@ -15,7 +15,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(175-workli
 
 ## Phase 1: Foundational
 
-- [ ] T001 One audio file field: `AudioFileField` moves from `src/features/library/components` to
+- [X] T001 One audio file field: `AudioFileField` moves from `src/features/library/components` to
   `src/shared/ui/audio-file-field.tsx`, and `UploadRecordingDialog.tsx` uses it instead of its copy. Tests:
   `audio-file-field.spec.tsx`, and the two dialogs' specs unchanged.
 - [ ] T002 [US2] The site's own pages may use the microphone: `docker/web/Caddyfile`, `scripts/web-image/check-server.mjs`,
