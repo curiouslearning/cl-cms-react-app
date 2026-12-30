@@ -1,1 +1,0 @@
-- George Dzavashvili — R-20 also covers playing a language's game with the library as it is now, before Publish (Git Issue #57, the library half).
