@@ -250,6 +250,32 @@ describe('AssignmentPage: while an answer is saved (Git Issue 62, US2)', () => {
     await userEvent.click(other)
     expect(await screen.findByRole('heading', { level: 3, name: 'a' })).toBeInTheDocument()
   })
+
+  it('sends one request when the form is submitted twice', async () => {
+    const { answer, request } = await saving()
+    const form = screen.getByRole('form', { name: 'Checks of b' })
+    fireEvent.submit(form)
+    fireEvent.submit(form)
+    request.reject(new ApiError('Boom', 500))
+    await screen.findByText("Couldn't save the answer: Boom")
+    expect(answer).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends only the answers that changed', async () => {
+    const { mock } = await open()
+    await userEvent.click((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' }))
+    await userEvent.click((await checkOf(/Is the recording/)).getByRole('radio', { name: 'Yes' }))
+    await save()
+    await screen.findByRole('heading', { level: 3, name: 'b' })
+    await userEvent.click(items().getByRole('button', { name: /^a/ }))
+    const recording = await checkOf(/Is the recording/)
+    await userEvent.click(recording.getByRole('radio', { name: 'Problem' }))
+    await userEvent.type(recording.getByLabelText('Comment'), 'Noisy')
+    const answer = jest.spyOn(mock.api.reviewAssignments, 'answer')
+    await save()
+    await screen.findByRole('heading', { level: 3, name: 'b' })
+    expect(answer.mock.calls.map(([, , sent]) => sent)).toEqual([expect.objectContaining({ verdict: 'problem', comment: 'Noisy' })])
+  })
 })
 
 describe('AssignmentPage: a check that takes no answer any more (Git Issue 62, US2)', () => {
@@ -318,6 +344,29 @@ describe('AssignmentPage: reading and changing (Git Issue 62, US3 and US4)', () 
     expect(screen.queryAllByText(/editor@curiouslearning\.org/)).toHaveLength(role === 'admin' ? 1 : 0)
     expect(screen.queryAllByRole('button', { name: 'Change' })).toHaveLength(role === 'admin' ? 1 : 0)
     expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('says when its reviewer can no longer review, and lets nobody answer', async () => {
+    const lose = ({ controls }: ReturnType<typeof createMockApi>) => {
+      controls.db.users = controls.db.users.map((u) => (u.id === EDITOR ? { ...u, role: 'contributor' } : u))
+      return Promise.resolve()
+    }
+    const { unmount } = await open({ role: 'admin', before: lose })
+    expect(screen.getByText('editor@curiouslearning.org can no longer review. Give the rest to someone else.')).toBeInTheDocument()
+    unmount()
+    // The reviewer, when the API still names them.
+    await open({
+      before: ({ api }) => {
+        const get = api.reviewAssignments.get
+        jest.spyOn(api.reviewAssignments, 'get').mockImplementation(async (id) => {
+          const now = await get(id)
+          return { ...now, reviewer: now.reviewer && { ...now.reviewer, canReview: false } }
+        })
+        return Promise.resolve()
+      },
+    })
+    expect(await screen.findAllByText('Not answered yet')).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: 'Save and next' })).not.toBeInTheDocument()
   })
 
   it('changes the title, the due date and the reviewer, and keeps the typing when refused', async () => {

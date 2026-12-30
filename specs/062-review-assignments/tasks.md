@@ -69,7 +69,7 @@ One High, six Medium and eight Low findings on the web half. Paths are under `sr
 - [X] T024 (Low 6) Each radio group is named by its question. Tests: `AssignmentPage.spec.tsx`.
 - [X] T025 (Low 7) The mock answers 400 to an empty change. A skip of an answered check without a comment stays a 409, as the API
   answers it: its service refuses that before it looks at the comment. Tests: `mock/reviewAssignments.spec.ts`.
-- [ ] T026 (Low 8) Tests for what had none: one submit at a time, only changed answers sent, a reviewer who can no longer
+- [X] T026 (Low 8) Tests for what had none: one submit at a time, only changed answers sent, a reviewer who can no longer
   review, the "left out" toast (US1 AC2), "Assign" waiting for the count, the limit of 500.
 - [ ] T027 `docs/specs/UISPEC.md` S42, S43, with `62-uispec.md`
 - [ ] T028 `docs/specs/DEVSPEC.md` section 13.3 and the shared parts, with `62-devspec.md`

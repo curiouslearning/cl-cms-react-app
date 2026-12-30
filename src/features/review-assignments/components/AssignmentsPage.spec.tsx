@@ -147,6 +147,40 @@ describe('New assignment (Git Issue 62, US1)', () => {
     expect(form.getByLabelText('To number')).toHaveAccessibleDescription('The range ends before it starts.')
   })
 
+  it.each([
+    [1, 'Review assigned. 1 without a recording was left out.'],
+    [3, 'Review assigned. 3 without a recording were left out.'],
+  ])('says that %i were left out', async (leftOut, said) => {
+    const { form, api } = await openDialog()
+    const create = api.reviewAssignments.create
+    jest.spyOn(api.reviewAssignments, 'create').mockImplementation(async (input) => ({ ...(await create(input)), leftOut }))
+    await fill(form)
+    await userEvent.click(form.getByRole('button', { name: 'Assign' }))
+    expect(await screen.findByText(said)).toBeInTheDocument()
+  })
+
+  it('waits with "Assign" until the items are counted, as the range follows the count', async () => {
+    const { form, api } = await openDialog()
+    let counted!: (page: Awaited<ReturnType<typeof api.library.assets>>) => void
+    jest.spyOn(api.library, 'assets').mockReturnValueOnce(new Promise((done) => (counted = done)))
+    await userEvent.selectOptions(form.getByLabelText('Language'), 'en')
+    expect(form.getByRole('button', { name: 'Assign' })).toBeDisabled()
+    counted({ items: [], total: 812, limit: 1, offset: 0 })
+    await waitFor(() => expect(form.getByRole('button', { name: 'Assign' })).toBeEnabled())
+    expect(form.getByLabelText('To number')).toHaveValue('500')
+  })
+
+  it('takes at most 500 items', async () => {
+    const { form, api } = await openDialog()
+    await fill(form)
+    const create = jest.spyOn(api.reviewAssignments, 'create')
+    await userEvent.clear(form.getByLabelText('To number'))
+    await userEvent.type(form.getByLabelText('To number'), '501')
+    await userEvent.click(form.getByRole('button', { name: 'Assign' }))
+    expect(form.getByLabelText('To number')).toHaveAccessibleDescription('One assignment holds at most 500 items.')
+    expect(create).not.toHaveBeenCalled()
+  })
+
   it('says at the range when there is nothing to assign', async () => {
     const { form, api } = await openDialog()
     jest.spyOn(api.library, 'assets').mockResolvedValue({ items: [], total: 0, limit: 1, offset: 0 })
