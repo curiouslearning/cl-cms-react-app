@@ -31,6 +31,7 @@ import {
   SchemaVersionPage,
   SchemaVersionsPage,
   SignedInShell,
+  SnapshotPage,
   TokensPage,
   UiTextPage,
   UploadPage,
@@ -80,6 +81,8 @@ function sectionRoutes(): RouteObject[] {
     { path: 'library', element: <LibraryPage /> },
     // Git Issue 41: what still needs a recording, reached from the library.
     { path: 'library/worklist', element: <WorklistPage /> },
+    // Git Issue 58: one snapshot, reached from a version's page.
+    { path: 'library/snapshots/:id', element: <SnapshotPage /> },
     // Git Issue #43: the parent app's UI text, in the language library group.
     { path: 'ui-text', element: <UiTextPage /> },
     // Git Issue 62 (R-65): review assignments, every role; editors assign, and the reviewer answers. Not found until the
