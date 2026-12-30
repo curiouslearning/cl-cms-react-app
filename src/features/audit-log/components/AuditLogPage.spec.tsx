@@ -298,6 +298,23 @@ describe('AuditLogPage: an open entry (Git Issue 171, US3)', () => {
       expect(await axe(await screen.findByRole('complementary', { name: 'Entry detail' }))).toHaveNoViolations()
     })
 
+    it('names the person by their email beside the record that holds only their id (Git Issue 200)', async () => {
+      let person = { id: '', email: '' }
+      open('/audit-log?entry=n1', {
+        beforeRender: (c) => {
+          person = c.db.users[1] ?? person
+          c.db.auditEntries = many(1).map((e) => ({
+            ...e,
+            recordType: 'user',
+            change: e.change && { ...e.change, operation: 'PATCH /api/users/{email}', records: [person.id], access: change },
+          }))
+        },
+      })
+      await rows()
+      expect(person.email).not.toBe('')
+      await waitFor(async () => expect(await facts()).toEqual(expect.arrayContaining([`Person: ${person.email}`, `Records: ${person.id}`])))
+    })
+
     it("shows a role it does not know by the API's name, and asks for no languages when the entry holds none", async () => {
       const { api } = open('/audit-log', withAccess({ before: { role: 'auditor', reviewLanguages: [] }, after: null }))
       await rows()

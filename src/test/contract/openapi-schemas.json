@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at d4c4e128",
+  "source": "cl-cms-express-api docs/openapi.yaml at a3e71494",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -3798,7 +3798,8 @@
         "manifests",
         "reason",
         "change",
-        "recordType"
+        "recordType",
+        "people"
       ],
       "properties": {
         "id": {
@@ -3914,6 +3915,25 @@
               "type": "null"
             }
           ]
+        },
+        "people": {
+          "type": "array",
+          "description": "The people among a change's records (#200), for showing their email to the admins who read the log; worked out at read time, never stored. Empty when it names none.",
+          "items": {
+            "type": "object",
+            "required": [
+              "userId",
+              "email"
+            ],
+            "properties": {
+              "userId": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              }
+            }
+          }
         },
         "recordType": {
           "description": "#171: the kind of record the entry is about, worked out from its kind and operation; null when none fits (a route or tool since removed).",

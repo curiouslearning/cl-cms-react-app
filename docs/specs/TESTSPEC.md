@@ -1,11 +1,11 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.55 (Git Issue #199) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.38 · DEVSPEC v0.53 · UISPEC v0.45
+**Status:** v0.56 (Git Issue #200, merged with #199) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.39 · DEVSPEC v0.54 · UISPEC v0.46
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
-behaviour. Behaviour is in DEVSPEC.md, screens and wording in UISPEC.md, and the requirement ids (R-01 to R-51) in
+behaviour. Behaviour is in DEVSPEC.md, screens and wording in UISPEC.md, and the requirement ids (R-01 to R-65) in
 PRD.md (the same ids as the product PRD in `cl-cms-express-api/docs/specs/PRD.md`).
 
 Written from reading the code at `4614e2f` (`main`); not checked by running the app or the tests, except the pass
@@ -103,7 +103,7 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 156 | 1755 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 156 | 1760 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 27 | 227 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 102 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
@@ -114,8 +114,8 @@ are still written by hand.
 | Shared UI building blocks | `src/shared/ui/` | 26 | 138 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 10 | 44 |
 | Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **316** | **3250** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 215 |
+| **Total** | | **316** | **3255** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 218 |
 
 Checks outside Jest:
 
@@ -514,7 +514,7 @@ module's exports through a name-to-schema map; an export the map does not name f
 answers (`ContentInvalid`, `SchemaFetchFailed`) point at the generic `Error` schema only, so no 422 body has a schema of
 its own to check. The snapshot is
 refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs --api <path>`; it comes from the API's
-branch `41-recording-worklist` with `develop` merged in, at `71ddfb97` (Git Issue #41, which adds the worklist's schemas), and then from `62-review-assignments` at `2f781370` then `62-review-assignments-gate` at `b300bdbc` and `62-review-assignments-slice2` at `d4c4e128` (Git Issue #62). It holds Git Issue #55's
+branch `41-recording-worklist` with `develop` merged in, at `71ddfb97` (Git Issue #41, which adds the worklist's schemas), and then from `62-review-assignments` at `2f781370` then `62-review-assignments-gate` at `b300bdbc` and `62-review-assignments-slice2` at `a3e71494` (Git Issue #62). It holds Git Issue #55's
 `LanguageVersionResult` with its review's `matched`, `needsChoice`, `pendingDraft` and `supersededDraftId`, a draft
 summary's `source` and the version source `generated`, and carries Git Issue #120's content `drafts` and `proposed`,
 `DraftContentVersion` and a version's draft status, Git Issue #114's five reference kinds
@@ -625,7 +625,7 @@ references, versions). They test the mock, not the API.
 | `components/AssetReviews.spec.tsx` | 20 | The item's state, when it was set and "Changed since its review"; the history read only when opened, by a person or a token; a state with a comment, a comment alone, the two refusals at the field, a failed save and a failed load, a contributor without names or form, axe; what is typed during a save, a draft kept over closing, one review for two presses, messages that go with an edit, an item gone (404) or changed (409) with "Reload", the item or the recordings kept with the draft when that fails, a draft about content read again since, a history longer than its page, none of it about this item (Git Issue #40, R-61) |
 | `components/AssetActions.spec.tsx` | 10 | Edit and delete actions, referenced refusal (R-12) |
 | `components/AssetAudio.spec.tsx`, `components/PlayButton.spec.tsx` | 14, 4 | Recordings: attach, replace, remove (it says the recording is kept), play (R-11), with a note, kept when typed during an upload (Git Issue #39, R-60) |
-| `components/AddAssetDialog.spec.tsx`, `components/EditAssetDialog.spec.tsx` | 12, 7 | Add and edit dialogs; adding cannot be closed or sent twice while it runs (R-10) |
+| `components/AddAssetDialog.spec.tsx`, `components/EditAssetDialog.spec.tsx` | 12, 8 | Add and edit dialogs; adding cannot be closed or sent twice while it runs, and no type's edit dialog closes while it saves (Git Issue #200) (R-10) |
 | `components/PhonemeForm.spec.tsx`, `components/SyllableForm.spec.tsx`, `components/SentenceForm.spec.tsx` | 7, 5, 5 | Per-type forms (R-10) |
 | `components/AssetFilterBar.spec.tsx`, `components/AssetTable.spec.tsx` | 11, 6 | Filters (the "Drafts" and "Review" selects) and table text, with the "Draft waiting" badge and its axe check (R-13, R-58, R-61) |
 | `components/SnapshotAction.spec.tsx` | 5 | Take a snapshot (R-14) |
@@ -777,7 +777,7 @@ The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `
 
 | File (`src/features/audit-log/`) | Blocks | Checks |
 |---|---|---|
-| `components/AuditLogPage.spec.tsx` | 32 | The list (columns, order, outcome in words), where an email, an operation and a time may wrap and the region that scrolls, 50 a page with Next and Previous in the address, the page number of the entries on screen while the next page loads, dimmed rows that open nothing by mouse or keyboard while a page or a filter's entries load (axe; Git Issue #181), a page past the last, nothing recorded, a failed load with "Try again", not for a user or a contributor with no request sent; person (deactivated ones too) and kind of record, days and a day half typed, a day left unfinished, days reversed, back to page 1, nothing matching and a filtered load that failed with "Clear filters", people that could not load; a change, a token's change, a publish with every manifest and a failed rollback in the panel, focus by keyboard only, closed with "Close" or Escape with focus back on the row, scrolled into view on a narrow screen when a person opens it, neither focus nor scroll when Back opens it again, one step of history for an entry picked twice, loading while its page loads, an entry not on the page; focus on the filters when the button pressed goes away; a change of a person's access in words with its closing sentence (axe), a language gone from the CMS and an unknown role as sent, no request for languages when there are none, codes when their names can't load (Git Issue #178) |
+| `components/AuditLogPage.spec.tsx` | 33 | The list (columns, order, outcome in words), where an email, an operation and a time may wrap and the region that scrolls, 50 a page with Next and Previous in the address, the page number of the entries on screen while the next page loads, dimmed rows that open nothing by mouse or keyboard while a page or a filter's entries load (axe; Git Issue #181), a page past the last, nothing recorded, a failed load with "Try again", not for a user or a contributor with no request sent; person (deactivated ones too) and kind of record, days and a day half typed, a day left unfinished, days reversed, back to page 1, nothing matching and a filtered load that failed with "Clear filters", people that could not load; a change, a token's change, a publish with every manifest and a failed rollback in the panel, focus by keyboard only, closed with "Close" or Escape with focus back on the row, scrolled into view on a narrow screen when a person opens it, neither focus nor scroll when Back opens it again, one step of history for an entry picked twice, loading while its page loads, an entry not on the page; focus on the filters when the button pressed goes away; a change of a person's access in words with its closing sentence (axe), a language gone from the CMS and an unknown role as sent, no request for languages when there are none, codes when their names can't load (Git Issue #178); the person named by email in the "Person" fact (Git Issue #200) |
 | `model/auditParams.spec.ts` | 7 | Reading and writing the address, values the API would refuse read as no filter, the page's offset, real days from 2000 to 2100 only, whole local days in the request, what counts as filtered |
 | `model/auditParams.zone.spec.ts` | 1 (`it.each`, 3 days) | The whole local day in `America/New_York`, the days of both clock changes included, as literal instants |
 | `model/entryText.spec.ts` | 7 | What a change did to a person's access and one side of it in words (Git Issue #178); the words for kinds of entry, kinds of record (every one the API takes), the line beside them, outcomes and how a change was made, with unknown values as sent |
@@ -795,7 +795,7 @@ The page is also in `a11y.spec.tsx`, `focus.spec.tsx`, `navLabels.spec.tsx`, `pe
 | File (`src/features/worklist/`) | Blocks | Checks |
 |---|---|---|
 | `components/WorklistPage.spec.tsx` | 29 | The unrecorded items with their links; what is missing, who needs it and the sound whose draft waits, in the answer's order; a sound's label in the language's script with its IPA; the announced count, never that of the view before; the filters in the address; pages of 50 and a page past the end; nothing left, no match, a failed read, a game no longer switched on; another language clears the filters without a request for the old game; an upload takes the word off the list and focus goes to the heading, a letter stays for its other sound, a cancelled one changes nothing; after an upload the first page, also from the last row of the last page, and no second upload meanwhile; a list that cannot be read again; a failed attempt reads the list again; no upload for a contributor; what each game needs, a check that could not run, a game without a list, no game, why the number not in the library can differ from the lines; what is to be created comes first, in words, on page 1 only, counted apart, without "Add" for a contributor; "Add" creates the item with the line's tag and lists it to record, a 409 or 403 stays in the dialog, which cannot be closed while it creates, focus comes back on Cancel, and an audio that was not saved (Git Issue #41, slice 3) (R-63, R-11) |
-| `components/UploadRecordingDialog.spec.tsx` | 13 | The file and its note go to the item or the letter's sound; no file, another type or over 5 MB sends nothing; a failed upload keeps the file, the note and the focus and does not mark the file; no change and no closing while it uploads; a recording made there is sent with its note and kept after a failed upload, the last of a file and a recording is what is sent, nothing is while it records, a file chosen while the browser waits for an answer ends the attempt, a recording is sent beside a clean file field, and no new recording while it uploads (Git Issue #41, slice 2) (R-63, R-60) |
+| `components/UploadRecordingDialog.spec.tsx` | 16 | The file and its note go to the item or the letter's sound; no file, another type or over 5 MB sends nothing; a failed upload keeps the file, the note and the focus and does not mark the file; no change and no closing while it uploads; a recording made there is sent with its note and kept after a failed upload, the last of a file and a recording is what is sent, nothing is while it records, a file chosen while the browser waits for an answer ends the attempt, a recording is sent beside a clean file field, and no new recording while it uploads (Git Issue #41, slice 2); "Cancel", the close button and Escape ask before they discard a recording that was not uploaded, or one being made, and ask nothing without one (Git Issue #200) (R-63, R-60) |
 | `components/RecordField.spec.tsx` | 13 | On the fake microphone: record, stop, listen, with focus on the one button and each change announced, the running time not; a new recording replaces the last when it is stopped; the stop near 5 MB; the microphone going away; nothing recorded; a refusal and another try, also with an earlier recording, when only the refusal is said; the recorder's format and timeslice; the recording's address given back; the microphone let go on stop, when the recorder cannot be made or started, on leaving and when given after it; disabled; a browser that cannot record, or only MP4 (R-63) |
 | `model/worklistParams.spec.ts` | 3 | The view in the address, unknown values read as unset; the link to an item's panel (R-63) |
 | `model/toCreate.spec.ts` | 1 | A line and its button in words: the number, the tag, the longest text (R-63) |
@@ -1045,3 +1045,4 @@ of these checks has a matching R-id.
 - 2026-12-30 — George Dzavashvili — After the review of Git Issue #62: section 31.7's rows and the new `ItemList.spec.tsx`, the HTTP and mock rows, `form-dialog` and `titled-panel` in section 15, and a manifest's dialog that stays open while it saves (31.2).
 - 2026-12-30 — George Dzavashvili — The review flow off (Git Issue #62, `specs/196-review-assignments-gate`): the new `src/app/reviewAssignments.off.spec.tsx` (section 9), one more block each in `breadcrumbs.spec.ts`, `permissions.spec.ts`, `sessionInfo.spec.ts`, `http/dto.spec.ts` and the mock's `reviewAssignments.spec.ts`, and the R-65 row.
 - 2026-12-30 — George Dzavashvili — `DocumentForm.spec.tsx` may take 60 s for each test, after one passed 15 s on a loaded machine (Git Issue #199).
+- 2026-12-30 — George Dzavashvili — The blocks for the closing rules of the upload and edit dialogs, the audit panel's person and the mock's `people`, and the requirement range reads R-01 to R-65 (Git Issue #200).

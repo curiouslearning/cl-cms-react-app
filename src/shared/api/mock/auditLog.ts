@@ -17,7 +17,16 @@ export function mockAuditLog(rt: MockRuntime): AuditLogApi {
               (to === undefined || Date.parse(e.at) < Date.parse(to)),
           )
           .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
-        return { items: matches.slice(offset, offset + limit), total: matches.length, limit, offset }
+        // Git Issue 200: the people among an entry's records are named as they are read, those removed included.
+        const users = [...rt.db.users, ...rt.db.removedUsers]
+        const items = matches.slice(offset, offset + limit).map((e) => ({
+          ...e,
+          people: (e.change?.records ?? []).flatMap((id) => {
+            const user = users.find((u) => u.id === id)
+            return user ? [{ userId: id, email: user.email }] : []
+          }),
+        }))
+        return { items, total: matches.length, limit, offset }
       }),
   }
 }
