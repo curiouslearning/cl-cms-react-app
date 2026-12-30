@@ -25,7 +25,7 @@ import { answerOf, answerProblem, isChanged, unsavedText, verdictsFor, type Answ
 import { questionOf, VERDICT_LABELS } from '../model/assignmentWords'
 import { CheckForm } from './CheckForm'
 
-const CHANGED = 'This item changed after you opened it. It was loaded again: look at it and answer again. Your comment is kept.'
+const CHANGED = 'This item changed after you opened it. It was loaded again: look at it and answer again.'
 const CHANGED_NOT_LOADED = "This item changed after you opened it, but it couldn't be loaded again. Try again in a moment."
 
 type Recording = ReviewAssignmentItemDetail['recordings'][number]
@@ -174,14 +174,18 @@ function Checks({
         // What was chosen was about the old content; what was written may still hold.
         if (now) {
           onLoaded(now)
+          let kept = false
           for (const check of left.slice(sent)) {
             const { comment } = answerOf(check, drafts)
             const written = comment.trim() !== (check.comment ?? '')
             const closed = now.checks.some((c) => c.id === check.id && verdictsIn(now, c).length === 0)
             onDraft(check.id, closed && !written ? null : { verdict: null, comment })
+            kept ||= comment.trim() !== '' && !closed
           }
+          setRefused(`${CHANGED}${kept ? ' Your comment is kept.' : ''}`)
+        } else {
+          setRefused(CHANGED_NOT_LOADED)
         }
-        setRefused(now ? CHANGED : CHANGED_NOT_LOADED)
       } else {
         // Cancelled or given to someone else meanwhile: the page says which once it is loaded again.
         const loaded = await reload()

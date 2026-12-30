@@ -113,6 +113,7 @@ describe('AssignmentPage: answering (Git Issue 62, US2)', () => {
     await mock.api.graphemes.uploadSoundAudio(seedIds.grapheme('a'), seedIds.sound('a'), audio())
     await save()
     expect(await screen.findByText(/This item changed after you opened it. It was loaded again/)).toBeInTheDocument()
+    expect(screen.getByText(/Your comment is kept/)).toBeInTheDocument()
     const again = await checkOf(/Is the recording/)
     expect(again.getByRole('radio', { name: 'Problem' })).not.toBeChecked()
     expect(again.getByLabelText('Comment (optional)')).toHaveValue('Too quiet')
@@ -274,6 +275,17 @@ describe('AssignmentPage: a check that takes no answer any more (Git Issue 62, U
     expect(text.getByRole('radio', { name: 'Yes' })).toBeChecked()
     await save()
     expect(await screen.findByRole('heading', { level: 3, name: 'b' })).toBeInTheDocument()
+  })
+})
+
+describe('AssignmentPage: an item that changed (Git Issue 62, US2)', () => {
+  it('speaks of no comment when none was written, and shows the item as it is now in the list too', async () => {
+    const { mock } = await open()
+    await userEvent.click(items().getByRole('button', { name: /^b/ }))
+    await userEvent.click((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' }))
+    await mock.api.graphemes.update(seedIds.grapheme('b'), { text: 'ḅ' })
+    await save()
+    expect(await screen.findByText('This item changed after you opened it. It was loaded again: look at it and answer again.')).toBeInTheDocument()
   })
 })
 
