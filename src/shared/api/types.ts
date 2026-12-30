@@ -719,7 +719,6 @@ export interface WorklistItem {
   readonly sounds: readonly { readonly id: string; readonly phoneme: PhonemeRef; readonly pendingDraft: boolean }[] | null
 }
 
-/** What still needs a recording in a language: what a game needs first, then by type and text. */
 /** What games ask for that the library does not have: so many new items of one kind. Not an item, and stored nowhere. */
 export interface WorklistToCreate {
   readonly type: RecordedType
@@ -732,6 +731,7 @@ export interface WorklistToCreate {
   readonly neededBy: WorklistItem['neededBy']
 }
 
+/** What still needs a recording in a language: what a game needs first, then by type and text. */
 export interface RecordingWorklist extends Page<WorklistItem> {
   readonly languageCode: string
   /** Items per type in the whole worklist, whatever the filter. */
