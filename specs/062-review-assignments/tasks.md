@@ -42,3 +42,36 @@ They are T012 to T021 of the API repository's `specs/062-review-assignments/task
 - [X] T009 `docs/specs/TESTSPEC.md`: the new spec files, with `62-testspec.md`
 - [X] T010 `CHANGELOG.md` and `specs/062-review-assignments/test-plan.md`, with what the browser check showed (FR-009)
 - [X] T011 The full gates' results: `docs/specs/changes/62-testspec-7.md` and `test-plan.md` section 6
+
+## Phase 4: The first independent review
+
+One High, six Medium and eight Low findings on the web half. Paths are under `src/features/review-assignments/`.
+
+- [X] T012 (High) "All review assignments" asks before it discards answers not saved, through `useLeaveGuard()`, and leaves
+  modified clicks alone. Tests: `AssignmentPage.spec.tsx`, inside `UnsavedChangesProvider`. (US2)
+- [ ] T013 (Low 1) `FormDialog` and the titled panel move to `src/shared/ui` and serve Groups, Manifests and this feature.
+  Tests: `form-dialog.spec.tsx`, `titled-panel.spec.tsx`, `ManifestsPage.spec.tsx`.
+- [ ] T014 (Medium 6) The focus goes to the assignment's `h2` after it was cancelled, after it was made, and when a refused
+  save makes the page read only. Tests: `AssignmentPage.spec.tsx`. (FR-007)
+- [ ] T015 (Medium 1) Nothing can be typed or chosen in the questions while they are saved, so no typing is lost. Tests:
+  `AssignmentPage.spec.tsx`.
+- [ ] T016 (Medium 2) No other item is opened while one is saved. Tests: `AssignmentPage.spec.tsx`.
+- [ ] T017 (Medium 3) A check that takes no answer any more doesn't stop the item's other checks: it is neither asked for nor
+  sent, and a comment not saved is shown. Tests: `AssignmentPage.spec.tsx`. (US2 AC5)
+- [ ] T018 (Medium 4) The item list is one tab stop with arrow keys, and scrolls to the item shown. Tests: `ItemList.spec.tsx`.
+- [ ] T019 (Medium 5) A keystroke renders only the row it changes. Tests: `ItemList.spec.tsx`.
+- [ ] T020 (Low 2) After a cancel or a new reviewer the answer not saved shows as well as its comment. Tests:
+  `AssignmentPage.spec.tsx`. (US2 AC6)
+- [ ] T021 (Low 3) "Your comment is kept" only when there was one. Tests: `AssignmentPage.spec.tsx`.
+- [ ] T022 (Low 4) An item read again after a 409 is up to date in the list too. Tests: `AssignmentPage.spec.tsx`.
+- [ ] T023 (Low 5) A recording whose file is not on the API is said to be one that can't be played here, not a removed one.
+  Tests: `http/reviewAssignments.spec.ts`, `AssignmentPage.spec.tsx`.
+- [ ] T024 (Low 6) Each radio group is named by its question. Tests: `AssignmentPage.spec.tsx`.
+- [ ] T025 (Low 7) The mock answers 400 to an empty change, and to a skip without a comment also on an answered check. Tests:
+  `mock/reviewAssignments.spec.ts`.
+- [ ] T026 (Low 8) Tests for what had none: one submit at a time, only changed answers sent, a reviewer who can no longer
+  review, the "left out" toast (US1 AC2), "Assign" waiting for the count, the limit of 500.
+- [ ] T027 `docs/specs/UISPEC.md` S42, S43, with `62-uispec.md`
+- [ ] T028 `docs/specs/DEVSPEC.md` section 13.3 and the shared parts, with `62-devspec.md`
+- [ ] T029 `docs/specs/TESTSPEC.md`: the new and changed spec files, with `62-testspec.md`
+- [ ] T030 `spec.md` "Choices made while building" and `test-plan.md`, with the "Previous"/"Next" follow-up

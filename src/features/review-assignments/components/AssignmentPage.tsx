@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { useParams } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
@@ -15,7 +15,7 @@ import { LoadState, PageHeader } from '@/shared/ui/page'
 import { panelSx } from '@/shared/ui/panel'
 import { StatusChip } from '@/shared/ui/status-chip'
 import { useToast } from '@/shared/ui/toast-context'
-import { useUnsavedChanges } from '@/shared/ui/unsaved-changes-context'
+import { useLeaveGuard, useUnsavedChanges } from '@/shared/ui/unsaved-changes-context'
 
 import { isChanged, type AnswerDraft, type AnswerDrafts } from '../model/answers'
 import { CHECKLIST_LABELS, itemText, nextOpenItem, progressText, STATE_LABELS, STATE_TONES } from '../model/assignmentWords'
@@ -23,14 +23,31 @@ import { AssignmentActions } from './AssignmentActions'
 import { ItemList } from './ItemList'
 import { ItemPanel } from './ItemPanel'
 
+const LIST = '/review-assignments'
+
 /** `/review-assignments/:id` (Git Issue 62, R-65): one assignment, its items and, for its reviewer, the checklist. */
 export function AssignmentPage() {
   const { id = '' } = useParams()
   return (
     <>
-      <PageHeader title="Review assignments" actions={<RouterLink to="/review-assignments">All review assignments</RouterLink>} />
+      <PageHeader title="Review assignments" actions={<ListLink />} />
       <Loaded key={id} id={id} />
     </>
+  )
+}
+
+/** Back to the list. With answers not saved it asks first; a click for a new tab or window is the browser's. */
+function ListLink() {
+  const guard = useLeaveGuard()
+  const leave = (event: MouseEvent) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !guard.unsaved()) return
+    event.preventDefault()
+    void guard.leave(LIST)
+  }
+  return (
+    <RouterLink to={LIST} onClick={leave}>
+      All review assignments
+    </RouterLink>
   )
 }
 

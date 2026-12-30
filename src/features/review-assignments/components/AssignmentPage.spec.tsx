@@ -1,21 +1,32 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
 import { ApiError } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { SEED_NOW, seedIds } from '@/shared/api/mock/seed'
+import { UnsavedChangesProvider } from '@/shared/ui/unsaved-changes'
 import { renderSection } from '@/test/renderSection'
 
 import { AssignmentPage } from './AssignmentPage'
 
 const ROUTES = [{ path: '/review-assignments/:id', element: <AssignmentPage /> }]
+/** As in the signed-in shell, which asks before unsaved answers are left. */
+const GUARDED = [{ path: '/review-assignments/:id', element: <UnsavedChangesProvider><AssignmentPage /></UnsavedChangesProvider> }]
 const ADMIN = '00000000-0000-4000-8000-000000000001'
 const EDITOR = '00000000-0000-4000-8000-000000000003'
 const audio = () => new File([new Uint8Array([1, 2, 3])], 'a.mp3', { type: 'audio/mpeg' })
 
 /** The editor's assignment of the letters a (with a recording) and b, opened as `role`. */
-async function open({ role = 'user', before }: { readonly role?: 'admin' | 'user' | 'contributor'; readonly before?: (mock: ReturnType<typeof createMockApi>, id: string) => Promise<unknown> } = {}) {
+async function open({
+  role = 'user',
+  before,
+  routes = ROUTES,
+}: {
+  readonly role?: 'admin' | 'user' | 'contributor'
+  readonly before?: (mock: ReturnType<typeof createMockApi>, id: string) => Promise<unknown>
+  readonly routes?: typeof ROUTES
+} = {}) {
   const mock = createMockApi({ signedInAs: 'admin', now: () => new Date(SEED_NOW) })
   await mock.api.graphemes.uploadSoundAudio(seedIds.grapheme('a'), seedIds.sound('a'), audio())
   const { assignment } = await mock.api.reviewAssignments.create({
@@ -28,7 +39,7 @@ async function open({ role = 'user', before }: { readonly role?: 'admin' | 'user
   })
   await before?.(mock, assignment.id)
   mock.controls.signInAs(role)
-  const view = renderSection(ROUTES, { url: `/review-assignments/${assignment.id}`, role, mock })
+  const view = renderSection(routes, { url: `/review-assignments/${assignment.id}`, role, mock })
   await screen.findByRole('heading', { level: 2, name: 'Letters round 1' })
   return { ...view, mock, id: assignment.id }
 }
@@ -139,6 +150,47 @@ describe('AssignmentPage: answering (Git Issue 62, US2)', () => {
     await save()
     expect(await screen.findByText('Saved. No item is left to check.')).toBeInTheDocument()
     expect(screen.getByText('2 of 2 done')).toBeInTheDocument()
+  })
+})
+
+describe('AssignmentPage: answers not saved (Git Issue 62, US2)', () => {
+  beforeEach(() => window.history.replaceState(null, '', '/'))
+  const all = () => screen.getByRole('link', { name: 'All review assignments' })
+
+  it('asks before the way back to the list discards them', async () => {
+    const { router } = await open({ routes: GUARDED })
+    await userEvent.click((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' }))
+    await userEvent.click(all())
+    const dialog = await screen.findByRole('alertdialog', { name: 'Discard your changes?' })
+    expect(dialog).toHaveTextContent('The answers you have not saved will be lost.')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' })).toBeChecked()
+    await userEvent.click(all())
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/review-assignments'))
+  })
+
+  it('leaves a click for a new tab to the browser, and asks nothing when there is nothing to lose', async () => {
+    const { router } = await open({ routes: GUARDED })
+    const yes = (await checkOf(/letter/)).getByRole('radio', { name: 'Yes' })
+    await userEvent.click(yes)
+    let prevented: boolean | undefined
+    // Seen after React's handlers; then cancelled, as jsdom cannot open a new tab.
+    const record = (event: Event) => {
+      prevented = event.defaultPrevented
+      event.preventDefault()
+    }
+    window.addEventListener('click', record)
+    fireEvent.click(all(), { metaKey: true })
+    window.removeEventListener('click', record)
+    expect(prevented).toBe(false)
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    await userEvent.click((await checkOf(/Is the recording/)).getByRole('radio', { name: 'Yes' }))
+    await save()
+    await screen.findByRole('heading', { level: 3, name: 'b' })
+    await userEvent.click(all())
+    await waitFor(() => expect(router.state.location.pathname).toBe('/review-assignments'))
   })
 })
 
