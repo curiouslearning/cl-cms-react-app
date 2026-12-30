@@ -143,14 +143,18 @@ export const recordingWorklist: Decoder<RecordingWorklist> = object({
       notInLibrary: integer,
     }),
   ),
-  toCreate: array(
-    object({
-      type: oneOf(RECORDED_TYPES),
-      upTo: integer,
-      tag: nullable(string),
-      maxTextLength: nullable(integer),
-      neededBy: array(object({ appId: string, title: string })),
-    }),
+  // An API rolled back to before it answers without: the page then shows no lines.
+  toCreate: withDefault(
+    array(
+      object({
+        type: oneOf(RECORDED_TYPES),
+        upTo: integer,
+        tag: nullable(string),
+        maxTextLength: nullable(integer),
+        neededBy: array(object({ appId: string, title: string })),
+      }),
+    ),
+    [],
   ),
   items: array(
     object({

@@ -800,7 +800,7 @@ works in the current language (section 11) and carries the picker in its header,
   as it is when read. A recording saved onto the answer on screen has no upload until the next answer. A dialog closed
   after a failed attempt (`onClose(attempted)`) reads the same page again.
 - **To be created** (Git Issue #41, slice 3, `specs/191-worklist-placeholders`): `WorklistTable` shows the answer's `toCreate`
-  before the items, on page 1 only, as the lines are not paged; `model/toCreate.ts` words them. "Add" opens the library's
+  before the items, on page 1 only, as the lines are not paged (an answer without `toCreate`, from an API rolled back, reads as none); `model/toCreate.ts` words them. "Add" opens the library's
   `AddAssetDialog`, which `features/library/index.ts` exports, through `lazy(() => import('@/features/library'))`: a static import
   between two lazily loaded chunks fails `npm run size`. Its props `startTags`, `note` and `audioLater` are for this page; the
   library leaves them out. `onAdded` reads the list again at once; closing the dialog then goes to page 1 and its heading.
