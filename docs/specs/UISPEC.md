@@ -111,6 +111,7 @@ navigation landmark named "Sections" with the groups below, in this order. Label
 | Language library | Languages | `/languages` | Translate | all roles |
 | Language library | Library | `/library` | Sort-by-alpha | all roles |
 | Language library | UI text | `/ui-text` | Text fields | all roles |
+| Language library | Review assignments | `/review-assignments` | Assignment (a clipboard with a tick) | all roles |
 | Games | Activity library | `/activity-library` | Extension (a puzzle piece) | all roles |
 | Games | Game library | `/apps` | Gamepad | all roles |
 | Games | Content versions | `/inventory` | Inventory box | all roles |
@@ -680,6 +681,108 @@ Not built (Git Issue #41): placeholders for the items a new game needs, which wa
 - AC5. Given more than 50 items, when "Next" is pressed, then the next ones show and the page is in the address.
 - AC6. Given an editor, when they record, stop and upload, then what they heard is saved like a chosen file.
 - AC7. Given a refused or missing microphone, then the dialog says why and a file can still be uploaded.
+
+### S42. Review assignments (`src/features/review-assignments/components/AssignmentsPage.tsx`, `NewAssignmentDialog.tsx`)
+
+**Route:** `/review-assignments?assigned=&state=&language=&page=`. **Who:** all roles; assigning for editors.
+**Serves:** R-65 (Git Issue #62, roadmap F17).
+
+Header: h1 "Review assignments", "Who checks which letters, syllables, words and sentences, and by when. An answer sets
+the review status in the library; the apps get the same files." and, for editors, "New assignment". Contributors see
+"Contributors have read-only access to review assignments."
+
+**Filters** (a `FilterBar`), kept in the address, each going back to page 1: "Assigned to" ("Assigned to me", where the
+page opens, or "Assigned to anyone"; editors only, as nobody else can be assigned), "State" ("Any state", "Open",
+"Overdue", "Done", "Cancelled") and "Language". At the end a polite status "Showing 2 of 2" (and "· Page 1 of 3").
+
+**List** (card "Assigned to me" or "All assignments"), 50 a page, in the API's order: overdue first, then open, each by
+due date, then done and cancelled, the newest first. A row has the title (a link to S43), the state as a chip in words
+(Open blue, Overdue red, Done green, Cancelled grey), the due date, the progress ("12 of 200 done, 3 with a problem"),
+the language and, for editors, the reviewer's email, with "Can no longer review" when they lost their role or access.
+"Previous" and "Next" when there is more than one page. The table scrolls sideways inside its own region.
+
+| State | What shows |
+|---|---|
+| Loading | "Loading…" |
+| Error | "Couldn't load the review assignments: <message>" with "Try again" (named "Try again: load the review assignments") |
+| Nothing for the reader | "Nothing is assigned to you." with "Show everyone's" |
+| Nothing matches | "No assignment matches these filters." with "Clear filters" |
+| Empty | "There are no review assignments yet." |
+
+**New assignment** (a dialog): "The items are fixed when you assign them: one added to the library later does not
+join." Fields: "Language" (the languages that can be picked), "Kind of item" (Letters, Syllables, Words, Sentences),
+"Review status" ("Any status" or one of S10's four), "What to check" ("Text and audio", "Audio only", "Text only"),
+"From number" (1) and "To number" (the number of items there are, at most 500, until it is typed in), then a polite line "There
+are 214 words to choose from, in the library's order, by text. One assignment holds at most 500." (or that there are
+none, or that they couldn't be counted, which stops nothing), "Reviewer" (active admins and editors, with "The CMS sends
+no message, so tell them."), "Due date" (from today, UTC) and "Title (optional)" ("Left empty, it is made from the
+language, the kind and the numbers.").
+
+- "Assign" waits for the count while "To number" follows it. It checks what is missing or out of order first, and says it under the field, which takes the focus. What the
+  API refuses is said the same way when it names a field of the form, else "Couldn't assign the review: <message>" above
+  the buttons. The dialog stays open with everything typed.
+- While it saves nothing closes it. Then S43 opens for the new assignment with the toast "Review assigned", and "3
+  without a recording were left out." when "Audio only" left items out.
+
+- AC1. Given an editor, when they open the page, then their own assignments show, the overdue ones first.
+- AC2. Given a language, a kind, a range, a reviewer and a due date, when the editor assigns, then the new assignment
+  opens with those items.
+- AC3. Given a refusal, then the dialog keeps what was typed and says what is wrong at its field.
+- AC4. Given a contributor, then every assignment shows without anyone's name, and nothing can be assigned.
+
+### S43. Review assignment (`src/features/review-assignments/components/AssignmentPage.tsx`, `ItemList.tsx`, `ItemPanel.tsx`, `CheckForm.tsx`, `AssignmentActions.tsx`)
+
+**Route:** `/review-assignments/:id`. **Who:** all roles read; the assigned person answers; editors change and cancel.
+**Serves:** R-65 (Git Issue #62), R-61.
+
+Header: h1 "Review assignments" with the link "All review assignments". An address of no assignment says "This review
+assignment doesn't exist. Check the address, or choose one from the list."; a failed load says "Couldn't load the review
+assignment: <message>" with "Try again".
+
+**The assignment** (a panel, h2 its title, its state as a chip): the language, what to check, the due date, "Assigned to
+you" or, for editors, "Assigned to <email>"; the progress, a polite status; when it was made and, for editors, by whom.
+"<email> can no longer review. Give the rest to someone else." when the reviewer lost their role or access. Anyone who
+can't answer reads "Only the person it is assigned to can answer.", and on a cancelled one "It was cancelled, so it takes
+no more answers. The review statuses already set stay."
+
+**Items** (a navigation "Items", scrolling by itself): each item a button with its text and "To do", "Problem", "Done",
+or "Not saved" while it has answers not sent; the shown one has `aria-current`. The page opens on the first item with
+work left. Below `md` the list stands above the item.
+
+**The item** (a panel, h3 its text, "Item 3 of 200"), read fresh each time: its meaning, its picture, and a question for
+each check: "Is the word right?" ("Are the word, its meaning and its picture right?" when they show) and, for each
+recording there was when it was assigned, "Is the recording right?" with a player (a letter's names its sound). Under each
+question the reviewer chooses "Yes", "Problem" or "I can't check this" and may write a comment (at most 500 characters).
+
+- "Save and next" needs an answer to every question ("Choose an answer") and a comment for "Problem" ("Say what the
+  problem is") and "I can't check this" ("Say why you can't check it"); the first field with a problem takes the focus.
+  It sends the answers that changed, one after the other, then opens the next item with work left, round to the start,
+  and its heading takes the focus; with none left the toast says "Saved. No item is left to check."
+- "Yes" sets Native reviewed and "Problem" sets Problem found with the comment, on the item or on the recording (S10).
+  "I can't check this" sets nothing. An answer can be changed, but after "Yes" or "Problem" the check is no longer
+  skipped: that choice is disabled, and a line says why.
+- A deleted item says "This item was deleted from the library." and a removed recording "This recording was removed.";
+  either can only be answered with "I can't check this".
+- An item that changed after it was opened is not answered: it is loaded again, the comments stay, the answers not sent
+  are cleared, and "This item changed after you opened it. It was loaded again: look at it and answer again. Your comment
+  is kept." shows. Any other refusal loads the assignment again and says "Couldn't save the answer: <message>". When
+  it was cancelled or given to someone else meanwhile, the page becomes read only and what was written shows as "Not
+  saved: <comment>".
+- What is written stays while another item is opened; leaving the page asks first (§7.3).
+- For everyone else the answers show in words with their comment and time, or "Not answered yet".
+
+**Change** (editors, not on a cancelled one): a dialog with "Title", "Due date" and "Reviewer"; the answers so far stay.
+It sends only what changed, keeps what was typed when refused, and closes on success with the toast "Assignment
+changed". A reviewer who can no longer review is listed as "<email> (can no longer review)" until another is chosen.
+**Cancel assignment** asks "Cancel <title>?" (§7.3, red, "Cancel the assignment" or "Keep it"); then "Assignment
+cancelled".
+
+- AC1. Given the reviewer, when they answer every question of an item, then the review status shows in the library and
+  the next item with work left opens.
+- AC2. Given "Problem" or "I can't check this" without a comment, then nothing is sent and the comment field says so.
+- AC3. Given a recording replaced while the item was open, then nothing is saved for it and the comment stays.
+- AC4. Given anyone but the reviewer, then no answer can be given.
+- AC5. Given an editor, when they cancel, then the answers so far stay and no more are taken.
 
 ### S31. UI text (`src/features/ui-text/components/UiTextPage.tsx`, `UiTextAuditPanel.tsx`)
 
@@ -1688,7 +1791,7 @@ removed." The page only reads: it has no action on an entry.
 
 **Filters** (a `FilterBar`), each keeping the others and going back to page 1: "Person" ("Anyone", then every user by
 email, a deactivated one followed by "(deactivated)"); "Kind of record" ("Any kind of record", "Languages", "Library and
-UI text", "Game library", "Engines and slugs", "Content versions", "Asset requirements", "Manifests", "Groups", "Publish", "MCP
+UI text", "Game library", "Engines and slugs", "Content versions", "Asset requirements", "Manifests", "Groups", "Review assignments", "Publish", "MCP
 tokens", "Users"); "From" and "To", two days in the reader's time zone, both included, in the years 2000 to 2100. A day
 still being typed changes nothing, and left unfinished the field shows the day in use again. At the end of the row, a
 status text "Showing X of N · Page p of q", of the entries on screen: the page before while the next one loads. When the
@@ -1827,7 +1930,7 @@ banner (R-37) are deleted. `/manifests` is now S36, the manifests of R-52 and R-
 
 Contributors can open every page except the guarded ones and see the same data. Pages say so in muted text:
 "Contributors have read-only access to languages." (S7), "…to the library." (S10, S40), "…to contents." (S14, S19),
-"…to manifests." (S36, once for the page and the S37 panel beside it). On
+"…to manifests." (S36, once for the page and the S37 panel beside it), "…to review assignments." (S42). On
 S20 contributors see read-only engine settings and no version actions; on S27 no Publish or rollback; on S28 only
 upload-only tokens. On S26 they reserve slugs and have no upload cards.
 
@@ -1842,6 +1945,8 @@ upload-only tokens. On S26 they reserve slugs and have no upload cards.
   manifest are red. Switching a game on or off, retitling and moving it ask nothing: each is undone the same way.
 - Moving or removing an app's engine link (S14) asks through the same dialog, not red: nothing is deleted, but the
   old engine is left without a gameplay data schema.
+- Cancelling a review assignment (S43) is red, as it can't be opened again; its answers not sent ask "Discard your
+  changes?" before the page is left, as an edited schema's do.
 - If the dialog's code cannot be downloaded, nothing changes and a persistent notice says "Part of the CMS couldn't be
   downloaded, so nothing was changed. A newer version may have been released, or your connection dropped. Reload the
   page to continue." with "Reload page" and "Dismiss".
@@ -1875,7 +1980,7 @@ upload-only tokens. On S26 they reserve slugs and have no upload cards.
 
 ### 7.5 Focus and accessibility (R-46)
 
-- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx`, `a11y.library.spec.tsx`, `a11y.forms.spec.tsx` and the three per-role files `src/app/a11y.<role>.spec.tsx` check: 29 URLs for each role (S23, S25, S36, S40, S41 with an open and a closed group, and an S34 language with no versions among them), S37 opened from S36
+- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx`, `a11y.library.spec.tsx`, `a11y.forms.spec.tsx` and the three per-role files `src/app/a11y.<role>.spec.tsx` check: 31 URLs for each role (S23, S25, S36, S40, S41 with an open and a closed group, S42, S43, and an S34 language with no versions among them), S37 opened from S36
   for each role (the dialogs "New manifest", "Name and description" and "Title of <game>" and the delete confirmation
   are checked in the manifests feature's own specs), the
   editor forms, Users and Audit log for one role, dialogs, the drawer and "Advanced" open. S24 is checked as an editor
@@ -1920,6 +2025,8 @@ named in each section. Strings that several places share, or that map codes to s
 | `src/features/languages/model/languageRules.ts` | S7 and S8 validation, seed and delete-block text |
 | `src/features/library/model/assetTypes.ts` | S10 tab labels and nouns |
 | `src/features/worklist/model/worklistParams.ts` | S40 kinds of item; the rest inline in its components |
+| `src/shared/lib/reviewLabels.ts` | S10 and S42 review statuses |
+| `src/features/review-assignments/model/assignmentWords.ts`, `answers.ts` | S42 and S43 states, checklists, kinds, progress, questions, answers and what one lacks; the rest inline in its components |
 | `src/features/ui-text/model/uiText.ts` | S31 state labels ("Missing", "Draft", "Out of date", "Approved") |
 | `src/features/activity-library/model/activityLibrary.ts` | S34 kinds, version counts, list wording, app problems, check statuses and failed checks |
 | `src/features/apps/model/contentFlags.ts` | S14 content flags and launch reasons |
@@ -1956,6 +2063,8 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 | S9 Language page | Yes | Yes | View | No |
 | S10 Library (+ S11, S12) | Yes | Yes | View (no dialogs) | No |
 | S40 Recording worklist | Yes | Yes | View (no upload) | No |
+| S42 Review assignments | Yes | Yes | View (no names) | No |
+| S43 Review assignment | Yes (answers when assigned) | Yes (answers when assigned) | View (no names) | No |
 | S31 UI text (+ S32, S33) | Yes | Yes | View (no dialogs; download Yes) | No |
 | S34 Activity library | View | View | View | No |
 | S13 Game library | Yes | View (no "New app") | View | No |
@@ -1990,6 +2099,8 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 | Show, hide, reorder, retitle, reset, remove, re-add an app | S9 | Yes | Yes | No |
 | Add, edit, delete a library item; audio; image; sounds | S10 to S12 | Yes | Yes | No |
 | Upload a missing recording from the worklist | S40 | Yes | Yes | No |
+| Assign a review; change or cancel an assignment | S42, S43 | Yes | Yes | No |
+| Answer a review | S43 | The person it is assigned to | The person it is assigned to | No |
 | Take snapshot | S10 | Yes | Yes | No |
 | Import the English UI text file, add an English string | S31, S32 | Yes | Yes | No |
 | Translate, edit or delete UI text; its recordings | S31, S33 | Yes | Yes | No |

@@ -35,7 +35,7 @@ They are T012 to T021 of the API repository's `specs/062-review-assignments/task
 
 ## Phase 3: The documents and the browser check
 
-- [ ] T006 `docs/specs/UISPEC.md`: S42, S43, the menu, the audit log's kind, confirmations, wording, the visibility
+- [X] T006 `docs/specs/UISPEC.md`: S42, S43, the menu, the audit log's kind, confirmations, wording, the visibility
   matrix, with `docs/specs/changes/62-uispec.md`
 - [ ] T007 `docs/specs/PRD.md`: the web row of R-65, with `62-prd.md`
 - [ ] T008 `docs/specs/DEVSPEC.md`: the routes, the client, section 13.3, with `62-devspec.md`

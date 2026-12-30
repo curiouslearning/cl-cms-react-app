@@ -1,0 +1,1 @@
+- George Dzavashvili — Review assignments (Git Issue #62, slice 1): new screens S42, the list with "New assignment", and S43, one assignment with its checklist, its change and its cancelling; the menu item in "Language library", the audit log's kind of record, the confirmation, the wording table and the visibility matrix follow.
