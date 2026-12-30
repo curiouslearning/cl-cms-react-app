@@ -30,8 +30,9 @@ export function WorklistGames({ games, language }: { readonly games: readonly Wo
             </TableBody>
           </Table>
           <Muted>
-            Phonemes, and items an app must already use, count as not in the library but have no line “To be created”. A new
-            item in place of a text that is too long has a line but is not counted.
+            These numbers can differ from the lines “To be created”. Phonemes, and items an app must already use, are counted
+            here but have no line. When a text is too long for a game, a line may ask for a new item to replace it, which is
+            not counted here.
           </Muted>
         </>
       )}

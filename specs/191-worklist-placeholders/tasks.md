@@ -50,3 +50,4 @@ description: "Tasks for Git Issue 41, slice 3 (web): items still to be created"
 - [X] T018 The full `verify` again; the TESTSPEC section 7 entry.
 
 T001 → T002 → T003 → T004 → T005 to T010 → T011 to T018. No two tasks run in parallel.
+- [X] T018 Second review L1: the note under the games table says which number is which (`WorklistGames.tsx`, its test, UISPEC S40)

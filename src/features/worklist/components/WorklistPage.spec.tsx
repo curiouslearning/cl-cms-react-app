@@ -420,7 +420,7 @@ describe('WorklistPage: what each game needs (Git Issue 41, US3)', () => {
   })
 
   it('says why "Items not in the library" can differ from the lines to be created, and nothing without a game', async () => {
-    const note = 'Phonemes, and items an app must already use, count as not in the library but have no line “To be created”. A new item in place of a text that is too long has a line but is not counted.'
+    const note = 'These numbers can differ from the lines “To be created”. Phonemes, and items an app must already use, are counted here but have no line. When a text is too long for a game, a line may ask for a new item to replace it, which is not counted here.'
     const { unmount } = renderAnswer(answer([], { games: [game({ short: 15, notInLibrary: 12 })] }))
     expect(within(await screen.findByRole('region', { name: 'What each game needs' })).getByText(note)).toBeInTheDocument()
     unmount()
