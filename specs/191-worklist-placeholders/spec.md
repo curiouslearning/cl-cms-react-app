@@ -53,6 +53,11 @@ Staff see on the worklist, with the items to record, what the games ask for that
   game stays short. The dialog names the tag and the length to avoid it.
 - 375 px: the page does not scroll sideways; the table scrolls inside its own region, as before.
 
+- **Known gap: a tag with a comma in it (review, L3).** A requirement rule may ask for the tag "a, b", but the word form reads its
+  tags as a list separated by commas (`features/words/model/wordRules.ts`), so "Add" fills it in and saves two tags, "a" and "b".
+  The word then does not count for the rule and the line stays. The form is not changed here; such a word can be tagged by an
+  import or the API.
+
 ## Requirements *(mandatory)*
 
 - **FR-001**: The page MUST show the API's `toCreate` lines first, on page 1, told apart by text, not by colour alone.

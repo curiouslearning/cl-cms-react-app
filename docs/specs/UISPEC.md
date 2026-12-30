@@ -629,6 +629,7 @@ script and its IPA in brackets, with its own "Draft waiting"; "No sound yet: add
 the library" for a letter without a sound) and "Needed by" (the games' names, or "No game"). What a game needs comes
 first, then letters, syllables, words and sentences, each by text. "Previous", "Next" and "1 to 50 of 214" as in S39,
 which leave while another filter loads.
+
 **To be created:** page 1 starts with what the games ask for and the library does not have, one row for each kind, tag and
 longest text, within the filters: "Up to 7 words tagged “ftm” of at most 8 characters" with the badge "To be created" (words, not
 colour alone), its kind and the games. It is no library item: no link, no upload. Editors have "Add", named "Add a word
@@ -637,6 +638,8 @@ tag filled in, with "Up to 7 words tagged “ftm” of at most 8 characters, for
 allowed) stays in the dialog with what was typed. Once created, the dialog closes, the list is read from its first page and focus
 goes to the heading "To record": the line asks for one fewer, and the item is a row to record. When its audio was not saved, the
 dialog says "It is in the list now: upload its recording there." "Cancel" gives focus back to "Add".
+Known gap: a tag with a comma in it is filled in as two tags, as S11's "Tags" separates tags with commas, so the word does not count
+for that line.
 
 Editors have "Upload" beside each missing recording, named "Upload the recording of the word kitabu" or "Upload the
 recording of the letter c, sound /k/"; contributors have none.
