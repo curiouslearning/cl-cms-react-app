@@ -233,16 +233,16 @@ function Checks({
     )
   }
 
-  const readOnly = (check: ReviewCheck, unsaved = unsavedText(check, drafts)) => (
-    <Box key={check.id} sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 0.75 }}>
-      <Typography component="h4" variant="h3">
-        {questionOf(check, detail)}
-      </Typography>
+  const readOnly = (check: ReviewCheck) => (
+    <ClosedCheck
+      key={check.id}
+      question={questionOf(check, detail)}
+      check={check}
+      unsaved={unsavedText(check, drafts)}
+      onDiscard={answering && isChanged(check, drafts) ? () => saving || onDraft(check.id, null) : null}
+    >
       {player(check)}
-      <StoredAnswer check={check} />
-      {/* What the reader wrote before it could no longer be answered. */}
-      {unsaved === null ? null : <Muted>{`Not saved: ${unsaved}`}</Muted>}
-    </Box>
+    </ClosedCheck>
   )
 
   if (!answering) {
@@ -250,7 +250,7 @@ function Checks({
       <>
         {shown}
         {refused === null ? null : <ErrorText>{refused}</ErrorText>}
-        {detail.checks.map((check) => readOnly(check))}
+        {detail.checks.map(readOnly)}
       </>
     )
   }
@@ -282,6 +282,54 @@ function Checks({
           {saving ? 'Saving…' : 'Save and next'}
         </Button>
       </Row>
+    </Box>
+  )
+}
+
+/** A check the reader can't answer, or can't answer any more, with what they wrote before that. */
+function ClosedCheck({
+  question,
+  check,
+  unsaved,
+  onDiscard,
+  children,
+}: {
+  readonly question: string
+  readonly check: ReviewCheck
+  readonly unsaved: string | null
+  /** Null when nothing is lost by leaving, so there is nothing to discard. */
+  readonly onDiscard: (() => void) | null
+  readonly children: ReactNode
+}) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  return (
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 0.75 }}>
+      <Typography component="h4" variant="h3" ref={heading} tabIndex={-1}>
+        {question}
+      </Typography>
+      {children}
+      <StoredAnswer check={check} />
+      {unsaved === null && onDiscard === null ? null : (
+        <Row>
+          {/* No text when what is not saved is a comment taken out. */}
+          <Muted>{unsaved === null ? 'Not saved' : `Not saved: ${unsaved}`}</Muted>
+          {onDiscard === null ? null : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-label={`Discard what is not saved: ${question}`}
+              onClick={() => {
+                onDiscard()
+                // The button goes with what it discards.
+                heading.current?.focus()
+              }}
+            >
+              Discard
+            </Button>
+          )}
+        </Row>
+      )}
     </Box>
   )
 }

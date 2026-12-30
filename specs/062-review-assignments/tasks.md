@@ -85,6 +85,6 @@ One High, six Medium and eight Low findings on the web half. Paths are under `sr
   `mock/reviewAssignments.spec.ts`.
 - [X] T033 (Low 2) After an item changed, a check answered again is always sent, also with the answer it had. Tests:
   `AssignmentPage.spec.tsx`. (US2 AC4)
-- [ ] T034 (Low 3) What is not saved of a check that takes no answer any more can be discarded. Tests:
+- [X] T034 (Low 3) What is not saved of a check that takes no answer any more can be discarded. Tests:
   `AssignmentPage.spec.tsx`; `docs/specs/UISPEC.md` S43. (US2 AC5)
 - [ ] T035 What ran on the merged tree, and the TESTSPEC and DEVSPEC of T032 to T034

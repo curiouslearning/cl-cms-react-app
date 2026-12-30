@@ -766,8 +766,9 @@ question the reviewer chooses "Yes", "Problem" or "I can't check this" and may w
   skipped: that choice is disabled, and a line says why.
 - A deleted item says "This item was deleted from the library." and a removed recording "This recording was removed.";
   either can only be answered with "I can't check this". One that was already answered "Yes" or "Problem" takes no answer any
-  more: it shows as for everyone else, a comment not saved as "Not saved: <comment>", and the item's other questions can
-  still be answered.
+  more: it shows as for everyone else, a comment not saved as "Not saved: <comment>" with "Discard" (its name says of which question), and the item's other
+  questions can still be answered. After "Discard" the item is no longer "Not saved", leaving asks nothing for it, and the
+  question takes the focus.
 - A recording whose file is not on the API says "This recording can't be played here." and can be answered.
 - An item that changed after it was opened is not answered: it is loaded again, the comments stay, the answers not sent
   are cleared, the list shows it as it is now, and "This item changed after you opened it. It was loaded again: look at it
