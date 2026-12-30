@@ -13,6 +13,7 @@ import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { NativeSelect } from '@/shared/ui/native-select'
 import { LoadState, PageHeader } from '@/shared/ui/page'
+import { PagerButton } from '@/shared/ui/pager-button'
 import { SectionCard } from '@/shared/ui/section-card'
 import { StatusChip } from '@/shared/ui/status-chip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
@@ -127,12 +128,8 @@ export function AssignmentsPage() {
         {lastPage !== null && lastPage > 1 ? (
           <Box component="nav" aria-label="Pages" sx={{ py: 1 }}>
             <Row>
-              <Button variant="outline" size="sm" aria-disabled={page === 1 || undefined} onClick={() => (page === 1 ? undefined : show({ page: page - 1 }))}>
-                Previous
-              </Button>
-              <Button variant="outline" size="sm" aria-disabled={page >= lastPage || undefined} onClick={() => (page >= lastPage ? undefined : show({ page: page + 1 }))}>
-                Next
-              </Button>
+              <PagerButton label="Previous" disabled={page === 1} onClick={() => show({ page: page - 1 })} />
+              <PagerButton label="Next" disabled={page >= lastPage} onClick={() => show({ page: page + 1 })} />
             </Row>
           </Box>
         ) : null}
