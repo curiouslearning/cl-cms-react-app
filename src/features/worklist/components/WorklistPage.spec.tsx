@@ -31,6 +31,7 @@ const answer = (items: readonly WorklistItem[], over: Partial<RecordingWorklist>
   languageCode: 'en',
   counts: { grapheme: 0, syllable: 0, word: items.length, sentence: 0 },
   games: [{ ...FOX, status: 'blocking', message: null, short: 0, toRecord: 0, notInLibrary: 0 }],
+  toCreate: [],
   items,
   total: items.length,
   limit: 50,

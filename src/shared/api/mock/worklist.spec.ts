@@ -59,6 +59,29 @@ describe('mock recording worklist (Git Issue 41, API DEVSPEC section 42)', () =>
     expect((await api.library.worklist('en', { neededBy: appId, limit: 2, offset: 2 })).items).toHaveLength(1)
   })
 
+  it('says what the rules ask for beyond the library, one line for the same need, and one fewer once such an item exists', async () => {
+    const tagged: RequirementRule = { ...rule('word', 10), filter: { tag: 'ftm' } }
+    const short: RequirementRule = { ...rule('word', 5, false), key: 'short', filter: { usedBy: 'none' }, validations: [{ type: 'maxTextLength', severity: 'warning', max: 4 }] }
+    const { api, appId } = await withList([rule('sentence', 100), tagged, { ...tagged, key: 'more', minCount: 12 }, short])
+    const { toCreate, total, items } = await api.library.worklist('en')
+    expect(toCreate.map(({ neededBy, ...line }) => ({ ...line, needed: neededBy.filter((game) => game.appId === appId).length }))).toEqual([
+      { type: 'word', upTo: 2, tag: null, maxTextLength: 4, needed: 1 },
+      { type: 'word', upTo: 12, tag: 'ftm', maxTextLength: null, needed: 1 },
+      { type: 'sentence', upTo: expect.any(Number) as number, tag: null, maxTextLength: null, needed: 1 },
+    ])
+    expect(total).toBe(items.length)
+    await api.words.create({ languageCode: 'en', text: 'zebra', segments: [], tags: ['ftm'] })
+    const words = await api.library.worklist('en', { type: 'word', neededBy: appId, limit: 1, offset: 1 })
+    expect(words.toCreate.map((line) => line.upTo)).toEqual([1, 11])
+  })
+
+  it('has no line where a new item cannot help: a rule that counts what an app uses, or phonemes', async () => {
+    const { api, appId } = await withList([{ ...rule('word', 100), filter: { usedBy: 'any' } }, rule('phoneme', 100)])
+    const { toCreate, games } = await api.library.worklist('en')
+    expect(toCreate).toEqual([])
+    expect(games.find((game) => game.appId === appId)?.notInLibrary).toBeGreaterThan(100)
+  })
+
   it('counts a letter as needed for the phoneme its unrecorded sound uses, and nothing for a rule without audio', async () => {
     const phonemes = await withList([rule('phoneme', 1)])
     const needed = await phonemes.api.library.worklist('en', { neededBy: 'any' })
