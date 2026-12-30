@@ -96,6 +96,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-62 | Anyone signed in (contributors included) tries a gameplay document in its game from the app page ("Launch"), disabled with a reason when the app would get nothing | `apps` |
 | R-63 | Recording worklist: what still needs a recording in a language, what a game needs first, with what each game still needs; editors upload a recording, or record it in the browser, straight onto the item | `worklist` (reached from `library`) |
 | R-64 | Groups: a pilot, a study or one arm of it gets its own manifest in a language, everything else is the normal content; editors create, describe, give, take away, close and reopen; nothing reaches phones yet | `groups`; `manifests` (a manifest a group lists is not deleted) |
+| R-65 | Review assignments: an editor asks one admin or editor to check a range of a language's letters, syllables, words or sentences by a date, with one of three checklists; that person answers item by item, which sets the review states of R-61; staff see who has what and how far it is | `review-assignments` |
 
 Notes on what is partly built in the web app, as found while writing these specs:
 
@@ -118,6 +119,10 @@ Notes on what is partly built in the web app, as found while writing these specs
   the lock on a study's manifest, links or QR codes for joining (slice 2, which Stephanie and Creesen confirm first) and
   random splits (#66). A group holds nobody's name, phone number or device id (R-43): the dialogs ask not to write them,
   and nothing checks the text. The API's part releases first.
+- R-65: the Review assignments pages (Git Issue #62, roadmap F17) are slice 1: letters, syllables, words and sentences,
+  assigned to admins and editors. No email is sent: overdue work is marked and listed first. Not built: games (slice 2),
+  asking for a new recording (slice 3), outside reviewers (slice 4), UI text, and a first pass by AI (#42). The API's part
+  releases first.
 - R-55: the Manifests page (Git Issue #122) shows each manifest's state, and editors promote a manifest from
   Development to QA and move it back, behind confirmations, with the API's refusals in words (the cross-check lists the
   games that fail). Publish's preview names a language dropped because its language manifest is in Development. Not
