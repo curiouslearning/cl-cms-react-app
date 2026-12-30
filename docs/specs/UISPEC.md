@@ -726,7 +726,7 @@ the language and, for editors, the reviewer's email, with "Can no longer review"
 
 **New assignment** (a dialog): "The items are fixed when you assign them: one added to the library later does not
 join." Fields: "Language" (the languages that can be picked), "Kind of item" (Letters, Syllables, Words, Sentences),
-"Review status" ("Any status" or one of S10's four), "What to check" ("Text and audio", "Audio only", "Text only"),
+"Review status" ("Any status", one of S10's four, or "Changed since its review", as in the library's filter), "What to check" ("Text and audio", "Audio only", "Text only"),
 "From number" (1) and "To number" (the number of items there are, at most 500, until it is typed in), then a polite line "There
 are 214 words to choose from, in the library's order, by text. One assignment holds at most 500." (or that there are
 none, or that they couldn't be counted, which stops nothing), "Reviewer" (active admins and editors, with "The CMS sends
@@ -761,8 +761,8 @@ you" or, for editors, "Assigned to <email>"; the progress, a polite status; when
 can't answer reads "Only the person it is assigned to can answer.", and on a cancelled one "It was cancelled, so it takes
 no more answers. The review statuses already set stay."
 
-**Items** (a navigation "Items", scrolling by itself): each item a button with its text and "To do", "Problem", "Done",
-or "Not saved" while it has answers not sent; the shown one has `aria-current`, and the list scrolls to it. The list is one
+**Items** (a navigation "Items", scrolling by itself): each item a button with its text and "To do", "Part done" (some of its questions
+are answered), "Problem", "Done", or "Not saved" while it has answers not sent; the shown one has `aria-current`, and the list scrolls to it. The list is one
 tab stop, the shown item, however long it is: the up and down arrows, Home and End move in it, and Enter opens the item.
 The page opens on the first item with work left. No other item opens while answers are being saved. Below `md` the list stands above the item.
 
@@ -771,10 +771,16 @@ each check: "Is the word right?" ("Are the word, its meaning and its picture rig
 recording there was when it was assigned, "Is the recording right?" with a player (a letter's names its sound). Under each
 question the reviewer chooses "Yes", "Problem" or "I can't check this" and may write a comment (at most 500 characters).
 
-- "Save and next" needs an answer to every question ("Choose an answer") and a comment for "Problem" ("Say what the
-  problem is") and "I can't check this" ("Say why you can't check it"); the first field with a problem takes the focus.
-  It sends the answers that changed, one after the other, then opens the next item with work left, round to the start,
-  and its heading takes the focus; with none left the toast says "Saved. No item is left to check." While it saves
+- An item whose content, or a recording it asks about, changed after its review status was set says "This item changed
+  since its last review. Check it as it is now." above the questions, until "Yes" or "Problem" is saved for what changed. A
+  question answered before the change stands without a choice, its comment kept, so the same answer can be given again.
+- "Save and next" saves the questions that were answered; the others can wait for another day. A question that was written
+  on needs an answer ("Choose an answer"), and a comment for "Problem" ("Say what the problem is") and "I can't check
+  this" ("Say why you can't check it"); then nothing is sent, and the first field with a problem takes the focus. With
+  nothing written on, the open questions say "Choose an answer".
+  It sends the answers that changed, one after the other, then opens the next item with work left, an item answered in
+  part too, round to the start, and its heading takes the focus; with none left the toast says "Saved. No item is left to
+  check.", or "Saved. The rest of this item is still to answer." when only the shown item has questions left. While it saves
   ("Saving…") the answers and comments can't be changed; the fields stay, so the focus does too.
 - "Yes" sets Native reviewed and "Problem" sets Problem found with the comment, on the item or on the recording (S10).
   "I can't check this" sets nothing. An answer can be changed, but after "Yes" or "Problem" the check is no longer
@@ -798,7 +804,9 @@ question the reviewer chooses "Yes", "Problem" or "I can't check this" and may w
 It sends only what changed, keeps what was typed when refused, and closes on success with the toast "Assignment
 changed". A reviewer who can no longer review is listed as "<email> (can no longer review)" until another is chosen.
 **Cancel assignment** asks "Cancel <title>?" (§7.3, red, "Cancel the assignment" or "Keep it"); then "Assignment
-cancelled", and the assignment's title takes the focus, as the button is gone.
+cancelled", and the assignment's title takes the focus, as the button is gone. A Done one has no "Cancel assignment",
+only "Change". One that became Done while it was open here is refused: the toast says "Couldn't cancel the assignment:
+This review assignment is done, so it cannot be cancelled", the page shows it as Done, and the title takes the focus.
 
 - AC1. Given the reviewer, when they answer every question of an item, then the review status shows in the library and
   the next item with work left opens.
@@ -806,6 +814,10 @@ cancelled", and the assignment's title takes the focus, as the button is gone.
 - AC3. Given a recording replaced while the item was open, then nothing is saved for it and the comment stays.
 - AC4. Given anyone but the reviewer, then no answer can be given.
 - AC5. Given an editor, when they cancel, then the answers so far stay and no more are taken.
+- AC6. Given a Done assignment, then it can be changed and not cancelled.
+- AC7. Given an item with two questions, when one is answered and saved, then the item says "Part done", is not counted as
+  done, and opens again with that answer when it is its turn or the page is opened another day.
+- AC8. Given an item that changed since its last review, then the page says so until what changed is answered.
 
 ### S31. UI text (`src/features/ui-text/components/UiTextPage.tsx`, `UiTextAuditPanel.tsx`)
 
