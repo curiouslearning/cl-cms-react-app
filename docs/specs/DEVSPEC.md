@@ -813,7 +813,7 @@ works in the current language (section 11) and carries the picker in its header,
 - The mock (`mock/worklist.ts`) works the list out from its own library. Its requirement checks match no library item, so a
   game's need comes from the rules in force there (`MockRequirementLists.rules`): an unrecorded item that fails the blocking
   `audioRequired` validation of a rule that is short of items, unless its text is too long for the rule. It does not count a word's stones
-  (`maxStones`). `toCreate` comes from the same rules, as the API works it out. It sorts with the API's collation and refuses a bad `type`, `limit` or `offset` with 400.
+  (`maxStones`). `toCreate` comes from the same rules, as the API works it out: a text over a rule's blocking longest text does not count, unless every item must pass. It sorts with the API's collation and refuses a bad `type`, `limit` or `offset` with 400.
 
 ## 14. Graphemes (R-10, R-11, R-12)
 

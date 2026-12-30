@@ -77,6 +77,11 @@ Staff see on the worklist, with the items to record, what the games ask for that
 - Q: Which words? → A: "To be created", the issue's own.
 - Q: Fill in more than the tag? → A: No: a rule does not say which word (the API's spec).
 
+### Choices made while building
+
+- **Texts that are too long (review, M1).** The mock counts as the API does since its spec's T007: an item over a rule's blocking
+  longest text does not count as in the library, as a new one can stand in for it, unless every matching item must pass.
+
 ### Analyze (2026-12-30, the agent's answers)
 
 - FR-001 to FR-003 are T003; FR-004 T002 and T004; FR-005 and FR-006 T004. No critical finding.

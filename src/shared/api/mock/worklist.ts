@@ -33,7 +33,7 @@ function checked(a: Summary, rule: RequirementRule) {
     )
   const [silent, tooLong] = [blockedBy('audioRequired'), blockedBy('maxTextLength')]
   // A recording cannot make an item pass whose text is too long, and a rule that only warns passes the item without one.
-  return { passes: !silent && !tooLong, needsRecording: silent && !tooLong }
+  return { passes: !silent && !tooLong, tooLong, needsRecording: silent && !tooLong }
 }
 
 /** What a game's rules ask for: how many more items, and which a recording helps. A rule already met needs no recording. */
@@ -52,13 +52,13 @@ function needsOf(library: readonly Summary[], rules: readonly RequirementRule[])
   }
 }
 
-/** What the games' rules ask for beyond the library where a new item can help, as the API's `toCreate`: the same need once. */
+/** What the games' rules ask for beyond the library where a new item can help, as the API's `toCreate`: the same need once. A text that is too long does not count, unless every item must pass. */
 function toCreateFor(library: readonly Summary[], games: readonly { readonly game: { readonly appId: string; readonly title: string }; readonly rules: readonly RequirementRule[] }[]): WorklistToCreate[] {
   const lines = new Map<string, WorklistToCreate>()
   for (const { game: { appId, title }, rules } of games) {
     for (const rule of rules) {
       const { assetType: type, filter } = rule
-      const missing = rule.minCount - matching(library, rule).length
+      const missing = rule.minCount - matching(library, rule).filter((a) => rule.allMustPass || !checked(a, rule).tooLong).length
       if (missing <= 0 || !isRecorded(type) || (filter.usedBy ?? 'none') !== 'none') continue
       const tag = filter.tag ?? null
       const maxTextLength = rule.validations.find((v) => v.type === 'maxTextLength')?.max ?? null

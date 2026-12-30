@@ -75,6 +75,18 @@ describe('mock recording worklist (Git Issue 41, API DEVSPEC section 42)', () =>
     expect(words.toCreate.map((line) => line.upTo)).toEqual([1, 11])
   })
 
+  // cat, dog and map have three letters.
+  it.each([
+    ['a text that is too long does not count, so its replacement is to be created', 10, 'blocking', false, 10],
+    ['also when the library has as many items as the rule asks for', 3, 'blocking', false, 3],
+    ['a text that a rule only warns about counts', 10, 'warning', false, 7],
+    ['where every item must pass it counts, as it has to be shortened', 10, 'blocking', true, 7],
+    ['and enough of those leave nothing to create', 3, 'blocking', true, undefined],
+  ] as const)('%s', async (_name, minCount, severity, allMustPass, upTo) => {
+    const { api } = await withList([{ ...rule('word', minCount, false), allMustPass, validations: [{ type: 'maxTextLength', severity, max: 2 }] }])
+    expect((await api.library.worklist('en')).toCreate[0]?.upTo).toBe(upTo)
+  })
+
   it('has no line where a new item cannot help: a rule that counts what an app uses, or phonemes', async () => {
     const { api, appId } = await withList([{ ...rule('word', 100), filter: { usedBy: 'any' } }, rule('phoneme', 100)])
     const { toCreate, games } = await api.library.worklist('en')
