@@ -59,7 +59,7 @@ describe('mock API: users', () => {
       note: 'Tester',
       addedBy: 'admin@curiouslearning.org',
     })
-    expect(await api.users.update('new@example.org', { role: 'user' })).toMatchObject({ role: 'user' })
+    expect(await api.users.update('new@example.org', { role: 'user', expectedRole: 'contributor' })).toMatchObject({ role: 'user' })
     await api.users.remove('new@example.org')
     expect((await api.users.list()).find((u) => u.email === 'new@example.org')).toMatchObject({ status: 'deactivated' })
   })
@@ -70,9 +70,9 @@ describe('mock API: users', () => {
     await expect(api.users.add({ email, note: '', role: 'user', reviewLanguages: ['sw'] })).rejects.toMatchObject({ status: 400 })
     await expect(api.users.add({ email, note: '', role: 'asset-reviewer', reviewLanguages: ['xx'] })).rejects.toMatchObject({ status: 400 })
     await api.users.add({ email, note: '', role: 'asset-reviewer', reviewLanguages: ['sw'] })
-    expect(await api.users.update(email, { role: 'game-reviewer' })).toMatchObject({ reviewLanguages: ['sw'] })
-    expect(await api.users.update(email, { reviewLanguages: ['en'] })).toMatchObject({ role: 'game-reviewer', reviewLanguages: ['en'] })
-    expect(await api.users.update(email, { role: 'user' })).toMatchObject({ reviewLanguages: [] })
+    expect(await api.users.update(email, { role: 'game-reviewer', expectedRole: 'asset-reviewer' })).toMatchObject({ reviewLanguages: ['sw'] })
+    expect(await api.users.update(email, { reviewLanguages: ['en'], expectedRole: 'game-reviewer' })).toMatchObject({ role: 'game-reviewer', reviewLanguages: ['en'] })
+    expect(await api.users.update(email, { role: 'user', expectedRole: 'game-reviewer' })).toMatchObject({ reviewLanguages: [] })
   })
 
   it('ends the tokens of staff made a reviewer and of a reviewer made staff, and trusts no list left on staff (Git Issue 61)', async () => {
@@ -85,12 +85,12 @@ describe('mock API: users', () => {
     controls.db.users[index] = { ...staff, reviewLanguages: ['sw'] }
     const tokens = () => controls.db.tokens.filter((t) => t.ownerEmail === email)
     controls.db.tokens.push({ ...token, id: 'before', ownerEmail: email })
-    expect(await api.users.update(email, { role: 'asset-reviewer' })).toMatchObject({ reviewLanguages: [] })
+    expect(await api.users.update(email, { role: 'asset-reviewer', expectedRole: 'user' })).toMatchObject({ reviewLanguages: [] })
     expect(tokens()).toEqual([])
     controls.db.tokens.push({ ...token, id: 'left-over', ownerEmail: email })
-    await api.users.update(email, { role: 'game-reviewer' })
+    await api.users.update(email, { role: 'game-reviewer', expectedRole: 'asset-reviewer' })
     expect(tokens()).toHaveLength(1)
-    await api.users.update(email, { role: 'user' })
+    await api.users.update(email, { role: 'user', expectedRole: 'game-reviewer' })
     expect(tokens()).toEqual([])
   })
 
@@ -106,10 +106,10 @@ describe('mock API: users', () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
     const email = 'juma@partner.org'
     await api.users.add({ email, note: '', role: 'asset-reviewer', reviewLanguages: ['sw'] })
-    await expect(api.users.update(email, { reviewLanguages: ['sw', 'en'], expectedReviewLanguages: ['sw', 'en'] })).rejects.toMatchObject({ status: 409 })
+    await expect(api.users.update(email, { reviewLanguages: ['sw', 'en'], expectedRole: 'asset-reviewer', expectedReviewLanguages: ['sw', 'en'] })).rejects.toMatchObject({ status: 409 })
     expect((await api.users.list()).find((u) => u.email === email)?.reviewLanguages).toEqual(['sw'])
-    await api.users.update(email, { reviewLanguages: ['sw', 'en'], expectedReviewLanguages: ['sw'] })
-    expect(await api.users.update(email, { reviewLanguages: [], expectedReviewLanguages: ['en', 'sw'] })).toMatchObject({ reviewLanguages: [] })
+    await api.users.update(email, { reviewLanguages: ['sw', 'en'], expectedRole: 'asset-reviewer', expectedReviewLanguages: ['sw'] })
+    expect(await api.users.update(email, { reviewLanguages: [], expectedRole: 'asset-reviewer', expectedReviewLanguages: ['en', 'sw'] })).toMatchObject({ reviewLanguages: [] })
   })
 
   it('takes a deleted language from every reviewer (Git Issue 61)', async () => {
@@ -129,12 +129,12 @@ describe('mock API: users', () => {
     await api.users.add({ email, note: '', role: 'asset-reviewer', reviewLanguages: ['sw', 'en'] })
     controls.db.reviewersEnabled = false
     await expect(api.users.add({ email: 'new@partner.org', note: '', role: 'asset-reviewer' })).rejects.toMatchObject(refused)
-    await expect(api.users.update('reviewer@partner.org', { role: 'game-reviewer' })).rejects.toMatchObject(refused)
-    expect(await api.users.update(email, { reviewLanguages: ['sw'] })).toMatchObject({ reviewLanguages: ['sw'] })
-    await expect(api.users.update(email, { reviewLanguages: ['sw', 'en'] })).rejects.toMatchObject(refused)
-    await expect(api.users.update(email, { reviewLanguages: ['en'] })).rejects.toMatchObject(refused)
-    expect(await api.users.update(email, { reviewLanguages: [] })).toMatchObject({ role: 'asset-reviewer', reviewLanguages: [] })
-    expect(await api.users.update(email, { role: 'user' })).toMatchObject({ role: 'user' })
+    await expect(api.users.update('reviewer@partner.org', { role: 'game-reviewer', expectedRole: 'user' })).rejects.toMatchObject(refused)
+    expect(await api.users.update(email, { reviewLanguages: ['sw'], expectedRole: 'asset-reviewer' })).toMatchObject({ reviewLanguages: ['sw'] })
+    await expect(api.users.update(email, { reviewLanguages: ['sw', 'en'], expectedRole: 'asset-reviewer' })).rejects.toMatchObject(refused)
+    await expect(api.users.update(email, { reviewLanguages: ['en'], expectedRole: 'asset-reviewer' })).rejects.toMatchObject(refused)
+    expect(await api.users.update(email, { reviewLanguages: [], expectedRole: 'asset-reviewer' })).toMatchObject({ role: 'asset-reviewer', reviewLanguages: [] })
+    expect(await api.users.update(email, { role: 'user', expectedRole: 'asset-reviewer' })).toMatchObject({ role: 'user' })
     controls.signInAs('admin')
     expect(controls.db.session.user).not.toHaveProperty('canAddReviewers')
   })
@@ -182,19 +182,19 @@ describe('mock API: users', () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
     await api.users.remove('reviewer@partner.org')
     await expect(api.users.remove('reviewer@partner.org')).rejects.toMatchObject({ status: 404 })
-    await expect(api.users.update('reviewer@partner.org', { role: 'admin' })).rejects.toMatchObject({ status: 404 })
+    await expect(api.users.update('reviewer@partner.org', { role: 'admin', expectedRole: 'user' })).rejects.toMatchObject({ status: 404 })
     await expect(api.users.remove('nobody@example.org')).rejects.toMatchObject({ status: 404 })
     await expect(api.users.remove('admin@curiouslearning.org')).rejects.toMatchObject({ status: 400 })
   })
 
   it('refuses an admin\'s change of their own role away from admin (400), as the API does, and keeps it', async () => {
     const { api } = createMockApi({ signedInAs: 'admin' })
-    await expect(api.users.update('admin@curiouslearning.org', { role: 'user' })).rejects.toMatchObject({
+    await expect(api.users.update('admin@curiouslearning.org', { role: 'user', expectedRole: 'admin' })).rejects.toMatchObject({
       status: 400,
       message: 'You cannot change your own admin role',
     })
     expect((await api.users.list()).find((u) => u.email === 'admin@curiouslearning.org')).toMatchObject({ role: 'admin' })
-    expect(await api.users.update('admin@curiouslearning.org', { role: 'admin' })).toMatchObject({ role: 'admin' })
+    expect(await api.users.update('admin@curiouslearning.org', { role: 'admin', expectedRole: 'admin' })).toMatchObject({ role: 'admin' })
   })
 
   it('refuses Google sign-in for a deactivated user (spec 047)', async () => {

@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.48 (Git Issue #41) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.33 · DEVSPEC v0.46 · UISPEC v0.40
+**Status:** v0.49 (Git Issue #183) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.33 · DEVSPEC v0.47 · UISPEC v0.40
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -107,13 +107,13 @@ are still written by hand.
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 101 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 31 | 356 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 31 | 355 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
 | Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 32 | 427 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 132 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **293** | **3067** |
+| **Total** | | **293** | **3066** |
 | Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 196 |
 
 Checks outside Jest:
@@ -218,6 +218,8 @@ and concurrency above (section 12).
   (constitution). These are written by hand and not checked by any test.
 
 ## 7. Current pass count
+
+**Gates on the role sent with every change of a user (Git Issue #183, `specs/183-expected-role`), after the independent review, in the gate container, 2026-12-30.** `node:22-bookworm-slim`, `git` installed, a fresh `node_modules`, on `000db12` (with `develop` merged in): `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size) and `npm run specs:check`, all passing: 289 suites and 6756 tests; coverage (floor 80%) statements 94.69%, branches 87.81%, functions 96.98%, lines 96.35%; initial JS 139.12 kB gzip (budget 150 kB). The branch adds no block and removes 1.
 
 **Gates on the recording worklist page (Git Issue #41, `specs/041-recording-worklist`), in the gate container, 2026-12-30.** `node:22-bookworm-slim`, `git` installed, a fresh `node_modules`: `npm run specs:check -- --base origin/develop` and `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size), on `4585126` (both reviews' findings fixed, `develop` at `0cf494e0` merged in), all passing:
 
@@ -517,7 +519,7 @@ and Git Issue #121's game manifest schemas. `GameManifestEntry`'s problem items 
 | `googleSignIn.spec.ts`, `firebase/firebaseGoogleSignIn.spec.ts` | 10, 15 | R-01 |
 | `http/transport.spec.ts`, `http/decode.spec.ts`, `http/dto.spec.ts`, `http/createHttpApi.spec.ts` | 28, 6, 30, 3 | R-41 (error envelope, network errors, 401, request ids); R-53 (`dto.spec.ts`: a content version's `pinnedBy` in order, absent read as none, a malformed one refused; Git Issue #148); R-56 (`dto`: a content's drafts and a version's draft status, defaulted for an older API); R-57 (`dto`: a language version's result, a missing item's kind and every kind's count checked; `createHttpApi`: the new call among the members) |
 | `http/session.spec.ts` | 17 | R-01 |
-| `http/users.spec.ts`, `http/tokens.spec.ts` | 7, 4 | R-03, R-04; R-59 (`users`: a reviewer's languages sent and read, the role and the languages the page showed sent) |
+| `http/users.spec.ts`, `http/tokens.spec.ts` | 6, 4 | R-03, R-04; R-59 (`users`: a reviewer's languages sent and read, the role the page showed sent with every change (Git Issue #183), and the languages) |
 | `http/review.spec.ts` | 3 | R-59 (the languages, a page of assets and the games, field for field) |
 | `http/languages.spec.ts`, `http/stateMachines.spec.ts`, `http/languageApps.spec.ts` | 10, 2, 10 | R-06 to R-09, R-07, R-29, R-30 (Git Issue #124: the list's `manifest`, present, null or left out, an unknown state refused) |
 | `http/library.spec.ts`, `http/libraryDto.spec.ts`, `http/graphemes.spec.ts`, `http/phonemes.spec.ts`, `http/syllables.spec.ts`, `http/words.spec.ts`, `http/sentences.spec.ts` | 14, 20, 17, 4, 4, 10, 3 | R-63 (`library`: a worklist page field for field, its filters sent only when set; Git Issue #41); R-10 to R-14 (`libraryDto`: snapshot items of type `ui_text`, R-14, R-47; `library`, `libraryDto`: media drafts, their accept and discard, Git Issue #83, R-58; the recordings' list and an upload's note, Git Issue #39, R-60; review states, their history and an API without them, Git Issue #40, R-61) |
@@ -997,3 +999,5 @@ of these checks has a matching R-id.
 - 2026-12-30 — George Dzavashvili — The recording worklist's full gates (Git Issue #41): new entry in section 7.
 - 2026-12-30 — George Dzavashvili — Recording worklist after the reviews (Git Issue #41): sections 9, 14 and 31.5 count and describe the added blocks.
 - 2026-12-30 — George Dzavashvili — Recording worklist after the second review (Git Issue #41): section 14 counts and names the mock's added block.
+- 2026-12-30 — George Dzavashvili — A change of a user says which role the page showed (Git Issue #183): section 13 counts one block fewer in `http/users.spec.ts`, whose case of an empty change can no longer be written.
+- 2026-12-30 — George Dzavashvili — Section 7 has the full run of the branch `183-expected-role` (Git Issue #183).
