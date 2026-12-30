@@ -224,7 +224,64 @@ describe('WorklistPage: what is still to be created (Git Issue 41, slice 3)', ()
     renderAnswer(answer([], { toCreate: [TO_CREATE] }), `${PATH}?type=word`, 'contributor')
     const line = within(await rowOf(LINE))
     expect(line.getByText('Not in the library yet')).toBeInTheDocument()
+    expect(line.queryByRole('button')).not.toBeInTheDocument()
     expect(screen.queryByText('No item matches these filters.')).not.toBeInTheDocument()
+  })
+})
+
+describe('WorklistPage: add what is to be created (Git Issue 41, slice 3)', () => {
+  const ADD = 'Add a word tagged “ftm”'
+  /** English, whose first game asks for 10 words tagged "ftm"; the library has none. */
+  async function renderShort() {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    const engineSlug = (await mock.api.library.worklist('en')).games[0]?.appId.split(/::?/)[0] ?? ''
+    const rule = { key: 'words', label: 'Words', assetType: 'word', filter: { tag: 'ftm' }, minCount: 10, validations: [] } as const
+    await mock.api.requirements.save({ engineSlug, coreSlug: null }, { note: '', rules: [rule], baseRevision: null })
+    const view = render(PATH, 'admin', mock)
+    await userEvent.click(await screen.findByRole('button', { name: ADD }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Add a word' }))
+    await dialog.findByLabelText('Text')
+    return { ...view, mock, dialog }
+  }
+  const create = async (dialog: ReturnType<typeof within>, text: string) => {
+    await userEvent.type(dialog.getByLabelText('Text'), text)
+    await userEvent.click(dialog.getByRole('button', { name: 'Create word' }))
+  }
+
+  it("creates the item with the line's tag, stays on the page, and lists it to be recorded", async () => {
+    const { dialog, router } = await renderShort()
+    expect(dialog.getByLabelText('Tags')).toHaveValue('ftm')
+    expect(dialog.getByText(/^Up to 10 words tagged “ftm”, for .+\.$/)).toBeInTheDocument()
+    await create(dialog, 'zebra')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await rowOf(/^Up to 9 words tagged “ftm”/)).toBeInTheDocument()
+    expect(within(await rowOf(/^zebra /)).getByRole('button', { name: 'Upload the recording of the word zebra' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe(PATH)
+    expect(screen.getByRole('heading', { level: 2, name: 'To record' })).toHaveFocus()
+  })
+
+  it.each([
+    ['the item exists (409)', 'cat', null, 'Word "cat" already exists in this language'],
+    ['the person may not (403)', 'zebra', new ApiError('Editors only', 403), 'Editors only'],
+  ])('keeps the dialog open with the reason when %s, and gives focus back on Cancel', async (_name, text, refusal, reason) => {
+    const { dialog, mock } = await renderShort()
+    if (refusal) jest.spyOn(mock.api.words, 'create').mockRejectedValueOnce(refusal)
+    await create(dialog, text)
+    expect(await dialog.findByRole('alert')).toHaveTextContent(reason)
+    expect(dialog.getByLabelText('Text')).toHaveValue(text)
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: ADD })).toHaveFocus())
+  })
+
+  it('says that the item can be recorded from the list when its audio was not saved', async () => {
+    const { dialog, mock } = await renderShort()
+    jest.spyOn(mock.api.words, 'uploadAudio').mockRejectedValueOnce(new ApiError('Server down', 500))
+    await userEvent.upload(dialog.getByLabelText('Audio file (optional)'), new File(['id3'], 'a.mp3', { type: 'audio/mpeg' }))
+    await create(dialog, 'zebra')
+    expect(await dialog.findByText('It is in the list now: upload its recording there.')).toBeInTheDocument()
+    await userEvent.click(dialog.getByRole('button', { name: 'Done' }))
+    expect(await rowOf(/^zebra /)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'To record' })).toHaveFocus()
   })
 })
 

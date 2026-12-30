@@ -8,7 +8,7 @@ import { Muted, Row } from '@/shared/ui/layout'
 import { RouterLink } from '@/shared/ui/link'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
-import { upToLabel } from '../model/toCreate'
+import { addLabel, upToLabel } from '../model/toCreate'
 import { KINDS, libraryPath } from '../model/worklistParams'
 import { SoundName } from './SoundName'
 import type { MissingRecording } from './UploadRecordingDialog'
@@ -20,6 +20,8 @@ export interface WorklistTableProps {
   /** Uploaded a moment ago, while the list is read again. */
   readonly saved: readonly MissingRecording[]
   readonly language: Language
+  /** Opens the form that adds an item of a line; absent for a reader. */
+  readonly onAdd?: ((line: WorklistToCreate) => void) | undefined
   /** Opens the upload of one missing recording; absent for a reader. */
   readonly onUpload?: ((recording: MissingRecording) => void) | undefined
 }
@@ -28,7 +30,7 @@ export interface WorklistTableProps {
  * One page of the worklist (Git Issue 41): what is still to be created, marked in words, then each item, what is missing,
  * with its upload, and which games need it.
  */
-export function WorklistTable({ toCreate, items, saved, language, onUpload }: WorklistTableProps) {
+export function WorklistTable({ toCreate, items, saved, language, onAdd, onUpload }: WorklistTableProps) {
   return (
     <Table label={`Items to record in ${language.displayName}`}>
       <TableHeader>
@@ -50,7 +52,13 @@ export function WorklistTable({ toCreate, items, saved, language, onUpload }: Wo
             </TableCell>
             <TableCell>{KINDS[line.type].one}</TableCell>
             <TableCell>
-              <Muted>Not in the library yet</Muted>
+              {onAdd ? (
+                <Button variant="outline" size="sm" aria-label={addLabel(line)} onClick={() => onAdd(line)}>
+                  Add
+                </Button>
+              ) : (
+                <Muted>Not in the library yet</Muted>
+              )}
             </TableCell>
             <TableCell>{line.neededBy.map((game) => game.title).join(', ')}</TableCell>
           </TableRow>
