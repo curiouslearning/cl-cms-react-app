@@ -24,7 +24,7 @@ export interface AssignmentActionsProps {
   readonly reload: () => Promise<boolean>
 }
 
-/** Git Issue 62 (US4): what an editor changes about an assignment: its title, due date and reviewer, or cancelling it. */
+/** Git Issue 62 (US4): what an editor changes about an assignment: its title, due date and reviewer, or cancelling it while it is not done. */
 export function AssignmentActions({ assignment, onSaved, reload }: AssignmentActionsProps) {
   const api = useApi()
   const confirm = useConfirm()
@@ -58,9 +58,11 @@ export function AssignmentActions({ assignment, onSaved, reload }: AssignmentAct
       <Button variant="outline" size="sm" onClick={() => setChanging(true)}>
         Change
       </Button>
-      <Button variant="outline" size="sm" aria-disabled={cancelling || undefined} onClick={() => void cancel()}>
-        Cancel assignment
-      </Button>
+      {assignment.state === 'done' ? null : (
+        <Button variant="outline" size="sm" aria-disabled={cancelling || undefined} onClick={() => void cancel()}>
+          Cancel assignment
+        </Button>
+      )}
       {changing ? (
         <ChangeDialog
           assignment={assignment}

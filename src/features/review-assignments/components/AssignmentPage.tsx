@@ -18,13 +18,15 @@ import { useToast } from '@/shared/ui/toast-context'
 import { useLeaveGuard, useUnsavedChanges } from '@/shared/ui/unsaved-changes-context'
 
 import { isChanged, type AnswerDraft, type AnswerDrafts } from '../model/answers'
-import { CHECKLIST_LABELS, itemText, nextOpenItem, progressText, STATE_LABELS, STATE_TONES } from '../model/assignmentWords'
+import { CHECKLIST_LABELS, finishedText, isOpen, nextOpenItem, progressText, STATE_LABELS, STATE_TONES } from '../model/assignmentWords'
 import { isJustMade } from '../model/justMade'
 import { AssignmentActions } from './AssignmentActions'
 import { ItemList } from './ItemList'
 import { ItemPanel } from './ItemPanel'
 
 const LIST = '/review-assignments'
+/** The most items the API lists at once. */
+const LIST_MAX = 200
 
 /** `/review-assignments/:id` (Git Issue 62, R-65): one assignment, its items and, for its reviewer, the checklist. */
 export function AssignmentPage() {
@@ -104,6 +106,7 @@ function AssignmentView({
 }) {
   const user = useCurrentUser()
   const toast = useToast()
+  const api = useApi()
   const names = useLanguageNames()
   const editable = canEdit(user.role)
   const { items, language, checklist, reviewer, dueOn, state, progress, createdAt, createdBy } = assignment
@@ -116,18 +119,20 @@ function AssignmentView({
   useEffect(() => {
     if (justMade) title.current?.focus()
   }, [justMade])
-  // Cancelling takes the buttons away, and a refused save can take the form away: the focus would be nowhere.
+  // Cancelling takes the buttons away, also when it is refused as the last answer came first, and a refused save can take
+  // the form away: the focus would be nowhere.
   const changeable = editable && state !== 'cancelled'
-  const could = useRef({ changeable, answering })
+  const cancellable = changeable && state !== 'done'
+  const could = useRef({ cancellable, answering })
   useEffect(() => {
-    const lost = (could.current.changeable && !changeable) || (could.current.answering && !answering)
-    could.current = { changeable, answering }
+    const lost = (could.current.cancellable && !cancellable) || (could.current.answering && !answering)
+    could.current = { cancellable, answering }
     if (lost && (document.activeElement === null || document.activeElement === document.body)) title.current?.focus()
-  }, [changeable, answering])
+  }, [cancellable, answering])
 
   // The first item with work left, until one is chosen.
   const [chosen, setChosen] = useState<string | null>(null)
-  const current = items.find((i) => i.assetId === chosen) ?? items.find((i) => itemText(i) === 'To do') ?? items[0]
+  const current = items.find((i) => i.assetId === chosen) ?? items.find(isOpen) ?? items[0]
   /** The shown item's answers are being sent: it stays until they are stored or refused. */
   const [saving, setSaving] = useState(false)
   /** The heading of an item opened by "Save and next" takes the focus; one chosen from the list leaves it there. */
@@ -143,6 +148,25 @@ function AssignmentView({
   useUnsavedChanges(answering && items.some((i) => written(i.checks)), 'The answers you have not saved will be lost.')
 
   const merge = (saved: ReviewAssignment) => onChanged((now) => ({ ...now, ...saved }))
+
+  /** The assignment doesn't say which of its items changed after they were answered; the library does. */
+  const finished = async () => {
+    const type = items[0]?.type
+    if (type === undefined) return
+    const own = new Set(items.map((i) => i.assetId))
+    let changed = 0
+    try {
+      for (let offset = 0, total = 1; offset < total; offset += LIST_MAX) {
+        const page = await api.library.assets({ language, type, review: 'changed', limit: LIST_MAX, offset })
+        total = page.total
+        changed += page.items.filter(({ id }) => own.has(id)).length
+      }
+    } catch {
+      toast.show('Saved.')
+      return
+    }
+    toast.show(finishedText(changed))
+  }
 
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
@@ -211,10 +235,11 @@ function AssignmentView({
                 items: now.items.map((i) => (i.assetId === current.assetId ? { ...i, checks: i.checks.map((c) => (c.id === check.id ? check : c)) } : i)),
               }))
             }}
-            onDone={() => {
+            onDone={(complete) => {
               const next = nextOpenItem(items, current.assetId)
               if (next === null) {
-                toast.show('Saved. No item is left to check.')
+                if (complete) void finished()
+                else toast.show('Saved. The rest of this item is still to answer.')
                 return
               }
               takeFocus.current = true
