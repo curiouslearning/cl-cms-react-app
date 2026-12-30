@@ -30,7 +30,7 @@ describe('RecordField (Git Issue 41, slice 2)', () => {
 
   it('records, stops, offers the recording to listen to, and lets the microphone go', async () => {
     plugIn()
-    const { container } = render(<Field />)
+    const { container, unmount } = render(<Field />)
     expect(screen.getByRole('group', { name: 'Or record it with the microphone' })).toBeInTheDocument()
     const status = screen.getByRole('status')
     expect(status).toBeEmptyDOMElement()
@@ -39,16 +39,21 @@ describe('RecordField (Git Issue 41, slice 2)', () => {
     expect(await screen.findByRole('button', { name: 'Stop' })).toHaveFocus()
     expect(status).toHaveTextContent('Recording…')
     expect(mic.inUse()).toBe(1)
+    // The format it is saved as, and data while it records, which the 5 MB stop needs.
+    expect(mic.settings()).toEqual({ mimeType: 'audio/webm;codecs=opus', timeslice: 1000 })
     act(() => mic.hear(10))
     await userEvent.keyboard('{Enter}')
     expect(await screen.findByRole('button', { name: 'Record again' })).toHaveFocus()
     expect(status).toHaveTextContent('Recorded. Listen to it, then upload it.')
-    expect(player()).toHaveAttribute('src', 'blob:take')
+    expect(player()).toHaveAttribute('src', 'blob:take-1')
     expect(player()).toHaveAttribute('controls')
     expect(kept()).toBe('recording.webm 14')
     expect(onTake).toHaveBeenCalledTimes(1)
     expect(mic.inUse()).toBe(0)
     expect(await axe(container)).toHaveNoViolations()
+    expect(mic.addresses()).toEqual(['blob:take-1'])
+    unmount()
+    expect(mic.addresses()).toEqual([])
   })
 
   it('shows how long it has recorded, outside what is announced', async () => {
@@ -77,6 +82,8 @@ describe('RecordField (Git Issue 41, slice 2)', () => {
     act(() => mic.hear(100))
     await press('Stop')
     await waitFor(() => expect(kept()).toBe('recording.webm 104'))
+    // The replaced recording's address is given back.
+    expect(mic.addresses()).toEqual(['blob:take-2'])
   })
 
   it('stops by itself near 5 MB and says so', async () => {
@@ -119,6 +126,15 @@ describe('RecordField (Git Issue 41, slice 2)', () => {
     await press('Record')
     expect(await screen.findByRole('button', { name: 'Stop' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it.each(['made', 'started'] as const)('lets the microphone go when the recorder cannot be %s', async (fails) => {
+    plugIn({ fails })
+    render(<Field />)
+    await press('Record')
+    expect(await screen.findByRole('alert')).toHaveTextContent('The microphone could not be used. Try again, or choose a file.')
+    expect(mic.inUse()).toBe(0)
+    expect(screen.getByRole('button', { name: 'Record' })).not.toHaveAttribute('aria-disabled')
   })
 
   it('says only what went wrong when recording again fails, and keeps the earlier recording', async () => {
