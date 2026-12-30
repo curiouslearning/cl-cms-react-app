@@ -1,6 +1,6 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.55 (Git Issue #200) · **Last updated:** 2026-12-30
+**Status:** v0.56 (Git Issue #200, merged with #199) · **Last updated:** 2026-12-30
 **Trace targets:** PRD v0.39 · DEVSPEC v0.54 · UISPEC v0.46
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
@@ -33,7 +33,7 @@ running Jest; section 3's table is written by `npm run specs:stamp` from the fil
 | Test files | `**/*.spec.ts` and `**/*.spec.tsx` under `src/` only (`roots: ['<rootDir>/src']`); placed next to the file they test | `jest.config.js` |
 | DOM | jsdom via a custom environment that adds Node's `fetch`, `Request`, `Response`, `Headers`, `AbortController`, `AbortSignal`, `ReadableStream`, `TextEncoder`/`TextDecoder` and `structuredClone`, and patches two lines of nwsapi for speed (throws if nwsapi changes) | `src/test/jsdom-environment.cjs` (its own spec: `src/test/jsdom-environment.spec.tsx`) |
 | Setup | `@testing-library/jest-dom` matchers; `jest-axe`'s `toHaveNoViolations`; Testing Library `asyncUtilTimeout` 5 s | `src/test/setup.ts` |
-| Timeouts and workers | `testTimeout` 15 s; `maxWorkers` one fewer than the CPUs, from two to four (three on a four-CPU runner), on a GitHub runner (`GITHUB_ACTIONS=true`), two when only `CI=true` (the local gate run), Jest's default otherwise; `TZ=UTC` set for every run; a spec that needs another zone names it for `src/test/zone-environment.cjs` in its first comment (Git Issue #171) | `jest.config.js` |
+| Timeouts and workers | `testTimeout` 15 s (a spec that renders heavy pages or documents raises its own with `jest.setTimeout`; `DocumentForm.spec.tsx` takes 60 s, Git Issue #199); `maxWorkers` one fewer than the CPUs, from two to four (three on a four-CPU runner), on a GitHub runner (`GITHUB_ACTIONS=true`), two when only `CI=true` (the local gate run), Jest's default otherwise; `TZ=UTC` set for every run; a spec that needs another zone names it for `src/test/zone-environment.cjs` in its first comment (Git Issue #171) | `jest.config.js` |
 | Module mapping | `@/` → `src/`; `@rjsf/*` loaded from their ES build (transformed); images → `src/test/file-stub.ts` | `jest.config.js` |
 | UI driving | React Testing Library 16, `@testing-library/user-event` 14, queries by role and label | each spec |
 | Accessibility | `jest-axe` 11 (axe-core). jsdom cannot paint, so axe's color rules do not run; contrast is checked on the theme instead (`src/app/theme.spec.tsx`) | `src/app/a11y.spec.tsx`, `a11y.library.spec.tsx`, `a11y.forms.spec.tsx`, `a11y.<role>.spec.tsx` and per-page specs |
@@ -1044,4 +1044,5 @@ of these checks has a matching R-id.
 - 2026-12-30 — George Dzavashvili — Review assignments (Git Issue #62, slice 1): new section 31.7 for the `review-assignments` feature, the HTTP and mock rows, the R-65 coverage row, and two more addresses for the per-role accessibility checks (31).
 - 2026-12-30 — George Dzavashvili — After the review of Git Issue #62: section 31.7's rows and the new `ItemList.spec.tsx`, the HTTP and mock rows, `form-dialog` and `titled-panel` in section 15, and a manifest's dialog that stays open while it saves (31.2).
 - 2026-12-30 — George Dzavashvili — The review flow off (Git Issue #62, `specs/196-review-assignments-gate`): the new `src/app/reviewAssignments.off.spec.tsx` (section 9), one more block each in `breadcrumbs.spec.ts`, `permissions.spec.ts`, `sessionInfo.spec.ts`, `http/dto.spec.ts` and the mock's `reviewAssignments.spec.ts`, and the R-65 row.
+- 2026-12-30 — George Dzavashvili — `DocumentForm.spec.tsx` may take 60 s for each test, after one passed 15 s on a loaded machine (Git Issue #199).
 - 2026-12-30 — George Dzavashvili — The blocks for the closing rules of the upload and edit dialogs, the audit panel's person and the mock's `people`, and the requirement range reads R-01 to R-65 (Git Issue #200).
