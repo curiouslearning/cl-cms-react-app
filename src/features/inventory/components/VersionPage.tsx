@@ -14,6 +14,7 @@ import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LocalTime } from '@/shared/ui/local-time'
 import { LoadState, PageHeader } from '@/shared/ui/page'
+import { PagerButton } from '@/shared/ui/pager-button'
 import { StatusChip } from '@/shared/ui/status-chip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { TitledPanel } from '@/shared/ui/titled-panel'
@@ -21,6 +22,8 @@ import { TitledPanel } from '@/shared/ui/titled-panel'
 import { describeItem } from '../model/buildTree'
 
 const NOT_RECORDED = 'Not recorded'
+/** Library items on one page. */
+const PAGE_SIZE = 50
 
 /** `/inventory/versions/:id` (Git Issue 58, R-66): where one version came from and what its newest Publish was made from; read only. */
 export function VersionPage() {
@@ -202,37 +205,60 @@ function LoadedItems({ itemId, revision, langCode, name, given }: Omit<ItemsProp
   if (result.status === 'error') {
     return <LoadFailure message={`Couldn't load the library items: ${errorMessage(result.error)}`} onRetry={result.reload} retryLabel={`Try again: load the library items, ${name}`} />
   }
+  return <ItemsTable name={name} assets={result.data} />
+}
+
+function ItemsTable({ name, assets }: { readonly name: string; readonly assets: readonly AssetProvenance[] }) {
+  const [offset, setOffset] = useState(0)
+  const total = assets.length
+  const end = Math.min(offset + PAGE_SIZE, total)
   return (
-    <Table label={`Library items, ${name}`}>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Item</TableHead>
-          <TableHead>Review then</TableHead>
-          <TableHead>Recordings</TableHead>
-          <TableHead>Audio fingerprint</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {result.data.map((asset) => (
-          <TableRow key={asset.key}>
-            <TableCell rowHeader>
-              <Code>{asset.key}</Code>
-            </TableCell>
-            <TableCell>{reviewText(asset.review)}</TableCell>
-            <TableCell>
-              {asset.recordings.length === 0
-                ? 'None'
-                : asset.recordings.map((r, index) => (
-                    <Box key={r.soundId ?? String(index)}>
-                      {r.version === null ? 'Version not kept' : `Version ${String(r.version)}`}: {reviewText(r)}
-                    </Box>
-                  ))}
-            </TableCell>
-            <TableCell>{asset.audioFingerprint === null ? 'No audio' : <Code>{asset.audioFingerprint}</Code>}</TableCell>
+    <>
+      <Table label={`Library items, ${name}`}>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Item</TableHead>
+            <TableHead>Review then</TableHead>
+            <TableHead>Recordings</TableHead>
+            <TableHead>Audio fingerprint</TableHead>
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {assets.slice(offset, end).map((asset) => (
+            <TableRow key={asset.key}>
+              <TableCell rowHeader>
+                <Code>{asset.key}</Code>
+              </TableCell>
+              <TableCell>{reviewText(asset.review)}</TableCell>
+              <TableCell>
+                {asset.recordings.length === 0
+                  ? 'None'
+                  : asset.recordings.map((r, index) => (
+                      <Box key={r.soundId ?? String(index)}>
+                        {r.version === null ? 'Version not kept' : `Version ${String(r.version)}`}: {reviewText(r)}
+                      </Box>
+                    ))}
+              </TableCell>
+              <TableCell>{asset.audioFingerprint === null ? 'No audio' : <Code>{asset.audioFingerprint}</Code>}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      {total > PAGE_SIZE ? (
+        <Box component="nav" aria-label={`Pages of library items, ${name}`}>
+          <Row>
+            <PagerButton label="Previous" disabled={offset === 0} onClick={() => setOffset(offset - PAGE_SIZE)} />
+            <PagerButton label="Next" disabled={end === total} onClick={() => setOffset(offset + PAGE_SIZE)} />
+            {/* In the page from the start, so a screen reader hears the new range when the page changes. */}
+            <Box aria-live="polite">
+              <Muted>
+                {offset + 1} to {end} of {total}
+              </Muted>
+            </Box>
+          </Row>
+        </Box>
+      ) : null}
+    </>
   )
 }
 

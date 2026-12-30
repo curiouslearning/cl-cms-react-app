@@ -20,6 +20,19 @@ function firstGame(mock: Mock, number = 3) {
   return { engine, english }
 }
 
+/** Every language's record lists `count` library items. */
+function withItems(mock: Mock, count: number) {
+  const read = mock.api.content.provenance.bind(mock.api.content)
+  return jest.spyOn(mock.api.content, 'provenance').mockImplementation(async (id, query) => {
+    const answer = await read(id, query)
+    const languages = answer.published?.languages.map((l) => {
+      const first = l.record?.assets?.[0]
+      return l.record && first ? { ...l, record: { ...l.record, assets: Array.from({ length: count }, (_, i) => ({ ...first, key: `en.word.w${String(i + 1)}` })) } } : l
+    })
+    return answer.published && languages ? { ...answer, published: { ...answer.published, languages } } : answer
+  })
+}
+
 /** The value beside a fact's name. */
 const fact = (name: string, within_: HTMLElement = document.body) => within(within_).getByText(name, { selector: 'dt' }).nextElementSibling
 
@@ -64,10 +77,49 @@ describe('VersionPage (Git Issue 58)', () => {
     await userEvent.click(button)
     const table = await within(english).findByRole('region', { name: 'Library items, English' })
     expect(read).toHaveBeenLastCalledWith(engine, { revision: number, langCode: 'en' })
-    expect(within(table).getByRole('row', { name: /en\.word\.cat / })).toHaveTextContent('Not reviewed')
     expect(within(table).getByText(/, changed since/)).toBeInTheDocument()
+    await userEvent.click(within(english).getByRole('button', { name: 'Next' }))
+    expect(within(table).getByRole('row', { name: /en\.word\.cat / })).toHaveTextContent('Not reviewed')
     expect(within(english).getByRole('button', { name: /^Hide the/ })).toHaveAttribute('aria-expanded', 'true')
     expect(await axe(document.body)).toHaveNoViolations()
+  })
+
+  it("shows a language's items 50 to a page (US2)", async () => {
+    const mock = setup()
+    const { number } = await mock.api.revisions.publish()
+    const { engine } = firstGame(mock, number)
+    const spy = withItems(mock, 120)
+    open(mock, engine)
+    const english = await screen.findByRole('region', { name: 'English' })
+    await userEvent.click(within(english).getByRole('button', { name: /^Show the/ }))
+    const pages = await within(english).findByRole('navigation', { name: 'Pages of library items, English' })
+    const keys = () => within(within(english).getByRole('region', { name: 'Library items, English' })).getAllByRole('rowheader').map((cell) => cell.textContent)
+    expect(keys()).toHaveLength(50)
+    expect(within(pages).getByText('1 to 50 of 120')).toBeInTheDocument()
+    expect(within(pages).getByRole('button', { name: 'Previous' })).toHaveAttribute('aria-disabled', 'true')
+    const reads = spy.mock.calls.length
+    const next = within(pages).getByRole('button', { name: 'Next' })
+    await userEvent.click(next)
+    await userEvent.click(next)
+    expect(within(pages).getByText('101 to 120 of 120')).toBeInTheDocument()
+    expect(keys()).toEqual(Array.from({ length: 20 }, (_, i) => `en.word.w${String(i + 101)}`))
+    expect(next).toHaveAttribute('aria-disabled', 'true')
+    expect(next).toHaveFocus()
+    await userEvent.click(within(pages).getByRole('button', { name: 'Previous' }))
+    expect(within(pages).getByText('51 to 100 of 120')).toBeInTheDocument()
+    expect(spy).toHaveBeenCalledTimes(reads)
+    expect(await axe(document.body)).toHaveNoViolations()
+  })
+
+  it("shows no pager when a language's items fit one page (US2)", async () => {
+    const mock = setup()
+    const { number } = await mock.api.revisions.publish()
+    withItems(mock, 50)
+    open(mock, firstGame(mock, number).engine)
+    const english = await screen.findByRole('region', { name: 'English' })
+    await userEvent.click(within(english).getByRole('button', { name: /^Show the/ }))
+    expect(within(await within(english).findByRole('region', { name: 'Library items, English' })).getAllByRole('rowheader')).toHaveLength(50)
+    expect(within(english).queryByRole('navigation')).not.toBeInTheDocument()
   })
 
   it('says when the record is that of a revision a rollback put back (US2)', async () => {
