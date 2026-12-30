@@ -40,7 +40,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(175-workli
 
 ## Phase 4: The checks
 
-- [ ] T011 The full `verify`; `test-plan.md` and the TESTSPEC section 7 entry (fragment `41-testspec-7.md`).
+- [X] T011 The full `verify`; `test-plan.md` and the TESTSPEC section 7 entry (fragment `41-testspec-7.md`).
 
 ## Dependencies and strategy
 
