@@ -133,7 +133,7 @@ export function UploadRecordingDialog({
         </DialogHeader>
         <Stack component="form" noValidate onSubmit={(event: FormEvent) => void submit(event)} sx={{ gap: 2 }}>
           {/* What is being sent stays what the form shows; the note is read-only, which keeps its focus. */}
-          <AudioFileField key={takes} label="Audio file" problem={problem} disabled={busy || recorder.state !== 'idle'} onChange={pick} />
+          <AudioFileField key={takes} label="Audio file" problem={problem} disabled={busy || recorder.state === 'recording'} onChange={pick} />
           <RecordField recorder={recorder} disabled={busy} />
           <div>
             <NoteField label="Note about the recording (optional)" value={note} readOnly={busy} onChange={setNote} />
@@ -142,7 +142,7 @@ export function UploadRecordingDialog({
               <span role="status">{busy ? 'Uploading…' : null}</span>
             </Muted>
           </div>
-          {early ? <ErrorText>{recorder.state === 'asking' ? 'Answer the browser about the microphone first.' : 'Stop the recording first.'}</ErrorText> : null}
+          {early ? <ErrorText>{recorder.state === 'asking' ? 'Answer the browser about the microphone first, or choose a file.' : 'Stop the recording first.'}</ErrorText> : null}
           {failure ? <ErrorText>{failure}</ErrorText> : null}
           <DialogFooter>
             <Button type="button" variant="outline" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : onClose(attempted))}>

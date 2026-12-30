@@ -211,6 +211,32 @@ describe('UploadRecordingDialog: recording in the browser (Git Issue 41, slice 2
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
   })
 
+  it('takes a file while the browser waits for an answer, which ends the attempt', async () => {
+    mic.restore()
+    let allow: () => void = () => undefined
+    mic = installMicrophone({ ask: () => new Promise((resolve) => (allow = resolve)) })
+    const { mock, onSaved } = await open()
+    const upload = jest.spyOn(mock.api.words, 'uploadAudio')
+    await press('Record')
+    await user().click(send())
+    expect(screen.getByRole('alert')).toHaveTextContent('Answer the browser about the microphone first, or choose a file.')
+    expect(fileField()).toBeEnabled()
+    const file = mp3()
+    await user().upload(fileField(), file)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Record' })).not.toHaveAttribute('aria-disabled')
+    // The answer comes too late: the microphone is let go and the file stays.
+    await act(async () => {
+      allow()
+      await Promise.resolve()
+    })
+    await waitFor(() => expect(mic.inUse()).toBe(0))
+    expect(screen.getByRole('button', { name: 'Record' })).toBeInTheDocument()
+    await user().click(send())
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    expect(upload).toHaveBeenCalledWith(seedIds.word('cat'), file, undefined)
+  })
+
   it('does not record again while the recording uploads', async () => {
     const { mock } = await open()
     jest.spyOn(mock.api.words, 'uploadAudio').mockReturnValue(new Promise(() => undefined))

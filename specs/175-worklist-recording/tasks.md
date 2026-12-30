@@ -47,7 +47,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(175-workli
 - [X] T012 M1 (fixes T004): one message at a time: with a problem, the status does not say "Recorded" for the earlier take.
 - [X] T013 M2 (fixes T004): the fake microphone takes the format and the timeslice, can fail, and counts addresses, so the
   specs fail without `mimeType`, `start(1000)`, the release after a failed start and `revokeObjectURL`.
-- [ ] T014 L1 (fixes T005): a file can be chosen while the browser waits for an answer; that ends the attempt.
+- [X] T014 L1 (fixes T005): a file can be chosen while the browser waits for an answer; that ends the attempt.
 - [ ] T015 L2 (fixes T001): the form's own problem replaces a refused file's, and a recording is sent beside a clean field.
 - [ ] T016 L3: why a previewed game's `microphone` changes nothing, in a comment and in `PreviewDialog.spec.tsx`.
 - [ ] T017 L4: the test plan listens for sounds softened by the browser's noise suppression.

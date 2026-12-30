@@ -23,6 +23,7 @@ export interface Recorder {
   readonly unavailable: string | null
   readonly start: () => Promise<void>
   readonly stop: () => void
+  /** Forgets the recording, and an attempt under way with it. */
   readonly discard: () => void
 }
 
@@ -42,18 +43,16 @@ export function useRecorder(onTake: () => void): Recorder {
   const [take, setTake] = useState<Take | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const format = canRecord() ? recordingFormat((type) => MediaRecorder.isTypeSupported(type)) : null
-  /** The attempt under way; leaving ends it, so whatever comes after belongs to nobody. */
+  /** The attempt under way; leaving or choosing a file ends it, so whatever comes after belongs to nobody. */
   const attempt = useRef(0)
   const recording = useRef<{ readonly recorder: MediaRecorder; readonly stream: MediaStream } | null>(null)
 
-  useEffect(
-    () => () => {
-      attempt.current += 1
-      if (recording.current) release(recording.current.stream)
-      recording.current = null
-    },
-    [],
-  )
+  const abandon = useCallback(() => {
+    attempt.current += 1
+    if (recording.current) release(recording.current.stream)
+    recording.current = null
+  }, [])
+  useEffect(() => abandon, [abandon])
 
   const start = async () => {
     if (state !== 'idle' || format === null) return
@@ -120,9 +119,11 @@ export function useRecorder(onTake: () => void): Recorder {
         : null,
     start,
     stop,
-    discard: useCallback(() => {
+    discard: () => {
+      abandon()
+      setState('idle')
       setTake(null)
       setProblem(null)
-    }, []),
+    },
   }
 }
