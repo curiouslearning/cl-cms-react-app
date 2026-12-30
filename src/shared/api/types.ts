@@ -719,12 +719,26 @@ export interface WorklistItem {
   readonly sounds: readonly { readonly id: string; readonly phoneme: PhonemeRef; readonly pendingDraft: boolean }[] | null
 }
 
+/** What games ask for that the library does not have: so many new items of one kind. Not an item, and stored nowhere. */
+export interface WorklistToCreate {
+  readonly type: RecordedType
+  /** How many at most; one new item can count for several lines. */
+  readonly upTo: number
+  /** The tag a word needs to count; null when any item of the type does. */
+  readonly tag: string | null
+  /** The longest text, in characters as a reader sees them; null without a limit. */
+  readonly maxTextLength: number | null
+  readonly neededBy: WorklistItem['neededBy']
+}
+
 /** What still needs a recording in a language: what a game needs first, then by type and text. */
 export interface RecordingWorklist extends Page<WorklistItem> {
   readonly languageCode: string
   /** Items per type in the whole worklist, whatever the filter. */
   readonly counts: Readonly<Record<RecordedType, number>>
   readonly games: readonly WorklistGame[]
+  /** What matches the filter of what is still to be created, whatever the page; not counted in `counts` or `total`. */
+  readonly toCreate: readonly WorklistToCreate[]
 }
 
 export interface LibrarySnapshot {

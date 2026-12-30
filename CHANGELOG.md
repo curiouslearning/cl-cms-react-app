@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Items still to be created on the recording worklist** ([spec](specs/191-worklist-placeholders/spec.md), Git Issue #41,
+  F5): the list starts with what the games ask for and the library does not have, such as "Up to 7 words tagged “ftm”",
+  marked "To be created", with the games. Editors press "Add" to create the item without leaving the page; it is then listed to
+  be recorded. A line is worked out from the games' requirements: nothing is stored or published. Needs the API's part,
+  which is released first.
 - **Record in the browser** ([spec](specs/175-worklist-recording/spec.md), Git Issue #41, F5): the recording worklist's
   upload dialog records with the microphone, as well as taking a file. Editors press "Record", then "Stop", listen, record again if it is not
   good, and upload it with an optional note. It stops by itself near 5 MB, and the dialog says why when the browser has
@@ -19,8 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and names the games. Staff narrow it by kind and by game. Editors upload a recording, with an optional note, straight
   from the row, and the item leaves the list; a letter stays until each of its sounds is recorded. The page also shows
   what each game switched on in the language still needs, with how many items the library does not have yet; a game whose
-  requirements are met needs no recording. Placeholders
-  for those items come later. Needs the API's part, which is released first.
+  requirements are met needs no recording.
+  Needs the API's part, which is released first.
 - **Review status in the library** ([spec](specs/040-asset-review-status/spec.md), Git Issue #40, F20): every letter,
   sound, syllable, word and sentence says whether it is Not reviewed, AI checked, Native reviewed or Problem found, on its row and in
   its panel, and the list filters by it, or by what changed since its review. Editors set the state or leave a comment ("Problem found" needs one), and the

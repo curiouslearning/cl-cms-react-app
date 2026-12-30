@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.42 (Git Issue #41) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.35 (R-01 to R-51) · DEVSPEC v0.49 · TESTSPEC v0.51
+**Status:** v0.43 (Git Issue #41) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.36 (R-01 to R-51) · DEVSPEC v0.51 · TESTSPEC v0.52
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -583,8 +583,8 @@ A modal titled "Add a <noun>" (hidden description "Create a <noun> in <language>
 letter (`GraphemeForm`: "Text", "Notes", "Create grapheme"), phoneme ("Label", "Create phoneme"), syllable ("Text",
 "Create syllable"), word (`WordForm`: "Text", "Gloss", "Tags" with "Separate tags with commas.", segments builder,
 "Create word") or sentence ("Text", "Gloss", "Create sentence"); words, syllables and sentences can carry an audio
-file. A line "Language: <name> (<code>)" names the target. While a request runs the dialog cannot be closed (no close
-button, Escape and backdrop ignored). If the item was created but its audio failed: "The <noun> was created, but its
+file. A line "Language: <name> (<code>)" names the target. From the create to the end of the audio's upload the form says "Saving…" and the dialog cannot be closed (no close
+button; "Cancel" dimmed; Escape and backdrop ignored). If the item was created but its audio failed: "The <noun> was created, but its
 audio was not saved: <message>", "It is selected in the list: add the audio from its panel." and "Done". On success
 the new item is selected in the list.
 
@@ -615,12 +615,12 @@ and last crumb stay "Library".
 two rules, or "Nothing more"),
 "Items to record" (0 when its rules are met, whatever is unrecorded) and "Items not in the library" ("Up to 12", as two
 rules may ask for the same item; 0 when none). A game whose check could not run says "The check couldn't run: <reason>"; one without a list says "No requirements
-list in use, so nothing is checked". Without a game: "No game is switched on in Swahili."
+list in use, so nothing is checked". Under the table: "These numbers can differ from the lines “To be created”. Phonemes, and items an app must already use, are counted here but have no line. When a text is too long for a game, a line may ask for a new item to replace it, which is not counted here." Without a game: "No game is switched on in Swahili."
 
 **Filters** (a `FilterBar`), kept in the address, each going back to page 1: "Kind of item" ("Any kind", then "Letters
 (4)", "Syllables", "Words", "Sentences", with how many of each the whole worklist has) and "Needed by" ("Needed or not",
 "Needed by a game", then each game switched on). Picking another language clears them: a game belongs to one language.
-At the end a polite status "Showing 50 of 214 · Page 1 of 5" (without the page when there is one), empty while a view loads.
+At the end a polite status "Showing 50 of 214 · Page 1 of 5" (without the page when there is one), empty while a view loads; page 1 adds "· Up to 12 to be created" when a line below asks for items.
 
 **To record** (a card with the table "Items to record in Swahili"), 50 a page: "Item" (its text in its own language, a
 link to its panel in S10, with its meaning and pronunciation, and "Draft waiting" when a recording sent for it waits for
@@ -629,6 +629,18 @@ script and its IPA in brackets, with its own "Draft waiting"; "No sound yet: add
 the library" for a letter without a sound) and "Needed by" (the games' names, or "No game"). What a game needs comes
 first, then letters, syllables, words and sentences, each by text. "Previous", "Next" and "1 to 50 of 214" as in S39,
 which leave while another filter loads.
+
+**To be created:** page 1 starts with what the games ask for and the library does not have, one row for each kind, tag and
+longest text, within the filters: "Up to 7 words tagged “ftm” of at most 8 characters" with the badge "To be created" (words, not
+colour alone), its kind and the games. It is no library item: no link, no upload. Editors have "Add", named "Add a word
+tagged “ftm” of at most 8 characters"; contributors read "Not in the library yet". "Add" opens S11's dialog on this page, the
+tag filled in, with "Up to 7 words tagged “ftm” of at most 8 characters, for The Fox." above the form. A refusal (the word exists, not
+allowed) stays in the dialog with what was typed. Once created, the dialog closes, the list is read from its first page and focus
+goes to the heading "To record": the line asks for one fewer, and the item is a row to record. When its audio was not saved, the
+dialog says "It is in the list now: upload its recording there." "Cancel" gives focus back to "Add".
+Known gap: a tag with a comma in it is filled in as two tags, as S11's "Tags" separates tags with commas, so the word does not count
+for that line.
+
 Editors have "Upload" beside each missing recording, named "Upload the recording of the word kitabu" or "Upload the
 recording of the letter c, sound /k/"; contributors have none.
 
@@ -645,7 +657,7 @@ move up; until then its row says "Saved" instead of "Upload". Both move focus to
 | Loading | "Loading…" in the card; the filters and the games stay while another view of the same language loads |
 | Failed | "Couldn't load the worklist: <message>" with "Try again" |
 | A game that is not switched on, or one of another language in a link | The API's message with "Clear filters", which shows the whole list |
-| Nothing left | "Nothing in Swahili is waiting for a recording." |
+| Nothing left, and nothing to be created | "Nothing in Swahili is waiting for a recording." |
 | Nothing matches the filters | "No item matches these filters." with "Clear filters" |
 | A page past the end | Goes back to the page that is now the last |
 
@@ -669,8 +681,6 @@ go.
 | The microphone does not answer | "The microphone does not answer: it may be in use by another program. Close that and try again, or choose a file." |
 | Another failure | "The microphone could not be used. Try again, or choose a file." |
 | Nothing was heard from it | "Nothing was recorded. Try again, or choose a file." |
-
-Not built (Git Issue #41): placeholders for the items a new game needs, which wait for a product decision.
 
 - AC1. Given unrecorded items, when the page opens, then each shows what is missing and who needs it, a game's first.
 - AC2. Given an editor, when they upload a word's file from its row, then the word leaves the list and focus is on "To
@@ -2096,3 +2106,4 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-30 — George Dzavashvili — S41 after the review: what was typed stays when someone else changed the group, also when it can't be loaded again, nothing closes a dialog that saves, where focus goes, and how a manifest leaves a closed group before it is deleted, which S37 says too (Git Issue #65).
 - 2026-12-30 — George Dzavashvili — S40's upload dialog records with the microphone (Git Issue #41, slice 2, `specs/175-worklist-recording`): "Record", "Stop" and "Record again", the recording to listen to, the 5 MB stop, why recording is not possible, and AC6 and AC7.
 - 2026-12-30 — George Dzavashvili — S40's recording after the review (Git Issue #41, slice 2): one message at a time, a file can be chosen while the browser waits for an answer about the microphone, and a recording is sent beside an empty file field.
+- 2026-12-30 — George Dzavashvili — S40: the lines "To be created" with "Add" for editors, their words, the count, the empty state, why a game's "Items not in the library" can differ from the lines, and the known gap of a tag with a comma in it (Git Issue #41, slice 3, `specs/191-worklist-placeholders`).

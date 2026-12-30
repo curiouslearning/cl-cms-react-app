@@ -24,6 +24,8 @@ export interface WordFormProps {
   /** `null` to create one. */
   readonly word: Word | null
   readonly language: Language
+  /** The tags a new word starts with. */
+  readonly startTags?: readonly string[]
   /** The word's language's graphemes, with their sounds. */
   readonly graphemes: readonly Grapheme[]
   readonly editable: boolean
@@ -31,7 +33,9 @@ export interface WordFormProps {
   readonly graphemesFailure?: GraphemesFailure | null
   readonly onSaved: (word: Word) => void
   /** A word was created; `stillChosen` is false when another language was picked while the request ran (T022). */
-  readonly onCreated?: (word: Word, stillChosen: boolean) => void
+  readonly onCreated?: (word: Word, stillChosen: boolean) => void | Promise<void>
+  /** A save started or ended; it lasts until what `onCreated` returns is settled. */
+  readonly onBusy?: (busy: boolean) => void
   readonly onDeleted?: (word: Word) => void
   /** The form's way out: "Back…" in a card, "Cancel" in a dialog. Shown only when given. */
   readonly onClose?: () => void
@@ -54,11 +58,13 @@ export interface WordFormProps {
 export function WordForm({
   word,
   language,
+  startTags = [],
   graphemes,
   editable,
   graphemesFailure = null,
   onSaved,
   onCreated,
+  onBusy,
   onDeleted,
   onClose,
   closeLabel = 'Close',
@@ -78,7 +84,7 @@ export function WordForm({
   const id = useId()
   const [text, setText] = useState(word?.text ?? '')
   const [gloss, setGloss] = useState(word?.gloss ?? '')
-  const [tags, setTags] = useState(tagsText(word?.tags ?? []))
+  const [tags, setTags] = useState(tagsText(word?.tags ?? startTags))
   const [segments, setSegments] = useState<readonly SegmentOption[]>(() => (word ? fromWord(word) : []))
   const [textError, setTextError] = useState<string | null>(null)
   const [glossError, setGlossError] = useState<string | null>(null)
@@ -110,6 +116,7 @@ export function WordForm({
     if (problem || glossIssue || tagsIssue) return
     inFlight.current = true
     setBusy('saving')
+    onBusy?.(true)
     try {
       const soundIds = toSoundIds(segments)
       // `""` clears a gloss; tags replace the whole list.
@@ -122,13 +129,14 @@ export function WordForm({
       } else {
         const created = await api.words.create({ languageCode: language.code, text: clean(text), segments: soundIds, ...fields })
         toast.show(`Word "${created.text}" created`)
-        onCreated?.(created, stillChosen(language.code))
+        await onCreated?.(created, stillChosen(language.code))
       }
     } catch (e) {
       setError(errorMessage(e))
     } finally {
       inFlight.current = false
       setBusy(null)
+      onBusy?.(false)
     }
   }
 
@@ -241,7 +249,7 @@ export function WordForm({
               {word ? 'Save' : 'Create word'}
             </Button>
             {bare && onClose ? (
-              <Button type="button" variant="outline" onClick={onClose}>
+              <Button type="button" variant="outline" aria-disabled={busy !== null || undefined} onClick={() => (busy ? undefined : onClose())}>
                 Cancel
               </Button>
             ) : null}

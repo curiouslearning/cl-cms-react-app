@@ -59,6 +59,41 @@ describe('mock recording worklist (Git Issue 41, API DEVSPEC section 42)', () =>
     expect((await api.library.worklist('en', { neededBy: appId, limit: 2, offset: 2 })).items).toHaveLength(1)
   })
 
+  it('says what the rules ask for beyond the library, one line for the same need, and one fewer once such an item exists', async () => {
+    const tagged: RequirementRule = { ...rule('word', 10), filter: { tag: 'ftm' } }
+    const short: RequirementRule = { ...rule('word', 5, false), key: 'short', filter: { usedBy: 'none' }, validations: [{ type: 'maxTextLength', severity: 'warning', max: 4 }] }
+    const { api, appId } = await withList([rule('sentence', 100), tagged, { ...tagged, key: 'more', minCount: 12 }, short])
+    const { toCreate, total, items } = await api.library.worklist('en')
+    expect(toCreate.map(({ neededBy, ...line }) => ({ ...line, needed: neededBy.filter((game) => game.appId === appId).length }))).toEqual([
+      { type: 'word', upTo: 2, tag: null, maxTextLength: 4, needed: 1 },
+      { type: 'word', upTo: 12, tag: 'ftm', maxTextLength: null, needed: 1 },
+      { type: 'sentence', upTo: expect.any(Number) as number, tag: null, maxTextLength: null, needed: 1 },
+    ])
+    expect(total).toBe(items.length)
+    await api.words.create({ languageCode: 'en', text: 'zebra', segments: [], tags: ['ftm'] })
+    const words = await api.library.worklist('en', { type: 'word', neededBy: appId, limit: 1, offset: 1 })
+    expect(words.toCreate.map((line) => line.upTo)).toEqual([1, 11])
+  })
+
+  // cat, dog and map have three letters.
+  it.each([
+    ['a text that is too long does not count, so its replacement is to be created', 10, 'blocking', false, 10],
+    ['also when the library has as many items as the rule asks for', 3, 'blocking', false, 3],
+    ['a text that a rule only warns about counts', 10, 'warning', false, 7],
+    ['where every item must pass it counts, as it has to be shortened', 10, 'blocking', true, 7],
+    ['and enough of those leave nothing to create', 3, 'blocking', true, undefined],
+  ] as const)('%s', async (_name, minCount, severity, allMustPass, upTo) => {
+    const { api } = await withList([{ ...rule('word', minCount, false), allMustPass, validations: [{ type: 'maxTextLength', severity, max: 2 }] }])
+    expect((await api.library.worklist('en')).toCreate[0]?.upTo).toBe(upTo)
+  })
+
+  it('has no line where a new item cannot help: a rule that counts what an app uses, or phonemes', async () => {
+    const { api, appId } = await withList([{ ...rule('word', 100), filter: { usedBy: 'any' } }, rule('phoneme', 100)])
+    const { toCreate, games } = await api.library.worklist('en')
+    expect(toCreate).toEqual([])
+    expect(games.find((game) => game.appId === appId)?.notInLibrary).toBeGreaterThan(100)
+  })
+
   it('counts a letter as needed for the phoneme its unrecorded sound uses, and nothing for a rule without audio', async () => {
     const phonemes = await withList([rule('phoneme', 1)])
     const needed = await phonemes.api.library.worklist('en', { neededBy: 'any' })

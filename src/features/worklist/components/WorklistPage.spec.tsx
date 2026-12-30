@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
-import { ApiError, type RecordingWorklist, type Role, type WorklistItem } from '@/shared/api'
+import { ApiError, type RecordingWorklist, type Role, type WorklistItem, type WorklistToCreate } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { seedIds } from '@/shared/api/mock/seed'
 import { renderSection } from '@/test/renderSection'
@@ -31,6 +31,7 @@ const answer = (items: readonly WorklistItem[], over: Partial<RecordingWorklist>
   languageCode: 'en',
   counts: { grapheme: 0, syllable: 0, word: items.length, sentence: 0 },
   games: [{ ...FOX, status: 'blocking', message: null, short: 0, toRecord: 0, notInLibrary: 0 }],
+  toCreate: [],
   items,
   total: items.length,
   limit: 50,
@@ -191,6 +192,116 @@ describe('WorklistPage: the list (Git Issue 41, US1)', () => {
   })
 })
 
+const TO_CREATE: WorklistToCreate = { type: 'word', upTo: 7, tag: 'ftm', maxTextLength: 8, neededBy: [FOX, { appId: 'x::en', title: 'Sight Words' }] }
+const LINE = /^Up to 7 words tagged “ftm” of at most 8 characters/
+
+describe('WorklistPage: what is still to be created (Git Issue 41, slice 3)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('starts with what the library does not have, told apart from the items in words, and counts it apart', async () => {
+    const { container } = renderAnswer(answer([item('cat')], { toCreate: [TO_CREATE] }))
+    const rows = within(await list()).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(2)
+    const line = within(await rowOf(LINE))
+    expect(rows[0]).toBe(await rowOf(LINE))
+    expect(line.getByText('To be created')).toBeInTheDocument()
+    expect(line.getByText('Word')).toBeInTheDocument()
+    expect(line.getByText('The Fox, Sight Words')).toBeInTheDocument()
+    // Not a library item: nothing to open, nothing to upload onto.
+    expect(line.queryByRole('link')).not.toBeInTheDocument()
+    expect(line.queryByRole('button', { name: /^Upload/ })).not.toBeInTheDocument()
+    expect(screen.getByText('Showing 1 of 1 · Up to 7 to be created')).toHaveAttribute('role', 'status')
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('shows the lines on the first page only', async () => {
+    renderAnswer(answer([item('cat')], { toCreate: [TO_CREATE], total: 60, offset: 50 }), `${PATH}?page=2`)
+    expect(await screen.findByText('Showing 1 of 60 · Page 2 of 2')).toBeInTheDocument()
+    expect(within(await list()).queryByText('To be created')).not.toBeInTheDocument()
+  })
+
+  it('does not say that nothing waits while something is to be created', async () => {
+    renderAnswer(answer([], { toCreate: [TO_CREATE] }), `${PATH}?type=word`, 'contributor')
+    const line = within(await rowOf(LINE))
+    expect(line.getByText('Not in the library yet')).toBeInTheDocument()
+    expect(line.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByText('No item matches these filters.')).not.toBeInTheDocument()
+  })
+})
+
+describe('WorklistPage: add what is to be created (Git Issue 41, slice 3)', () => {
+  const ADD = 'Add a word tagged “ftm”'
+  /** English, whose first game asks for 10 words tagged "ftm"; the library has none. */
+  async function renderShort() {
+    const mock = createMockApi({ signedInAs: 'admin' })
+    const engineSlug = (await mock.api.library.worklist('en')).games[0]?.appId.split(/::?/)[0] ?? ''
+    const rule = { key: 'words', label: 'Words', assetType: 'word', filter: { tag: 'ftm' }, minCount: 10, validations: [] } as const
+    await mock.api.requirements.save({ engineSlug, coreSlug: null }, { note: '', rules: [rule], baseRevision: null })
+    const view = render(PATH, 'admin', mock)
+    await userEvent.click(await screen.findByRole('button', { name: ADD }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Add a word' }))
+    await dialog.findByLabelText('Text')
+    return { ...view, mock, dialog }
+  }
+  const createWord = async (dialog: ReturnType<typeof within>, text: string) => {
+    await userEvent.type(dialog.getByLabelText('Text'), text)
+    await userEvent.click(dialog.getByRole('button', { name: 'Create word' }))
+  }
+
+  it("creates the item with the line's tag, stays on the page, and lists it to be recorded", async () => {
+    const { dialog, router } = await renderShort()
+    expect(dialog.getByLabelText('Tags')).toHaveValue('ftm')
+    expect(dialog.getByText(/^Up to 10 words tagged “ftm”, for .+\.$/)).toBeInTheDocument()
+    await createWord(dialog, 'zebra')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await rowOf(/^Up to 9 words tagged “ftm”/)).toBeInTheDocument()
+    expect(within(await rowOf(/^zebra /)).getByRole('button', { name: 'Upload the recording of the word zebra' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe(PATH)
+    expect(screen.getByRole('heading', { level: 2, name: 'To record' })).toHaveFocus()
+  })
+
+  it.each([
+    ['the item exists (409)', 'cat', null, 'Word "cat" already exists in this language'],
+    ['the person may not (403)', 'zebra', new ApiError('Editors only', 403), 'Editors only'],
+  ])('keeps the dialog open with the reason when %s, and gives focus back on Cancel', async (_name, text, refusal, reason) => {
+    const { dialog, mock } = await renderShort()
+    if (refusal) jest.spyOn(mock.api.words, 'create').mockRejectedValueOnce(refusal)
+    await createWord(dialog, text)
+    expect(await dialog.findByRole('alert')).toHaveTextContent(reason)
+    expect(dialog.getByLabelText('Text')).toHaveValue(text)
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: ADD })).toHaveFocus())
+  })
+
+  it('keeps the dialog open while the item is created, so a late answer cannot close another one', async () => {
+    const { dialog, mock } = await renderShort()
+    const create = mock.api.words.create
+    let answer = (): void => undefined
+    jest.spyOn(mock.api.words, 'create').mockImplementationOnce(async (input) => {
+      await new Promise<void>((resolve) => (answer = resolve))
+      return create(input)
+    })
+    await createWord(dialog, 'zebra')
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await userEvent.keyboard('{Escape}')
+    expect(dialog.getByLabelText('Text')).toHaveValue('zebra')
+    act(() => answer())
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await rowOf(/^zebra /)).toBeInTheDocument()
+  })
+
+  it('says that the item can be recorded from the list when its audio was not saved', async () => {
+    const { dialog, mock } = await renderShort()
+    jest.spyOn(mock.api.words, 'uploadAudio').mockRejectedValueOnce(new ApiError('Server down', 500))
+    await userEvent.upload(dialog.getByLabelText('Audio file (optional)'), new File(['id3'], 'a.mp3', { type: 'audio/mpeg' }))
+    await createWord(dialog, 'zebra')
+    expect(await dialog.findByText('It is in the list now: upload its recording there.')).toBeInTheDocument()
+    await userEvent.click(dialog.getByRole('button', { name: 'Done' }))
+    expect(await rowOf(/^zebra /)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'To record' })).toHaveFocus()
+  })
+})
+
 describe('WorklistPage: upload onto the item (Git Issue 41, US2)', () => {
   const uploadFrom = async (button: string) => {
     await userEvent.click(await screen.findByRole('button', { name: button }))
@@ -306,6 +417,16 @@ describe('WorklistPage: what each game needs (Git Issue 41, US3)', () => {
   it('says how many more items each game needs, how many to record and how many the library lacks', async () => {
     renderAnswer(answer([], { games: [game({ short: 15, toRecord: 3, notInLibrary: 12 }), game({ appId: 'b::en', title: 'Sight Words', status: 'complete' })] }))
     expect((await table()).map((row) => row.textContent)).toEqual(['The FoxUp to 15 more3Up to 12', 'Sight WordsNothing more00'])
+  })
+
+  it('says why "Items not in the library" can differ from the lines to be created, and nothing without a game', async () => {
+    const note = 'These numbers can differ from the lines “To be created”. Phonemes, and items an app must already use, are counted here but have no line. When a text is too long for a game, a line may ask for a new item to replace it, which is not counted here.'
+    const { unmount } = renderAnswer(answer([], { games: [game({ short: 15, notInLibrary: 12 })] }))
+    expect(within(await screen.findByRole('region', { name: 'What each game needs' })).getByText(note)).toBeInTheDocument()
+    unmount()
+    renderAnswer(answer([], { games: [] }))
+    expect(await screen.findByText('No game is switched on in English.')).toBeInTheDocument()
+    expect(screen.queryByText(note)).not.toBeInTheDocument()
   })
 
   it('says why a check could not run, and that a game without a list is not checked', async () => {
