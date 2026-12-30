@@ -53,7 +53,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(175-workli
 - [X] T017 L4: the test plan listens for sounds softened by the browser's noise suppression.
 - [X] T018 The living documents and `test-plan.md` after the review.
 - [X] T020 Finish T018: the TESTSPEC, its fragment and the test plan's cases, which T018's commit left out.
-- [ ] T019 The full `verify` again; the entry in `41-testspec-7.md`.
+- [X] T019 The full `verify` again; the entry in `41-testspec-7.md`.
 
 ## Dependencies and strategy
 
