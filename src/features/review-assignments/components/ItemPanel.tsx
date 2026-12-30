@@ -51,6 +51,8 @@ export interface ItemPanelProps {
   readonly onSaving: (saving: boolean) => void
   /** True once, for an item opened by "Save and next". */
   readonly takeFocus: () => boolean
+  /** The item was read again, as it had changed. */
+  readonly onReloaded: (item: ReviewAssignmentItem) => void
   /** One answer is stored: the assignment as it is now, and the check. */
   readonly onAnswered: (saved: ReviewAssignment, check: ReviewCheck) => void
   /** Every answer of the item is stored. */
@@ -102,6 +104,7 @@ function Checks({
   onDraft,
   saving,
   onSaving,
+  onReloaded,
   onAnswered,
   onDone,
   reload,
@@ -174,6 +177,7 @@ function Checks({
         // What was chosen was about the old content; what was written may still hold.
         if (now) {
           onLoaded(now)
+          onReloaded(now)
           let kept = false
           for (const check of left.slice(sent)) {
             const { comment } = answerOf(check, drafts)

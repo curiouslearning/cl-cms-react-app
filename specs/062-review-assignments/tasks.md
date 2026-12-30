@@ -63,7 +63,7 @@ One High, six Medium and eight Low findings on the web half. Paths are under `sr
 - [X] T020 (Low 2) After a cancel or a new reviewer the answer not saved shows as well as its comment. Tests:
   `AssignmentPage.spec.tsx`. (US2 AC6)
 - [X] T021 (Low 3) "Your comment is kept" only when there was one. Tests: `AssignmentPage.spec.tsx`.
-- [ ] T022 (Low 4) An item read again after a 409 is up to date in the list too. Tests: `AssignmentPage.spec.tsx`.
+- [X] T022 (Low 4) An item read again after a 409 is up to date in the list too. Tests: `AssignmentPage.spec.tsx`.
 - [ ] T023 (Low 5) A recording whose file is not on the API is said to be one that can't be played here, not a removed one.
   Tests: `http/reviewAssignments.spec.ts`, `AssignmentPage.spec.tsx`.
 - [ ] T024 (Low 6) Each radio group is named by its question. Tests: `AssignmentPage.spec.tsx`.

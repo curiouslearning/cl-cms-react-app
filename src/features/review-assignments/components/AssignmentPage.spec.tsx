@@ -286,6 +286,7 @@ describe('AssignmentPage: an item that changed (Git Issue 62, US2)', () => {
     await mock.api.graphemes.update(seedIds.grapheme('b'), { text: 'ḅ' })
     await save()
     expect(await screen.findByText('This item changed after you opened it. It was loaded again: look at it and answer again.')).toBeInTheDocument()
+    expect(items().getByRole('button', { name: /^ḅ/ })).toHaveTextContent('To do')
   })
 })
 

@@ -201,6 +201,9 @@ function AssignmentView({
               if (sending) setChosen(current.assetId)
               setSaving(sending)
             }}
+            onReloaded={({ assetId, type, text, deleted, checks }) =>
+              onChanged((now) => ({ ...now, items: now.items.map((i) => (i.assetId === assetId ? { assetId, type, text, deleted, checks } : i)) }))
+            }
             onAnswered={(saved, check) => {
               onChanged((now) => ({
                 ...now,
