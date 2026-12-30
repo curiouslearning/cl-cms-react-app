@@ -1,1 +1,0 @@
-- George Dzavashvili — New screens S44 (a content version: where it came from and what its newest Publish was made from) and S45 (one library snapshot), and S20's version numbers link to S44 (Git Issue #58).

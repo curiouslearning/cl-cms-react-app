@@ -1,1 +1,0 @@
-- George Dzavashvili — Sections 8, 13, 14, 19 and 22 and the traceability table for R-66: 13 blocks added, with the new `VersionPage.spec.tsx` and `SnapshotPage.spec.tsx`; none removed (Git Issue #58).
