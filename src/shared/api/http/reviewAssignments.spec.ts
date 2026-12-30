@@ -44,7 +44,7 @@ describe('HTTP review assignments (Git Issue 62)', () => {
     }
   })
 
-  it('reads an item with its files on the API, and drops one that is somewhere else', async () => {
+  it('reads an item with its files on the API, and gives no address for one that is somewhere else', async () => {
     const path = `GET ${ONE}/items/${assetId}`
     const { reviews } = setup({ [path]: { json: reviewAssignmentItemJson } }, 'https://api.test')
     await expect(reviews.item(assignment.id, assetId)).resolves.toMatchObject({
@@ -54,7 +54,7 @@ describe('HTTP review assignments (Git Issue 62)', () => {
     })
     const [recording] = reviewAssignmentItemJson.recordings
     const elsewhere = setup({ [path]: { json: { ...reviewAssignmentItemJson, imageUrl: null, recordings: [{ ...recording, fileUrl: 'https://evil.test/a.mp3' }] } } }, 'https://api.test')
-    await expect(elsewhere.reviews.item(assignment.id, assetId)).resolves.toMatchObject({ imageUrl: null, recordings: [] })
+    await expect(elsewhere.reviews.item(assignment.id, assetId)).resolves.toMatchObject({ imageUrl: null, recordings: [{ soundId: 's1', audioVersionId: recording?.audioVersionId, fileUrl: null }] })
   })
 
   it('assigns, changes and answers with what was given, and nothing else', async () => {

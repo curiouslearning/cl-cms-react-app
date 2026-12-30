@@ -218,6 +218,7 @@ function Checks({
     if (check.subject === 'text') return null
     const recording = recordingOf(check)
     if (recording === null) return detail.deleted ? null : <Muted>This recording was removed.</Muted>
+    if (recording.fileUrl === null) return <Muted>This recording can&apos;t be played here.</Muted>
     return (
       <Box
         component="audio"

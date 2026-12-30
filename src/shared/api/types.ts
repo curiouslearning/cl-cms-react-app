@@ -2428,8 +2428,8 @@ export interface ReviewAssignmentItemDetail extends ReviewAssignmentItem {
   readonly imageUrl: string | null
   /** Names the content an answer is about; `null` for a deleted item. */
   readonly contentMarker: string | null
-  /** `label`: the phoneme of a letter's sound. */
-  readonly recordings: readonly { readonly soundId: string | null; readonly label: string | null; readonly audioVersionId: string; readonly fileUrl: string }[]
+  /** `label`: the phoneme of a letter's sound. `fileUrl`: `null` when the file is not on the API, so it isn't played. */
+  readonly recordings: readonly { readonly soundId: string | null; readonly label: string | null; readonly audioVersionId: string; readonly fileUrl: string | null }[]
 }
 
 export interface ReviewAssignmentQuery {

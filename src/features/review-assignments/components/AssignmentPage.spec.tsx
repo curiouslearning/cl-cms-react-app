@@ -290,6 +290,23 @@ describe('AssignmentPage: an item that changed (Git Issue 62, US2)', () => {
   })
 })
 
+describe('AssignmentPage: a recording that is not on the API (Git Issue 62)', () => {
+  it('says it cannot be played here, not that it was removed', async () => {
+    const { container } = await open({
+      before: async ({ api }) => {
+        const item = api.reviewAssignments.item
+        jest.spyOn(api.reviewAssignments, 'item').mockImplementation(async (...args) => {
+          const now = await item(...args)
+          return { ...now, recordings: now.recordings.map((r) => ({ ...r, fileUrl: null })) }
+        })
+      },
+    })
+    expect((await checkOf(/Is the recording/)).getByText("This recording can't be played here.")).toBeInTheDocument()
+    expect(screen.queryByText('This recording was removed.')).not.toBeInTheDocument()
+    expect(container.querySelector('audio')).not.toBeInTheDocument()
+  })
+})
+
 describe('AssignmentPage: reading and changing (Git Issue 62, US3 and US4)', () => {
   it.each(['admin', 'contributor'] as const)('is read only for %s, who is not the reviewer', async (role) => {
     const { container } = await open({ role })

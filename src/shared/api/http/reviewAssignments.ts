@@ -58,16 +58,13 @@ const itemDetailFields = object({
 export function httpReviewAssignments(transport: Transport, baseUrl: string): ReviewAssignmentsApi {
   const one = (id: string) => `/api/review-assignments/${encodeURIComponent(id)}`
   const { absolute } = libraryDecoders(baseUrl)
-  /** As the library's: a file whose address is not on the API's own origin is dropped. */
+  /** As the library's: an address that is not on the API's own origin is dropped. The recording stays: it is there, only not to be played. */
   const itemDetail: Decoder<ReviewAssignmentItemDetail> = (value, path) => {
     const decoded = itemDetailFields(value, path)
     return {
       ...decoded,
       imageUrl: absolute(decoded.imageUrl, decoded.contentMarker ?? ''),
-      recordings: decoded.recordings.flatMap((recording) => {
-        const fileUrl = absolute(recording.fileUrl, '')
-        return fileUrl === null ? [] : [{ ...recording, fileUrl }]
-      }),
+      recordings: decoded.recordings.map((recording) => ({ ...recording, fileUrl: absolute(recording.fileUrl, '') })),
     }
   }
   return {
