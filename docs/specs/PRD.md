@@ -96,7 +96,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-62 | Anyone signed in (contributors included) tries a gameplay document in its game from the app page ("Launch"), disabled with a reason when the app would get nothing | `apps` |
 | R-63 | Recording worklist: what still needs a recording in a language, what a game needs first, with what each game still needs and what is still to be created for it, which editors add there; editors upload a recording, or record it in the browser, straight onto the item | `worklist` (reached from `library`) |
 | R-64 | Groups: a pilot, a study or one arm of it gets its own manifest in a language, everything else is the normal content; editors create, describe, give, take away, close and reopen; nothing reaches phones yet | `groups`; `manifests` (a manifest a group lists is not deleted) |
-| R-65 | Review assignments: an editor asks one admin or editor to check a range of a language's letters, syllables, words or sentences by a date, with one of three checklists; that person answers item by item, which sets the review states of R-61; staff see who has what and how far it is | `review-assignments` |
+| R-65 | Review assignments: an editor asks one admin or editor to check a range of a language's letters, syllables, words or sentences by a date, with one of three checklists; that person answers item by item, which sets the review states of R-61; staff see who has what and how far it is. **Off for everyone until the server's `REVIEWERS_ENABLED` is on** (off by default): no menu item and no page | `review-assignments` |
 
 Notes on what is partly built in the web app, as found while writing these specs:
 
@@ -138,7 +138,8 @@ Notes on what is partly built in the web app, as found while writing these specs
   new entries have moved it to a later page; the page then says so. The API's part releases first.
 - R-59: the review page (Git Issue #61) only reads. Not built: assignments, checklists, verdicts and comments (#62). A
   reviewer sees every asset or published game of their languages until then. The API's part releases first, and its
-  setting `REVIEWERS_ENABLED` stays off until the owner says so and a release with these roles is the one before.
+  setting `REVIEWERS_ENABLED` stays off until the owner says so and a release with these roles is the one before. The same
+  setting switches the review assignments of R-65 (Git Issue #62), for staff too.
 - R-58: the library's asset panel (Git Issue #83) shows each pending picture or recording an AI client sent as
   "Waiting for review", in words, with its file; editors accept or discard it. The sample data holds one, on the word
   "map". Not built: a list of every media draft across the library, and a mark on the list's rows. The API's part
