@@ -51,7 +51,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(175-workli
 - [X] T015 L2 (fixes T001): the form's own problem replaces a refused file's, and a recording is sent beside a clean field.
 - [X] T016 L3: why a previewed game's `microphone` changes nothing, in a comment and in `PreviewDialog.spec.tsx`.
 - [X] T017 L4: the test plan listens for sounds softened by the browser's noise suppression.
-- [ ] T018 The living documents and `test-plan.md` after the review.
+- [X] T018 The living documents and `test-plan.md` after the review.
 - [ ] T019 The full `verify` again; the entry in `41-testspec-7.md`.
 
 ## Dependencies and strategy

@@ -773,8 +773,8 @@ works in the current language (section 11) and carries the picker in its header,
   Ogg (Opus), what the API accepts of what browsers record; there is no recording with none of them (Safari before 18.4 has
   only MP4) or without `navigator.mediaDevices` (a page not on HTTPS or localhost). A take is a `File` of the bare type
   (`recording.webm`, `audio/webm`), so it goes through the same upload. Data comes each second and the recorder stops 256 kB
-  before 5 MB. The microphone's tracks are stopped on stop, when the dialog goes away, and when the browser gives them
-  only after that. What a browser records is stored as it is: WebM and Ogg may not play on older iPhones and iPads.
+  before 5 MB. The microphone's tracks are stopped on stop, when the recorder cannot start, when the dialog goes away or a file is chosen
+  instead, and when the browser gives them only after that. What a browser records is stored as it is: WebM and Ogg may not play on older iPhones and iPads.
 - The mock (`mock/worklist.ts`) works the list out from its own library. Its requirement checks match no library item, so a
   game's need comes from the rules in force there (`MockRequirementLists.rules`): an unrecorded item that fails the blocking
   `audioRequired` validation of a rule that is short of items, unless its text is too long for the rule. It does not count a word's stones

@@ -650,11 +650,12 @@ move up; until then its row says "Saved" instead of "Upload". Both move focus to
 
 **Or record it with the microphone** (a group in the dialog, `RecordField.tsx`): one button that reads "Record", "Stop",
 then "Record again", so focus stays on it. A polite status beside it says "Waiting for the microphone. Allow it if the
-browser asks.", "Recording…", then "Recorded. Listen to it, then upload it."; while it records the running time shows
+browser asks.", "Recording…", then "Recorded. Listen to it, then upload it.", and is empty while a reason below shows; while it records the running time shows
 ("0:07", not announced) and the file field is disabled. The recording plays with the browser's own controls, named "Your recording". A new
 recording replaces the last one only when it is stopped. The last of a chosen file and a recording is what is sent: a
 recording empties the file field, a chosen file drops the recording. "Upload recording" with neither says "Choose an audio
-file or record one." at the file field, and while it records "Stop the recording first." Near 5 MB it stops by itself:
+file or record one." at the file field, while it records "Stop the recording first.", and while the browser waits for an answer "Answer the browser
+about the microphone first, or choose a file."; a file chosen then ends the attempt. Sending a recording empties the file field, a refused file's reason included. Near 5 MB it stops by itself:
 "Stopped at the 5 MB limit. Listen to it, then upload it." Closing the dialog ends the recording, keeps nothing and lets the microphone
 go.
 
