@@ -26,6 +26,8 @@ const PAGES: readonly (readonly [label: string, url: string])[] = [
   ['Game library', `/apps/${APP}/contents/new`],
   ['Content versions', '/inventory'],
   ['Upload content', '/upload'],
+  ['Groups', '/groups'],
+  ['Groups', '/groups/91000000-0000-4000-8000-000000000001'],
   ['Publish', '/publish'],
   ['MCP & developer tools', '/tokens'],
   ['Users', '/users'],

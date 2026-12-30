@@ -45,6 +45,7 @@ describe('permissions', () => {
       'Content versions',
       'Upload content',
       'Manifests',
+      'Groups',
       'Publish',
       'MCP & developer tools',
       'Users',
@@ -52,13 +53,13 @@ describe('permissions', () => {
     ])
     expect(labels('user')).not.toContain('Users')
     expect(labels('user')).not.toContain('Audit log')
-    expect(labels('contributor')).toHaveLength(11)
+    expect(labels('contributor')).toHaveLength(12)
   })
 })
 
 describe('the Release group (spec 023, US1, FR-001; Git Issue 123)', () => {
-  it.each(['admin', 'user', 'contributor'] as const)('holds Manifests then Publish for %s', (role) => {
-    expect(navGroupsFor(role).find((g) => g.id === 'release')?.items.map((i) => i.label)).toEqual(['Manifests', 'Publish'])
+  it.each(['admin', 'user', 'contributor'] as const)('holds Manifests, Groups, then Publish for %s', (role) => {
+    expect(navGroupsFor(role).find((g) => g.id === 'release')?.items.map((i) => i.label)).toEqual(['Manifests', 'Groups', 'Publish'])
   })
 })
 
@@ -79,7 +80,7 @@ describe('navigation groups (spec 015, US2 scenario 1, 2, 5)', () => {
       ['Home', ['Home']],
       ['Language library', ['Languages', 'Library', 'UI text']],
       ['Games', ['Activity library', 'Game library', 'Content versions', 'Upload content']],
-      ['Release', ['Manifests', 'Publish']],
+      ['Release', ['Manifests', 'Groups', 'Publish']],
       ['Advanced', ['MCP & developer tools', 'Users', 'Audit log']],
     ])
   })

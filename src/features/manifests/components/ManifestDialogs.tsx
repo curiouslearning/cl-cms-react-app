@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 
 import { errorMessage, useApi, type GameManifest, type GameManifestChange, type GameManifestEntry, type GameManifestPurpose } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
+import { purposeLabel } from '@/shared/lib/manifestLabels'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
@@ -10,8 +11,6 @@ import { Label } from '@/shared/ui/label'
 import { ErrorText, Field } from '@/shared/ui/layout'
 import { NativeSelect } from '@/shared/ui/native-select'
 import { Textarea } from '@/shared/ui/textarea'
-
-import { purposeLabel } from '../model/manifestWords'
 
 /** The purposes "New manifest" offers: a language's own manifest is made with the language (the API refuses one). */
 const NEW_PURPOSES: readonly GameManifestPurpose[] = ['study', 'pilot', 'other']

@@ -12,11 +12,11 @@ import { Muted } from '@/shared/ui/layout'
 import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState, PageHeader } from '@/shared/ui/page'
+import { panelSx } from '@/shared/ui/panel'
 
 import { NewManifestDialog } from './ManifestDialogs'
 import { ManifestList } from './ManifestList'
 import { ManifestPage } from './ManifestPage'
-import { panelSx } from './panel'
 
 /**
  * Git Issue 123 (R-52) and 116 (US1): the Manifests page, two panels as the design draws them. The list (read once, and

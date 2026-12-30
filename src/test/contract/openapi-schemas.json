@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 71ddfb97",
+  "source": "cl-cms-express-api docs/openapi.yaml at 183fe800",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -3588,6 +3588,10 @@
                 "MANIFEST_CHANGED",
                 "ENTRY_EXISTS",
                 "MANIFEST_FULL",
+                "GROUP_CHANGED",
+                "GROUP_CLOSED",
+                "GROUP_CODE_TAKEN",
+                "MANIFEST_IN_GROUPS",
                 "NO_LANGUAGE_PACK",
                 "NO_ENGINE_PACK",
                 "NO_BOOK_PACK",
@@ -3933,12 +3937,13 @@
         "engine",
         "content-item",
         "manifest",
+        "group",
         "requirements",
         "publish",
         "user",
         "token"
       ],
-      "description": "A part of the CMS (#171). `library`: letters, sounds, words, syllables, sentences and UI text (one MCP tool writes them all); `language`: languages with their app lists; `app`: gameplay apps, their schemas and documents; `engine`: engines and the reserved slugs; `content-item`: uploaded versions; `manifest`: manifests, with promote and move back; `publish`: Publish and rollback; `token`: MCP tokens."
+      "description": "A part of the CMS (#171). `library`: letters, sounds, words, syllables, sentences and UI text (one MCP tool writes them all); `language`: languages with their app lists; `app`: gameplay apps, their schemas and documents; `engine`: engines and the reserved slugs; `content-item`: uploaded versions; `manifest`: manifests, with promote and move back; `group`: groups (#65); `publish`: Publish and rollback; `token`: MCP tokens."
     },
     "AuditChange": {
       "type": "object",
@@ -3978,7 +3983,7 @@
           "items": {
             "type": "string"
           },
-          "description": "The ids it touched; the path's parameters and a created record's id (REST), or what the tool reported (MCP). A language's delete names the reviewers it was taken from, by user id (#178). A person changed through `/api/users` is named by their user id, never their email."
+          "description": "The ids it touched; the path's parameters and a created record's id (REST), or what the tool reported (MCP). A language's delete names the reviewers it was taken from, by user id (#178), and the groups that listed a manifest of it (#65). A person changed through `/api/users` is named by their user id, never their email."
         },
         "status": {
           "type": [
@@ -5579,6 +5584,129 @@
               }
             }
           }
+        }
+      }
+    },
+    "GroupCode": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 32,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "#65: a group's permanent code: lower-case letters, digits and single hyphens between them."
+    },
+    "Group": {
+      "type": "object",
+      "description": "#65: a named audience and the manifest it gets per language; for a language it does not list it gets normal content. It never says who is in it.",
+      "required": [
+        "id",
+        "code",
+        "name",
+        "description",
+        "status",
+        "version",
+        "manifests",
+        "createdAt",
+        "createdBy",
+        "updatedAt",
+        "updatedBy"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "code": {
+          "$ref": "#/components/schemas/GroupCode"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "status": {
+          "$ref": "#/components/schemas/GroupStatus"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Raised by one by every change that changes something."
+        },
+        "manifests": {
+          "type": "array",
+          "description": "At most one per language, by language code.",
+          "items": {
+            "$ref": "#/components/schemas/GroupManifest"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "An email."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string"
+        }
+      }
+    },
+    "GroupStatus": {
+      "type": "string",
+      "enum": [
+        "open",
+        "closed"
+      ],
+      "description": "#65: a closed group keeps its manifests for the record and takes no change but reopening."
+    },
+    "GroupManifest": {
+      "type": "object",
+      "description": "#65: a manifest a group lists; `name`, `purpose`, `state` and `version` are the manifest's now.",
+      "required": [
+        "langCode",
+        "manifestId",
+        "name",
+        "purpose",
+        "state",
+        "version",
+        "givenAt",
+        "givenBy"
+      ],
+      "properties": {
+        "langCode": {
+          "$ref": "#/components/schemas/LanguageCode"
+        },
+        "manifestId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string"
+        },
+        "purpose": {
+          "$ref": "#/components/schemas/GameManifestPurpose"
+        },
+        "state": {
+          "$ref": "#/components/schemas/GameManifestState"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "givenAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "givenBy": {
+          "type": "string",
+          "description": "An email."
         }
       }
     },

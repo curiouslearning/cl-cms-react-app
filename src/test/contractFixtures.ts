@@ -746,6 +746,32 @@ export const gameManifestSummaryJson = {
   updatedBy: gameManifestJson.updatedBy,
 }
 
+/** `GET /api/groups/{id}` (Git Issue 65): a group with its own Swahili manifest. */
+export const groupJson = {
+  id: '6b1f4a52-0000-4000-8000-000000000065',
+  code: 'pilot-north',
+  name: 'Pilot schools, north',
+  description: 'Ten schools, first term',
+  status: 'open',
+  version: 2,
+  manifests: [
+    {
+      langCode: 'sw',
+      manifestId: '6b1f4a52-0000-4000-8000-000000000066',
+      name: 'Swahili pilot',
+      purpose: 'pilot',
+      state: 'qa',
+      version: 7,
+      givenAt: T,
+      givenBy: 'editor@curiouslearning.org',
+    },
+  ],
+  createdAt: T,
+  createdBy: 'editor@curiouslearning.org',
+  updatedAt: T,
+  updatedBy: 'editor@curiouslearning.org',
+}
+
 /** `GET /api/audit-log` (Git Issue 171): a person's access changed (Git Issue 178), a change with a token, a rollback, and a failed publish. */
 export const auditEntryListJson = {
   items: [

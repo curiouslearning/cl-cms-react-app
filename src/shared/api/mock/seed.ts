@@ -529,6 +529,35 @@ export function defaultSeed(): MockDb {
     auditEntries: auditEntries(),
     // Git Issue 123: none stored; the first manifests read makes each language's, as the API's start-up step does.
     gameManifests: [],
+    // Git Issue 65: one open group and one closed; neither lists a manifest, as the seed has language manifests only.
+    groups: [
+      {
+        id: '91000000-0000-4000-8000-000000000001',
+        code: 'pilot-north',
+        name: 'Pilot schools, north',
+        description: 'Ten schools, first term.',
+        status: 'open',
+        version: 1,
+        manifests: [],
+        createdAt: at(22),
+        createdBy: MOCK_EMAILS.user,
+        updatedAt: at(22),
+        updatedBy: MOCK_EMAILS.user,
+      },
+      {
+        id: '91000000-0000-4000-8000-000000000002',
+        code: 'reading-2025',
+        name: 'Reading trial 2025',
+        description: '',
+        status: 'closed',
+        version: 2,
+        manifests: [],
+        createdAt: at(1),
+        createdBy: MOCK_EMAILS.admin,
+        updatedAt: at(24),
+        updatedBy: MOCK_EMAILS.admin,
+      },
+    ],
     // Git Issue 122: sample data in the three states. Haitian Creole was promoted to QA (the next Publish adds it);
     // Hindi and Zulu came after states, so they are in Development; the others shipped before and are Production.
     manifestChangeOver: { 'haitian-creole': 'qa', hi: 'development', zu: 'development' },

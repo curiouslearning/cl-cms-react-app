@@ -21,6 +21,7 @@ export const RECORD_TYPES: readonly { readonly id: AuditRecordType; readonly lab
   { id: 'content-item', label: 'Content versions' },
   { id: 'requirements', label: 'Asset requirements' },
   { id: 'manifest', label: 'Manifests' },
+  { id: 'group', label: 'Groups' },
   { id: 'publish', label: 'Publish' },
   { id: 'token', label: 'MCP tokens' },
   { id: 'user', label: 'Users' },

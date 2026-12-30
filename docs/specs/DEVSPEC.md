@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.47 (Git Issue #183) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.33 (R-01…R-51) · UISPEC v0.40 · TESTSPEC v0.49
+**Status:** v0.48 (Git Issue #65) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.34 (R-01…R-51) · UISPEC v0.41 · TESTSPEC v0.50
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -60,12 +60,12 @@ src/
   features/<feature>/    components/ (pages, parts and their hooks), model/ (plain TS rules, no React), index.ts (the public API)
   shared/api/            CmsApi contract, errors, ApiProvider, session guard, http/ client, mock/ data layer
   shared/hooks/          useAsync, useStateMachine, usePickableLanguages, useLanguageNames
-  shared/lib/            formatting, media checks, state-config helpers, text helpers
+  shared/lib/            formatting, media checks, state-config helpers, text helpers, a manifest's purpose, state and author in words
   shared/ui/             thin MUI wrappers, layout pieces, toasts, confirmation dialogs
   test/                  Jest environment, setup, render helpers, fakes
 ```
 
-Feature folders: `activity-library`, `apps`, `auth`, `current-language`, `graphemes`, `home`, `inventory`, `languages`,
+Feature folders: `activity-library`, `apps`, `auth`, `current-language`, `graphemes`, `groups`, `home`, `inventory`, `languages`,
 `library`, `manifests`, `preview`, `publish`, `requirements`, `review`, `tokens`, `ui-text`, `upload`, `users`, `words`.
 `manifests` is the manifests of R-52 and R-53 (Git Issue #123); spec 044 had deleted the old model's folder of that
 name.
@@ -270,6 +270,8 @@ own start (`/review` or `/`). "All" means any staff role.
 | `/inventory/requirements/:engine/edit` | `RequirementsBuilderPage` (`?book=`, `?from=`) | admin |
 | `/manifests` | `ManifestsPage` (manifests), section 7.4 | All |
 | `/manifests/:id` | `ManifestsPage` (manifests; a child of `/manifests`, the selected manifest `ManifestPage` beside the list), section 7.4 | All (changes for editors only) |
+| `/groups` | `GroupsPage` (groups), section 7.6 | All |
+| `/groups/:id` | `GroupsPage` (groups; the group `GroupPage` beside the list), section 7.6 | All (changes for editors only) |
 | `/upload` | `UploadPage` (upload) | All |
 | `/publish` | `PublishPage` (publish) | All |
 | `/apps` | `AppListPage` (apps) | All |
@@ -297,7 +299,7 @@ own start (`/review` or `/`). "All" means any staff role.
 | Home (no label shown: `labelled: false`) | Home (`/`) | All |
 | Language library | Languages (`/languages`), Library (`/library`), UI text (`/ui-text`) | All |
 | Games | Activity library (`/activity-library`), Game library (`/apps`), Content versions (`/inventory`), Upload content (`/upload`) | All |
-| Release | Manifests (`/manifests`), Publish (`/publish`) | All |
+| Release | Manifests (`/manifests`), Groups (`/groups`), Publish (`/publish`) | All |
 | Advanced (collapsible; opens when the current page is inside it) | MCP & developer tools (`/tokens`), Users (`/users`), Audit log (`/audit-log`) | Users and Audit log: admin only |
 
 A group with no visible item is dropped. `navItemsFor` gives a reviewer no item. The sidebar shows the Home group's one link above
@@ -405,7 +407,7 @@ manifest itself, so choosing another one keeps the list mounted and unread). `la
   <action>: <reason>", in a toast or, for `DetailsDialog` and `GameTitleDialog`, in the dialog, which stays open with
   what was typed (the write answers done, refused with its reason, or read again; only done or read again closes it). When the versions can't be read the pins stay as text, with "Try again".
 - Not built: QA file links (#122, where they live is still to settle), "not native
-  reviewed" (#40), the worklist (#41), preview on a device, who receives a manifest (#65). Not given by the API: a
+  reviewed" (#40), the worklist (#41), preview on a device, who a published manifest reaches (#65, slice 2). Not given by the API: a
   per-manifest asset set, UI audio and UI text counts, a download size for a new device. Home's cross-check row (R-51)
   is not built.
 
@@ -423,14 +425,39 @@ manifest itself, so choosing another one keeps the list mounted and unread). `la
 - These checks only choose what to show; the API refuses a reviewer everything else, and staff the review reads (API
   DEVSPEC section 41).
 
+### 7.6 Groups (R-64)
+
+`src/features/groups`, at `/groups` and `/groups/:id`, every role; changes for editors only (`canEdit`). Git Issue #65,
+slice 1: nothing it changes reaches a phone, and `GroupsPage` shows a note saying so in every state. The API side is its
+DEVSPEC section 43.
+
+- One lazy section, two panels and one route pattern as section 7.4 (`loadGroups`, prefetch key `/groups`, `useMatch`,
+  one panel below `lg`). Both pages take `purposeLabel`, `stateLabel` and `personText` from `shared/lib/manifestLabels.ts`
+  and `panelSx` from `shared/ui/panel.ts`, so they say the same. Taken from `features/manifests`, they would make this
+  page's chunk import the Manifests page's lazy chunk, which `npm run size` refuses (section 3).
+- `GroupPage` runs one write at a time (`write`), each with the version shown. 409 `GROUP_CHANGED` and any 404 read the group and the
+  list again; every refusal goes to the open dialog, which keeps what was typed, or to a toast. That second read sets the data itself and does not use `useAsync`'s `reload`, whose error would take the group's
+  place and the dialog with it: when it fails, the group on screen stays. `EditGroupDialog` and `GiveManifestDialog` save
+  through it; `NewGroupDialog` creates by itself, as no group is shown yet.
+- `model/groupCode.ts` checks a code before it is sent (the API's rule); `model/groupWords.ts` holds the search, what the
+  number of languages means and `givableManifests` (no language manifest, none already listed).
+- A group just made takes the focus on its heading once it is loaded (`takeFocus`, true once); one chosen from the list does not.
+- After "Take away", a close or a reopen, the button used is gone and focus moves to the one that takes its place.
+- `features/manifests/model/listingGroups.ts` reads the groups of a refused manifest delete (409 `MANIFEST_IN_GROUPS`,
+  `details.groups`), which the manifest's panel shows as links.
+- The mock (`mock/groups.ts`) keeps the API's rules in memory: codes unique among closed groups too, the version checked
+  first, a closed group refusing only what would change it (200 when nothing would, 404 for a manifest it does not list),
+  400 for an id that is not a UUID, one manifest per language. The seed has an open and a closed group, neither with a manifest, as it has
+  language manifests only.
+
 ## 8. API client
 
 ### 8.1 The `CmsApi` contract
 
-`src/shared/api/CmsApi.ts` defines one interface with 25 namespaces: `session`, `languages`, `stateMachines`,
+`src/shared/api/CmsApi.ts` defines one interface with 27 namespaces: `session`, `languages`, `stateMachines`,
 `content`, `slugs`, `uploads`, `tokens`, `users`, `graphemes`, `phonemes`, `words`, `syllables`, `sentences`,
 `uiTexts`, `library`, `apps`, `schemas`, `appContents`, `requirements`, `revisions`, `languageApps`,
-`activityLibrary`, `home`, `gameManifests`, `review`. The old model's `manifests` and `publish` namespaces were removed by spec 044.
+`activityLibrary`, `home`, `gameManifests`, `groups`, `auditLog`, `review`. The old model's `manifests` and `publish` namespaces were removed by spec 044.
 Two implementations exist: `src/shared/api/http/createHttpApi.ts` (the real API) and
 `src/shared/api/mock/createMockApi.ts` (in-browser). The HTTP client follows the API's `docs/openapi.yaml` as mapped
 in `specs/003-http-client/contracts/http-mapping.md` and later specs' contracts; it names contract v0.4.0. The
@@ -446,7 +473,9 @@ descriptions that YAML cut at a comma made whole; and for Git Issue #61 from the
 the review schemas, the two roles, `reviewLanguages`, `expectedRole`, `expectedReviewLanguages` and the session's `canAddReviewers`;
 for Git Issue #178 from the API's `develop` at `2c41ff5a` (contract last changed at `1731d814`), which adds `AccessChange`,
 `UserAccess` and `AuditChange.access`; and for Git Issue #41 from the API's
-branch `41-recording-worklist` with `develop` merged in, at `71ddfb97`, which adds the worklist's schemas). Its
+branch `41-recording-worklist` with `develop` merged in, at `71ddfb97`, which adds the worklist's schemas;
+and for Git Issue #65 from the API's branch `65-group-access-slice1` at `183fe800`, which adds the group schemas and the
+audit log's kind `group`). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
@@ -530,6 +559,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `revisions` (v2) | `GET /api/revisions/live`; `GET /api/revisions/preview`; `GET /api/revisions?limit=&offset=`; `GET /api/revisions/:n[?include=json]`; `POST /api/revisions` (no body); `POST /api/revisions/:n/rollback` (no body) |
 | `tokens` | `GET /api/mcp-tokens[?scope=all]`; `POST /api/mcp-tokens`; `DELETE /api/mcp-tokens/:id` |
 | `users` | `GET/POST /api/users`; `PATCH/DELETE /api/users/:email` |
+| `groups` | `GET /api/groups`; `GET /api/groups/:id`; `POST /api/groups` with `{ code, name, description? }`; `PATCH /api/groups/:id` with `{ name?, description?, status?, expectedVersion }`; `PUT /api/groups/:id/manifests/:manifestId` with `{ expectedVersion }`; `DELETE …/manifests/:manifestId?expectedVersion=` (each change answers the group) |
 | `auditLog` | `GET /api/audit-log?limit=&offset=[&actor=][&recordType=][&from=][&to=]` (one read; an unknown kind of entry or record is kept as sent) |
 | `review` | `GET /api/review/languages`; `GET /api/review/assets?language=&type=&limit=&offset=`; `GET /api/review/games?language=` (reviewers only, reads only) |
 
@@ -1374,7 +1404,7 @@ editor; the sidebar leaves the same way.
 
 ## 29. Accessibility rules enforced in code (R-46)
 
-- `src/app/a11y.<role>.spec.tsx` (one file each for `contributor`, `user` and `admin`, sharing `src/test/a11y.tsx`, so Jest runs them side by side) run axe (`jest-axe`) on 23 URLs for each role (Language assets, Requirement versions and a language's check with no versions among them); the other checks are in three files that run side by side too (Git Issue #172): `src/app/a11y.forms.spec.tsx` on the editor forms (the requirements editor among them), a content and the language selects' names, `src/app/a11y.library.spec.tsx` on the language library's panel and dialogs, and `src/app/a11y.spec.tsx` on Users for one role, the start-up, sign-in (each Google
+- `src/app/a11y.<role>.spec.tsx` (one file each for `contributor`, `user` and `admin`, sharing `src/test/a11y.tsx`, so Jest runs them side by side) run axe (`jest-axe`) on 29 URLs for each role (Language assets, Requirement versions and a language's check with no versions among them); the other checks are in three files that run side by side too (Git Issue #172): `src/app/a11y.forms.spec.tsx` on the editor forms (the requirements editor among them), a content and the language selects' names, `src/app/a11y.library.spec.tsx` on the language library's panel and dialogs, and `src/app/a11y.spec.tsx` on Users for one role, the start-up, sign-in (each Google
   state), server-unavailable, not-found and error screens, the navigation drawer, and dialogs while open (version
   notes, confirmations, token reveal, game preview). Zero violations required. jsdom cannot paint, so
   axe's color rules are skipped and `src/app/theme.spec.tsx` checks contrast instead (WCAG AA, light and dark).
@@ -1563,3 +1593,6 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-30 — George Dzavashvili — Section 13.2 after the reviews (Git Issue #41): the count's status region, the first page after an upload, a failed attempt, and what the mock checks; the contract snapshot is the API branch's at `71ddfb97`.
 - 2026-12-30 — George Dzavashvili — Section 13.2 after the second review (Git Issue #41): the mock needs a recording only for a blocking `audioRequired` validation.
 - 2026-12-30 — George Dzavashvili — A change of a user says which role the page showed (Git Issue #183, `specs/183-expected-role`): section 23 says that the client's type requires `expectedRole`.
+- 2026-12-30 — George Dzavashvili — Groups (Git Issue #65, slice 1): the `/groups` routes and menu item, the `groups` namespace, new section 7.6 on the feature and its mock, and the contract snapshot from the API branch.
+- 2026-12-30 — George Dzavashvili — The words and the panel style that the Manifests and Groups pages share are in `src/shared` (Git Issue #65): sections 3 and 7.6.
+- 2026-12-30 — George Dzavashvili — Section 8.1 lists the 27 namespaces, and section 7.6 says when a group is loaded again and how the mock answers a closed group and a wrong id, after the review (Git Issue #65).
