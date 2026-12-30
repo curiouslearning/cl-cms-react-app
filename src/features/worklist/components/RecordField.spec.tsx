@@ -121,6 +121,21 @@ describe('RecordField (Git Issue 41, slice 2)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('says only what went wrong when recording again fails, and keeps the earlier recording', async () => {
+    let allowed = true
+    plugIn({ ask: () => (allowed ? Promise.resolve() : Promise.reject(new DOMException('', 'NotAllowedError'))) })
+    render(<Field />)
+    await press('Record')
+    await press('Stop')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Recorded.'))
+    allowed = false
+    await press('Record again')
+    expect(await screen.findByRole('alert')).toHaveTextContent('The browser is not allowed to use the microphone.')
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    expect(player()).toBeInTheDocument()
+    expect(kept()).toBe('recording.webm 4')
+  })
+
   it('lets the microphone go when it is left while recording', async () => {
     plugIn()
     const { unmount } = render(<Field />)

@@ -48,10 +48,11 @@ export function RecordField({ recorder, disabled }: { readonly recorder: Recorde
   )
 }
 
-function said({ state, take }: Recorder): string | null {
+function said({ state, take, problem }: Recorder): string | null {
   if (state === 'asking') return 'Waiting for the microphone. Allow it if the browser asks.'
   if (state === 'recording') return 'Recording…'
-  if (!take) return null
+  // What went wrong is said on its own, also while an earlier recording is kept.
+  if (!take || problem) return null
   return take.full ? 'Stopped at the 5 MB limit. Listen to it, then upload it.' : 'Recorded. Listen to it, then upload it.'
 }
 
