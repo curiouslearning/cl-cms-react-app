@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
 **Status:** v0.53 (Git Issue #62) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.38 (R-01…R-51) · UISPEC v0.45 · TESTSPEC v0.54
+**Trace targets:** PRD v0.38 (R-01…R-65) · UISPEC v0.45 · TESTSPEC v0.54
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -754,7 +754,8 @@ contents and users include only the fields being changed.
   the item is created; if the upload fails the item stays and the dialog says so. A form awaits `onCreated` and reports
   `onBusy`, so the dialog stays shut to closing, and the form to a second create, until the upload ends.
 - **Edit** (`EditAssetDialog`) loads the item from its own endpoint (phonemes from the language's phoneme list) and
-  saves with `PATCH`.
+  saves with `PATCH`. Each form reports `onBusy`, which the dialog passes to `AssetDialog` as `busy`, so it does not close
+  while a save runs (Git Issue #200).
 - **Delete** (`AssetActions`): a confirmation saying what is removed with it, then `DELETE`. A 409 `REFERENCED`
   answer shows how many contents use the asset, with a "Show where" button that moves focus to the "Used by"
   section (R-12). Focus does not move on its own.
@@ -812,7 +813,9 @@ works in the current language (section 11) and carries the picker in its header,
   `uploadAudio(id, file, note?)` of words, syllables and sentences, or `graphemes.uploadSoundAudio(id, soundId, file,
   note?)`. After it the page goes to page 1, or reads page 1 again, and moves focus to its heading: a page is of the list
   as it is when read. A recording saved onto the answer on screen has no upload until the next answer. A dialog closed
-  after a failed attempt (`onClose(attempted)`) reads the same page again.
+  after a failed attempt (`onClose(attempted)`) reads the same page again. Every way of closing it asks first (`useConfirm`)
+  while the recorder holds a take or is recording (Git Issue #200); a chosen file is still on the person's disk, so it
+  is not asked about.
 - **To be created** (Git Issue #41, slice 3, `specs/191-worklist-placeholders`): `WorklistTable` shows the answer's `toCreate`
   before the items, on page 1 only, as the lines are not paged (an answer without `toCreate`, from an API rolled back, reads as none); `model/toCreate.ts` words them. "Add" opens the library's
   `AddAssetDialog`, which `features/library/index.ts` exports, through `lazy(() => import('@/features/library'))`: a static import
@@ -1293,6 +1296,9 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   `record` filter). One about a person must ask by their id without `recordType=user`: a language's delete that took the
   language from them is an entry of type `language` with their id among its `records`.
 - The API has no route for one entry, and the list sends whole entries, so the panel shows the one on the page.
+- `AuditEntry.people` (Git Issue #200) is `{ userId, email }` for the records that are people, looked up by the API as it
+  reads; the HTTP decoder gives none for an API from before it, and the mock works it out from its users, removed ones
+  included. The panel shows the emails; `records` keeps the ids.
 - `AuditLogPage` keeps what a person has just opened (`OpenRequest`): the panel moves focus to the heading after a
   keyboard pick and scrolls it into view when the panel is stacked under the list, and then uses the pick up
   (`onShown`), so an entry the address opens, Back and Forward included, does neither. While a page loads, an entry not

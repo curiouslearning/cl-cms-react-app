@@ -1,0 +1,1 @@
+- George Dzavashvili — `EditAssetDialog` passes the forms' busy state on, `UploadRecordingDialog` asks before discarding a recording, `AuditEntry.people` and the mock's version of it, and the requirement range reads R-01 to R-65 (Git Issue #200).
