@@ -123,6 +123,8 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
 - [X] T030 Merge `develop` (#178, #40, #182) and take the contract snapshot again from the API branch, which has `develop` merged in
   too; the API's groups are now its DEVSPEC section 43.
 
+- [X] T031 Merge `develop` (#41) and take the contract snapshot again from the API branch: the `groups` tests are now TESTSPEC 31.6.
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T013 last. Nothing runs in parallel: the page's

@@ -21,6 +21,8 @@ import {
   MEDIA_DRAFT_STATUSES,
   type MediaDraft,
   type Page,
+  RECORDED_TYPES,
+  type RecordingWorklist,
   REVIEW_STATES,
   type ReviewState,
   type SnapshotItem,
@@ -125,6 +127,39 @@ const summaryFields = (absolute: (path: string | null, version: string) => strin
 }
 
 const phonemeRef = object({ id: string, label: string, ipa: optionalString })
+
+/** Git Issue 41. */
+export const recordingWorklist: Decoder<RecordingWorklist> = object({
+  languageCode: string,
+  counts: object({ grapheme: integer, syllable: integer, word: integer, sentence: integer }),
+  games: array(
+    object({
+      appId: string,
+      title: string,
+      status: oneOf(['complete', 'warnings', 'blocking', 'no-requirements', 'check-failed'] as const),
+      message: optionalString,
+      short: integer,
+      toRecord: integer,
+      notInLibrary: integer,
+    }),
+  ),
+  items: array(
+    object({
+      id: string,
+      key: string,
+      type: oneOf(RECORDED_TYPES),
+      text: string,
+      gloss: optionalString,
+      pronunciation: optionalString,
+      neededBy: array(object({ appId: string, title: string })),
+      pendingDraft: nullable(boolean),
+      sounds: nullable(array(object({ id: string, phoneme: phonemeRef, pendingDraft: boolean }))),
+    }),
+  ),
+  total: integer,
+  limit: integer,
+  offset: integer,
+})
 
 /**
  * The library's decoders for one API base. `baseUrl` is the origin (and optional path) the client talks to, `''` for the

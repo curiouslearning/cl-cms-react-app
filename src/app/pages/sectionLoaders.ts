@@ -1,6 +1,8 @@
 /** How each section's code is fetched, for the lazy pages (`lazyPages.ts`). Prefetching never calls these (T049). */
 export const loadLanguages = () => import('@/features/languages')
 export const loadLibrary = () => import('@/features/library')
+// Git Issue 41: the recording worklist, reached from the library.
+export const loadWorklist = () => import('@/features/worklist')
 // Git Issue #43: the parent app's UI text.
 export const loadUiText = () => import('@/features/ui-text')
 export const loadInventory = () => import('@/features/inventory')

@@ -844,3 +844,37 @@ export const auditEntryListJson = {
   limit: 50,
   offset: 0,
 }
+
+/** `GET /api/languages/{code}/worklist` (Git Issue 41): a letter a game needs, and a word none does. */
+export const recordingWorklistJson = {
+  languageCode: 'sw',
+  counts: { grapheme: 1, syllable: 0, word: 1, sentence: 0 },
+  games: [{ appId: 'word-garden:the-fox::sw', title: 'The Fox', status: 'blocking', message: null, short: 13, toRecord: 1, notInLibrary: 12 }],
+  items: [
+    {
+      id: graphemeJson.id,
+      key: 'sw.grapheme.c',
+      type: 'grapheme',
+      text: 'c',
+      gloss: null,
+      pronunciation: null,
+      neededBy: [{ appId: 'word-garden:the-fox::sw', title: 'The Fox' }],
+      pendingDraft: null,
+      sounds: [{ id: soundJson.id, phoneme: soundJson.phoneme, pendingDraft: true }],
+    },
+    {
+      id: wordJson.id,
+      key: 'sw.word.kitabu',
+      type: 'word',
+      text: 'kitabu',
+      gloss: 'book',
+      pronunciation: 'k i t a b u',
+      neededBy: [],
+      pendingDraft: true,
+      sounds: null,
+    },
+  ],
+  total: 2,
+  limit: 50,
+  offset: 0,
+}

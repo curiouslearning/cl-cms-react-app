@@ -18,6 +18,8 @@ import type {
   LibrarySummary,
   MediaDraft,
   AudioVersion,
+  RecordedType,
+  RecordingWorklist,
   PackageUploadResult,
   Page,
   ContentInput,
@@ -379,6 +381,17 @@ export interface UiTextsApi {
   exportFile(languageCode: string): Promise<UiTextExport>
 }
 
+/** Git Issue 41: which part of the worklist to read. */
+export interface WorklistQuery {
+  readonly type?: RecordedType
+  /** `'any'`: what some game needs; or the id of a game switched on in the language. */
+  readonly neededBy?: 'any' | string
+  /** 1 to 200; default 50. */
+  readonly limit?: number
+  /** At least 0; default 0. */
+  readonly offset?: number
+}
+
 /** What the library list asks for (contract §2, `GET /api/library/assets`). Unset fields are not sent. */
 export interface LibraryQuery {
   readonly language: string
@@ -435,6 +448,11 @@ export interface LibraryApi {
    * 404 for an unknown asset.
    */
   audioVersions(id: string): Promise<AudioVersion[]>
+  /**
+   * Git Issue 41: what still needs a recording in a language, and what each game switched on there still needs. 404 for an
+   * unknown language, 400 for a `neededBy` that is not such a game.
+   */
+  worklist(language: string, query?: WorklistQuery): Promise<RecordingWorklist>
   /** Git Issue 40: the review history of the asset and its recordings, newest first, at most the newest 200. 404 for an unknown asset. */
   reviews(id: string): Promise<Page<AssetReview>>
   /** Git Issue 40, editors: adds an entry to the asset's history. 400 without a state or a comment, or a problem without a comment. */

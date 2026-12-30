@@ -117,6 +117,7 @@ const SCHEMA_OF: Readonly<Record<string, string | { readonly notAFixture: string
   rollbackRevisionJson: 'Revision',
   revisionListJson: 'RevisionList',
   auditEntryListJson: 'AuditEntryList',
+  recordingWorklistJson: 'RecordingWorklist',
   revisionDetailJson: 'RevisionDetail',
   revisionPreviewJson: 'RevisionPreview',
   homeSummaryJson: 'HomeSummary',

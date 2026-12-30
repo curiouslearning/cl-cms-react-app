@@ -22,6 +22,7 @@ import { mockRevisions } from './revisions'
 import { mockLanguageApps } from './languageApps'
 import { mockSchemas } from './schemas'
 import { defaultSeed } from './seed'
+import { mockWorklist } from './worklist'
 
 export interface MockApiOptions extends Partial<MockRuntimeOptions> {
   /** Start from this data instead of the default seed (it is copied). */
@@ -102,7 +103,7 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     syllables: mockSyllables(rt),
     sentences: mockSentences(rt),
     uiTexts: mockUiTexts(rt),
-    library: mockLibrary(rt),
+    library: { ...mockLibrary(rt), worklist: mockWorklist(rt, requirements.lists) },
     apps: mockApps(rt),
     schemas: mockSchemas(rt),
     appContents: mockAppContents(rt),

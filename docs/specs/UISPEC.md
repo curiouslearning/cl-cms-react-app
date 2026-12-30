@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.39 (Git Issue #182) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.32 (R-01 to R-51) · DEVSPEC v0.45 · TESTSPEC v0.47
+**Status:** v0.40 (Git Issue #41) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.33 (R-01 to R-51) · DEVSPEC v0.46 · TESTSPEC v0.48
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -143,7 +143,7 @@ navigation landmark named "Sections" with the groups below, in this order. Label
   last crumb is bold and has `aria-current="page"`. Crumbs are plain text, not links. Nested routes show their
   section's crumbs (for example `/apps/<id>/schema` shows "Games › Game library"; `/inventory/requirements/<engine>/versions`
   shows "Games › Content versions"; `/activity-library` shows "Games › Activity library"). `/` shows the single crumb "Home", as its group has no label. A path that matches no item shows the single crumb "Not found".
-- **Language picker** (S30) on the right, on every page except `/library` and `/ui-text`, whose page headers carry
+- **Language picker** (S30) on the right, on every page except `/library`, `/library/worklist` and `/ui-text`, whose page headers carry
   their own.
 - **Appearance** (spec 112), after it, on every signed-in page: a labelled select with "Match the system" (the
   default), "Light" and "Dark". A choice applies at once, to the whole app, and is kept on this device (the browser's
@@ -473,7 +473,7 @@ of <n>."
 
 Header: eyebrow is the language picker (S30), h1 "Language library", description "Everything specific to one language,
 independent of any game: letters, sounds, phonemes, syllables, words and sentences, each with its audio and where it
-is used." Editors get "Take snapshot" and "Add or upload". Contributors see "Contributors have read-only access to the
+is used." Every role gets the link "Recording worklist" (S40); editors get "Take snapshot" and "Add or upload". Contributors see "Contributors have read-only access to the
 library." The sidebar item and last crumb say "Library"; this is the one page whose h1 differs from its link (tested
 in `src/app/navLabels.spec.tsx`).
 
@@ -599,6 +599,64 @@ and "IPA (optional)"; each sound takes a note with its recording, "Note about th
 the recording says "The apps stop getting it. The recording is kept.", Git Issue #39;
 removing a sound asks for confirmation with "Its recordings are kept. The phoneme stays in the language."); the letter dialog stays open after saving. Other types close once saved. A word's segment builder
 says "Type the word first, then auto-fill its segments." when empty and "No segments yet." with no segments.
+
+### S40. Recording worklist (`src/features/worklist/components/WorklistPage.tsx` and siblings)
+
+**Route:** `/library/worklist?type=&neededBy=&page=`, from the link in S10's header. **Who:** all roles; uploads for
+editors. **Serves:** R-63 (Git Issue #41), R-11, R-60.
+
+Header: eyebrow is the language picker (S30), h1 "Recording worklist", description "The letters, syllables, words and
+sentences that still need a recording, those a game needs first. A letter stays until each of its sounds is recorded."
+and the link "Back to the library". Contributors see "Contributors have read-only access to the library." The menu item
+and last crumb stay "Library".
+
+**What each game needs** (a card): a table with one row for each game switched on in the language, publishable or not:
+"Game", "Still needs" (how many more items its rules ask for that pass their checks: "Up to 15 more", as one item can count for
+two rules, or "Nothing more"),
+"Items to record" (0 when its rules are met, whatever is unrecorded) and "Items not in the library" ("Up to 12", as two
+rules may ask for the same item; 0 when none). A game whose check could not run says "The check couldn't run: <reason>"; one without a list says "No requirements
+list in use, so nothing is checked". Without a game: "No game is switched on in Swahili."
+
+**Filters** (a `FilterBar`), kept in the address, each going back to page 1: "Kind of item" ("Any kind", then "Letters
+(4)", "Syllables", "Words", "Sentences", with how many of each the whole worklist has) and "Needed by" ("Needed or not",
+"Needed by a game", then each game switched on). Picking another language clears them: a game belongs to one language.
+At the end a polite status "Showing 50 of 214 · Page 1 of 5" (without the page when there is one), empty while a view loads.
+
+**To record** (a card with the table "Items to record in Swahili"), 50 a page: "Item" (its text in its own language, a
+link to its panel in S10, with its meaning and pronunciation, and "Draft waiting" when a recording sent for it waits for
+review there; a picture does not count), "Kind", "To record" (for a letter each sound without a recording, by its label in the language's
+script and its IPA in brackets, with its own "Draft waiting"; "No sound yet: add one in
+the library" for a letter without a sound) and "Needed by" (the games' names, or "No game"). What a game needs comes
+first, then letters, syllables, words and sentences, each by text. "Previous", "Next" and "1 to 50 of 214" as in S39,
+which leave while another filter loads.
+Editors have "Upload" beside each missing recording, named "Upload the recording of the word kitabu" or "Upload the
+recording of the letter c, sound /k/"; contributors have none.
+
+**Upload a recording** (a dialog): the item (and the sound) in words, "Audio file" ("MP3, WAV, OGG or WebM, up to 5 MB."),
+"Note about the recording (optional)", "Cancel" and "Upload recording". No file, a file of another type or one over 5 MB
+is explained at the field and nothing is sent. While it uploads a polite status, there from the start, says "Uploading…",
+the file field is disabled, the note is read-only and the dialog cannot be closed. A failed upload keeps the dialog open with the reason above its
+buttons (the file field is not marked), the file and the note; closing it then reads the page again, as the item may be
+gone or already recorded. A saved one closes it, says "Audio saved" and reads the list from its first page, as the rows
+move up; until then its row says "Saved" instead of "Upload". Both move focus to the heading "To record".
+
+| State | Visible |
+|---|---|
+| Loading | "Loading…" in the card; the filters and the games stay while another view of the same language loads |
+| Failed | "Couldn't load the worklist: <message>" with "Try again" |
+| A game that is not switched on, or one of another language in a link | The API's message with "Clear filters", which shows the whole list |
+| Nothing left | "Nothing in Swahili is waiting for a recording." |
+| Nothing matches the filters | "No item matches these filters." with "Clear filters" |
+| A page past the end | Goes back to the page that is now the last |
+
+Not built (slice 2 of Git Issue #41): placeholders for the items a new game needs, and recording in the browser.
+
+- AC1. Given unrecorded items, when the page opens, then each shows what is missing and who needs it, a game's first.
+- AC2. Given an editor, when they upload a word's file from its row, then the word leaves the list and focus is on "To
+  record".
+- AC3. Given a letter with two unrecorded sounds, when one is uploaded, then the letter stays for the other.
+- AC4. Given a contributor, then the page has no "Upload".
+- AC5. Given more than 50 items, when "Next" is pressed, then the next ones show and the page is in the address.
 
 ### S31. UI text (`src/features/ui-text/components/UiTextPage.tsx`, `UiTextAuditPanel.tsx`)
 
@@ -1677,7 +1735,7 @@ page of the log." with "Clear selection".
 
 ### S30. Current-language picker (`src/features/current-language/components/LanguageSelector.tsx`)
 
-**Where:** the top bar on every page except `/library`, and the library's page header. **Serves:** R-13, R-07.
+**Where:** the top bar on every page except `/library`, and the headers of the library and the recording worklist (S40). **Serves:** R-13, R-07.
 
 | State | Visible |
 |---|---|
@@ -1704,6 +1762,7 @@ back to the browser tab, so changes made elsewhere appear or drop then; moving b
 |---|---|---|
 | S9 Language page | `/languages/:code` | Language name link on S7 |
 | S8 Language form | `/languages/new`, `/languages/:code/edit` | "Add language", "Edit", "Edit language" |
+| S40 Recording worklist | `/library/worklist` (`?type=&neededBy=&page=`) | "Recording worklist" on S10 (the menu item "Library" stays current) |
 | S14 to S19 | `/apps/...` | From S13 (the menu item "Game library" stays current) |
 | S34 Activity library (detail) | `/activity-library?engine=&book=&language=` | A node of the S34 tree (the menu item "Activity library" stays current) |
 | S23 Requirement versions | `/inventory/requirements/:engine/versions` | "Requirement versions" on an S34 engine or book, S24, upload result link |
@@ -1742,10 +1801,10 @@ banner (R-37) are deleted. `/manifests` is now S36, the manifests of R-52 and R-
 ### 7.2 Read-only for contributors
 
 Contributors can open every page except the guarded ones and see the same data. Pages say so in muted text:
-"Contributors have read-only access to languages." (S7), "…to the library." (S10), "…to contents." (S14, S19),
+"Contributors have read-only access to languages." (S7), "…to the library." (S10, S40), "…to contents." (S14, S19),
 "…to manifests." (S36, once for the page and the S37 panel beside it). On
 S20 contributors see read-only engine settings and no version actions; on S27 no Publish or rollback; on S28 only
-upload-only tokens. They can reserve slugs and upload on S26.
+upload-only tokens. On S26 they reserve slugs and have no upload cards.
 
 ### 7.3 Confirmations
 
@@ -1791,7 +1850,7 @@ upload-only tokens. They can reserve slugs and upload on S26.
 
 ### 7.5 Focus and accessibility (R-46)
 
-- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx`, `a11y.library.spec.tsx`, `a11y.forms.spec.tsx` and the three per-role files `src/app/a11y.<role>.spec.tsx` check: 28 URLs for each role (S23, S25, S36, S41 with an open and a closed group, and an S34 language with no versions among them), S37 opened from S36
+- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx`, `a11y.library.spec.tsx`, `a11y.forms.spec.tsx` and the three per-role files `src/app/a11y.<role>.spec.tsx` check: 29 URLs for each role (S23, S25, S36, S40, S41 with an open and a closed group, and an S34 language with no versions among them), S37 opened from S36
   for each role (the dialogs "New manifest", "Name and description" and "Title of <game>" and the delete confirmation
   are checked in the manifests feature's own specs), the
   editor forms, Users and Audit log for one role, dialogs, the drawer and "Advanced" open. S24 is checked as an editor
@@ -1808,7 +1867,7 @@ upload-only tokens. They can reserve slugs and upload on S26.
   table that scrolls sideways (Git Issue #150).
 - After a change removes the focused control, focus moves to the nearest sensible element (S7 filter, "Add language"
   when no language is left, or Edit link, S9
-  the moved or new control, S10 the table heading after a delete, S20 the nearest list or summary, S29 the row's
+  the moved or new control, S10 the table heading after a delete, S40 the heading "To record" after an upload, S20 the nearest list or summary, S29 the row's
   action button after a deactivation or a reactivation, as the row stays, once and only if focus has not moved elsewhere). Picking a node in S34 moves focus to its detail heading.
 - Status is never by colour alone: chips carry text; the current menu item also has a bar and bold text.
 - Live regions: toasts and most results are polite; errors and session notices are alerts.
@@ -1818,7 +1877,7 @@ upload-only tokens. They can reserve slugs and upload on S26.
 ### 7.6 Current language
 
 The picker (S30) sets the language the library works in. Changing it takes the library back to page 1 with nothing
-selected and stops any playing audio. Other pages carry their own language selects (content language on S19, filter on
+selected and stops any playing audio, and clears the recording worklist's filters (S40). Other pages carry their own language selects (content language on S19, filter on
 S14, "Language to check" on S25 and on S34, the dry-run select on S24, the language-pack select on S26); these
 do not change the current language.
 
@@ -1835,6 +1894,7 @@ named in each section. Strings that several places share, or that map codes to s
 | `src/features/languages/model/problemText.ts` | S9 app problems |
 | `src/features/languages/model/languageRules.ts` | S7 and S8 validation, seed and delete-block text |
 | `src/features/library/model/assetTypes.ts` | S10 tab labels and nouns |
+| `src/features/worklist/model/worklistParams.ts` | S40 kinds of item; the rest inline in its components |
 | `src/features/ui-text/model/uiText.ts` | S31 state labels ("Missing", "Draft", "Out of date", "Approved") |
 | `src/features/activity-library/model/activityLibrary.ts` | S34 kinds, version counts, list wording, app problems, check statuses and failed checks |
 | `src/features/apps/model/contentFlags.ts` | S14 content flags and launch reasons |
@@ -1870,6 +1930,7 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 | S8 Language form | Yes | Yes | S6 | No |
 | S9 Language page | Yes | Yes | View | No |
 | S10 Library (+ S11, S12) | Yes | Yes | View (no dialogs) | No |
+| S40 Recording worklist | Yes | Yes | View (no upload) | No |
 | S31 UI text (+ S32, S33) | Yes | Yes | View (no dialogs; download Yes) | No |
 | S34 Activity library | View | View | View | No |
 | S13 Game library | Yes | View (no "New app") | View | No |
@@ -1903,6 +1964,7 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 | Change language status, seed, delete | S7 | Yes | Yes | No |
 | Show, hide, reorder, retitle, reset, remove, re-add an app | S9 | Yes | Yes | No |
 | Add, edit, delete a library item; audio; image; sounds | S10 to S12 | Yes | Yes | No |
+| Upload a missing recording from the worklist | S40 | Yes | Yes | No |
 | Take snapshot | S10 | Yes | Yes | No |
 | Import the English UI text file, add an English string | S31, S32 | Yes | Yes | No |
 | Translate, edit or delete UI text; its recordings | S31, S33 | Yes | Yes | No |
@@ -2001,3 +2063,6 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-30 — George Dzavashvili — Audit log, a person's access (Git Issue #178): S38's panel says what a change to a person's access was, with the role and languages before and after, and its closing sentence now speaks of the entry's own change, with another wording where these values are kept (AC7).
 - 2026-12-30 — George Dzavashvili — Review status of library items and recordings, the web part (Git Issue #40, `specs/040-asset-review-status`): S10 adds the "Review" column and filter, the "Review status" section with its history and the editors' form, each recording's own state, and AC7; a review is about the content on the panel, so an item that changed or went meanwhile is said in a sentence with "Reload".
 - 2026-12-30 — George Dzavashvili — Rolling back to the live revision after a later attempt (Git Issue #182): S27 offers "Roll back to this" on the live revision with the reason, the confirmation says it too, and the page reads what is live again before it asks; AC6 and AC7 are new.
+- 2026-12-30 — George Dzavashvili — Recording worklist, the web half of Git Issue #41 (`specs/041-recording-worklist`): new screen S40 with its games, filters, list, upload dialog, states and what is not built, its link in S10's header, its route outside the menu, the picker in its header, focus after an upload, its wording and its rows in the visibility matrix.
+- 2026-12-30 — George Dzavashvili — S40 after the reviews (Git Issue #41): "Still needs" for each game, the announced count, a waiting recording per sound, a sound's label with its IPA, the upload's status and what follows a saved or a failed one, a game of another language in a link; 7.2 says contributors have no upload cards on S26.
+- 2026-12-30 — George Dzavashvili — S40 after the second review (Git Issue #41): "Up to 15 more", the upload's status is there from the start, and the note is read-only while a recording uploads.

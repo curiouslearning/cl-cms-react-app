@@ -34,6 +34,7 @@ import {
   UploadPage,
   AuditLogPage,
   UsersPage,
+  WorklistPage,
 } from './pages/lazyPages'
 import { LibraryRedirect } from './pages/LibraryRedirect'
 import { RequirementsRedirect } from './pages/RequirementsRedirect'
@@ -74,6 +75,8 @@ function sectionRoutes(): RouteObject[] {
       ],
     },
     { path: 'library', element: <LibraryPage /> },
+    // Git Issue 41: what still needs a recording, reached from the library.
+    { path: 'library/worklist', element: <WorklistPage /> },
     // Git Issue #43: the parent app's UI text, in the language library group.
     { path: 'ui-text', element: <UiTextPage /> },
     { path: 'inventory', element: <InventoryPage /> },
