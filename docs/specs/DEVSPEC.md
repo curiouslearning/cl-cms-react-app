@@ -86,7 +86,7 @@ From the constitution (Principle II) and `AGENTS.md` §3:
 
 Cross-feature imports present at this sha (all through index files): most features use `auth` (roles, current user);
 `graphemes`, `languages`, `library`, `requirements` and `words` use `current-language`; `library` uses `graphemes`
-and `words` (their forms); `inventory` uses `preview`.
+and `words` (their forms); `inventory` and `languages` use `preview`.
 
 ### 3.3 Other structural tests
 
@@ -555,7 +555,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `uiTexts` | `GET /api/ui-texts?language=`; `POST /api/ui-texts`; `PATCH/DELETE /api/ui-texts/:id`; `PUT/DELETE …/:id/audio`; `POST /api/ui-texts/import/preview` and `POST /api/ui-texts/import` with `{ strings }`; `POST …/:id/approval` (no body); `GET /api/ui-texts/audit`; `GET /api/ui-texts/export?language=` (text) |
 | `slugs` | `GET/POST /api/engine-slugs`; `GET/POST /api/core-slugs` |
 | `uploads` | `POST /api/content-items` (multipart, `Idempotency-Key`) |
-| `content` | `GET /api/content-items`; `GET /api/engines`; `PATCH /api/engines/:slug` (`orientation` or `cacheable`); `PATCH /api/content-items/:id` (`versionNotes`); `DELETE /api/content-items/:id[?force=true]`; `POST …/:id/previews` |
+| `content` | `GET /api/content-items`; `GET /api/engines`; `PATCH /api/engines/:slug` (`orientation` or `cacheable`); `PATCH /api/content-items/:id` (`versionNotes`); `DELETE /api/content-items/:id[?force=true]`; `POST …/:id/previews`; `POST /api/languages/:code/apps/:appKey/previews` with `{ contentId? }` (Git Issue #57) |
 | `gameManifests` | `GET /api/game-manifests`; `GET /api/game-manifests/:id?include=checks`; `POST …/:id/entries` with `{ appKey, expectedVersion }`; `DELETE …/:id/entries/:appKey?expectedVersion=`; `PUT …/:id/entries/:appKey/pins/:kind` with `{ itemId, expectedVersion }`; `POST /api/game-manifests` with `{ purpose, langCode, name, description? }`; `PATCH /api/game-manifests/:id` with `{ name?, description?, expectedVersion }`; `DELETE /api/game-manifests/:id?expectedVersion=` (204); `PATCH …/:id/entries/:appKey` with `{ enabled?, title?, expectedVersion }`; `PUT …/:id/order` with `{ appKeys, expectedVersion }` (Git Issue #116); `POST …/:id/promotion` and `POST …/:id/demotion` with `{ expectedVersion }` (Git Issue #122; `state` is decoded on every summary) (each write but the delete answers the manifest; packs become `parts`, an unknown problem code is kept as `other`) |
 | `home` | `GET /api/home/summary` (one read; an unknown app problem code is kept as `other`) |
 | `activityLibrary` | `GET /api/activity-library`; `GET /api/activity-library/:engine`; `GET /api/activity-library/:engine/languages/:code[?book=]` (reads only; an unknown app problem code is kept as `other`) |
@@ -708,6 +708,8 @@ contents and users include only the fields being changed.
   any unknown code) are turned into sentences by `model/problemText.ts`. Changes go live only at the next Publish.
 - A row's "Goes live: <packs>" is `goesLiveText` (`model/appRows.ts`): the pack versions for an app that is on,
   published or not, and nothing for one that is off or removed (Git Issue #150).
+- "Play draft" on each row that is not removed opens `DraftPreviewDialog` (section 18, Git Issue #57), for every staff role
+  and also while the manifest is in QA: it changes nothing.
 
 ## 13. Library (R-10, R-11, R-12, R-13, R-14)
 
@@ -1007,6 +1009,12 @@ cards and a note.
   "running"; with no such line after 25 s (`WATCHDOG_MS`) the boot is reported as hung.
 - The dialog title is the item's title. `PreviewInfo` has no channel; the decoder ignores the one the API still sends
   (spec 044).
+- **Draft preview** (Git Issue #57). `DraftPreviewDialog`, opened from a language's Apps tab, plays a game with the library
+  as it is now: `content.draftPreviewInfo` posts to `/api/languages/:code/apps/:appKey/previews` and checks the entry
+  the same way. It shares the frame, sandbox, console and watchdog (`PreviewBody` takes how to create its preview). A
+  note above says it is a draft. With several gameplay documents (`contents`) a select chooses one: that makes a new
+  preview with its `contentId`, and the select stays, with focus. The mock answers from its app list and the contents of
+  the schema app linked to the engine (its seed links none, so mock mode answers the API's 409).
 
 ## 19. Requirements and language assets (R-26, R-27, R-28)
 

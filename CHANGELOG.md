@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Play a game before publishing** ([spec](specs/057-library-preview/spec.md), Git Issue #57, F11, the library half): every
+  game on a language's Apps tab has "Play draft". It opens the game in the preview dialog with the letters, words and
+  recordings as they are now, changes that are not published included. The dialog says it is a draft; nothing in it
+  reaches the apps, and it ends after 30 minutes. Playing gameplay data that is still being edited comes later. Needs the
+  API's part, which is released first.
 - **Review assignments** ([spec](specs/062-review-assignments/spec.md), Git Issue #62, F17): a new page in "Language
   library" where an editor asks an admin or editor to check a range of a language's letters, syllables, words or
   sentences by a date: the text, the recordings, or both. That person goes through them one by one and answers "Yes",
