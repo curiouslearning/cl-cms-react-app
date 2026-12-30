@@ -81,10 +81,15 @@ function map<A, B>(decoder: Decoder<A>, f: (a: A) => B): Decoder<B> {
 /** Which sign-in the server uses (spec 010): the role picker, or Google through Firebase. */
 export type Provider = 'mock' | 'firebase'
 
-/** Only `canAddReviewers` is read (Git Issue 61); a server from before it sends none, which means no. */
+/** The permissions read (Git Issues 61 and 62); a server from before one of them sends none, which means no. */
+const permissions = object({ canAddReviewers: withDefault(boolean, false), canUseReviewAssignments: withDefault(boolean, false) })
 const sessionUser: Decoder<SessionUser> = map(
-  object({ email: string, name: optionalString, picture: optionalString, role, permissions: withDefault(object({ canAddReviewers: withDefault(boolean, false) }), { canAddReviewers: false }) }),
-  ({ permissions, ...user }) => (permissions.canAddReviewers ? { ...user, canAddReviewers: true } : user),
+  object({ email: string, name: optionalString, picture: optionalString, role, permissions: withDefault(permissions, { canAddReviewers: false, canUseReviewAssignments: false }) }),
+  ({ permissions: { canAddReviewers, canUseReviewAssignments }, ...user }) => ({
+    ...user,
+    ...(canAddReviewers ? { canAddReviewers } : {}),
+    ...(canUseReviewAssignments ? { canUseReviewAssignments } : {}),
+  }),
 )
 
 const session = object({

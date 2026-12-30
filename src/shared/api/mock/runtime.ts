@@ -75,9 +75,10 @@ export class MockRuntime {
     this.options.onSessionChange(null)
   }
 
-  /** As `GET /api/me` answers it (Git Issue 61): an admin, where the setting is on. */
-  private mayAddReviewers(role: Role): Pick<SessionUser, 'canAddReviewers'> {
-    return role === 'admin' && this.db.reviewersEnabled ? { canAddReviewers: true } : {}
+  /** As `GET /api/me` answers it, where the setting is on: an admin adds reviewers (Git Issue 61), staff use review assignments (Git Issue 62). */
+  private permissionsOf(role: Role): Pick<SessionUser, 'canAddReviewers' | 'canUseReviewAssignments'> {
+    if (!this.db.reviewersEnabled) return {}
+    return { ...(role === 'admin' ? { canAddReviewers: true } : {}), ...(isReviewer(role) ? {} : { canUseReviewAssignments: true }) }
   }
 
   signInAs(role: Role): SessionUser {
@@ -87,7 +88,7 @@ export class MockRuntime {
       name: null,
       picture: null,
       role,
-      ...this.mayAddReviewers(role),
+      ...this.permissionsOf(role),
     }
     this.db.session.user = user
     this.options.onSessionChange(role)
@@ -108,7 +109,7 @@ export class MockRuntime {
     const email = idToken.slice(MOCK_GOOGLE_TOKEN_PREFIX.length).toLowerCase()
     const listed = this.db.users.find((u) => u.email.toLowerCase() === email)
     if (!listed) throw new ApiError(`${email} is not allowed to use the CMS`, 403)
-    const user: SessionUser = { email: listed.email, name: null, picture: null, role: listed.role, ...this.mayAddReviewers(listed.role) }
+    const user: SessionUser = { email: listed.email, name: null, picture: null, role: listed.role, ...this.permissionsOf(listed.role) }
     this.db.session.user = user
     this.options.onSessionChange(listed.role)
     return user

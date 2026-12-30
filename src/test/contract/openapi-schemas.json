@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 2f781370",
+  "source": "cl-cms-express-api docs/openapi.yaml at b300bdbc",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -7707,7 +7707,8 @@
             "canUpload",
             "canEdit",
             "canManageUsers",
-            "canAddReviewers"
+            "canAddReviewers",
+            "canUseReviewAssignments"
           ],
           "properties": {
             "canUpload": {
@@ -7722,6 +7723,10 @@
             "canAddReviewers": {
               "type": "boolean",
               "description": "Whether the caller may give someone a reviewer role (Git Issue #61): an admin, where the server's `REVIEWERS_ENABLED` is on (it is off by default)."
+            },
+            "canUseReviewAssignments": {
+              "type": "boolean",
+              "description": "Whether the caller may use review assignments (Git Issue #62): staff, where the server's `REVIEWERS_ENABLED` is on (it is off by default). False means `/api/review-assignments` answers 404."
             }
           }
         }

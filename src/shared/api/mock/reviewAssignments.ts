@@ -15,7 +15,7 @@ import { findLanguage, newUuid, type ReviewAssignmentRecord } from './db'
 import { soundsOf } from './lexicon'
 import { contentOf, entries, fingerprint, intIn, MAX_LIMIT } from './library'
 import { addReview, itemReview, recordingReview } from './reviews'
-import { badRequest, notFound, type MockRuntime } from './runtime'
+import { badRequest, notFound, type Access, type MockRuntime } from './runtime'
 
 type CheckRecord = ReviewAssignmentRecord['checks'][number]
 
@@ -125,9 +125,17 @@ export function mockReviewAssignments(rt: MockRuntime): ReviewAssignmentsApi {
     }
   }
 
+  /** While the setting is off none of the API's routes is there, whoever asks (Git Issue 62). */
+  function call<T>(access: Access, handler: () => T): Promise<T> {
+    if (rt.db.reviewersEnabled) return rt.call(access, handler)
+    return rt.call('signed-in', () => {
+      throw notFound('There are no review assignments on this server')
+    })
+  }
+
   return {
     list: (query) =>
-      rt.call('signed-in', () => {
+      call('signed-in', () => {
         const limit = intIn(query.limit, DEFAULT_LIMIT, 1, MAX_LIMIT, 'limit')
         const offset = intIn(query.offset, 0, 0, Number.MAX_SAFE_INTEGER, 'offset')
         if (rt.user?.role === 'contributor' && query.reviewer !== undefined && query.reviewer !== 'me') {
@@ -147,10 +155,10 @@ export function mockReviewAssignments(rt: MockRuntime): ReviewAssignmentsApi {
         return { items: all.slice(offset, offset + limit).map(({ shown }) => shown), total: all.length, limit, offset }
       }),
 
-    reviewers: () => rt.call('editor', assignable),
+    reviewers: () => call('editor', assignable),
 
     create: ({ language, selection: { type, review, from, to }, checklist, reviewerId, dueOn, title }) =>
-      rt.call('editor', () => {
+      call('editor', () => {
         if (!Number.isInteger(from) || from < 1) throw invalid('selection.from', 'Too small: expected number to be >=1')
         if (!Number.isInteger(to) || to < from) throw invalid('selection.to', 'The range ends before it starts')
         if (to - from >= REVIEW_ASSIGNMENT_MAX_ITEMS) throw invalid('selection.to', `An assignment holds at most ${String(REVIEW_ASSIGNMENT_MAX_ITEMS)} items`)
@@ -198,13 +206,13 @@ export function mockReviewAssignments(rt: MockRuntime): ReviewAssignmentsApi {
       }),
 
     get: (id) =>
-      rt.call('signed-in', () => {
+      call('signed-in', () => {
         const record = find(id)
         return { ...view(record), items: byItem(record).flatMap((checks) => itemView(record, checks)) }
       }),
 
     update: (id, change) =>
-      rt.call('editor', () => {
+      call('editor', () => {
         const { title, dueOn, reviewerId, cancelled: cancel } = change
         if (Object.values(change).every((value) => value === undefined)) throw badRequest('Nothing to change')
         const record = find(id)
@@ -220,10 +228,10 @@ export function mockReviewAssignments(rt: MockRuntime): ReviewAssignmentsApi {
         return view(record)
       }),
 
-    item: (id, assetId) => rt.call('signed-in', () => detail(find(id), assetId)),
+    item: (id, assetId) => call('signed-in', () => detail(find(id), assetId)),
 
     answer: (id, checkId, { verdict, comment: typed, contentMarker, audioVersionId }) =>
-      rt.call('editor', () => {
+      call('editor', () => {
         const record = find(id)
         if (record.reviewerId !== myId()) throw new ApiError('Only the person this review is assigned to can answer it', 403)
         if (record.cancelled) throw cancelled()

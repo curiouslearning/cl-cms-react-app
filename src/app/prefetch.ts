@@ -1,5 +1,5 @@
 import { navItemsFor } from '@/features/auth'
-import type { Role } from '@/shared/api'
+import type { SessionUser } from '@/shared/api'
 
 type Schedule = (task: () => void) => void
 
@@ -67,6 +67,6 @@ export function prefetch(keys: readonly string[], deps: PrefetchDeps = browserDe
 }
 
 /** The confirmation dialog, then the sections in the person's side navigation. */
-export function likelyNext(role: Role): string[] {
-  return ['confirm', ...navItemsFor(role).map((item) => item.path)]
+export function likelyNext(user: Pick<SessionUser, 'role' | 'canUseReviewAssignments'>): string[] {
+  return ['confirm', ...navItemsFor(user).map((item) => item.path)]
 }

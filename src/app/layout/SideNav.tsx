@@ -207,7 +207,7 @@ export function SideNavContent({ footer, onNavigate }: { readonly footer?: React
             Content Management
           </Box>
         </Box>
-        {navGroupsFor(user.role).map((group) =>
+        {navGroupsFor(user).map((group) =>
           group.labelled === false ? (
             <ItemList key={group.id} items={group.items} label={group.label} onNavigate={onNavigate} />
           ) : group.collapsible ? (

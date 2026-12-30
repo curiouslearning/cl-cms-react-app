@@ -4,6 +4,7 @@ export { SessionProvider } from './components/SessionProvider'
 export { useCurrentUser, useSession, type SessionState } from './components/session-context'
 export {
   canEdit,
+  hasSection,
   isAdmin,
   meets,
   NAV_GROUPS,
@@ -16,6 +17,7 @@ export {
   type NavGroupId,
   type NavItem,
   type Requirement,
+  type SectionPermissions,
 } from './model/permissions'
 export { RedirectIfSignedIn, RequireAudience, RequireSession } from './components/guards'
 
