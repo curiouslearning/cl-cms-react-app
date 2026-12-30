@@ -1,10 +1,10 @@
 import Box from '@mui/material/Box'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { LanguageSelector, RequireLanguage } from '@/features/current-language'
-import { ApiError, errorMessage, RECORDED_TYPES, useApi, type Language, type RecordingWorklist } from '@/shared/api'
+import { ApiError, errorMessage, RECORDED_TYPES, useApi, type Language, type RecordingWorklist, type WorklistToCreate } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { Button } from '@/shared/ui/button'
 import { FilterBar } from '@/shared/ui/filter-bar'
@@ -15,10 +15,14 @@ import { NativeSelect } from '@/shared/ui/native-select'
 import { LoadState, PageHeader } from '@/shared/ui/page'
 import { SectionCard } from '@/shared/ui/section-card'
 
+import { upToLabel } from '../model/toCreate'
 import { DEFAULT_VIEW, KINDS, PAGE_SIZE, parseView, writeView, type WorklistView } from '../model/worklistParams'
 import { UploadRecordingDialog, type MissingRecording } from './UploadRecordingDialog'
 import { WorklistGames } from './WorklistGames'
 import { WorklistTable } from './WorklistTable'
+
+// The library's own "Add" dialog, in the library's chunk, loads when it is first opened; the section's error boundary covers it.
+const AddAssetDialog = lazy(() => import('@/features/library').then((m) => ({ default: m.AddAssetDialog })))
 
 /** `/library/worklist` (Git Issue 41): what still needs a recording in the current language, what a game needs first. */
 export function WorklistPage() {
@@ -77,6 +81,10 @@ function Worklist({ language }: { readonly language: Language }) {
     if (tooFar) show({ type, neededBy, page: lastPage })
   }, [tooFar, show, type, neededBy, lastPage])
 
+  // Not part of the pages: before the items, on the first one.
+  const toCreate = list.status === 'ready' && page === 1 ? list.data.toCreate : []
+  const upTo = toCreate.reduce((sum, line) => sum + line.upTo, 0)
+
   const [uploading, setUploading] = useState<MissingRecording | null>(null)
   // After an upload, also a failed one, its button may go away with the row: focus moves to the list's heading.
   const heading = useRef<HTMLHeadingElement>(null)
@@ -104,6 +112,15 @@ function Worklist({ language }: { readonly language: Language }) {
     void list.reload()
   }
 
+  const [adding, setAdding] = useState<WorklistToCreate | null>(null)
+  /** An item was created in the open dialog, which stays open when its audio was not saved. */
+  const added = useRef(false)
+  const closeAdd = () => {
+    setAdding(null)
+    if (added.current) setTried((n) => n + 1)
+    added.current = false
+  }
+
   const filtered = type !== null || neededBy !== null
   const refused = list.status === 'error' && neededBy !== null && list.error instanceof ApiError && list.error.status === 400
   const clear = (
@@ -124,7 +141,7 @@ function Worklist({ language }: { readonly language: Language }) {
         summary={
           // In the page from the start and emptied while a view loads, so a screen reader hears each new count.
           <span role="status">
-            {list.status === 'ready' && !tooFar ? `Showing ${String(list.data.items.length)} of ${String(list.data.total)}${lastPage > 1 ? ` · Page ${String(page)} of ${String(lastPage)}` : ''}` : null}
+            {list.status === 'ready' && !tooFar ? `Showing ${String(list.data.items.length)} of ${String(list.data.total)}${lastPage > 1 ? ` · Page ${String(page)} of ${String(lastPage)}` : ''}${upTo > 0 ? ` · Up to ${String(upTo)} to be created` : ''}` : null}
           </span>
         }
       >
@@ -163,8 +180,8 @@ function Worklist({ language }: { readonly language: Language }) {
           </Row>
         ) : list.status === 'error' ? (
           <LoadFailure message={`Couldn't load the worklist: ${errorMessage(list.error)}`} onRetry={list.reload} />
-        ) : list.data.total > 0 ? (
-          <WorklistTable items={list.data.items} saved={saved} language={language} onUpload={editable ? setUploading : undefined} />
+        ) : list.data.total > 0 || toCreate.length > 0 ? (
+          <WorklistTable toCreate={toCreate} items={list.data.items} saved={saved} language={language} onAdd={editable ? setAdding : undefined} onUpload={editable ? setUploading : undefined} />
         ) : filtered ? (
           <Row>
             <Muted>No item matches these filters.</Muted>
@@ -175,6 +192,22 @@ function Worklist({ language }: { readonly language: Language }) {
         )}
         {list.status !== 'error' && total > PAGE_SIZE ? <Pages page={Math.min(page, lastPage)} lastPage={lastPage} total={total} onPage={(next) => show({ type, neededBy, page: next })} /> : null}
       </SectionCard>
+      {adding ? (
+        <Suspense fallback={<LoadState />}>
+          <AddAssetDialog
+            type={adding.type}
+            language={language}
+            startTags={adding.tag === null ? [] : [adding.tag]}
+            note={`${upToLabel(adding)}, for ${adding.neededBy.map((game) => game.title).join(', ')}.`}
+            audioLater="It is in the list now: upload its recording there."
+            onClose={closeAdd}
+            onAdded={() => {
+              added.current = true
+              void list.reload()
+            }}
+          />
+        </Suspense>
+      ) : null}
       {uploading ? <UploadRecordingDialog recording={uploading} language={language} onClose={closed} onSaved={() => uploaded(uploading)} /> : null}
     </>
   )

@@ -898,6 +898,7 @@ export const recordingWorklistJson = {
   languageCode: 'sw',
   counts: { grapheme: 1, syllable: 0, word: 1, sentence: 0 },
   games: [{ appId: 'word-garden:the-fox::sw', title: 'The Fox', status: 'blocking', message: null, short: 13, toRecord: 1, notInLibrary: 12 }],
+  toCreate: [{ type: 'word', upTo: 12, tag: 'ftm', maxTextLength: 8, neededBy: [{ appId: 'word-garden:the-fox::sw', title: 'The Fox' }] }],
   items: [
     {
       id: graphemeJson.id,

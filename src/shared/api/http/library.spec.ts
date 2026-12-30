@@ -181,6 +181,12 @@ describe('HTTP library (contract §2, §3)', () => {
     expect(fake.calls.map((c) => c.query)).toEqual([{ limit: '50' }, { type: 'grapheme', neededBy: 'any', limit: '50', offset: '50' }])
   })
 
+  it('reads a worklist of an API without `toCreate` as nothing to create, so the page outlives an API rollback (Git Issue 41)', async () => {
+    const { toCreate: _toCreate, ...older } = fx.recordingWorklistJson
+    const { library } = setup({ 'GET /api/languages/sw/worklist': { json: older } })
+    await expect(library.worklist('sw')).resolves.toEqual({ ...older, toCreate: [] })
+  })
+
   it('reports a snapshot answer without the unchanged flag as unexpected', async () => {
     const { library } = setup({ 'POST /api/library/snapshots': { status: 201, json: { ...snapshotJson, items: [] } } })
     await expect(library.createSnapshot('sw')).rejects.toThrow('$.unchanged')

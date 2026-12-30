@@ -30,7 +30,9 @@ export interface GraphemeFormProps {
    * A grapheme was created. `stillChosen` is false when the person picked another language while the request ran, so
    * the host should not open the new item (spec 007, T022).
    */
-  readonly onCreated?: (grapheme: Grapheme, stillChosen: boolean) => void
+  readonly onCreated?: (grapheme: Grapheme, stillChosen: boolean) => void | Promise<void>
+  /** A save started or ended; it lasts until what `onCreated` returns is settled. */
+  readonly onBusy?: (busy: boolean) => void
   /** The grapheme was deleted. */
   readonly onDeleted?: (grapheme: Grapheme) => void
   /** The form's way out: "Back…" in a card, "Cancel" in a dialog. Shown only when given. */
@@ -54,6 +56,7 @@ export function GraphemeForm({
   editable,
   onSaved,
   onCreated,
+  onBusy,
   onDeleted,
   onClose,
   closeLabel = 'Close',
@@ -91,6 +94,7 @@ export function GraphemeForm({
     if (problem) return
     inFlight.current = true
     setBusy('saving')
+    onBusy?.(true)
     try {
       if (grapheme) {
         onSaved(await api.graphemes.update(grapheme.id, { text: clean(text), notes: notes.trim() }))
@@ -98,13 +102,14 @@ export function GraphemeForm({
       } else {
         const created = await api.graphemes.create({ languageCode: language.code, text: clean(text), notes: notes.trim() })
         toast.show(`Grapheme "${created.text}" created`)
-        onCreated?.(created, stillChosen(language.code))
+        await onCreated?.(created, stillChosen(language.code))
       }
     } catch (e) {
       setError(errorMessage(e))
     } finally {
       inFlight.current = false
       setBusy(null)
+      onBusy?.(false)
     }
   }
 
@@ -182,7 +187,7 @@ export function GraphemeForm({
               {grapheme ? 'Save' : 'Create grapheme'}
             </Button>
             {bare && onClose ? (
-              <Button type="button" variant="outline" onClick={onClose}>
+              <Button type="button" variant="outline" aria-disabled={busy !== null || undefined} onClick={() => (busy ? undefined : onClose())}>
                 Cancel
               </Button>
             ) : null}

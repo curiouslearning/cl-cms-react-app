@@ -1,5 +1,5 @@
 import type { LibraryApi } from '../CmsApi'
-import { RECORDED_TYPES, type RecordedType, type RequirementRule, type WorklistItem } from '../types'
+import { RECORDED_TYPES, type RecordedType, type RequirementRule, type WorklistItem, type WorklistToCreate } from '../types'
 import { findLanguage, type MockDb } from './db'
 import { languageManifestGames } from './gameManifests'
 import { entries, intIn, MAX_LIMIT } from './library'
@@ -20,9 +20,9 @@ const isRecorded = (type: string): type is RecordedType => (RECORDED_TYPES as re
 /** The items a rule counts, as the API's check does. */
 function matching(all: readonly Summary[], rule: RequirementRule): Summary[] {
   const { tag, usedBy } = rule.filter
-  return all.filter(
-    (a) => a.type === rule.assetType && (tag === undefined || a.tags.includes(tag)) && (usedBy === undefined || a.usedByApps.some((app) => app.appId === usedBy)),
-  )
+  const used = ({ usedByApps }: Summary) =>
+    usedBy === undefined || (usedBy === 'none' ? usedByApps.length === 0 : usedByApps.some((app) => usedBy === 'any' || app.appId === usedBy))
+  return all.filter((a) => a.type === rule.assetType && (tag === undefined || a.tags.includes(tag)) && used(a))
 }
 
 /** An item against a rule, as far as the mock checks: its recording and its length. It does not count a word's stones. */
@@ -33,7 +33,7 @@ function checked(a: Summary, rule: RequirementRule) {
     )
   const [silent, tooLong] = [blockedBy('audioRequired'), blockedBy('maxTextLength')]
   // A recording cannot make an item pass whose text is too long, and a rule that only warns passes the item without one.
-  return { passes: !silent && !tooLong, needsRecording: silent && !tooLong }
+  return { passes: !silent && !tooLong, tooLong, needsRecording: silent && !tooLong }
 }
 
 /** What a game's rules ask for: how many more items, and which a recording helps. A rule already met needs no recording. */
@@ -50,6 +50,30 @@ function needsOf(library: readonly Summary[], rules: readonly RequirementRule[])
     // A phoneme's id too: a game that needs one needs the letters' unrecorded sounds that use it.
     ids: new Set(results.flatMap((r) => r.ids)),
   }
+}
+
+/** What the games' rules ask for beyond the library where a new item can help, as the API's `toCreate`: the same need once. A text that is too long does not count, unless every item must pass. */
+function toCreateFor(library: readonly Summary[], games: readonly { readonly game: { readonly appId: string; readonly title: string }; readonly rules: readonly RequirementRule[] }[]): WorklistToCreate[] {
+  const lines = new Map<string, WorklistToCreate>()
+  for (const { game: { appId, title }, rules } of games) {
+    for (const rule of rules) {
+      const { assetType: type, filter } = rule
+      const missing = rule.minCount - matching(library, rule).filter((a) => rule.allMustPass || !checked(a, rule).tooLong).length
+      if (missing <= 0 || !isRecorded(type) || (filter.usedBy ?? 'none') !== 'none') continue
+      const tag = filter.tag ?? null
+      const maxTextLength = rule.validations.find((v) => v.type === 'maxTextLength')?.max ?? null
+      const key = JSON.stringify([type, tag, maxTextLength])
+      const line = lines.get(key) ?? { type, upTo: 0, tag, maxTextLength, neededBy: [] }
+      const neededBy = line.neededBy.some((game) => game.appId === appId) ? line.neededBy : [...line.neededBy, { appId, title }]
+      lines.set(key, { ...line, upTo: Math.max(line.upTo, missing), neededBy })
+    }
+  }
+  return [...lines.values()].sort(
+    (a, b) =>
+      RECORDED_TYPES.indexOf(a.type) - RECORDED_TYPES.indexOf(b.type) ||
+      collator.compare(a.tag ?? '', b.tag ?? '') ||
+      (a.maxTextLength ?? Number.MAX_SAFE_INTEGER) - (b.maxTextLength ?? Number.MAX_SAFE_INTEGER),
+  )
 }
 
 function unrecordedSounds(db: MockDb, letterId: string, waiting: ReadonlySet<string>): NonNullable<WorklistItem['sounds']> {
@@ -78,7 +102,10 @@ export function mockWorklist(rt: MockRuntime, lists: MockRequirementLists): Libr
         throw badRequest(`"${neededBy}" is not a game switched on in "${language}"`)
       }
       const library = entries(db, language).map((e) => e.summary)
-      const needs = on.map((game) => ({ game, ...needsOf(library, lists.rules({ engineSlug: game.engine, coreSlug: game.book }) ?? []) }))
+      const needs = on.map((game) => {
+        const rules = lists.rules({ engineSlug: game.engine, coreSlug: game.book }) ?? []
+        return { game, rules, ...needsOf(library, rules) }
+      })
       // The items, or a letter's sounds, whose recording waits for review; a picture does not count.
       const waiting = new Set(db.mediaDrafts.filter((d) => d.field === 'audio' && d.status === 'pending').map((d) => d.soundId ?? d.assetId))
       const all = library
@@ -108,11 +135,11 @@ export function mockWorklist(rt: MockRuntime, lists: MockRequirementLists): Libr
             collator.compare(a.text, b.text) ||
             collator.compare(a.id, b.id),
         )
-      const isNeededBy = (item: WorklistItem, appId: string) => item.neededBy.some((game) => game.appId === appId)
+      const isNeededBy = (item: Pick<WorklistItem, 'neededBy'>, appId: string) => item.neededBy.some((game) => game.appId === appId)
       const countOf = (wanted: RecordedType) => all.filter((item) => item.type === wanted).length
-      const matches = all
-        .filter((item) => type === undefined || item.type === type)
-        .filter((item) => neededBy === undefined || (neededBy === 'any' ? item.neededBy.length > 0 : isNeededBy(item, neededBy)))
+      const isWanted = (item: Pick<WorklistItem, 'type' | 'neededBy'>) =>
+        (type === undefined || item.type === type) && (neededBy === undefined || (neededBy === 'any' ? item.neededBy.length > 0 : isNeededBy(item, neededBy)))
+      const matches = all.filter(isWanted)
       return {
         languageCode: language,
         counts: { grapheme: countOf('grapheme'), syllable: countOf('syllable'), word: countOf('word'), sentence: countOf('sentence') },
@@ -125,6 +152,7 @@ export function mockWorklist(rt: MockRuntime, lists: MockRequirementLists): Libr
           toRecord: all.filter((item) => isNeededBy(item, game.appId)).length,
           notInLibrary,
         })),
+        toCreate: toCreateFor(library, needs).filter(isWanted),
         items: matches.slice(offset, offset + limit),
         total: matches.length,
         limit,

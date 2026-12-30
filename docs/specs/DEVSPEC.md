@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.51 (Git Issue #62) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.36 (R-01…R-51) · UISPEC v0.43 · TESTSPEC v0.52
+**Status:** v0.52 (Git Issue #62) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.37 (R-01…R-51) · UISPEC v0.44 · TESTSPEC v0.53
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -477,7 +477,7 @@ for Git Issue #178 from the API's `develop` at `2c41ff5a` (contract last changed
 `UserAccess` and `AuditChange.access`; and for Git Issue #41 from the API's
 branch `41-recording-worklist` with `develop` merged in, at `71ddfb97`, which adds the worklist's schemas;
 and for Git Issue #65 from the API's branch `65-group-access-slice1` at `183fe800`, which adds the group schemas and the
-audit log's kind `group`; and for Git Issue #62 from the API's branch `62-review-assignments` at `2cba09af`, which adds the
+audit log's kind `group`; and for Git Issue #62 from the API's branch `62-review-assignments` at `2f781370`, which adds the
 review assignments' schemas and the kind `review-assignment`). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
@@ -746,7 +746,8 @@ contents and users include only the fields being changed.
   note.
 - **Add** (`AddAssetDialog`) uses the type's form: `GraphemeForm` (graphemes feature), `PhonemeForm`, `SyllableForm`,
   `SentenceForm`, `WordForm` (words feature). Words, syllables and sentences can carry an audio file, uploaded after
-  the item is created; if the upload fails the item stays and the dialog says so.
+  the item is created; if the upload fails the item stays and the dialog says so. A form awaits `onCreated` and reports
+  `onBusy`, so the dialog stays shut to closing, and the form to a second create, until the upload ends.
 - **Edit** (`EditAssetDialog`) loads the item from its own endpoint (phonemes from the language's phoneme list) and
   saves with `PATCH`.
 - **Delete** (`AssetActions`): a confirmation saying what is removed with it, then `DELETE`. A 409 `REFERENCED`
@@ -807,6 +808,12 @@ works in the current language (section 11) and carries the picker in its header,
   note?)`. After it the page goes to page 1, or reads page 1 again, and moves focus to its heading: a page is of the list
   as it is when read. A recording saved onto the answer on screen has no upload until the next answer. A dialog closed
   after a failed attempt (`onClose(attempted)`) reads the same page again.
+- **To be created** (Git Issue #41, slice 3, `specs/191-worklist-placeholders`): `WorklistTable` shows the answer's `toCreate`
+  before the items, on page 1 only, as the lines are not paged (an answer without `toCreate`, from an API rolled back, reads as none); `model/toCreate.ts` words them. "Add" opens the library's
+  `AddAssetDialog`, which `features/library/index.ts` exports, through `lazy(() => import('@/features/library'))`: a static import
+  between two lazily loaded chunks fails `npm run size`. Its props `startTags`, `note` and `audioLater` are for this page; the
+  library leaves them out. `onAdded` reads the list again at once; closing the dialog then moves focus to the list's heading
+  (the page does not change: the lines are on page 1 only).
 - **Recording in the browser** (Git Issue #41, slice 2, `specs/175-worklist-recording`): `components/useRecorder.ts` on the platform's
   `getUserMedia` and `MediaRecorder`, no library. `model/recorder.ts` picks the first format the browser records of WebM and
   Ogg (Opus), what the API accepts of what browsers record; there is no recording with none of them (Safari before 18.4 has
@@ -817,7 +824,7 @@ works in the current language (section 11) and carries the picker in its header,
 - The mock (`mock/worklist.ts`) works the list out from its own library. Its requirement checks match no library item, so a
   game's need comes from the rules in force there (`MockRequirementLists.rules`): an unrecorded item that fails the blocking
   `audioRequired` validation of a rule that is short of items, unless its text is too long for the rule. It does not count a word's stones
-  (`maxStones`). It sorts with the API's collation and refuses a bad `type`, `limit` or `offset` with 400.
+  (`maxStones`). `toCreate` comes from the same rules, as the API works it out: a text over a rule's blocking longest text does not count, unless every item must pass. It sorts with the API's collation and refuses a bad `type`, `limit` or `offset` with 400.
 
 ### 13.3 Review assignments (R-65)
 
@@ -1652,5 +1659,6 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-30 — George Dzavashvili — Section 13.2 after the review (Git Issue #41, slice 2): when the microphone is let go.
 - 2026-12-30 — George Dzavashvili — Section 2 gives `react-router` as `^7.18.8` and Vite as `^8.3.8`, raised to take the fixes for the open advisories (Git Issue curiouslearning/cl-cms-express-api#184).
 - 2026-12-30 — George Dzavashvili — Section 2 records that `overrides` holds `parse5` at `8.1.1` for the test DOM, because no `7.x` release fixes its advisory (Git Issue curiouslearning/cl-cms-express-api#184).
+- 2026-12-30 — George Dzavashvili — Section 13.2: what is still to be created on the recording worklist, and the library's "Add" dialog opened there, whose closing moves focus to the list's heading (Git Issue #41, slice 3, `specs/191-worklist-placeholders`).
 - 2026-12-30 — George Dzavashvili — Review assignments (Git Issue #62, slice 1): new section 13.3 for the `review-assignments` feature, its two routes, menu item and `reviewAssignments` namespace, `invalidFieldOf`, and the review status words moved to `shared/lib/reviewLabels.ts`.
 - 2026-12-30 — George Dzavashvili — Section 13.3 after the review of Git Issue #62: saving keeps the item and its fields, checks that take no answer, the item list's memoised rows and tab stop, where the focus goes, recordings that can't be played and `answeredBy`; section 9 names the shared form dialog and titled panel.

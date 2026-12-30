@@ -24,6 +24,12 @@ export interface AddAssetDialogProps {
    * picked meanwhile: the host should not select the item then.
    */
   readonly onAdded: (id: string, stillChosen: boolean) => void
+  /** The tags a new word starts with (Git Issue 41: what the recording worklist asks for). */
+  readonly startTags?: readonly string[]
+  /** What the item is for, above the form. */
+  readonly note?: ReactNode
+  /** Where to add the audio when the item was created without it. */
+  readonly audioLater?: string
 }
 
 /**
@@ -31,10 +37,19 @@ export interface AddAssetDialogProps {
  * for words, syllables and sentences. After the item exists the audio is uploaded; if that fails the item stays created
  * and the dialog says so (US4 scenario 2).
  */
-export function AddAssetDialog({ type, language, onClose, onAdded }: AddAssetDialogProps) {
+export function AddAssetDialog({
+  type,
+  language,
+  onClose,
+  onAdded,
+  startTags = [],
+  note,
+  audioLater = 'It is selected in the list: add the audio from its panel.',
+}: AddAssetDialogProps) {
   const api = useApi()
   const noun = nounOf(type).toLowerCase()
   const [file, setFile] = useState<File | null>(null)
+  // From the create to the end of the audio's upload, as the form waits for `created`.
   const [busy, setBusy] = useState(false)
   // The item exists but its audio was not saved: what to tell the person.
   const [partial, setPartial] = useState<string | null>(null)
@@ -59,16 +74,13 @@ export function AddAssetDialog({ type, language, onClose, onAdded }: AddAssetDia
 
   const created = async (id: string, stillChosen: boolean) => {
     if (file && hasOwnAudio(type)) {
-      setBusy(true)
       try {
         await uploadAudio(id, file)
       } catch (error) {
-        setBusy(false)
         setPartial(`The ${noun} was created, but its audio was not saved: ${errorMessage(error)}`)
         onAdded(id, stillChosen)
         return
       }
-      setBusy(false)
     }
     onAdded(id, stillChosen)
     onClose()
@@ -80,13 +92,16 @@ export function AddAssetDialog({ type, language, onClose, onAdded }: AddAssetDia
       {partial ? (
         <>
           <ErrorText>{partial}</ErrorText>
-          <Muted>It is selected in the list: add the audio from its panel.</Muted>
+          <Muted>{audioLater}</Muted>
           <Row>
             <Button onClick={onClose}>Done</Button>
           </Row>
         </>
       ) : (
-        <Form type={type} language={language} extra={extra} onClose={onClose} onCreated={(id, still) => void created(id, still)} />
+        <>
+          {note ? <Muted>{note}</Muted> : null}
+          <Form type={type} language={language} startTags={startTags} extra={extra} onClose={onClose} onBusy={setBusy} onCreated={created} />
+        </>
       )}
     </AssetDialog>
   )
@@ -95,24 +110,26 @@ export function AddAssetDialog({ type, language, onClose, onAdded }: AddAssetDia
 interface FormProps {
   readonly type: AssetType
   readonly language: Language
+  readonly startTags: readonly string[]
   readonly extra: ReactNode
   readonly onClose: () => void
-  readonly onCreated: (id: string, stillChosen: boolean) => void
+  readonly onBusy: (busy: boolean) => void
+  readonly onCreated: (id: string, stillChosen: boolean) => Promise<void>
 }
 
-function Form({ type, language, extra, onClose, onCreated }: FormProps) {
+function Form({ type, language, startTags, extra, onClose, onBusy, onCreated }: FormProps) {
   const noop = () => undefined
   switch (type) {
     case 'grapheme':
-      return <GraphemeForm bare grapheme={null} language={language} editable onSaved={noop} onClose={onClose} onCreated={(g, still) => onCreated(g.id, still)} />
+      return <GraphemeForm bare grapheme={null} language={language} editable onSaved={noop} onClose={onClose} onBusy={onBusy} onCreated={(g, still) => onCreated(g.id, still)} />
     case 'phoneme':
-      return <PhonemeForm phoneme={null} language={language} editable onSaved={noop} onClose={onClose} onCreated={(p, still) => onCreated(p.id, still)} />
+      return <PhonemeForm phoneme={null} language={language} editable onSaved={noop} onClose={onClose} onBusy={onBusy} onCreated={(p, still) => onCreated(p.id, still)} />
     case 'syllable':
-      return <SyllableForm syllable={null} language={language} editable onSaved={noop} onClose={onClose} extra={extra} onCreated={(s, still) => onCreated(s.id, still)} />
+      return <SyllableForm syllable={null} language={language} editable onSaved={noop} onClose={onClose} onBusy={onBusy} extra={extra} onCreated={(s, still) => onCreated(s.id, still)} />
     case 'sentence':
-      return <SentenceForm sentence={null} language={language} editable onSaved={noop} onClose={onClose} extra={extra} onCreated={(s, still) => onCreated(s.id, still)} />
+      return <SentenceForm sentence={null} language={language} editable onSaved={noop} onClose={onClose} onBusy={onBusy} extra={extra} onCreated={(s, still) => onCreated(s.id, still)} />
     case 'word':
-      return <NewWord language={language} extra={extra} onClose={onClose} onCreated={onCreated} />
+      return <NewWord language={language} startTags={startTags} extra={extra} onClose={onClose} onBusy={onBusy} onCreated={onCreated} />
     default: {
       const exhaustive: never = type
       return exhaustive
@@ -121,7 +138,7 @@ function Form({ type, language, extra, onClose, onCreated }: FormProps) {
 }
 
 /** The word form needs the language's graphemes for its segments. */
-function NewWord({ language, extra, onClose, onCreated }: Pick<FormProps, 'language' | 'extra' | 'onClose' | 'onCreated'>) {
+function NewWord({ language, startTags, extra, onClose, onBusy, onCreated }: Omit<FormProps, 'type'>) {
   const api = useApi()
   const graphemes = useAsync(() => api.graphemes.list(language.code), [api, language.code])
   if (graphemes.status === 'loading') return <LoadState />
@@ -130,11 +147,13 @@ function NewWord({ language, extra, onClose, onCreated }: Pick<FormProps, 'langu
       bare
       word={null}
       language={language}
+      startTags={startTags}
       graphemes={graphemes.status === 'ready' ? graphemes.data : []}
       graphemesFailure={graphemes.status === 'error' ? { message: errorMessage(graphemes.error), retry: graphemes.reload } : null}
       editable
       onSaved={() => undefined}
       onClose={onClose}
+      onBusy={onBusy}
       extra={extra}
       onCreated={(w, still) => onCreated(w.id, still)}
     />

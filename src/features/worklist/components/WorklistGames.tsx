@@ -10,24 +10,31 @@ export function WorklistGames({ games, language }: { readonly games: readonly Wo
       {games.length === 0 ? (
         <Muted>No game is switched on in {language.displayName}.</Muted>
       ) : (
-        <Table label={`What each game needs in ${language.displayName}`}>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Game</TableHead>
-              <TableHead>Still needs</TableHead>
-              <TableHead>Items to record</TableHead>
-              <TableHead>Items not in the library</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {games.map((game) => (
-              <TableRow key={game.appId}>
-                <TableCell rowHeader>{game.title}</TableCell>
-                <GameNeeds game={game} />
+        <>
+          <Table label={`What each game needs in ${language.displayName}`}>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Game</TableHead>
+                <TableHead>Still needs</TableHead>
+                <TableHead>Items to record</TableHead>
+                <TableHead>Items not in the library</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {games.map((game) => (
+                <TableRow key={game.appId}>
+                  <TableCell rowHeader>{game.title}</TableCell>
+                  <GameNeeds game={game} />
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <Muted>
+            These numbers can differ from the lines “To be created”. Phonemes, and items an app must already use, are counted
+            here but have no line. When a text is too long for a game, a line may ask for a new item to replace it, which is
+            not counted here.
+          </Muted>
+        </>
       )}
     </SectionCard>
   )

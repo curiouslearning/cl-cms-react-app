@@ -41,7 +41,7 @@ export function AssetFormShell({ language, itemLanguage, editable, readOnlyNote,
               {submitLabel}
             </Button>
             {onClose ? (
-              <Button type="button" variant="outline" onClick={onClose}>
+              <Button type="button" variant="outline" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : onClose())}>
                 Cancel
               </Button>
             ) : null}

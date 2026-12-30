@@ -20,13 +20,15 @@ export interface SentenceFormProps {
   readonly editable: boolean
   readonly onSaved: (sentence: Sentence) => void
   /** `stillChosen` is false when another language was picked while the request ran. */
-  readonly onCreated?: (sentence: Sentence, stillChosen: boolean) => void
+  readonly onCreated?: (sentence: Sentence, stillChosen: boolean) => void | Promise<void>
+  /** A request started or ended; it lasts until what `onCreated` returns is settled. */
+  readonly onBusy?: (busy: boolean) => void
   readonly onClose?: () => void
   readonly extra?: ReactNode
 }
 
 /** A sentence's text (1 to 500 characters) and optional gloss, for the library's dialogs (spec 016, FR-021). */
-export function SentenceForm({ sentence, language, editable, onSaved, onCreated, onClose, extra }: SentenceFormProps) {
+export function SentenceForm({ sentence, language, editable, onSaved, onCreated, onBusy, onClose, extra }: SentenceFormProps) {
   const api = useApi()
   const toast = useToast()
   const stillChosen = useStillChosen()
@@ -35,7 +37,7 @@ export function SentenceForm({ sentence, language, editable, onSaved, onCreated,
   const [gloss, setGloss] = useState(sentence?.gloss ?? '')
   const [textError, setTextError] = useState<string | null>(null)
   const [glossError, setGlossError] = useState<string | null>(null)
-  const { busy, error, run } = useFormAction()
+  const { busy, error, run } = useFormAction(onBusy)
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -52,7 +54,7 @@ export function SentenceForm({ sentence, language, editable, onSaved, onCreated,
       } else {
         const created = await api.sentences.create({ languageCode: language.code, text: clean(text), ...(clean(gloss) === '' ? {} : { gloss: clean(gloss) }) })
         toast.show('Sentence created')
-        onCreated?.(created, stillChosen(language.code))
+        await onCreated?.(created, stillChosen(language.code))
       }
     })
   }
