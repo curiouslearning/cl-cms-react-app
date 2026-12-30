@@ -170,4 +170,29 @@ describe('mock review assignments (Git Issue 62, API DEVSPEC 44)', () => {
     await expect(api.reviewAssignments.create(LETTERS)).rejects.toMatchObject({ status: 403 })
     await expect(api.reviewAssignments.get('nope')).rejects.toMatchObject({ status: 400 })
   })
+
+  it('says that staff may use it while the server has reviewers on, and answers 404 to every call once it is off', async () => {
+    const { api, controls } = await setup()
+    expect(controls.db.session.user).toHaveProperty('canUseReviewAssignments', true)
+    controls.signInAs('contributor')
+    expect(controls.db.session.user).toHaveProperty('canUseReviewAssignments', true)
+    controls.signInAs('asset-reviewer')
+    expect(controls.db.session.user).not.toHaveProperty('canUseReviewAssignments')
+    controls.db.reviewersEnabled = false
+    for (const role of ['admin', 'contributor'] as const) {
+      controls.signInAs(role)
+      expect(controls.db.session.user).not.toHaveProperty('canUseReviewAssignments')
+      const id = seedIds.reviewAssignment
+      const calls = [
+        () => api.reviewAssignments.list({ limit: 50, offset: 0 }),
+        () => api.reviewAssignments.reviewers(),
+        () => api.reviewAssignments.create(LETTERS),
+        () => api.reviewAssignments.get(id),
+        () => api.reviewAssignments.update(id, { title: 'New' }),
+        () => api.reviewAssignments.item(id, seedIds.grapheme('a')),
+        () => api.reviewAssignments.answer(id, 'c1', { verdict: 'skipped', comment: 'c' }),
+      ]
+      for (const call of calls) await expect(call()).rejects.toMatchObject({ status: 404 })
+    }
+  })
 })

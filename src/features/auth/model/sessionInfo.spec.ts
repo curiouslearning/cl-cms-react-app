@@ -22,6 +22,15 @@ describe('readSessionInfo (FR-001)', () => {
   })
 
   it.each([
+    [true, true],
+    [false, undefined],
+    ['yes', undefined],
+    [undefined, undefined],
+  ])('keeps that a person may use review assignments only when the answer says so: %s (Git Issue 62)', (canUseReviewAssignments, kept) => {
+    expect(readSessionInfo({ configured: false, user: { email: 'a@b.org', role: 'contributor', canUseReviewAssignments } })?.user?.canUseReviewAssignments).toBe(kept)
+  })
+
+  it.each([
     ['null', null],
     ['undefined', undefined],
     ['an empty object', {}],

@@ -19,6 +19,7 @@ function readUser(value: unknown): SessionUser | null | undefined {
     picture: optionalString(value['picture']),
     role: normalizeRole(typeof value['role'] === 'string' ? value['role'] : null),
     ...(value['canAddReviewers'] === true ? { canAddReviewers: true as const } : {}),
+    ...(value['canUseReviewAssignments'] === true ? { canUseReviewAssignments: true as const } : {}),
   }
 }
 

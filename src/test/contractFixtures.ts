@@ -16,7 +16,7 @@ export const sessionUserJson = {
   name: 'Ed Itor',
   picture: null,
   role: 'user',
-  permissions: { canUpload: true, canEdit: true, canManageUsers: false, canAddReviewers: false },
+  permissions: { canUpload: true, canEdit: true, canManageUsers: false, canAddReviewers: false, canUseReviewAssignments: false },
 }
 
 export const signedOutJson = { authenticated: false, provider: 'mock', user: null }
