@@ -1,1 +1,0 @@
-- George Dzavashvili — S40: the lines "To be created" with "Add" for editors, their words, the count, the empty state, why a game's "Items not in the library" can differ from the lines, and the known gap of a tag with a comma in it (Git Issue #41, slice 3, `specs/191-worklist-placeholders`).

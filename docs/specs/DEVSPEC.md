@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.50 (Git Issue #184) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.35 (R-01…R-51) · UISPEC v0.42 · TESTSPEC v0.51
+**Status:** v0.51 (Git Issue #41) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.36 (R-01…R-51) · UISPEC v0.43 · TESTSPEC v0.52
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -1615,3 +1615,4 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-30 — George Dzavashvili — Section 13.2 after the review (Git Issue #41, slice 2): when the microphone is let go.
 - 2026-12-30 — George Dzavashvili — Section 2 gives `react-router` as `^7.18.8` and Vite as `^8.3.8`, raised to take the fixes for the open advisories (Git Issue curiouslearning/cl-cms-express-api#184).
 - 2026-12-30 — George Dzavashvili — Section 2 records that `overrides` holds `parse5` at `8.1.1` for the test DOM, because no `7.x` release fixes its advisory (Git Issue curiouslearning/cl-cms-express-api#184).
+- 2026-12-30 — George Dzavashvili — Section 13.2: what is still to be created on the recording worklist, and the library's "Add" dialog opened there, whose closing moves focus to the list's heading (Git Issue #41, slice 3, `specs/191-worklist-placeholders`).

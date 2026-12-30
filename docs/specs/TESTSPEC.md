@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.51 (Git Issue #41) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.35 · DEVSPEC v0.49 · UISPEC v0.42
+**Status:** v0.52 (Git Issue #41) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.36 · DEVSPEC v0.51 · UISPEC v0.43
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -103,19 +103,19 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 149 | 1690 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 150 | 1702 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 26 | 224 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 101 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 32 | 360 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 32 | 361 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 33 | 436 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 33 | 439 |
 | Shared UI building blocks | `src/shared/ui/` | 24 | 135 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 10 | 44 |
 | Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **304** | **3155** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 203 |
+| **Total** | | **305** | **3171** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 207 |
 
 Checks outside Jest:
 
@@ -219,6 +219,8 @@ and concurrency above (section 12).
   (constitution). These are written by hand and not checked by any test.
 
 ## 7. Current pass count
+
+**Gates on items still to be created (Git Issue #41, slice 3, `specs/191-worklist-placeholders`), in the gate container, 2026-12-30.** `node:22-bookworm-slim`, `git` installed, a fresh `node_modules`: `npm run specs:check -- --base <merge base with develop>` and `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size), on `984ce5d4`, all passing: 305 suites and 7143 tests; coverage (floor 80%) statements 94.91%, branches 88.28%, functions 97.09%, lines 96.54%; initial JS 139.40 kB gzip (budget 150 kB). The commit after it changes documents only. The branch adds 16 blocks, with one new spec file, and removes none.
 
 **Gates on recording in the browser (Git Issue #41, slice 2, `specs/175-worklist-recording`), in the gate container, 2026-12-30.** `node:22-bookworm-slim`, `git` installed, a fresh `node_modules`: `npm run specs:check -- --base origin/develop` and `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size), on `92d5f6d`, after the independent review's findings, all passing: 296 suites and 6948 tests; coverage (floor 80%) statements 94.78%, branches 88.06%, functions 97.02%, lines 96.44%; initial JS 139.28 kB gzip (budget 150 kB). The commit after it changes documents only. The branch adds 26 blocks, with three new spec files, and removes none.
 
@@ -1015,3 +1017,4 @@ of these checks has a matching R-id.
 - 2026-12-30 — George Dzavashvili — The tests added after the review of the Groups page: sections 14 and 31.6 (Git Issue #65).
 - 2026-12-30 — George Dzavashvili — Recording in the browser (Git Issue #41, slice 2, `specs/175-worklist-recording`): section 31.5 adds `RecordField.spec.tsx` and `model/recorder.spec.ts` and the dialog's recording, section 15 the shared `audio-file-field.spec.tsx`, section 2.1 the fake microphone; 26 test blocks added, none removed, those of the review's findings included.
 - 2026-12-30 — George Dzavashvili — The full gates of recording in the browser (Git Issue #41, slice 2): new entry in section 7.
+- 2026-12-30 — George Dzavashvili — What is still to be created on the recording worklist (Git Issue #41, slice 3, `specs/191-worklist-placeholders`): section 31.5 with `model/toCreate.spec.ts`, the mock's `worklist.spec.ts`, `AddAssetDialog.spec.tsx` and R-63's coverage; no test is removed.
