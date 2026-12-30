@@ -16,7 +16,7 @@ They are T012 to T021 of the API repository's `specs/062-review-assignments/task
 
 ## Phase 1: Foundational
 
-- [ ] T001 The client: the types, `ReviewAssignmentsApi`, `http/reviewAssignments.ts`, `mock/reviewAssignments.ts` with two
+- [X] T001 The client: the types, `ReviewAssignmentsApi`, `http/reviewAssignments.ts`, `mock/reviewAssignments.ts` with two
   sample assignments, the session guard, `invalidFieldOf`, fixtures and the refreshed contract snapshot; the audit log's
   kind of record "Review assignments". Tests: `http/reviewAssignments.spec.ts`, `mock/reviewAssignments.spec.ts`,
   `contractFixtures.spec.ts`, `createHttpApi.spec.ts`, `entryText.spec.ts`. (FR-006, FR-008)

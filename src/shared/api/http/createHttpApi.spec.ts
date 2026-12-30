@@ -234,6 +234,18 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['groups.update', 'PATCH /api/groups/g1', (a) => a.groups.update('g1', { name: 'B' }, 1)],
   ['groups.give', 'PUT /api/groups/g1/manifests/m1', (a) => a.groups.give('g1', 'm1', 1)],
   ['groups.take', 'DELETE /api/groups/g1/manifests/m1', (a) => a.groups.take('g1', 'm1', 1)],
+  // Git Issue 62: review assignments.
+  ['reviewAssignments.list', 'GET /api/review-assignments', (a) => a.reviewAssignments.list({ limit: 50, offset: 0 })],
+  ['reviewAssignments.reviewers', 'GET /api/review-assignments/reviewers', (a) => a.reviewAssignments.reviewers()],
+  [
+    'reviewAssignments.create',
+    'POST /api/review-assignments',
+    (a) => a.reviewAssignments.create({ language: 'sw', selection: { type: 'word', from: 1, to: 2 }, checklist: 'text', reviewerId: 'u1', dueOn: '2027-01-15' }),
+  ],
+  ['reviewAssignments.get', 'GET /api/review-assignments/r1', (a) => a.reviewAssignments.get('r1')],
+  ['reviewAssignments.update', 'PATCH /api/review-assignments/r1', (a) => a.reviewAssignments.update('r1', { cancelled: true })],
+  ['reviewAssignments.item', 'GET /api/review-assignments/r1/items/w1', (a) => a.reviewAssignments.item('r1', 'w1')],
+  ['reviewAssignments.answer', 'PUT /api/review-assignments/r1/checks/c1/answer', (a) => a.reviewAssignments.answer('r1', 'c1', { verdict: 'ok', contentMarker: 'm1' })],
   ['auditLog.list', 'GET /api/audit-log', (a) => a.auditLog.list({ limit: 50, offset: 0 })],
   // Git Issue 61: what a reviewer reads.
   ['review.languages', 'GET /api/review/languages', (a) => a.review.languages()],
@@ -261,12 +273,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 184 CmsApi members: 176 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 191 CmsApi members: 183 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(184)
+    expect(names).toHaveLength(191)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(176)
+    expect(REQUESTS).toHaveLength(183)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

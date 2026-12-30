@@ -23,6 +23,9 @@ import type {
   PinningManifest,
   Problem,
   RevisionListItem,
+  ReviewAssignmentItem,
+  ReviewCheck,
+  ReviewChecklist,
   RevisionPreview,
   RevisionWarning,
   RunningRevision,
@@ -389,6 +392,21 @@ export interface GroupRecord {
   updatedBy: string
 }
 
+/** Git Issue 62: a review assignment; its checks in the order of its items, a text before its recordings. */
+export interface ReviewAssignmentRecord {
+  readonly id: string
+  readonly language: string
+  title: string
+  readonly checklist: ReviewChecklist
+  reviewerId: string
+  dueOn: string
+  cancelled: boolean
+  readonly createdAt: string
+  readonly createdBy: string
+  /** `text`: the item's when it was assigned, shown once it is deleted (the API reads a deleted item's last one). */
+  readonly checks: (Pick<ReviewAssignmentItem, 'assetId' | 'type' | 'text'> & { -readonly [K in keyof ReviewCheck]: ReviewCheck[K] })[]
+}
+
 /** Which sign-in the mock "server" reports (spec 010): the role picker, or Google through a fake. */
 export type MockProvider = 'mock' | 'firebase'
 
@@ -449,6 +467,8 @@ export interface MockDb {
   manifestChangeOver: Readonly<Record<string, GameManifestState>> | null
   /** Git Issue 65: groups; two samples, one closed. */
   groups: GroupRecord[]
+  /** Git Issue 62: review assignments, the oldest first. */
+  reviewAssignments: ReviewAssignmentRecord[]
   /** Git Issue 171: the audit log's sample entries. */
   auditEntries: AuditEntry[]
   nextId: number

@@ -87,7 +87,7 @@ function soundView(db: MockDb, sound: SoundRecord): SoundView {
  * Git Issue 40: what a learner sees or hears described in an item, the fields of the API's review marker for each type: not
  * its tags or notes, nor any recording, which has a state of its own.
  */
-function contentOf(db: MockDb, id: string): string {
+export function contentOf(db: MockDb, id: string): string {
   const of = (...fields: readonly unknown[]) => JSON.stringify(fields)
   const spoken = ({ phoneme }: SoundView) => phoneme.ipa ?? phoneme.label
   const g = db.graphemes.find((x) => x.id === id)
