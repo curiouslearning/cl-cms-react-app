@@ -12,7 +12,7 @@
 ## Phase 2: Living documents (fragments in `docs/specs/changes/`)
 
 - [X] T003 PRD R-65; fragment `62-prd.md`.
-- [ ] T004 DEVSPEC sections 3, 9, 10, 13.3 and the mock's; fragment `62-devspec.md`; `CHANGELOG.md`.
+- [X] T004 DEVSPEC sections 3, 9, 10, 13.3 and the mock's; fragment `62-devspec.md`; `CHANGELOG.md`.
 - [ ] T005 UISPEC the menu, S42 and S43; fragment `62-uispec.md`.
 - [ ] T006 TESTSPEC; fragment `62-testspec.md`.
 

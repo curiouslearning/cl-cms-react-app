@@ -262,8 +262,8 @@ own start (`/review` or `/`). "All" means any staff role.
 | `/library` | `LibraryPage` (library) | All |
 | `/library/worklist` | `WorklistPage` (worklist; `?type=&neededBy=&page=`), linked from the library, not in the menu | All |
 | `/ui-text` | `UiTextPage` (ui-text; `?tab=audit`, `?show=`) | All |
-| `/review-assignments` | `AssignmentsPage` (review-assignments; `?assigned=everyone&state=&language=&page=`), section 13.3 | All |
-| `/review-assignments/:id` | `AssignmentPage` (review-assignments), section 13.3 | All (changes for editors, answers for the reviewer) |
+| `/review-assignments` | `AssignmentsPage` (review-assignments; `?assigned=everyone&state=&language=&page=`), section 13.3 | All, with `canUseReviewAssignments`; else not found |
+| `/review-assignments/:id` | `AssignmentPage` (review-assignments), section 13.3 | As the row above (changes for editors, answers for the reviewer) |
 | `/inventory` | `InventoryPage` (inventory) | All |
 | `/activity-library` | `ActivityLibraryPage` (activity-library; `?engine=`, `&book=`, `&language=`) | All |
 | `/inventory/requirements` | `RequirementsRedirect` (replace): the Asset requirements page is retired (Git Issue #75). With `engine`, → `/activity-library` keeping `engine`, `book`, `language` (so a language lands on its check); with `language` and no `engine`, → `/inventory/requirements/language-assets?language=` | session |
@@ -299,12 +299,14 @@ own start (`/review` or `/`). "All" means any staff role.
 | Group | Items (path) | Visible to |
 |---|---|---|
 | Home (no label shown: `labelled: false`) | Home (`/`) | All |
-| Language library | Languages (`/languages`), Library (`/library`), UI text (`/ui-text`), Review assignments (`/review-assignments`) | All |
+| Language library | Languages (`/languages`), Library (`/library`), UI text (`/ui-text`), Review assignments (`/review-assignments`) | All; Review assignments only with `canUseReviewAssignments` (section 10) |
 | Games | Activity library (`/activity-library`), Game library (`/apps`), Content versions (`/inventory`), Upload content (`/upload`) | All |
 | Release | Manifests (`/manifests`), Groups (`/groups`), Publish (`/publish`) | All |
 | Advanced (collapsible; opens when the current page is inside it) | MCP & developer tools (`/tokens`), Users (`/users`), Audit log (`/audit-log`) | Users and Audit log: admin only |
 
-A group with no visible item is dropped. `navItemsFor` gives a reviewer no item. The sidebar shows the Home group's one link above
+A group with no visible item is dropped. `navItemsFor` takes the signed-in person and gives a reviewer no item. An item's
+`permission` names the session permission without which the section does not exist (`hasSection`): no menu item, no
+prefetch, and the breadcrumb of an unknown path (Git Issue #62). The sidebar shows the Home group's one link above
 the groups with no label; the link is current only at `/` (`NavLink` `end`). The breadcrumb picks the item whose path
 is the longest whole-segment prefix of the current path; `/` is the single crumb "Home" (its group has no label);
 an unknown path shows only "Not found". Below the `md` breakpoint
@@ -478,7 +480,8 @@ for Git Issue #178 from the API's `develop` at `2c41ff5a` (contract last changed
 branch `41-recording-worklist` with `develop` merged in, at `71ddfb97`, which adds the worklist's schemas;
 and for Git Issue #65 from the API's branch `65-group-access-slice1` at `183fe800`, which adds the group schemas and the
 audit log's kind `group`; and for Git Issue #62 from the API's branch `62-review-assignments` at `2f781370`, which adds the
-review assignments' schemas and the kind `review-assignment`). Its
+review assignments' schemas and the kind `review-assignment`; then from its branch `62-review-assignments-gate` at
+`b300bdbc`, which adds the session's `canUseReviewAssignments`). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
@@ -621,9 +624,11 @@ contents and users include only the fields being changed.
   `normalizeRole` maps unknown or missing roles to `contributor`. `canEdit`: admin and user. `isAdmin`:
   admin. `meets(role, 'editor' | 'admin')` backs `RequireRole`. Role checks in the app only hide or refuse UI; the API
   enforces every permission (API DEVSPEC).
-- **`canAddReviewers`** (Git Issue #61) is the one permission read from the session answer (`user.permissions`,
+- **`canAddReviewers`** (Git Issue #61) and `canUseReviewAssignments` (below) are the permissions read from the session answer (`user.permissions`,
   `sessionUser` in `src/shared/api/http/dto.ts`): true for an admin where the API's `REVIEWERS_ENABLED` is on. A missing
   answer means no. `SessionUser` holds it only when it is true, and `UsersPage` reads it with `useCurrentUser()`.
+- **`canUseReviewAssignments`** (Git Issue #62), read and held the same way: true for staff where the API's
+  `REVIEWERS_ENABLED` is on. Without it there are no review assignments in the app (section 13.3).
 - R-05 (session-only operations refuse bearer tokens) is server behaviour; the web app always uses the session cookie.
 
 ## 11. Current language (R-07, R-13)
@@ -831,6 +836,12 @@ works in the current language (section 11) and carries the picker in its header,
 `src/features/review-assignments` (Git Issue #62, `specs/062-review-assignments`, slice 1), one lazy chunk with two pages
 (`loadReviewAssignments`, prefetch key `/review-assignments`), every staff role. The rules are the API's (its DEVSPEC
 section 44); this app decides none of them again except to say early what a form lacks.
+
+**Off until the review flow is on.** Without the session's `canUseReviewAssignments` (section 10) the menu has no item, and
+the layout route `RequireReviewAssignments` (`src/app/pages`) shows `NotFoundPage` at both addresses, with the breadcrumb
+"Not found", without loading the feature's code or calling the API (which would answer 404). An API from before the
+permission counts as off. The audit log's type filter still offers "Review assignments": it reads past entries.
+
 
 - **The list** (`AssignmentsPage`): the view is in the URL (`model/assignmentParams.ts`); an editor's opens on
   `reviewer=me`, and a contributor, who can't be assigned, has no such filter. An unknown value is read as unset, and a
@@ -1318,7 +1329,9 @@ the Manifests pages of R-52 and R-53 (section 7.4).
 `src/shared/api/mock/` implements the whole `CmsApi` in memory from a seed (`seed.ts`, `seedApps.ts`, fixtures in
 `mock/fixtures/`), including schema checks and versioning (`mock/schema/`), revisions, language apps and usages.
 `MockRuntime.call` refuses a reviewer (403) on every access but `reviewer`, `asset-reviewer` and `game-reviewer`, and staff
-on those (Git Issue #61). `db.reviewersEnabled` stands for the API's `REVIEWERS_ENABLED`; it is on in the mock. The mock's
+on those (Git Issue #61). `db.reviewersEnabled` stands for the API's `REVIEWERS_ENABLED`; it is on in the mock, so the
+reviewer roles and the review assignments can be seen and tested, while the server's default is off. Off, the session gives
+neither permission and every `reviewAssignments` call is a 404 (Git Issue #62). The mock's
 review reads use the API's text order and, for games, the live revision (`MockRevisionApp.itemIds` gives the versions), and a role change or a language delete cleans up as the API's
 does. Data resets on reload. In development the mock delays each call by 250 ms and `window.cmsMock` offers:
 `failNext(message)`, `failNextNetwork()`, `setOffline(bool)`, `expireSession()`,

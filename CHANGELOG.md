@@ -15,7 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "Problem" or "I can't check this", with a comment for the last two; "Yes" shows in the library as Native reviewed and
   "Problem" as Problem found. The list opens on the reader's own work, with what is overdue first, and shows how far each
   one is. Editors change the title, the due date and the reviewer, or cancel. No emails are sent. Needs the API's part,
-  which is released first.
+  which is released first. **Off for everyone** ([spec](specs/196-review-assignments-gate/spec.md)) until the server's
+  `REVIEWERS_ENABLED` is switched on: until then the menu has no such item and its addresses are not found.
 - **Items still to be created on the recording worklist** ([spec](specs/191-worklist-placeholders/spec.md), Git Issue #41,
   F5): the list starts with what the games ask for and the library does not have, such as "Up to 7 words tagged “ftm”",
   marked "To be created", with the games. Editors press "Add" to create the item without leaving the page; it is then listed to
