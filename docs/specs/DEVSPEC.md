@@ -839,7 +839,8 @@ section 44); this app decides none of them again except to say early what a form
   sent one by one, each stored in the page as it lands, so a refusal halfway leaves only the rest to send. While they are sent
   the page (`saving` in `AssignmentPage`) keeps the item and the fields as they are, so nothing is typed that the answer
   would drop and no second panel can send again. On 409 `REVIEW_CONTENT_CHANGED` the item is read again, in the list too, the
-  comments stay and the unsent answers are cleared. A check `verdictsFor` leaves no answer for is shown read only, and is
+  comments stay and the unsent answers are cleared; `again` on those drafts has whatever is answered then sent, also when it
+  equals the stored answer. A check `verdictsFor` leaves no answer for is shown read only, and is
   neither asked for nor sent. Any other refusal
   reads the assignment again without `useAsync`'s `reload`, whose error would take the page's place.
 - **The item list** (`ItemList`) can hold 500 rows: they are memoised with plain values, so a keystroke renders one row at

@@ -76,7 +76,8 @@ Fast mode for each commit (counts in its `Gates` line).
 The full gates (`CI=true npm run verify`), in the gate container (`node:22-bookworm-slim`), on `75b369b2`: one run, passed
 from end to end. They were not run again after the first independent review's fixes: on `a6b7bf07`, with `develop` merged,
 typecheck, lint, `specs:check` and 4522 of 4522 tests in the 128 suites of what the branch touches passed; CI runs the rest
-(all tests with coverage, the build and the size) on the pull request. The table is the run on `75b369b2`.
+(all tests with coverage, the build and the size) on the pull request. After the
+second review, on `10be6398`: typecheck, lint and 4214 of 4214 tests in 90 suites. The table is the run on `75b369b2`.
 
 | Gate | Result |
 | --- | --- |
