@@ -72,7 +72,7 @@ One High, six Medium and eight Low findings on the web half. Paths are under `sr
 - [X] T026 (Low 8) Tests for what had none: one submit at a time, only changed answers sent, a reviewer who can no longer
   review, the "left out" toast (US1 AC2), "Assign" waiting for the count, the limit of 500.
 - [X] T027 `docs/specs/UISPEC.md` S42, S43, with `62-uispec.md`
-- [ ] T028 `docs/specs/DEVSPEC.md` section 13.3 and the shared parts, with `62-devspec.md`
+- [X] T028 `docs/specs/DEVSPEC.md` section 13.3 and the shared parts, with `62-devspec.md`
 - [ ] T029 `docs/specs/TESTSPEC.md`: the new and changed spec files, with `62-testspec.md`
 - [ ] T030 `spec.md` "Choices made while building" and `test-plan.md`, with the "Previous"/"Next" follow-up
 - [X] T031 The client and the mock follow the review of the API half: `answeredBy` on a check (none from an older API), a skip

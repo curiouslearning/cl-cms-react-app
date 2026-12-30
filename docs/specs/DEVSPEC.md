@@ -477,7 +477,7 @@ for Git Issue #178 from the API's `develop` at `2c41ff5a` (contract last changed
 `UserAccess` and `AuditChange.access`; and for Git Issue #41 from the API's
 branch `41-recording-worklist` with `develop` merged in, at `71ddfb97`, which adds the worklist's schemas;
 and for Git Issue #65 from the API's branch `65-group-access-slice1` at `183fe800`, which adds the group schemas and the
-audit log's kind `group`; and for Git Issue #62 from the API's branch `62-review-assignments` at `efa652ca`, which adds the
+audit log's kind `group`; and for Git Issue #62 from the API's branch `62-review-assignments` at `2cba09af`, which adds the
 review assignments' schemas and the kind `review-assignment`). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
@@ -590,6 +590,10 @@ contents and users include only the fields being changed.
 - **Confirmations** (`src/shared/ui/confirm.tsx`): promise-based `confirm({ title, description, confirmLabel,
   destructive })` replacing `window.confirm`. The dialog code is lazy; if it fails to download, a message asking for a
   page reload is shown until dismissed.
+- **Form dialogs** (`src/shared/ui/form-dialog.tsx`): a dialog around a form that nothing closes while it saves; Groups,
+  Manifests and Review assignments use it.
+- **Titled panels** (`src/shared/ui/titled-panel.tsx`): the panel of one record on those pages, a region named by its `h2`,
+  which a page can focus (`headingRef`), with its chips, details and actions.
 - **One action at a time.** Buttons that start a write keep focus while busy (`aria-disabled`, not `disabled`; the "Can be played offline" switch uses `disabled` while busy) and a
   `useRef` flag ignores further presses. This pattern is used for sign-in, sign-out, uploads, publish, rollback, status
   moves, seeding, snapshots, deletes and language app changes.
@@ -832,11 +836,20 @@ section 44); this app decides none of them again except to say early what a form
   session's and `canReview`; the API checks it again. Answers being written are kept by check id for the whole assignment
   (`model/answers.ts`), so changing the item loses none, and `useUnsavedChanges` guards the page. The item is read when it
   is shown, with its content marker and its recordings' versions, which go with each answer; the answers of one item are
-  sent one by one, each stored in the page as it lands, so a refusal halfway leaves only the rest to send. On 409
-  `REVIEW_CONTENT_CHANGED` the item is read again, the comments stay and the unsent answers are cleared. Any other refusal
+  sent one by one, each stored in the page as it lands, so a refusal halfway leaves only the rest to send. While they are sent
+  the page (`saving` in `AssignmentPage`) keeps the item and the fields as they are, so nothing is typed that the answer
+  would drop and no second panel can send again. On 409 `REVIEW_CONTENT_CHANGED` the item is read again, in the list too, the
+  comments stay and the unsent answers are cleared. A check `verdictsFor` leaves no answer for is shown read only, and is
+  neither asked for nor sent. Any other refusal
   reads the assignment again without `useAsync`'s `reload`, whose error would take the page's place.
+- **The item list** (`ItemList`) can hold 500 rows: they are memoised with plain values, so a keystroke renders one row at
+  most, and only one is a tab stop (roving `tabIndex`).
+- **Focus**: the list hands `{ justMade: true }` over in the router's state, so only an assignment just made focuses its title
+  (`model/justMade.ts`); the title also takes the focus when a change of the assignment takes the focused control away.
 - **Recordings** play through the browser's own `<audio controls preload="none">`, as on the outside reviewer's page
-  (section 7.5). A file address that is not on the API is dropped, as the library's are.
+  (section 7.5). A file address that is not on the API is dropped, as the library's are, but the recording stays, with
+  `fileUrl` null: it is there, only not playable here.
+- `answeredBy` (who gave an answer, for editors) is read when the API sends it, else null; no page shows it yet.
 - The mock (`mock/reviewAssignments.ts`) keeps the API's rules in memory and writes the same review entries as the
   library's own form. Its seed has an editor's overdue assignment and an admin's done one.
 
