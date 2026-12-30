@@ -121,6 +121,7 @@ describe('AssignmentPage: answering (Git Issue 62, US2)', () => {
     await save()
     expect(await screen.findByText(/It was cancelled, so it takes no more answers/)).toBeInTheDocument()
     expect(screen.getByText(/Couldn't save the answer/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Letters round 1' })).toHaveFocus()
     expect(screen.getByText('Not saved: Rare letter')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save and next' })).not.toBeInTheDocument()
   })
@@ -235,6 +236,8 @@ describe('AssignmentPage: reading and changing (Git Issue 62, US3 and US4)', () 
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel the assignment' }))
     expect(await screen.findByText('Cancelled')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Change' })).not.toBeInTheDocument()
+    // The button used is gone.
+    expect(screen.getByRole('heading', { level: 2, name: 'Letters round 1' })).toHaveFocus()
   })
 
   it.each(['nope', '99999999-0000-4000-8000-000000000001'])('says that %s does not exist', async (id) => {

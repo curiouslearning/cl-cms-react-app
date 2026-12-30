@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import { useRef, useState, type MouseEvent } from 'react'
-import { useParams } from 'react-router'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useLocation, useParams } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { ApiError, errorMessage, isNotFound, useApi, type ReviewAssignment, type ReviewAssignmentWithItems, type ReviewCheck } from '@/shared/api'
@@ -19,6 +19,7 @@ import { useLeaveGuard, useUnsavedChanges } from '@/shared/ui/unsaved-changes-co
 
 import { isChanged, type AnswerDraft, type AnswerDrafts } from '../model/answers'
 import { CHECKLIST_LABELS, itemText, nextOpenItem, progressText, STATE_LABELS, STATE_TONES } from '../model/assignmentWords'
+import { isJustMade } from '../model/justMade'
 import { AssignmentActions } from './AssignmentActions'
 import { ItemList } from './ItemList'
 import { ItemPanel } from './ItemPanel'
@@ -109,6 +110,21 @@ function AssignmentView({
   const mine = reviewer !== null && reviewer.email.toLowerCase() === user.email.toLowerCase()
   const answering = mine && reviewer.canReview && state !== 'cancelled'
 
+  const title = useRef<HTMLHeadingElement>(null)
+  const { state: arrival }: { readonly state: unknown } = useLocation()
+  const justMade = isJustMade(arrival)
+  useEffect(() => {
+    if (justMade) title.current?.focus()
+  }, [justMade])
+  // Cancelling takes the buttons away, and a refused save can take the form away: the focus would be nowhere.
+  const changeable = editable && state !== 'cancelled'
+  const could = useRef({ changeable, answering })
+  useEffect(() => {
+    const lost = (could.current.changeable && !changeable) || (could.current.answering && !answering)
+    could.current = { changeable, answering }
+    if (lost && (document.activeElement === null || document.activeElement === document.body)) title.current?.focus()
+  }, [changeable, answering])
+
   // The first item with work left, until one is chosen.
   const [chosen, setChosen] = useState<string | null>(null)
   const current = items.find((i) => i.assetId === chosen) ?? items.find((i) => itemText(i) === 'To do') ?? items[0]
@@ -130,8 +146,9 @@ function AssignmentView({
     <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
       <TitledPanel
         title={assignment.title}
+        headingRef={title}
         chip={<StatusChip tone={STATE_TONES[state]}>{STATE_LABELS[state]}</StatusChip>}
-        actions={editable && state !== 'cancelled' ? <AssignmentActions assignment={assignment} onSaved={merge} reload={reload} /> : null}
+        actions={changeable ? <AssignmentActions assignment={assignment} onSaved={merge} reload={reload} /> : null}
       >
         <Box sx={{ typography: 'body2' }}>
           {`${languageNameOf(names.status === 'ready' ? names.data : null, language)} · ${CHECKLIST_LABELS[checklist]} · Due `}
@@ -146,7 +163,7 @@ function AssignmentView({
           Made <LocalTime value={createdAt} />
           {createdBy === null ? null : ` by ${createdBy}`}
         </Muted>
-        {reviewer !== null && !reviewer.canReview ? <Typography variant="body2">{`${reviewer.email} can no longer review. ${editable && state !== 'cancelled' ? 'Give the rest to someone else.' : ''}`}</Typography> : null}
+        {reviewer !== null && !reviewer.canReview ? <Typography variant="body2">{`${reviewer.email} can no longer review. ${changeable ? 'Give the rest to someone else.' : ''}`}</Typography> : null}
         {answering || state === 'cancelled' ? null : <Muted>Only the person it is assigned to can answer.</Muted>}
         {state === 'cancelled' ? <Muted>It was cancelled, so it takes no more answers. The review statuses already set stay.</Muted> : null}
       </TitledPanel>

@@ -19,6 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 import { PAGE_SIZE, parseView, writeView, type AssignmentsView } from '../model/assignmentParams'
 import { progressText, STATE_LABELS, STATE_TONES } from '../model/assignmentWords'
+import { JUST_MADE } from '../model/justMade'
 import { NewAssignmentDialog } from './NewAssignmentDialog'
 
 /** `/review-assignments` (Git Issue 62, R-65): who reviews what by when, the reader's own first, what is late on top. */
@@ -62,7 +63,7 @@ export function AssignmentsPage() {
         actions={editable ? <Button onClick={() => setCreating(true)}>New assignment</Button> : undefined}
       />
       {editable ? (
-        <NewAssignmentDialog open={creating} onClose={() => setCreating(false)} onCreated={({ id }) => void navigate(`/review-assignments/${encodeURIComponent(id)}`)} />
+        <NewAssignmentDialog open={creating} onClose={() => setCreating(false)} onCreated={({ id }) => void navigate(`/review-assignments/${encodeURIComponent(id)}`, { state: JUST_MADE })} />
       ) : (
         <Box sx={{ mb: 1.5 }}>
           <Muted>Contributors have read-only access to review assignments.</Muted>

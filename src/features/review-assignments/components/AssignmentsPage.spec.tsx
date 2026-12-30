@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
@@ -8,6 +8,7 @@ import { SEED_NOW, seedIds } from '@/shared/api/mock/seed'
 import { LocationProbe } from '@/test/providers'
 import { renderSection } from '@/test/renderSection'
 
+import { AssignmentPage } from './AssignmentPage'
 import { AssignmentsPage } from './AssignmentsPage'
 
 const ROUTES = [
@@ -117,6 +118,21 @@ describe('New assignment (Git Issue 62, US1)', () => {
       dueOn: '2026-10-15',
     })
     expect(await screen.findByText('Review assigned')).toBeInTheDocument()
+  })
+
+  it('puts the focus on the title of the assignment just made, and not on one opened from the list', async () => {
+    const mock = createMockApi({ signedInAs: 'user', now: () => new Date(SEED_NOW) })
+    const { router } = renderSection([{ path: '/review-assignments', element: <AssignmentsPage /> }, { path: '/review-assignments/:id', element: <AssignmentPage /> }], { url: '/review-assignments', role: 'user', mock })
+    await userEvent.click(await screen.findByRole('button', { name: 'New assignment' }))
+    const form = within(await screen.findByRole('dialog', { name: 'New assignment' }))
+    await form.findByLabelText('Language')
+    await fill(form)
+    await userEvent.type(form.getByLabelText('Title (optional)'), 'Round 3')
+    await userEvent.click(form.getByRole('button', { name: 'Assign' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Round 3' })).toHaveFocus()
+    await act(() => router.navigate('/review-assignments'))
+    await userEvent.click(await screen.findByRole('link', { name: 'English letters 1–3' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'English letters 1–3' })).not.toHaveFocus()
   })
 
   it('names what is missing at its field and puts the focus there', async () => {

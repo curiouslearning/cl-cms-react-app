@@ -51,7 +51,7 @@ One High, six Medium and eight Low findings on the web half. Paths are under `sr
   modified clicks alone. Tests: `AssignmentPage.spec.tsx`, inside `UnsavedChangesProvider`. (US2)
 - [X] T013 (Low 1) `FormDialog` and the titled panel move to `src/shared/ui` and serve Groups, Manifests and this feature.
   Tests: `form-dialog.spec.tsx`, `titled-panel.spec.tsx`, `ManifestsPage.spec.tsx`.
-- [ ] T014 (Medium 6) The focus goes to the assignment's `h2` after it was cancelled, after it was made, and when a refused
+- [X] T014 (Medium 6) The focus goes to the assignment's `h2` after it was cancelled, after it was made, and when a refused
   save makes the page read only. Tests: `AssignmentPage.spec.tsx`. (FR-007)
 - [ ] T015 (Medium 1) Nothing can be typed or chosen in the questions while they are saved, so no typing is lost. Tests:
   `AssignmentPage.spec.tsx`.
@@ -67,11 +67,14 @@ One High, six Medium and eight Low findings on the web half. Paths are under `sr
 - [ ] T023 (Low 5) A recording whose file is not on the API is said to be one that can't be played here, not a removed one.
   Tests: `http/reviewAssignments.spec.ts`, `AssignmentPage.spec.tsx`.
 - [ ] T024 (Low 6) Each radio group is named by its question. Tests: `AssignmentPage.spec.tsx`.
-- [ ] T025 (Low 7) The mock answers 400 to an empty change, and to a skip without a comment also on an answered check. Tests:
-  `mock/reviewAssignments.spec.ts`.
+- [ ] T025 (Low 7) The mock answers 400 to an empty change. A skip of an answered check without a comment stays a 409, as the API
+  answers it: its service refuses that before it looks at the comment. Tests: `mock/reviewAssignments.spec.ts`.
 - [ ] T026 (Low 8) Tests for what had none: one submit at a time, only changed answers sent, a reviewer who can no longer
   review, the "left out" toast (US1 AC2), "Assign" waiting for the count, the limit of 500.
 - [ ] T027 `docs/specs/UISPEC.md` S42, S43, with `62-uispec.md`
 - [ ] T028 `docs/specs/DEVSPEC.md` section 13.3 and the shared parts, with `62-devspec.md`
 - [ ] T029 `docs/specs/TESTSPEC.md`: the new and changed spec files, with `62-testspec.md`
 - [ ] T030 `spec.md` "Choices made while building" and `test-plan.md`, with the "Previous"/"Next" follow-up
+- [ ] T031 The client and the mock follow the review of the API half: `answeredBy` on a check (none from an older API), a skip
+  that names a recording, the same answer sent twice, who may filter by reviewer; the contract snapshot. Done before T027.
+  Tests: `http/reviewAssignments.spec.ts`, `mock/reviewAssignments.spec.ts`, `contractFixtures.spec.ts`
