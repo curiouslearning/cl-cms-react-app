@@ -1,6 +1,6 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.49 (Git Issue #41) · **Last updated:** 2026-12-30
+**Status:** v0.50 (Git Issue #184) · **Last updated:** 2026-12-30
 **Trace targets:** PRD v0.35 (R-01…R-51) · UISPEC v0.42 · TESTSPEC v0.51
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
@@ -32,13 +32,13 @@ From `package.json` (ranges as written there) and `.specify/memory/constitution.
 |---|---|
 | Language | TypeScript `~6.0.2`, strict (`tsc -b` over `tsconfig.app.json`, `tsconfig.node.json`, `tsconfig.test.json`) |
 | UI | React `^19.2.8`, React DOM `^19.2.8` |
-| Routing | `react-router` `^7.18.4`, library mode: `BrowserRouter` plus `useRoutes` (no data router) |
+| Routing | `react-router` `^7.18.8`, library mode: `BrowserRouter` plus `useRoutes` (no data router) |
 | Components and styling | MUI `@mui/material` and `@mui/icons-material` `^9.4.0`, Emotion `^11.14`; one theme in `src/app/theme.ts` |
 | Fonts | `@fontsource/jost`, `@fontsource/fira-sans`, `@fontsource/jetbrains-mono` `5.3.1` (exact pins; OFL-1.1 fonts, no JavaScript), imported in `src/main.tsx` only |
 | Forms from JSON Schema | `@rjsf/core`, `@rjsf/mui`, `@rjsf/utils`, `@rjsf/validator-ajv8` `^6.11.0`; `ajv` `^8.20.0` (draft 2020-12) |
 | Google sign-in | `@firebase/app` `0.16.2`, `@firebase/auth` `1.13.6` (exact pins), loaded on demand only |
-| Build and dev server | Vite `^8.3.0` (Rolldown), `@vitejs/plugin-react` `^6.1.1` |
-| Tests | Jest `^30.5.2` with `babel-jest` (`babel.config.cjs`), jsdom, Testing Library, `user-event`, `jest-axe` |
+| Build and dev server | Vite `^8.3.8` (Rolldown), `@vitejs/plugin-react` `^6.1.1` |
+| Tests | Jest `^30.5.2` with `babel-jest` (`babel.config.cjs`), jsdom, Testing Library, `user-event`, `jest-axe`; `overrides` holds the DOM's HTML parser `parse5` at `8.1.1` (jsdom asks for `^7.2.1`, which has no fixed release) |
 | Lint | oxlint `^1.81.0` |
 | Browser smoke check | `playwright-core` `^1.63.0` driving an installed Edge or Chrome (`scripts/smoke-prod.mjs`) |
 | Node | `engines.node >=22.18`; CI and the Docker build stage use Node `22.23.3` |
@@ -1649,3 +1649,5 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-30 — George Dzavashvili — Section 8.1 lists the 27 namespaces, and section 7.6 says when a group is loaded again and how the mock answers a closed group and a wrong id, after the review (Git Issue #65).
 - 2026-12-30 — George Dzavashvili — Section 13.2 has recording in the browser and the shared audio file field, and section 30.3 the web image's `microphone=(self)` (Git Issue #41, slice 2, `specs/175-worklist-recording`).
 - 2026-12-30 — George Dzavashvili — Section 13.2 after the review (Git Issue #41, slice 2): when the microphone is let go.
+- 2026-12-30 — George Dzavashvili — Section 2 gives `react-router` as `^7.18.8` and Vite as `^8.3.8`, raised to take the fixes for the open advisories (Git Issue curiouslearning/cl-cms-express-api#184).
+- 2026-12-30 — George Dzavashvili — Section 2 records that `overrides` holds `parse5` at `8.1.1` for the test DOM, because no `7.x` release fixes its advisory (Git Issue curiouslearning/cl-cms-express-api#184).
