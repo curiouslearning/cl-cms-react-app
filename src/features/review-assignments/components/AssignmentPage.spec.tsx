@@ -444,17 +444,46 @@ describe('AssignmentPage: an item that changed since its last review (Git Issue 
     expect(screen.queryByText(LINE)).not.toBeInTheDocument()
   })
 
+  /** The first `count` checks of the letter a were answered here, then the letter changed. */
+  const answered = (count: number) => async ({ api }: ReturnType<typeof createMockApi>, id: string) => {
+    await api.reviewAssignments.update(id, { reviewerId: ADMIN })
+    const { checks, contentMarker, recordings } = await api.reviewAssignments.item(id, seedIds.grapheme('a'))
+    for (const check of checks.slice(0, count)) {
+      await api.reviewAssignments.answer(id, check.id, {
+        verdict: 'ok',
+        comment: 'Clear',
+        contentMarker: contentMarker ?? '',
+        ...(check.subject === 'recording' ? { audioVersionId: recordings[0]?.audioVersionId ?? '' } : {}),
+      })
+    }
+    await api.reviewAssignments.update(id, { reviewerId: EDITOR })
+    await api.graphemes.update(seedIds.grapheme('a'), { text: 'ạ' })
+  }
+
+  it('does not pass an answered item that changed when nothing is chosen, nor call it finished with a part of it', async () => {
+    const { mock } = await open({ before: answered(2) })
+    const send = jest.spyOn(mock.api.reviewAssignments, 'answer')
+    // "b" is the only one with work left by the list.
+    await userEvent.click((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' }))
+    await save()
+    await screen.findByText('Saved. No item is left to check.')
+    await userEvent.click(items().getByRole('button', { name: /^ạ/ }))
+    const [text, recording] = [await checkOf(/letter/), await checkOf(/Is the recording/)]
+    await save()
+    expect(text.getByText('Choose an answer')).toBeInTheDocument()
+    expect(recording.getByText('Choose an answer')).toBeInTheDocument()
+    expect(send).toHaveBeenCalledTimes(1)
+    await userEvent.click(text.getByRole('radio', { name: 'Yes' }))
+    await save()
+    expect(await screen.findByText('Saved. The rest of this item is still to answer.')).toBeInTheDocument()
+    await userEvent.click(recording.getByRole('radio', { name: 'Yes' }))
+    await save()
+    await waitFor(() => expect(screen.queryByText(LINE)).not.toBeInTheDocument())
+    expect(send).toHaveBeenCalledTimes(3)
+  })
+
   it('asks again what was answered before it changed, and takes the same answer', async () => {
-    const { mock } = await open({
-      before: async (mock, id) => {
-        const { api } = mock
-        await api.reviewAssignments.update(id, { reviewerId: ADMIN })
-        const { checks, contentMarker } = await api.reviewAssignments.item(id, seedIds.grapheme('a'))
-        await api.reviewAssignments.answer(id, checks[0]?.id ?? '', { verdict: 'ok', comment: 'Clear', contentMarker: contentMarker ?? '' })
-        await api.reviewAssignments.update(id, { reviewerId: EDITOR })
-        await api.graphemes.update(seedIds.grapheme('a'), { text: 'ạ' })
-      },
-    })
+    const { mock } = await open({ before: answered(1) })
     const text = await checkOf(/letter/)
     expect(text.getByRole('radio', { name: 'Yes' })).not.toBeChecked()
     expect(text.getByLabelText('Comment (optional)')).toHaveValue('Clear')

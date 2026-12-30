@@ -146,6 +146,9 @@ function Checks({
   /** Its answer set a status for content that changed since: it is asked again, and the same answer counts. */
   const isAskedAgain = (check: ReviewCheck) => (check.verdict === 'ok' || check.verdict === 'problem') && changedIn(detail, check)
 
+  /** What the form shows for a check; one that is asked again starts without a choice. */
+  const shownAnswer = (check: ReviewCheck): AnswerDraft => (isAskedAgain(check) && drafts[check.id] === undefined ? { ...answerOf(check, drafts), verdict: null } : answerOf(check, drafts))
+
   /** Sends one answer; it stays written until it is stored. */
   const send = async (check: ReviewCheck) => {
     const { verdict, comment: typed } = answerOf(check, drafts)
@@ -172,10 +175,11 @@ function Checks({
     // One that takes no answer any more is neither asked for nor sent, so it doesn't hold up the others.
     const open = detail.checks.filter((check) => verdictsOf(check).length > 0)
     const left = open.filter((check) => isChanged(check, drafts))
-    // The rest can wait for another day; with nothing answered at all, the open ones say so.
+    const unanswered = (check: ReviewCheck) => check.verdict === null || isAskedAgain(check)
+    // The rest can wait for another day; with nothing answered at all, the ones without an answer say so.
     const wrong = Object.fromEntries(
-      (left.length > 0 ? left : open.filter((check) => check.verdict === null)).flatMap((check) => {
-        const problem = answerProblem(answerOf(check, drafts))
+      (left.length > 0 ? left : open.filter(unanswered)).flatMap((check) => {
+        const problem = answerProblem(shownAnswer(check))
         return problem === null ? [] : [[check.id, problem] as const]
       }),
     )
@@ -189,7 +193,7 @@ function Checks({
         await send(check)
         sent += 1
       }
-      onDone(detail.checks.every((check) => check.verdict !== null || left.includes(check)))
+      onDone(detail.checks.every((check) => left.includes(check) || !unanswered(check)))
     } catch (error) {
       if (isReviewedContentChanged(error)) {
         const now = await api.reviewAssignments.item(assignmentId, detail.assetId).catch(() => null)
@@ -281,7 +285,7 @@ function Checks({
         <CheckForm
           key={check.id}
           question={questionOf(check, detail)}
-          answer={isAskedAgain(check) && drafts[check.id] === undefined ? { ...answerOf(check, drafts), verdict: null } : answerOf(check, drafts)}
+          answer={shownAnswer(check)}
           saving={saving}
           verdicts={verdictsOf(check)}
           problem={problems[check.id] ?? null}
