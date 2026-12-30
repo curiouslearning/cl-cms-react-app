@@ -36,7 +36,7 @@ describe('DraftPreviewDialog (Git Issue 57)', () => {
     expect(create).toHaveBeenCalledTimes(1)
     expect(create).toHaveBeenCalledWith('en', 'feed-the-monster', undefined)
     const note = dialog.getByRole('note')
-    expect(note).toHaveTextContent('Draft. This plays the library as it is now, changes that are not published included.')
+    expect(note).toHaveTextContent('Draft. This plays the library as it is now, changes that are not published included. Recordings and assets that are not yet reviewed play too.')
     expect(note).toHaveTextContent('Nothing here reaches the apps, and the preview ends after 30 minutes.')
     expect(note).toHaveTextContent('check the game on a real phone')
     // One document: nothing to choose.

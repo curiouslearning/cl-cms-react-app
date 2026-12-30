@@ -1,0 +1,1 @@
+- George Dzavashvili — S21: the draft preview's note says that recordings and assets that are not yet reviewed play too (Git Issue #57, after the security review).

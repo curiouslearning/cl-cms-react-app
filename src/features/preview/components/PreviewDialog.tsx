@@ -97,8 +97,9 @@ function DraftPreview({ game, onClose }: { readonly game: DraftGame; readonly on
         sx={{ alignItems: { md: 'center' }, justifyContent: 'space-between', gap: 1.5, borderBottom: 1, borderColor: 'divider', px: 2, py: 1, typography: 'body2' }}
       >
         <Box role="note">
-          <strong>Draft.</strong> This plays the library as it is now, changes that are not published included. Nothing here reaches the apps, and the
-          preview ends after 30 minutes. Before you publish, also check the game on a real phone.
+          <strong>Draft.</strong> This plays the library as it is now, changes that are not published included. Recordings and assets that
+          are not yet reviewed play too. Nothing here reaches the apps, and the preview ends after 30 minutes. Before you publish, also check the game
+          on a real phone.
         </Box>
         {answer && answer.contents.length > 1 ? (
           <Stack direction="row" sx={{ flexShrink: 0, alignItems: 'center', gap: 1 }}>

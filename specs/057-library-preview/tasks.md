@@ -19,3 +19,7 @@
 ## Phase 3: Delivery
 
 - [X] T008 `test-plan.md`.
+
+Fixes after the security review of 31 December 2026:
+
+- [X] T009 [US1] The draft note says that recordings and assets not yet reviewed play too; its case and UISPEC S21.

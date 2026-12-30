@@ -1238,8 +1238,9 @@ seconds. It may be hung (bad engine URL template, missing assets, or a blocked r
 details." The frame stays in case a slow game still boots.
 
 **Draft preview** (Git Issue #57), opened by "Play draft" on S9 for all roles: the same dialog under a note, "**Draft.** This
-plays the library as it is now, changes that are not published included. Nothing here reaches the apps, and the preview
-ends after 30 minutes. Before you publish, also check the game on a real phone." The check on a phone is done by hand.
+plays the library as it is now, changes that are not published included. Recordings and assets that are not yet reviewed
+play too. Nothing here reaches the apps, and the preview ends after 30 minutes. Before you publish, also check the game on
+a real phone." The review state is not looked at, so the note says so. The check on a phone is done by hand.
 When the game has several gameplay documents, the note has a select "Gameplay data"; another choice starts the game again
 and keeps focus. A game that cannot be played shows the API's reason, for example "<title> has no gameplay data in the
 CMS for <language>, so nothing from the library would show in it".
