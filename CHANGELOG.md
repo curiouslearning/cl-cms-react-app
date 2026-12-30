@@ -28,6 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   starts at Not reviewed. An item whose text, meaning, picture, sounds or pronunciation changed after its review says so, on its
   row and its recordings too, and a review of an item that changed while its panel was open is not saved: the form asks to reload it and keeps what was typed. Information only: it does not change what an app
   requires or what Publish ships. Needs the API's part, which is released first.
+- **Groups for pilots and studies** ([spec](specs/065-group-access/spec.md), Git Issue #65, F15, slice 1): "Groups" under
+  Release lists the groups, each with a permanent code, and says which languages get their own manifest and that every
+  other language gets the normal content. Editors make a group, give it a study, pilot or other manifest, take it away,
+  close the group when the study ends and reopen it. **Groups don't reach phones yet**, and every state of the page says
+  so. A manifest a group lists can't be deleted: the Manifests page names the groups. The audit log names changes of
+  groups. Needs the API's part, which is released first.
 - **Every recording is kept** ([spec](specs/039-audio-managed-asset/spec.md), Git Issue #39, F3): a letter's, word's,
   syllable's or sentence's panel in the library has "Recordings", which lists every recording the apps were ever served,
   newest first, to play and compare: its number, its note, who uploaded it (editors see that) and when, with the one

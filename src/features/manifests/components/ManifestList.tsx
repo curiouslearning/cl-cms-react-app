@@ -4,11 +4,10 @@ import { NavLink } from 'react-router'
 
 import type { GameManifestSummary } from '@/shared/api'
 import { languageNameOf, useLanguageNames } from '@/shared/hooks/useLanguageNames'
+import { purposeLabel, stateLabel } from '@/shared/lib/manifestLabels'
 import { StatusChip } from '@/shared/ui/status-chip'
 
 import { groupManifests } from '../model/manifestList'
-import { stateLabel } from '../model/manifestStates'
-import { purposeLabel } from '../model/manifestWords'
 
 /**
  * Git Issue 116 (US1): the list panel, grouped "Language manifests" then "Other manifests". Each row is a link, so deep

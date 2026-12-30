@@ -19,6 +19,7 @@ import {
   LanguagePage,
   LanguagesPage,
   LibraryPage,
+  GroupsPage,
   ManifestsPage,
   NotFoundPage,
   RequirementsBuilderPage,
@@ -97,6 +98,15 @@ function sectionRoutes(): RouteObject[] {
     {
       path: 'manifests',
       element: <ManifestsPage />,
+      children: [
+        { index: true, element: null },
+        { path: ':id', element: null },
+      ],
+    },
+    // Git Issue 65 (R-64): groups, every role; changes for editors. Two panels, as Manifests.
+    {
+      path: 'groups',
+      element: <GroupsPage />,
       children: [
         { index: true, element: null },
         { path: ':id', element: null },

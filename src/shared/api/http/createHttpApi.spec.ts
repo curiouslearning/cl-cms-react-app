@@ -38,7 +38,7 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['tokens.removeAny', 'DELETE /api/mcp-tokens/t1', (a) => a.tokens.removeAny('t1')],
   ['users.list', 'GET /api/users', (a) => a.users.list()],
   ['users.add', 'POST /api/users', (a) => a.users.add({ email: 'n@x.org', note: '', role: 'user' })],
-  ['users.update', 'PATCH /api/users/n%40x.org', (a) => a.users.update('n@x.org', { role: 'admin' })],
+  ['users.update', 'PATCH /api/users/n%40x.org', (a) => a.users.update('n@x.org', { role: 'admin', expectedRole: 'user' })],
   ['users.remove', 'DELETE /api/users/n%40x.org', (a) => a.users.remove('n@x.org')],
   ['graphemes.list', 'GET /api/graphemes', (a) => a.graphemes.list('en')],
   ['graphemes.get', 'GET /api/graphemes/g1', (a) => a.graphemes.get('g1')],
@@ -227,6 +227,13 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   // Git Issue 122: promote and move back.
   ['gameManifests.promote', 'POST /api/game-manifests/m1/promotion', (a) => a.gameManifests.promote('m1', 1)],
   ['gameManifests.demote', 'POST /api/game-manifests/m1/demotion', (a) => a.gameManifests.demote('m1', 1)],
+  // Git Issue 65: groups.
+  ['groups.list', 'GET /api/groups', (a) => a.groups.list()],
+  ['groups.get', 'GET /api/groups/g1', (a) => a.groups.get('g1')],
+  ['groups.create', 'POST /api/groups', (a) => a.groups.create({ code: 'arm-a', name: 'A' })],
+  ['groups.update', 'PATCH /api/groups/g1', (a) => a.groups.update('g1', { name: 'B' }, 1)],
+  ['groups.give', 'PUT /api/groups/g1/manifests/m1', (a) => a.groups.give('g1', 'm1', 1)],
+  ['groups.take', 'DELETE /api/groups/g1/manifests/m1', (a) => a.groups.take('g1', 'm1', 1)],
   ['auditLog.list', 'GET /api/audit-log', (a) => a.auditLog.list({ limit: 50, offset: 0 })],
   // Git Issue 61: what a reviewer reads.
   ['review.languages', 'GET /api/review/languages', (a) => a.review.languages()],
@@ -254,12 +261,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 178 CmsApi members: 170 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 184 CmsApi members: 176 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(178)
+    expect(names).toHaveLength(184)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(170)
+    expect(REQUESTS).toHaveLength(176)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

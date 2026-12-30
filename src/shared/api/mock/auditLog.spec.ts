@@ -22,7 +22,7 @@ describe('the mock audit log (Git Issue 171)', () => {
     const ids = async (query: object) => (await api.auditLog.list({ ...all, ...query })).items.map((e) => e.id)
     expect(await ids({ actor: EDITOR })).toEqual(items.filter((e) => e.actor.userId === EDITOR).map((e) => e.id))
     expect(await ids({ recordType: 'library' })).toEqual(items.filter((e) => e.recordType === 'library').map((e) => e.id))
-    await expect(ids({ recordType: 'group' })).rejects.toMatchObject({ status: 400 })
+    await expect(ids({ recordType: 'cohort' })).rejects.toMatchObject({ status: 400 })
     const [newest, next] = items
     if (!newest || !next) throw new Error('the sample has entries')
     expect(await ids({ from: next.at, to: newest.at })).toEqual([next.id])
@@ -44,7 +44,7 @@ describe('the mock audit log (Git Issue 171)', () => {
       change: { via: 'session', operation: 'POST /api/users', path: '/api/users', records: [id], status: 201, tokenId: null, access: { before: null, after: reviewer(['en']) } },
     })
 
-    await api.users.update(email, { reviewLanguages: ['en', 'sw'] })
+    await api.users.update(email, { reviewLanguages: ['en', 'sw'], expectedRole: 'asset-reviewer' })
     expect((await latest())?.change).toMatchObject({
       operation: 'PATCH /api/users/{email}',
       path: '/api/users/{email}',
@@ -52,9 +52,9 @@ describe('the mock audit log (Git Issue 171)', () => {
       status: 200,
       access: { before: reviewer(['en']), after: reviewer(['en', 'sw']) },
     })
-    await api.users.update(email, { reviewLanguages: ['sw', 'en', 'sw'] })
+    await api.users.update(email, { reviewLanguages: ['sw', 'en', 'sw'], expectedRole: 'asset-reviewer' })
     expect((await latest())?.change).toMatchObject({ records: [id], access: null })
-    await api.users.update(email, { role: 'user' })
+    await api.users.update(email, { role: 'user', expectedRole: 'asset-reviewer' })
     const staff = { role: 'user', reviewLanguages: [] }
     expect((await latest())?.change?.access).toEqual({ before: reviewer(['sw', 'en', 'sw']), after: staff })
 

@@ -8,6 +8,7 @@ import {
   loadInventory,
   loadLanguages,
   loadLibrary,
+  loadGroups,
   loadManifests,
   loadRequirements,
   loadReview,
@@ -49,6 +50,8 @@ export const RequirementsBuilderPage = lazy(() => loadRequirements().then((m) =>
 export const RequirementVersionsPage = lazy(() => loadRequirements().then((m) => ({ default: m.RequirementVersionsPage })))
 // Git Issue 123 and 116: the Manifests page, the list and the selected manifest (`/manifests` and `/manifests/:id`).
 export const ManifestsPage = lazy(() => loadManifests().then((m) => ({ default: m.ManifestsPage })))
+// Git Issue 65: the Groups page, the list and the chosen group (`/groups` and `/groups/:id`).
+export const GroupsPage = lazy(() => loadGroups().then((m) => ({ default: m.GroupsPage })))
 // Git Issue 61: the outside reviewer's one page (`/review`).
 export const ReviewPage = lazy(() => loadReview().then((m) => ({ default: m.ReviewPage })))
 export const NotFoundPage = lazy(() => import('./NotFoundPage').then((m) => ({ default: m.NotFoundPage })))

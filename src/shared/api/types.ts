@@ -290,8 +290,8 @@ export interface NewAllowedUser {
 export interface AllowedUserPatch {
   readonly role?: Role
   readonly reviewLanguages?: readonly string[]
-  /** The user's role as the page showed it: the change is refused (409) once it is another (Git Issue 61). */
-  readonly expectedRole?: Role
+  /** The user's role as the page showed it, in every change (Git Issue 183): refused (409) once it is another (Git Issue 61). */
+  readonly expectedRole: Role
   /** The user's review languages as the page showed them: refused (409) once they are others (Git Issue 61). */
   readonly expectedReviewLanguages?: readonly string[]
 }
@@ -2306,6 +2306,58 @@ export interface GameManifest extends GameManifestSummary {
   readonly available: readonly AvailableGame[]
 }
 
+// ── Git Issue 65: groups (`/api/groups`) ──
+
+/** A closed group keeps its code and its manifests, and takes no change until it is reopened. */
+export type GroupStatus = 'open' | 'closed'
+
+export const GROUP_STATUSES: readonly GroupStatus[] = ['open', 'closed']
+
+/** The manifest a group gets for a language, with the manifest's name, purpose, state and version as they are now. */
+export interface GroupManifest {
+  readonly langCode: string
+  readonly manifestId: string
+  readonly name: string
+  readonly purpose: GameManifestPurpose
+  readonly state: GameManifestState
+  readonly version: number
+  readonly givenAt: string
+  readonly givenBy: string
+}
+
+/** A named audience; a language it does not list gets the normal content. It holds nobody's name or device (R-43). */
+export interface Group {
+  readonly id: string
+  /** Never changes, and is never used again. */
+  readonly code: string
+  readonly name: string
+  readonly description: string
+  readonly status: GroupStatus
+  /** Raised by one by every change that changes something; writes send it back as `expectedVersion`. */
+  readonly version: number
+  /** By language code; at most one per language. */
+  readonly manifests: readonly GroupManifest[]
+  readonly createdAt: string
+  readonly createdBy: string
+  readonly updatedAt: string
+  readonly updatedBy: string
+}
+
+export interface GroupInput {
+  /** 3 to 32 lower-case letters, digits and single hyphens between them. */
+  readonly code: string
+  /** Trimmed by the API, 1 to 200 characters. */
+  readonly name: string
+  /** At most 2000 characters. */
+  readonly description?: string
+}
+
+export interface GroupChange {
+  readonly name?: string
+  readonly description?: string
+  readonly status?: GroupStatus
+}
+
 // ── Git Issue 171: the audit log (the API's Git Issues 63 and 118) ──
 
 /** How a change was made: signed in to the CMS, a token on REST, or an AI client's tool. */
@@ -2361,7 +2413,7 @@ export interface AuditEntry {
 }
 
 /** The kinds of record the API's `recordType` filter takes; it answers 400 for any other. */
-export const AUDIT_RECORD_TYPES = ['language', 'library', 'app', 'engine', 'content-item', 'manifest', 'requirements', 'publish', 'user', 'token'] as const
+export const AUDIT_RECORD_TYPES = ['language', 'library', 'app', 'engine', 'content-item', 'manifest', 'group', 'requirements', 'publish', 'user', 'token'] as const
 export type AuditRecordType = (typeof AUDIT_RECORD_TYPES)[number]
 
 export interface AuditLogQuery {
