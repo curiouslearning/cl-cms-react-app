@@ -9,13 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Record in the browser** ([spec](specs/175-worklist-recording/spec.md), Git Issue #41, F5): the recording worklist's
+  upload dialog records with the microphone, as well as taking a file. Editors press "Record", then "Stop", listen, record again if it is not
+  good, and upload it with an optional note. It stops by itself near 5 MB, and the dialog says why when the browser has
+  no microphone, refuses it or cannot record. Recordings are saved as the browser makes them (WebM or Ogg), which older
+  iPhones and iPads may not play. The deployed site now lets its own pages, and no other site's, ask for the microphone.
 - **Recording worklist** ([spec](specs/041-recording-worklist/spec.md), Git Issue #41, F5): the library links to a page
   that lists a language's letters, syllables, words and sentences that still need a recording, what a game needs first,
   and names the games. Staff narrow it by kind and by game. Editors upload a recording, with an optional note, straight
   from the row, and the item leaves the list; a letter stays until each of its sounds is recorded. The page also shows
   what each game switched on in the language still needs, with how many items the library does not have yet; a game whose
   requirements are met needs no recording. Placeholders
-  for those items, and recording in the browser, come later. Needs the API's part, which is released first.
+  for those items come later. Needs the API's part, which is released first.
 - **Review status in the library** ([spec](specs/040-asset-review-status/spec.md), Git Issue #40, F20): every letter,
   sound, syllable, word and sentence says whether it is Not reviewed, AI checked, Native reviewed or Problem found, on its row and in
   its panel, and the list filters by it, or by what changed since its review. Editors set the state or leave a comment ("Problem found" needs one), and the
