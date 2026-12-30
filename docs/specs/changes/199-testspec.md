@@ -1,1 +1,0 @@
-- George Dzavashvili — `DocumentForm.spec.tsx` may take 60 s for each test, after one passed 15 s on a loaded machine (Git Issue #199).
