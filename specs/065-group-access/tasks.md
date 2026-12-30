@@ -130,6 +130,9 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
 - [X] T033 Second review, M: a group that cannot be loaded again after a 409 or a 404 stays on screen with the open dialog
   and what was typed, and the message says so. UISPEC S41, DEVSPEC 7.6. Tests: `GroupPage.spec.tsx`.
 
+- [X] T034 Second review, L: DEVSPEC section 29 and the TESTSPEC's list of gaps say axe runs on 29 URLs for each role, as
+  `src/test/a11y.tsx` does.
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T013 last. Nothing runs in parallel: the page's

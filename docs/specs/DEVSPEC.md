@@ -1403,7 +1403,7 @@ editor; the sidebar leaves the same way.
 
 ## 29. Accessibility rules enforced in code (R-46)
 
-- `src/app/a11y.<role>.spec.tsx` (one file each for `contributor`, `user` and `admin`, sharing `src/test/a11y.tsx`, so Jest runs them side by side) run axe (`jest-axe`) on 28 URLs for each role (Language assets, Requirement versions and a language's check with no versions among them); the other checks are in three files that run side by side too (Git Issue #172): `src/app/a11y.forms.spec.tsx` on the editor forms (the requirements editor among them), a content and the language selects' names, `src/app/a11y.library.spec.tsx` on the language library's panel and dialogs, and `src/app/a11y.spec.tsx` on Users for one role, the start-up, sign-in (each Google
+- `src/app/a11y.<role>.spec.tsx` (one file each for `contributor`, `user` and `admin`, sharing `src/test/a11y.tsx`, so Jest runs them side by side) run axe (`jest-axe`) on 29 URLs for each role (Language assets, Requirement versions and a language's check with no versions among them); the other checks are in three files that run side by side too (Git Issue #172): `src/app/a11y.forms.spec.tsx` on the editor forms (the requirements editor among them), a content and the language selects' names, `src/app/a11y.library.spec.tsx` on the language library's panel and dialogs, and `src/app/a11y.spec.tsx` on Users for one role, the start-up, sign-in (each Google
   state), server-unavailable, not-found and error screens, the navigation drawer, and dialogs while open (version
   notes, confirmations, token reveal, game preview). Zero violations required. jsdom cannot paint, so
   axe's color rules are skipped and `src/app/theme.spec.tsx` checks contrast instead (WCAG AA, light and dark).

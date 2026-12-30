@@ -897,7 +897,7 @@ of these checks has a matching R-id.
 - **No coverage threshold.** Removed: `verify` holds coverage at 80% (spec 076, section 6).
 - **Requirements screens.** The editor's download and individual rule fields have no case of their own (R-26). The screens stay as standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15, Git Issue #75).
 - **Removing superseded versions** (R-19): no web screen, by decision (#78, 2026-12-28), so no web test.
-- **Visible focus** is checked on 9 pages (`focus.spec.tsx`), not on the language, app, content or requirements pages; axe covers 23 URLs, Requirement versions, Language assets and a language's check with no versions among them, and the requirements editor.
+- **Visible focus** is checked on 9 pages (`focus.spec.tsx`), not on the language, app, content or requirements pages; axe covers 29 URLs, Requirement versions, Language assets and a language's check with no versions among them, and the requirements editor.
 - **Color contrast in the rendered page**: axe's color rules cannot run in jsdom; only theme tokens are checked.
 - **Fonts and the scheme's first paint** (spec 112): jsdom loads no font and paints nothing, so the faces' look and
   the absence of a flash on reload are checked by hand only (section 34).
