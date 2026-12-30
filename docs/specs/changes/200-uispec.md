@@ -1,1 +1,0 @@
-- George Dzavashvili — S12 does not close while its form saves, S40's upload dialog asks before it discards a recording that was not uploaded, S38's panel names a person by email, and the requirement range reads R-01 to R-65 (Git Issue #200).
