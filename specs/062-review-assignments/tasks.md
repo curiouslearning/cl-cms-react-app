@@ -73,7 +73,7 @@ One High, six Medium and eight Low findings on the web half. Paths are under `sr
   review, the "left out" toast (US1 AC2), "Assign" waiting for the count, the limit of 500.
 - [X] T027 `docs/specs/UISPEC.md` S42, S43, with `62-uispec.md`
 - [X] T028 `docs/specs/DEVSPEC.md` section 13.3 and the shared parts, with `62-devspec.md`
-- [ ] T029 `docs/specs/TESTSPEC.md`: the new and changed spec files, with `62-testspec.md`
+- [X] T029 `docs/specs/TESTSPEC.md`: the new and changed spec files, with `62-testspec.md`
 - [ ] T030 `spec.md` "Choices made while building" and `test-plan.md`, with the "Previous"/"Next" follow-up
 - [X] T031 The client and the mock follow the review of the API half: `answeredBy` on a check (none from an older API), a skip
   that names a recording, the same answer sent twice, who may filter by reviewer; the contract snapshot. Done before T027.
