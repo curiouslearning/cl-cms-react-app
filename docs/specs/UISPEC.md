@@ -556,8 +556,8 @@ shows "This draft is no longer waiting for review: someone reviewed it, or a new
 The state is said in words and a border, never by colour alone; long emails wrap.
 
 **Snapshot:** "Take snapshot" ("Taking snapshot…" while running), then a polite line "Snapshot <id> created" or "No
-changes since <id>", or the error in red. Listing and reading snapshots (R-14) has no screen until after cutover; until
-then they are read through MCP or the REST API (decided 2026-12-28, #78).
+changes since <id>", or the error in red. Listing snapshots (R-14) has no screen until after cutover; until then they are
+listed through MCP or the REST API (decided 2026-12-28, #78). One snapshot has a page, S45 (Git Issue #58).
 
 **Dialogs.** S11 and S12 below.
 
@@ -1183,7 +1183,7 @@ h1 "Content versions", no header buttons. The requirements screens are reached f
 | Loading / error | "Loading…" / the error as an alert with "Try again" (named "Try again loading the content versions") |
 | Empty | "No content yet." |
 | Populated | One outlined disclosure per engine, open by default: title, "<slug> · <count>" ("<n> core", or "<n> lang" with each language counted once, however many versions it has; Git Issue #150), controls, then engine runtimes ("Engine runtime"), one nested disclosure per core ("core · <n> lang", languages counted the same way; "Empty" when it has nothing) with "Core pack" lines and language-pack lines, then the engine's language packs. An engine with nothing says "No content yet." |
-| Version line | Label, "v<n>", size, a grey badge "Pinned by <names>" on a version manifests pin (the first three names, then "and <n> more"; tooltip "The manifests that pin this version: <every name>", which a badge that leaves names out also shows on keyboard focus and gives as its description), none on a version no manifest pins (Git Issue #148: Publish ships the language manifests' pins, so no version is marked as going live), version notes with an edit control, or "add notes" |
+| Version line | Label, "v<n>" (a link to S44, named "v<n>, <label> of <game>: where it came from"; Git Issue #58), size, a grey badge "Pinned by <names>" on a version manifests pin (the first three names, then "and <n> more"; tooltip "The manifests that pin this version: <every name>", which a badge that leaves names out also shows on keyboard focus and gives as its description), none on a version no manifest pins (Git Issue #148: Publish ships the language manifests' pins, so no version is marked as going live), version notes with an edit control, or "add notes" |
 | Language pack line | A thumbnail button "Preview game" (named "Preview <label> v<n> of <game>") that opens S21 |
 | Editor | Per engine: "Screen orientation for <engine>" select and the switch "Can be played offline for <engine>"; per version: "Delete this version", "add notes" / "edit", named "Delete this version, <label> v<n> of <game>", "Add version notes for …" and "Edit version notes for …" |
 | Contributor | Badges with the orientation value and "Can be played offline" or "Online only"; no version actions |
@@ -1219,6 +1219,42 @@ h1 "Content versions", no header buttons. The requirements screens are reached f
   production label.
 - AC4. Given an editor toggles "Can be played offline" and the save fails, when it answers, then the old value stays
   and a toast says why.
+
+### S44. Content version (`src/features/inventory/components/VersionPage.tsx`)
+
+**Route:** `/inventory/versions/:id`, from a version's number on S20. **Who:** all roles, read only. **Serves:** R-66 (Git
+Issue #58).
+
+Header: h1 "Content version" with the link "All content versions". An address of no version says "This version doesn't
+exist. It may have been deleted: choose one from the list."; a failed load says "Couldn't load the version: <message>"
+with "Try again".
+
+- **The version** (a panel, h2 for example "Language pack — <game> / <language> (v<n>)"): "Came from" ("A ZIP that
+  was uploaded, not built from a snapshot"), "Uploaded" (the time), "Uploaded by (user id)", "Role then" and "ZIP
+  checksum (SHA-256)". What was not kept reads "Not recorded". No name and no email shows, for any role.
+- **Published in revision <n>** (a panel; "Live" as a chip when it is): "The newest Publish that sent this version,
+  <time>", and for a rollback "A rollback: it put revision <n> back, and this is that revision's record". Then one part
+  per language: "Games", "Library snapshot" (a link to S45; "None: these games used no library item"), "Review states
+  then" (a chip per state with its number; "No items"), or "Not recorded" for both. "Show the <n> library items" / "Hide
+  …" opens a table: the item's key, its review state then (", changed since" when it had changed after the review), each
+  recording's version and state, and the audio fingerprint ("No audio").
+- Never sent: h2 "Not published", "No Publish has sent this version yet."
+
+- AC1. Given an uploaded version, then the page shows the uploader's id and role, the time and the checksum.
+- AC2. Given a version a Publish sent, then each language leads to its snapshot and shows its review states then.
+- AC3. Given a version or a Publish from before this was recorded, then it says "Not recorded".
+
+### S45. Library snapshot (`src/features/library/components/SnapshotPage.tsx`)
+
+**Route:** `/library/snapshots/:id`, from S44. **Who:** all roles, read only. **Serves:** R-14, R-66 (Git Issue #58).
+
+Header: h1 "Library snapshot" with the link "Language library". A panel, h2 the snapshot's id: the language, when it was
+taken and, for editors, by whom; the number of items of each type; "The library as it was then. A snapshot never
+changes."; and a table of its items (text, type, key, audio fingerprint or "No audio"), or "The library was empty." An
+address of no snapshot says "This snapshot doesn't exist. Check the address."; a failed load says "Couldn't load the
+snapshot: <message>" with "Try again".
+
+- AC1. Given the link on S44, then the snapshot's items show as they were when it was taken.
 
 ### S21. Game preview dialog (`src/features/preview/components/PreviewDialog.tsx`)
 
@@ -1915,6 +1951,8 @@ back to the browser tab, so changes made elsewhere appear or drop then; moving b
 | S9 Language page | `/languages/:code` | Language name link on S7 |
 | S8 Language form | `/languages/new`, `/languages/:code/edit` | "Add language", "Edit", "Edit language" |
 | S40 Recording worklist | `/library/worklist` (`?type=&neededBy=&page=`) | "Recording worklist" on S10 (the menu item "Library" stays current) |
+| S45 Library snapshot | `/library/snapshots/:id` | A language's snapshot on S44 (the menu item "Library" stays current) |
+| S44 Content version | `/inventory/versions/:id` | A version's number on S20 (the menu item "Content versions" stays current) |
 | S14 to S19 | `/apps/...` | From S13 (the menu item "Game library" stays current) |
 | S34 Activity library (detail) | `/activity-library?engine=&book=&language=` | A node of the S34 tree (the menu item "Activity library" stays current) |
 | S23 Requirement versions | `/inventory/requirements/:engine/versions` | "Requirement versions" on an S34 engine or book, S24, upload result link |
@@ -2100,6 +2138,8 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 | S19 Content form (new) | Yes | Yes | S6 | No |
 | S19 Content form (existing) | Yes | Yes | View | No |
 | S20 Content versions (+ S21) | Yes | Yes | View (preview Yes) | No |
+| S44 Content version | View | View | View | No |
+| S45 Library snapshot | View | View | View (not who took it) | No |
 | S22 Asset requirements | Removed (redirects to S34) | | | |
 | S23 Requirement versions | Yes | View | View | No |
 | S24 Edit requirements | Yes | S6 | S6 | No |
