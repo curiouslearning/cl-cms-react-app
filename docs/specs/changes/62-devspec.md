@@ -1,0 +1,1 @@
+- George Dzavashvili — Review assignments (Git Issue #62, slice 1): new section 13.3 for the `review-assignments` feature, its two routes, menu item and `reviewAssignments` namespace, `invalidFieldOf`, and the review status words moved to `shared/lib/reviewLabels.ts`.
