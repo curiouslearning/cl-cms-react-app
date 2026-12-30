@@ -246,6 +246,20 @@ export interface PreviewInfo {
   readonly entryUrl: string
 }
 
+/** A gameplay document a draft preview can play (Git Issue 57). */
+export interface DraftContent {
+  readonly id: string
+  readonly name: string
+}
+
+/** A language's game with the library as it is now, before Publish (Git Issue 57). */
+export interface DraftPreviewInfo extends PreviewInfo {
+  /** The gameplay document that plays. */
+  readonly content: DraftContent
+  /** Every one the game could play in the language, by name. */
+  readonly contents: readonly DraftContent[]
+}
+
 // ── Slugs and uploads ────────────────────────────────────────────────────────
 
 export interface ReservedEngine {

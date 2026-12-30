@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.58 (Git Issue #58) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.41 · DEVSPEC v0.56 · UISPEC v0.48
+**Status:** v0.59 (Git Issue #57) · **Last updated:** 2026-12-31
+**Trace targets:** PRD v0.42 · DEVSPEC v0.57 · UISPEC v0.49
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -103,18 +103,18 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 158 | 1787 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 159 | 1791 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 27 | 227 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 102 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 33 | 371 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 33 | 372 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 34 | 456 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 34 | 457 |
 | Shared UI building blocks | `src/shared/ui/` | 27 | 140 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 10 | 44 |
 | Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **319** | **3292** |
+| **Total** | | **320** | **3298** |
 | Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 219 |
 
 Checks outside Jest:
@@ -534,7 +534,7 @@ and Git Issue #121's game manifest schemas. `GameManifestEntry`'s problem items 
 | `http/languages.spec.ts`, `http/stateMachines.spec.ts`, `http/languageApps.spec.ts` | 10, 2, 10 | R-06 to R-09, R-07, R-29, R-30 (Git Issue #124: the list's `manifest`, present, null or left out, an unknown state refused) |
 | `http/library.spec.ts`, `http/libraryDto.spec.ts`, `http/graphemes.spec.ts`, `http/phonemes.spec.ts`, `http/syllables.spec.ts`, `http/words.spec.ts`, `http/sentences.spec.ts` | 15, 20, 17, 4, 4, 10, 3 | R-63 (`library`: a worklist page field for field, one of an API without `toCreate`, its filters sent only when set; Git Issue #41); R-10 to R-14 (`libraryDto`: snapshot items of type `ui_text`, R-14, R-47; `library`, `libraryDto`: media drafts, their accept and discard, Git Issue #83, R-58; the recordings' list and an upload's note, Git Issue #39, R-60; review states, their history and an API without them, Git Issue #40, R-61) |
 | `http/slugs.spec.ts`, `http/uploads.spec.ts` | 4, 24 | R-16, R-18 (the schema notice, Git Issue #119) |
-| `http/content.spec.ts` | 18 | R-17, R-19, R-20; R-66 (one version and its provenance, for one language; Git Issue #58) |
+| `http/content.spec.ts` | 19 | R-17, R-19, R-20; R-66 (one version and its provenance, for one language; Git Issue #58) |
 | `http/apps.spec.ts`, `http/schemas.spec.ts`, `http/schemaDto.spec.ts` | 25, 9, 5 | R-22 to R-24 (R-22: the engine link; R-23: the schema proposal, Git Issue #119); R-56 (`apps`: `?draft=true`, `?proposed=true`, accept and discard with no body); R-57 (`apps`: the language version's POST with only the fields given, its choices among them) |
 | `http/requirements.spec.ts` | 17 | R-26 to R-28: every call (`get`, `versions`, `version`, `save`, `activate`, `log`, `check` for a game and a book, `dryRun`, `importFile`, `languageAssets`), a book's path, the decoders' defaults and refusals |
 | `http/revisions.spec.ts` | 18 | R-32 to R-34 (Git Issue #122: the drop reason `manifest-in-development`) |
@@ -553,7 +553,7 @@ references, versions). They test the mock, not the API.
 
 | Files (blocks) | R-ids |
 |---|---|
-| `createMockApi.spec.ts` (39), `db.spec.ts` (10), `fakeGoogle.spec.ts` (4) | R-01, R-02 and general |
+| `createMockApi.spec.ts` (40), `db.spec.ts` (10), `fakeGoogle.spec.ts` (4) | R-01, R-02 and general |
 | `lexicon.spec.ts` (25), `library.spec.ts` (35), `phrases.spec.ts` (10), `usages.spec.ts` (5, with a syllable's and a sentence's usages and delete refusal, and the API's `REFERENCED` wording for all five kinds) | R-10 to R-14; `library.spec.ts`: the media drafts, the seeded one, accept and discard (Git Issue #83, R-58), and the audio versions (Git Issue #39, R-60), and the review states, their rules and filter (Git Issue #40, R-61) |
 | `languageApps.spec.ts` (15) | R-29, R-30, R-55 (Git Issue #122: an Apps tab change refused with `MANIFEST_IN_QA` while the language manifest is in QA, also before it is made; Git Issue #124: the list is the language manifest, each write raises its version and names who made it, a removed game leaves with its title and comes back at the end with its default title, a change on the Manifests page shows; the three override-row cases removed with the rows) |
 | `apps.spec.ts` (34, with the engine link rules and an app's delete taking its proposed documents), `schemas.spec.ts` (18, with the schema proposals and a replaced one's 409), `contentVersions.spec.ts` (21; Git Issue #120, R-56: drafts kept apart from versions, never live or served and read with `draft`, a proposed document listed only with `proposed`, read only as its draft and kept to its app, made a content by an accept (409 once a person's document took its name) and gone after a discard or a delete, accept with its 409s and 404, accept re-checked with 422, no draft counted for a schema version or its activation, discard), `seedApps.spec.ts` (6, the seeded pending drafts and proposed documents, Feed The Monster's among them, and Git Issue #55's Hindi and Haitian Creole letters: a ready check and a missing one), `languageVersion.spec.ts` (9; Git Issue #55, R-57: what the target library lacks counted per type with nothing stored, the same-key fill with the sound by its letter and phoneme, a dry run, a proposed document reused, the draft on the target document of that name, the refusals, editors only; the review: every pairing and a shared slug needing a choice, the waiting draft named and the replaced one given, a sound's slashes, its phoneme from the source language and a deleted item never matched; Git Issue #170: a choice taken before the match and a wrong one refused), `schema/*.spec.ts` (9 files, 67; `cms-syllable` and `cms-sentence` byte for byte, their resolution and outdated flags) | R-22 to R-24 |
@@ -609,7 +609,7 @@ references, versions). They test the mock, not the API.
 | `components/LanguageForm.spec.tsx` | 20 | Create and edit on a page of its own, return path, not-found page (R-06) |
 | `components/LanguageRowActions.spec.tsx` | 19 | One action per allowed transition from the API config, retire confirmation, 409 refusal, seed from template (R-07, R-08) |
 | `components/LanguagePage.spec.tsx` | 8 | A language's page |
-| `components/LanguageAppsTab.spec.tsx` | 57 | See apps and problems, hide and show, remove and re-add, rename and reset, reorder (R-29, R-30); Git Issue #124: the language manifest named with its version and state and linked, no controls while it is in QA, a re-added app at the end with its default title; the saves checked in the mock's language manifest (R-55); Git Issue #150: "Goes live" only on an app that is on, a not-published one included |
+| `components/LanguageAppsTab.spec.tsx` | 58 | "Play draft" for every role, in QA too, not on a removed app (R-20, Git Issue #57); see apps and problems, hide and show, remove and re-add, rename and reset, reorder (R-29, R-30); Git Issue #124: the language manifest named with its version and state and linked, no controls while it is in QA, a re-added app at the end with its default title; the saves checked in the mock's language manifest (R-55); Git Issue #150: "Goes live" only on an app that is on, a not-published one included |
 | `model/appOrder.spec.ts`, `model/appRows.spec.ts`, `model/problemText.spec.ts` | 6, 11, 2 | App order, rows (Git Issue #124: `canReset`, a removed or re-added app with its default title, a reset keeping its place; Git Issue #150: "Goes live" only for an app that is on, published or not), problems in plain words (R-29, R-30) |
 | `model/languageRules.spec.ts`, `model/statusFilter.spec.ts`, `model/statusTone.spec.ts` | 4, 3, 2 | Form rules, status filter, status tone (R-06, R-07) |
 
@@ -676,6 +676,7 @@ The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `na
 | File | Blocks | Checks |
 |---|---|---|
 | `src/features/preview/components/PreviewDialog.spec.tsx` | 17 | Title without a channel (spec 044), sandboxed game frame (without the site's origin, so without its microphone; Git Issue #41), console (its waiting line upright), Running and Error states, 25-second hung watchdog, unavailable preview |
+| `src/features/preview/components/DraftPreviewDialog.spec.tsx` | 3 | A draft preview (Git Issue #57): its note, another gameplay document with focus kept, axe, the reason a game cannot be played |
 | `src/features/preview/model/previewLog.spec.ts` | 12 | Console log model |
 
 ## 24. Feature `upload` (R-16, R-18, R-26) [auto]
@@ -860,7 +861,7 @@ the server's default, is in `src/app/reviewAssignments.off.spec.tsx` (§9), the 
 | R-17 | `CacheableControl`, `NotesDialog` (orientation), `InventoryPage`, `http/content.spec.ts`; read only in `ActivityLibraryPage.spec.tsx` |
 | R-18 | `UploadCards.spec.tsx` (the upload cards for editors only, Git Issue #83), `uploadRules.spec.ts`, `http/uploads.spec.ts`, upload flows in `App.spec.tsx`, mock `createMockApi.spec.ts` (403 for a contributor) |
 | R-19 | `InventoryPage` (notes, delete one version, second confirmation, a pinned version refused naming its manifests), mock `gameManifests.spec.ts` (`VERSION_IS_PINNED`), `NotesDialog`, `http/content.spec.ts`. Removing superseded versions: no web screen, by decision (#78, 2026-12-28), not automated |
-| R-20 | `PreviewDialog.spec.tsx`, `previewLog.spec.ts`, `http/content.spec.ts` (previews), `launchUrl.spec.ts` |
+| R-20 | `PreviewDialog.spec.tsx`, `DraftPreviewDialog.spec.tsx`, `previewLog.spec.ts`, `http/content.spec.ts` (previews), `launchUrl.spec.ts`; "Play draft" in `LanguageAppsTab.spec.tsx`. The game in a real frame, and on a phone, is not automated |
 | R-21 | `ActivityLibraryPage.spec.tsx`, `model/activityLibrary.spec.ts` (§22.1), `http/activityLibrary.spec.ts`, mock `activityLibrary.spec.ts`, `a11y.<role>.spec.tsx` |
 | R-22 | `AppListPage`, `AppFormPage`, `AppDetailPage`, `EngineLinkCard`, `model/engineLink`, `http/apps.spec.ts`, `schemaErrors.spec.ts`, mock `apps.spec.ts` |
 | R-23 | Schema builder, versions and activation specs (§25; the upload's proposal in `SchemaBuilderPage.spec.tsx`), `http/schemas.spec.ts`, `schemaErrors.spec.ts`, mock `schema/*` and `schemas.spec.ts`; the upload's schema note in `uploadRules.spec.ts` |
@@ -1053,3 +1054,4 @@ of these checks has a matching R-id.
 - 2026-12-30 — George Dzavashvili — The blocks for the closing rules of the upload and edit dialogs, the audit panel's person and the mock's `people`, and the requirement range reads R-01 to R-65 (Git Issue #200).
 - 2026-12-30 — George Dzavashvili — Section 31.7 (Git Issue #62, `specs/197-review-assignments-slice2`): 21 blocks added and none removed in `AssignmentPage.spec.tsx`, `AssignmentsPage.spec.tsx`, `assignmentWords.spec.ts`, the client's and the mock's `reviewAssignments.spec.ts` and the new `pager-button.spec.tsx`; sections 13 and 15 follow.
 - 2026-12-30 — George Dzavashvili — Merge of `develop` (Git Issues #200 and #62, slice 2) into build provenance (Git Issue #58): the blocks recounted on the merged tree.
+- 2026-12-31 — George Dzavashvili — The draft preview's tests (Git Issue #57): 6 blocks added (`DraftPreviewDialog.spec.tsx` 3, `LanguageAppsTab.spec.tsx` 1, `http/content.spec.ts` 1, mock `createMockApi.spec.ts` 1), none removed.

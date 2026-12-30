@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Play a game before publishing** ([spec](specs/057-library-preview/spec.md), Git Issue #57, F11, the library half): every
+  game on a language's Apps tab has "Play draft". It opens the game in the preview dialog with the letters, words and
+  recordings as they are now, changes that are not published included. The dialog says it is a draft that also
+  plays what is not yet reviewed; nothing in it reaches the apps, and it ends after 30 minutes. Playing gameplay data
+  that is still being edited comes later. Needs the API's part, which is released first.
 - **Where a content version came from** ([spec](specs/058-build-provenance/spec.md), Git Issue #58, F21): a version's
   number on Content versions opens its page. It shows who uploaded the ZIP (user id and role, no name or email), when and
   its checksum, and, per language, what the newest Publish that sent it was made from: the library snapshot, how many

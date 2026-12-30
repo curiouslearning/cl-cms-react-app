@@ -172,6 +172,40 @@ describe('HTTP content (US2)', () => {
     })
   })
 
+  it('creates a draft preview of a language\'s game, with or without a chosen document, and checks its entry (Git Issue 57)', async () => {
+    const entryPath = `/api/previews/${'A'.repeat(43)}/`
+    const content = { id: 'c1', name: 'Levels' }
+    const draftJson = {
+      token: 'A'.repeat(43),
+      title: 'The Fox — Swahili',
+      engineTitle: 'Word Garden',
+      bookSlug: 'the-fox',
+      langCode: 'sw',
+      orientation: 'landscape',
+      entryQuery: '?cr_lang=sw',
+      entryUrl: `${entryPath}?cr_lang=sw`,
+      expiresAt: fx.T,
+      zips: [{ name: 'core', size: 10 }],
+      content,
+      contents: [content],
+    }
+    const fake = fakeFetch({
+      'POST /api/languages/sw/apps/word-garden%3Athe-fox/previews': { status: 201, json: draftJson },
+      [`GET ${entryPath}`]: { text: '<!doctype html>' },
+    })
+    const api = httpContent(createTransport({ baseUrl: 'https://api.test', fetch: fake.fetch }), 'https://api.test', fake.fetch)
+    await expect(api.draftPreviewInfo('sw', 'word-garden:the-fox')).resolves.toEqual({
+      title: 'The Fox — Swahili',
+      orientation: 'landscape',
+      entryUrl: `https://api.test${entryPath}?cr_lang=sw`,
+      content,
+      contents: [content],
+    })
+    await api.draftPreviewInfo('sw', 'word-garden:the-fox', 'c1')
+    expect(fake.calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([{}, { contentId: 'c1' }])
+    expect(fake.calls.filter((c) => c.method === 'GET').map((c) => c.credentials)).toEqual(['omit', 'omit'])
+  })
+
   it('encodes path segments', async () => {
     const { fake, content } = setup({})
     await content.setOrientation('a/b', 'portrait').catch(() => undefined)
