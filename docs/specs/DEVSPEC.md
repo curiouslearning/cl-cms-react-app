@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.50 (Git Issue #184) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.35 (R-01…R-51) · UISPEC v0.42 · TESTSPEC v0.51
+**Status:** v0.51 (Git Issue #62) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.36 (R-01…R-51) · UISPEC v0.43 · TESTSPEC v0.52
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -1652,3 +1652,5 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-30 — George Dzavashvili — Section 13.2 after the review (Git Issue #41, slice 2): when the microphone is let go.
 - 2026-12-30 — George Dzavashvili — Section 2 gives `react-router` as `^7.18.8` and Vite as `^8.3.8`, raised to take the fixes for the open advisories (Git Issue curiouslearning/cl-cms-express-api#184).
 - 2026-12-30 — George Dzavashvili — Section 2 records that `overrides` holds `parse5` at `8.1.1` for the test DOM, because no `7.x` release fixes its advisory (Git Issue curiouslearning/cl-cms-express-api#184).
+- 2026-12-30 — George Dzavashvili — Review assignments (Git Issue #62, slice 1): new section 13.3 for the `review-assignments` feature, its two routes, menu item and `reviewAssignments` namespace, `invalidFieldOf`, and the review status words moved to `shared/lib/reviewLabels.ts`.
+- 2026-12-30 — George Dzavashvili — Section 13.3 after the review of Git Issue #62: saving keeps the item and its fields, checks that take no answer, the item list's memoised rows and tab stop, where the focus goes, recordings that can't be played and `answeredBy`; section 9 names the shared form dialog and titled panel.

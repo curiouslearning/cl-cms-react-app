@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.51 (Git Issue #41) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.35 · DEVSPEC v0.49 · UISPEC v0.42
+**Status:** v0.52 (Git Issue #62) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.36 · DEVSPEC v0.51 · UISPEC v0.43
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -103,19 +103,19 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 149 | 1690 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 155 | 1741 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 26 | 224 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 101 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 32 | 360 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 33 | 367 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 33 | 436 |
-| Shared UI building blocks | `src/shared/ui/` | 24 | 135 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 34 | 446 |
+| Shared UI building blocks | `src/shared/ui/` | 26 | 138 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 10 | 44 |
 | Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **304** | **3155** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 203 |
+| **Total** | | **314** | **3226** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 207 |
 
 Checks outside Jest:
 
@@ -219,6 +219,8 @@ and concurrency above (section 12).
   (constitution). These are written by hand and not checked by any test.
 
 ## 7. Current pass count
+
+**Gates on the review assignments pages, slice 1 (Git Issue #62, `specs/062-review-assignments`), in the gate container, 2026-12-30.** `node:22-bookworm-slim`, `git` installed, a fresh `node_modules`: `npm run specs:check -- --base origin/develop` and `CI=true npm run verify` on `75b369b2` passed from end to end: lint, typecheck, 311 of 311 suites and 7258 of 7258 tests; coverage (floor 80%) statements 94.79%, branches 87.88%, functions 96.95%, lines 96.54%; build; initial JS 139.76 kB gzip (budget 150 kB), 92 chunks, no cycles. After the first independent review the full gates were not run again locally: CI runs them on the pull request. On `a6b7bf07`, with the review's fixes and `develop` merged (#184), outside the container after `npm ci`: typecheck, lint, `specs:check` and 4522 of 4522 tests in 128 suites (the features `review-assignments`, `groups` and `manifests`, `src/shared/ui`, `src/shared/api`, `src/test`, and the app's docs, architecture, styling, fonts, start-up and `index.html` specs); the build and the size check were not run again. After the second review, on `10be6398`: typecheck, lint and 4214 of 4214 tests in 90 suites (the feature, `src/shared/api`, `src/test` and the same app specs). The branch adds 71 blocks, with ten new spec files, and removes none.
 
 **Gates on recording in the browser (Git Issue #41, slice 2, `specs/175-worklist-recording`), in the gate container, 2026-12-30.** `node:22-bookworm-slim`, `git` installed, a fresh `node_modules`: `npm run specs:check -- --base origin/develop` and `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size), on `92d5f6d`, after the independent review's findings, all passing: 296 suites and 6948 tests; coverage (floor 80%) statements 94.78%, branches 88.06%, functions 97.02%, lines 96.44%; initial JS 139.28 kB gzip (budget 150 kB). The commit after it changes documents only. The branch adds 26 blocks, with three new spec files, and removes none.
 
@@ -1032,3 +1034,5 @@ of these checks has a matching R-id.
 - 2026-12-30 — George Dzavashvili — The tests added after the review of the Groups page: sections 14 and 31.6 (Git Issue #65).
 - 2026-12-30 — George Dzavashvili — Recording in the browser (Git Issue #41, slice 2, `specs/175-worklist-recording`): section 31.5 adds `RecordField.spec.tsx` and `model/recorder.spec.ts` and the dialog's recording, section 15 the shared `audio-file-field.spec.tsx`, section 2.1 the fake microphone; 26 test blocks added, none removed, those of the review's findings included.
 - 2026-12-30 — George Dzavashvili — The full gates of recording in the browser (Git Issue #41, slice 2): new entry in section 7.
+- 2026-12-30 — George Dzavashvili — Review assignments (Git Issue #62, slice 1): new section 31.7 for the `review-assignments` feature, the HTTP and mock rows, the R-65 coverage row, and two more addresses for the per-role accessibility checks (31).
+- 2026-12-30 — George Dzavashvili — After the review of Git Issue #62: section 31.7's rows and the new `ItemList.spec.tsx`, the HTTP and mock rows, `form-dialog` and `titled-panel` in section 15, and a manifest's dialog that stays open while it saves (31.2).

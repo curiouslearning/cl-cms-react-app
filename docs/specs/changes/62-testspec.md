@@ -1,2 +1,0 @@
-- George Dzavashvili — Review assignments (Git Issue #62, slice 1): new section 31.7 for the `review-assignments` feature, the HTTP and mock rows, the R-65 coverage row, and two more addresses for the per-role accessibility checks (31).
-- George Dzavashvili — After the review of Git Issue #62: section 31.7's rows and the new `ItemList.spec.tsx`, the HTTP and mock rows, `form-dialog` and `titled-panel` in section 15, and a manifest's dialog that stays open while it saves (31.2).
