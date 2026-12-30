@@ -15,6 +15,9 @@ describe('breadcrumbFor (spec 015, US2 scenario 5)', () => {
     ['/upload', ['Games', 'Upload content']],
     // Git Issue 123: the manifests and one manifest.
     ['/manifests', ['Release', 'Manifests']],
+    // Git Issue 65: the groups and one group.
+    ['/groups', ['Release', 'Groups']],
+    ['/groups/11111111-2222-4333-8444-555555555555', ['Release', 'Groups']],
     ['/manifests/11111111-2222-4333-8444-555555555555', ['Release', 'Manifests']],
     ['/publish', ['Release', 'Publish']],
     ['/tokens', ['Advanced', 'MCP & developer tools']],

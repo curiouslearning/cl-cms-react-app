@@ -746,9 +746,57 @@ export const gameManifestSummaryJson = {
   updatedBy: gameManifestJson.updatedBy,
 }
 
-/** `GET /api/audit-log` (Git Issue 171): a change with a token, a rollback, and a failed publish. */
+/** `GET /api/groups/{id}` (Git Issue 65): a group with its own Swahili manifest. */
+export const groupJson = {
+  id: '6b1f4a52-0000-4000-8000-000000000065',
+  code: 'pilot-north',
+  name: 'Pilot schools, north',
+  description: 'Ten schools, first term',
+  status: 'open',
+  version: 2,
+  manifests: [
+    {
+      langCode: 'sw',
+      manifestId: '6b1f4a52-0000-4000-8000-000000000066',
+      name: 'Swahili pilot',
+      purpose: 'pilot',
+      state: 'qa',
+      version: 7,
+      givenAt: T,
+      givenBy: 'editor@curiouslearning.org',
+    },
+  ],
+  createdAt: T,
+  createdBy: 'editor@curiouslearning.org',
+  updatedAt: T,
+  updatedBy: 'editor@curiouslearning.org',
+}
+
+/** `GET /api/audit-log` (Git Issue 171): a person's access changed (Git Issue 178), a change with a token, a rollback, and a failed publish. */
 export const auditEntryListJson = {
   items: [
+    {
+      id: 'a4',
+      kind: 'change',
+      outcome: 'succeeded',
+      at: T,
+      actor: { userId: 'u2', email: 'admin@curiouslearning.org' },
+      revision: null,
+      rollbackOf: null,
+      languages: [],
+      manifests: [],
+      reason: null,
+      change: {
+        via: 'session',
+        operation: 'PATCH /api/users/{email}',
+        path: '/api/users/{email}',
+        records: ['u3'],
+        status: 200,
+        tokenId: null,
+        access: { before: { role: 'user', reviewLanguages: [] }, after: { role: 'asset-reviewer', reviewLanguages: ['es', 'fr'] } },
+      },
+      recordType: 'user',
+    },
     {
       id: 'a3',
       kind: 'change',
@@ -760,7 +808,7 @@ export const auditEntryListJson = {
       languages: [],
       manifests: [],
       reason: null,
-      change: { via: 'bearer', operation: 'PATCH /api/words/{id}', path: '/api/words/w1', records: ['w1'], status: 200, tokenId: 't1' },
+      change: { via: 'bearer', operation: 'PATCH /api/words/{id}', path: '/api/words/w1', records: ['w1'], status: 200, tokenId: 't1', access: null },
       recordType: 'library',
     },
     {
@@ -792,7 +840,41 @@ export const auditEntryListJson = {
       recordType: null,
     },
   ],
-  total: 3,
+  total: 4,
+  limit: 50,
+  offset: 0,
+}
+
+/** `GET /api/languages/{code}/worklist` (Git Issue 41): a letter a game needs, and a word none does. */
+export const recordingWorklistJson = {
+  languageCode: 'sw',
+  counts: { grapheme: 1, syllable: 0, word: 1, sentence: 0 },
+  games: [{ appId: 'word-garden:the-fox::sw', title: 'The Fox', status: 'blocking', message: null, short: 13, toRecord: 1, notInLibrary: 12 }],
+  items: [
+    {
+      id: graphemeJson.id,
+      key: 'sw.grapheme.c',
+      type: 'grapheme',
+      text: 'c',
+      gloss: null,
+      pronunciation: null,
+      neededBy: [{ appId: 'word-garden:the-fox::sw', title: 'The Fox' }],
+      pendingDraft: null,
+      sounds: [{ id: soundJson.id, phoneme: soundJson.phoneme, pendingDraft: true }],
+    },
+    {
+      id: wordJson.id,
+      key: 'sw.word.kitabu',
+      type: 'word',
+      text: 'kitabu',
+      gloss: 'book',
+      pronunciation: 'k i t a b u',
+      neededBy: [],
+      pendingDraft: true,
+      sounds: null,
+    },
+  ],
+  total: 2,
   limit: 50,
   offset: 0,
 }

@@ -95,6 +95,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Upload content', path: '/upload', group: 'games' },
   // Git Issue 123 (R-52, R-53): the manifests of the API's Git Issue 121 (the old curated pages went with spec 044).
   { label: 'Manifests', path: '/manifests', group: 'release' },
+  // Git Issue 65 (R-64): which pilot or study gets which manifest.
+  { label: 'Groups', path: '/groups', group: 'release' },
   { label: 'Publish', path: '/publish', group: 'release' },
   { label: 'MCP & developer tools', path: '/tokens', group: 'advanced' },
   { label: 'Users', path: '/users', group: 'advanced', requires: 'admin' },

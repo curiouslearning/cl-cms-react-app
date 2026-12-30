@@ -37,6 +37,8 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   ['/library?tab=sentences', 'Language library'],
   [`/library?tab=letters&asset=${seedIds.grapheme('c')}`, 'Language library'],
   [`/library?tab=words&asset=${seedIds.word('cat')}`, 'Language library'],
+  // Git Issue 41: what still needs a recording.
+  ['/library/worklist', 'Recording worklist'],
   // Git Issue 43: the parent app's UI text (empty in the seed; the page's own spec checks it with strings).
   ['/ui-text', 'UI text'],
   ['/inventory', 'Content versions'],
@@ -51,6 +53,10 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   ['/upload', 'Upload content'],
   // Git Issue 123: the manifests list.
   ['/manifests', 'Manifests'],
+  // Git Issue 65: the groups list, and an open and a closed group of the seed.
+  ['/groups', 'Groups'],
+  ['/groups/91000000-0000-4000-8000-000000000001', 'Groups'],
+  ['/groups/91000000-0000-4000-8000-000000000002', 'Groups'],
   ['/publish', 'Publish'],
   ['/tokens', 'MCP & developer tools'],
   // Spec 008: the apps list, an app with its contents and schema, and a content (Form tab).

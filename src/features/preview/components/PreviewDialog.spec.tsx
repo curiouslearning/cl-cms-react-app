@@ -67,6 +67,8 @@ describe('PreviewDialog (US9)', () => {
     expect(frame).toHaveAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-popups')
     // The POC's frame allowed these; the microphone is kept for games that listen (adminUi.ts preview-frame).
     expect(frame).toHaveAttribute('allow', 'autoplay; fullscreen; microphone')
+    // The site's own pages may use the microphone (Git Issue 41): a game must not share their origin.
+    expect(frame.getAttribute('sandbox')?.split(' ')).not.toContain('allow-same-origin')
   })
 
   it('accepts messages from its sandboxed frame by source, whatever the origin, and ignores other windows', async () => {

@@ -46,6 +46,8 @@ export interface MockRequirementLists {
   inForce(scope: RequirementScope): RequirementsSummary | null
   /** One app's check in a language against the engine's and the book's lists in force (CLT-130's shape). */
   appCheck(scope: RequirementScope, language: string, app: { readonly appId: string; readonly title: string }): LanguageAppAssetCheck
+  /** Git Issue 41: the engine's and the book's rules in force, merged; null when neither has a list. */
+  rules(scope: RequirementScope): readonly RequirementRule[] | null
 }
 
 /**
@@ -140,6 +142,11 @@ export function createMockRequirements(rt: MockRuntime): { readonly api: Require
     inForce: (scope) => {
       const active = activeOf(scope)
       return active ? { source: active.source, revision: active.revision, ruleCount: active.rules.length } : null
+    },
+    rules: (scope) => {
+      const engine = activeOf({ engineSlug: scope.engineSlug, coreSlug: null })
+      const core = scope.coreSlug === null ? undefined : activeOf(scope)
+      return engine || core ? mergeRules(engine?.rules ?? [], core?.rules ?? []).map(({ rule }) => rule) : null
     },
     appCheck: (scope, language, app) => {
       const engine = activeOf({ engineSlug: scope.engineSlug, coreSlug: null })

@@ -72,12 +72,12 @@ describe('HTTP library (contract §2, §3)', () => {
     const page = await library.assets({ language: 'sw', type: 'word' })
     expect(page).toMatchObject({ total: 512, limit: 50, offset: 0 })
     expect(page.items[0]?.audioUrl).toBe(`https://api.test/api/words/${ID}/audio?v=${encodeURIComponent(fx.T)}`)
-    await library.assets({ language: 'sw', type: 'word', q: 'kit', audio: 'missing', mediaDrafts: 'pending', usedBy: 'none', limit: 50, offset: 100, tag: 'a', sort: 'updatedAt' })
+    await library.assets({ language: 'sw', type: 'word', q: 'kit', audio: 'missing', mediaDrafts: 'pending', review: 'aiChecked', usedBy: 'none', limit: 50, offset: 100, tag: 'a', sort: 'updatedAt' })
     await library.assets({ language: 'sw', type: 'word', q: '' })
     // The page size is always sent, so a server default that changes cannot change the page arithmetic (T028).
     expect(fake.calls.map((c) => c.query)).toEqual([
       { language: 'sw', type: 'word', limit: '50' },
-      { language: 'sw', type: 'word', q: 'kit', tag: 'a', audio: 'missing', mediaDrafts: 'pending', usedBy: 'none', sort: 'updatedAt', limit: '50', offset: '100' },
+      { language: 'sw', type: 'word', q: 'kit', tag: 'a', audio: 'missing', mediaDrafts: 'pending', review: 'aiChecked', usedBy: 'none', sort: 'updatedAt', limit: '50', offset: '100' },
       { language: 'sw', type: 'word', limit: '50' },
     ])
   })
@@ -128,6 +128,19 @@ describe('HTTP library (contract §2, §3)', () => {
     expect(fake.calls.map((c) => `${c.method} ${c.path}`)).toEqual(['POST /api/library/media-drafts/d1/accept', 'POST /api/library/media-drafts/d2/discard'])
   })
 
+  it('reads the reviews of an item, and adds one to it or to a recording, sending only what is set (Git Issue 40)', async () => {
+    const entry = { id: 'r1', assetId: ID, audioVersionId: null, state: 'problemFound', comment: 'echo', via: 'session', createdAt: fx.T, createdBy: 'ed@example.org' }
+    const { fake, library } = setup({
+      [`GET /api/library/assets/${ID}/reviews`]: { json: { items: [entry], total: 1, limit: 200, offset: 0 } },
+      [`POST /api/library/assets/${ID}/reviews`]: { status: 201, json: entry },
+      'POST /api/library/audio-versions/v1/reviews': { status: 201, json: { ...entry, audioVersionId: 'v1' } },
+    })
+    await expect(library.reviews(ID)).resolves.toEqual({ items: [entry], total: 1, limit: 200, offset: 0 })
+    await expect(library.addReview(ID, { state: 'problemFound', comment: 'echo', contentMarker: 'm1' })).resolves.toEqual(entry)
+    await expect(library.addRecordingReview('v1', { comment: 'echo' })).resolves.toMatchObject({ audioVersionId: 'v1' })
+    expect(fake.calls.map((c) => c.body)).toEqual([undefined, { state: 'problemFound', comment: 'echo', contentMarker: 'm1' }, { comment: 'echo' }])
+  })
+
   it('reads usages whose reference kind the client does not know, and keeps it as sent (T028)', async () => {
     const used = { appId: 'a1', appName: 'FTM', contentId: 'c1', contentName: 'English', langCode: 'en', contentVersionId: 'v1', schemaRevision: 2, schemaVersion: '3.0.0', active: true, references: [{ path: '/a', type: 'syllable', id: 'x' }] }
     const { library } = setup({ [`GET /api/library/assets/${ID}/usages`]: { json: [used] } })
@@ -159,6 +172,13 @@ describe('HTTP library (contract §2, §3)', () => {
     await expect(library.createSnapshot('xx')).rejects.toMatchObject({ status: 400 })
     await expect(library.createSnapshot('sw')).rejects.toMatchObject({ status: 403 })
     expect(fake.calls[0]?.body).toEqual({ languageCode: 'sw' })
+  })
+
+  it('reads the recording worklist of a language, sending only the values that are set (Git Issue 41)', async () => {
+    const { fake, library } = setup({ 'GET /api/languages/sw/worklist': { json: fx.recordingWorklistJson } })
+    await expect(library.worklist('sw')).resolves.toEqual(fx.recordingWorklistJson)
+    await library.worklist('sw', { type: 'grapheme', neededBy: 'any', offset: 50 })
+    expect(fake.calls.map((c) => c.query)).toEqual([{ limit: '50' }, { type: 'grapheme', neededBy: 'any', limit: '50', offset: '50' }])
   })
 
   it('reports a snapshot answer without the unchanged flag as unexpected', async () => {

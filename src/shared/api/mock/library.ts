@@ -10,6 +10,7 @@ import {
   type LibrarySnapshotDetail,
   type LibrarySummary,
   type MediaDraft,
+  type ReviewInput,
   type SnapshotItem,
   type SnapshotItemType,
   type SoundView,
@@ -22,6 +23,7 @@ import { findLanguage } from './db'
 import { graphemeTargets, soundsOf } from './lexicon'
 import { ApiError } from '../errors'
 import { badRequest, notFound, type MockRuntime } from './runtime'
+import { addReview, itemReview, reviewsOf } from './reviews'
 import { usagesOf, type Target } from './usages'
 
 /**
@@ -31,7 +33,7 @@ import { usagesOf, type Target } from './usages'
  */
 
 const DEFAULT_LIMIT = 50
-const MAX_LIMIT = 200
+export const MAX_LIMIT = 200
 const MAX_QUERY = 100
 
 interface Entry {
@@ -81,15 +83,43 @@ function soundView(db: MockDb, sound: SoundRecord): SoundView {
   }
 }
 
+/**
+ * Git Issue 40: what a learner sees or hears described in an item, the fields of the API's review marker for each type: not
+ * its tags or notes, nor any recording, which has a state of its own.
+ */
+function contentOf(db: MockDb, id: string): string {
+  const of = (...fields: readonly unknown[]) => JSON.stringify(fields)
+  const spoken = ({ phoneme }: SoundView) => phoneme.ipa ?? phoneme.label
+  const g = db.graphemes.find((x) => x.id === id)
+  if (g) return of(g.text, g.image, soundsOf(db, id).map((s) => [s.phonemeId, spoken(soundView(db, s))]))
+  const p = db.phonemes.find((x) => x.id === id)
+  if (p) return of(p.label, p.ipa)
+  const w = db.words.find((x) => x.id === id)
+  if (w) {
+    const segments = w.segments.flatMap((soundId) => db.sounds.filter((s) => s.id === soundId)).map((s) => soundView(db, s))
+    return of(w.text, w.gloss, segments.map((s) => [s.id, s.graphemeText, spoken(s)]))
+  }
+  const s = db.sentences.find((x) => x.id === id)
+  if (s) return of(s.text, s.gloss)
+  return of(db.syllables.find((x) => x.id === id)?.text)
+}
+
+/** A review that names another content than the item's now is a 409, as on the API. */
+function refuseChanged(content: string, { contentMarker }: ReviewInput) {
+  if (contentMarker === undefined || contentMarker === fingerprint(content)) return
+  throw new ApiError('The content of this asset changed since it was read. Read it again before reviewing it', 409, { code: 'REVIEW_CONTENT_CHANGED' })
+}
+
 /** Every live asset of a language, as the registry lists it. */
-function entries(db: MockDb, language: string, only?: AssetType): Entry[] {
+export function entries(db: MockDb, language: string, only?: AssetType): Entry[] {
   const out: Entry[] = []
   const want = (type: AssetType) => only === undefined || only === type
-  const summaryOf = (base: Omit<LibraryAssetSummary, 'usedByApps' | 'pendingMediaDrafts'>, targets: readonly Target[]) => ({
+  const summaryOf = (base: Omit<LibraryAssetSummary, 'usedByApps' | 'pendingMediaDrafts' | 'review'>, targets: readonly Target[]) => ({
     ...base,
     usedByApps: appsOf(usagesOf(db, targets)),
     // Git Issue 83: as the API, counted from the drafts kept apart.
     pendingMediaDrafts: db.mediaDrafts.filter((d) => d.assetId === base.id && d.status === 'pending').length,
+    review: itemReview(db, base.id, contentOf(db, base.id)),
   })
 
   if (want('grapheme')) {
@@ -293,7 +323,7 @@ function detailOf(db: MockDb, entry: Entry): LibraryAssetDetail {
     .filter((d) => d.assetId === summary.id && d.status === 'pending')
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map(toMediaDraft)
-  const base = { ...summary, usedBy: usedByOf(usagesOf(db, entry.targets)), mediaDrafts }
+  const base = { ...summary, contentMarker: fingerprint(contentOf(db, summary.id)), usedBy: usedByOf(usagesOf(db, entry.targets)), mediaDrafts }
   switch (summary.type) {
     case 'grapheme': {
       const record = db.graphemes.find((g) => g.id === summary.id)
@@ -382,7 +412,7 @@ function requireCode(value: string | undefined, what: string): string {
   return value
 }
 
-function intIn(value: number | undefined, fallback: number, min: number, max: number, what: string): number {
+export function intIn(value: number | undefined, fallback: number, min: number, max: number, what: string): number {
   if (value === undefined) return fallback
   if (!Number.isInteger(value) || value < min || value > max) throw badRequest(`${what} must be a whole number from ${String(min)} to ${String(max)}`)
   return value
@@ -409,6 +439,7 @@ function listAssets(rt: MockRuntime, query: LibraryQuery) {
     .filter((a) => (query.tag !== undefined && a.type === 'word' ? a.tags.includes(query.tag) : true))
     .filter((a) => (query.audio ? a.audioState === query.audio : true))
     .filter((a) => (query.mediaDrafts ? (query.mediaDrafts === 'pending') === a.pendingMediaDrafts > 0 : true))
+    .filter((a) => (query.review === 'changed' ? a.review.changedSince : query.review ? a.review.state === query.review : true))
     .filter((a) => {
       if (usedBy === undefined || usedBy === 'any') return true
       if (usedBy === 'none') return a.usedByApps.length === 0
@@ -490,7 +521,8 @@ export function libraryCounts(db: MockDb, language: string): LibrarySummary['cou
   return { grapheme: count('grapheme'), phoneme: count('phoneme'), syllable: count('syllable'), word: count('word'), sentence: count('sentence') }
 }
 
-export function mockLibrary(rt: MockRuntime): LibraryApi {
+/** All but the worklist, which also reads the games (`worklist.ts`). */
+export function mockLibrary(rt: MockRuntime): Omit<LibraryApi, 'worklist'> {
   return {
     summary: (language) =>
       rt.call('signed-in', () => {
@@ -561,6 +593,25 @@ export function mockLibrary(rt: MockRuntime): LibraryApi {
         return review(rt, draft, 'accepted')
       }),
     discardMediaDraft: (id) => rt.call('editor', () => review(rt, pendingMediaDraft(rt.db, id), 'discarded')),
-    audioVersions: (id) => rt.call('signed-in', () => audioVersionsOf(rt, id)),
+    audioVersions: (id) => rt.call('signed-in', () => audioVersionsOf(rt, id, contentOf(rt.db, id))),
+    reviews: (id) => rt.call('signed-in', () => {
+      const all = reviewsOf(rt, findEntry(rt.db, id).summary.id)
+      return { items: all.slice(0, MAX_LIMIT), total: all.length, limit: MAX_LIMIT, offset: 0 }
+    }),
+    addReview: (id, input) =>
+      rt.call('editor', () => {
+        const content = contentOf(rt.db, findEntry(rt.db, id).summary.id)
+        refuseChanged(content, input)
+        return addReview(rt, { assetId: id, audioVersionId: null, content }, input)
+      }),
+    addRecordingReview: (versionId, input) =>
+      rt.call('editor', () => {
+        const version = rt.db.audioVersions.find((v) => v.id === versionId)
+        if (!version) throw notFound('Recording not found')
+        const assetId = findEntry(rt.db, version.assetId).summary.id
+        const content = contentOf(rt.db, assetId)
+        refuseChanged(content, input)
+        return addReview(rt, { assetId, audioVersionId: versionId, content }, input)
+      }),
   }
 }

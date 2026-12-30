@@ -19,6 +19,7 @@ import {
   LanguagePage,
   LanguagesPage,
   LibraryPage,
+  GroupsPage,
   ManifestsPage,
   NotFoundPage,
   RequirementsBuilderPage,
@@ -33,6 +34,7 @@ import {
   UploadPage,
   AuditLogPage,
   UsersPage,
+  WorklistPage,
 } from './pages/lazyPages'
 import { LibraryRedirect } from './pages/LibraryRedirect'
 import { RequirementsRedirect } from './pages/RequirementsRedirect'
@@ -73,6 +75,8 @@ function sectionRoutes(): RouteObject[] {
       ],
     },
     { path: 'library', element: <LibraryPage /> },
+    // Git Issue 41: what still needs a recording, reached from the library.
+    { path: 'library/worklist', element: <WorklistPage /> },
     // Git Issue #43: the parent app's UI text, in the language library group.
     { path: 'ui-text', element: <UiTextPage /> },
     { path: 'inventory', element: <InventoryPage /> },
@@ -94,6 +98,15 @@ function sectionRoutes(): RouteObject[] {
     {
       path: 'manifests',
       element: <ManifestsPage />,
+      children: [
+        { index: true, element: null },
+        { path: ':id', element: null },
+      ],
+    },
+    // Git Issue 65 (R-64): groups, every role; changes for editors. Two panels, as Manifests.
+    {
+      path: 'groups',
+      element: <GroupsPage />,
       children: [
         { index: true, element: null },
         { path: ':id', element: null },

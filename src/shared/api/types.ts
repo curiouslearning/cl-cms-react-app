@@ -290,8 +290,8 @@ export interface NewAllowedUser {
 export interface AllowedUserPatch {
   readonly role?: Role
   readonly reviewLanguages?: readonly string[]
-  /** The user's role as the page showed it: the change is refused (409) once it is another (Git Issue 61). */
-  readonly expectedRole?: Role
+  /** The user's role as the page showed it, in every change (Git Issue 183): refused (409) once it is another (Git Issue 61). */
+  readonly expectedRole: Role
   /** The user's review languages as the page showed them: refused (409) once they are others (Git Issue 61). */
   readonly expectedReviewLanguages?: readonly string[]
 }
@@ -506,6 +506,43 @@ export interface SentencePatch {
 export type AssetType = 'grapheme' | 'phoneme' | 'syllable' | 'word' | 'sentence'
 export const ASSET_TYPES: readonly AssetType[] = ['grapheme', 'phoneme', 'syllable', 'word', 'sentence']
 
+/** Git Issue 40: the review states of an item or a recording, in the order the screens offer them. */
+export const REVIEW_STATES = ['notReviewed', 'aiChecked', 'nativeReviewed', 'problemFound'] as const
+export type ReviewState = (typeof REVIEW_STATES)[number]
+
+/** The review state of an item or of one of its recordings. */
+export interface CurrentReview {
+  readonly state: ReviewState
+  /** When it was set; `null`: never. */
+  readonly reviewedAt: string | null
+  /** The item's content changed after the state was set. */
+  readonly changedSince: boolean
+}
+
+/** One entry of a review history: a state, a comment or both. */
+export interface AssetReview {
+  readonly id: string
+  readonly assetId: string
+  /** The recording the entry is about; `null` for the item itself. */
+  readonly audioVersionId: string | null
+  /** `null` for a comment that set no state. */
+  readonly state: ReviewState | null
+  readonly comment: string | null
+  /** `bearer`: made with a token (an AI client). */
+  readonly via: 'session' | 'bearer'
+  readonly createdAt: string
+  /** `null` for contributors, to whom the API hides the email. */
+  readonly createdBy: string | null
+}
+
+/** A state, a comment (at most 500 characters) or both; `problemFound` needs a comment. */
+export interface ReviewInput {
+  readonly state?: ReviewState
+  readonly comment?: string
+  /** The `contentMarker` of the item as it was read: the API answers 409 when its content is another one now. */
+  readonly contentMarker?: string
+}
+
 /** A row of the library registry (contract §1). */
 export interface LibraryAssetSummary {
   /** The asset's own id: use it with `/api/words/{id}`, `/api/syllables/{id}` and so on. */
@@ -531,6 +568,8 @@ export interface LibraryAssetSummary {
   readonly usedByApps: readonly { readonly appId: string; readonly appName: string }[]
   /** Git Issue 83: how many pictures or recordings an AI client sent wait for review (a letter counts its sounds'). */
   readonly pendingMediaDrafts: number
+  /** Git Issue 40. */
+  readonly review: CurrentReview
   readonly createdAt: string
   readonly updatedAt: string
 }
@@ -624,10 +663,14 @@ export interface AudioVersion {
   readonly uploadedAt: string | null
   /** `null` when unknown, and for contributors, to whom the API hides the email. */
   readonly uploadedBy: string | null
+  /** Git Issue 40: this recording's own; a new one starts at `notReviewed`. */
+  readonly review: CurrentReview
   readonly fileUrl: string
 }
 
 export interface LibraryAssetDetail extends LibraryAssetSummary {
+  /** Git Issue 40: names the content as read, to send back with a review; `null` from an API without it. */
+  readonly contentMarker: string | null
   readonly detail: AssetDetailPart
   readonly usedBy: readonly AssetUsedBy[]
   /** Git Issue 83: the pending media drafts, newest first (`[]` from an API without them). */
@@ -639,6 +682,49 @@ export interface LibrarySummary {
   readonly counts: Readonly<Record<AssetType, { readonly total: number; readonly missingAudio: number }>>
   /** `null` before the first snapshot. */
   readonly latestSnapshotId: string | null
+}
+
+/** Git Issue 41: the types with recordings of their own (a phoneme's is its letters' sounds'), in the worklist's order. */
+export const RECORDED_TYPES = ['grapheme', 'syllable', 'word', 'sentence'] as const
+export type RecordedType = (typeof RECORDED_TYPES)[number]
+
+/** A game switched on in the language, and what it still needs. */
+export interface WorklistGame {
+  readonly appId: string
+  readonly title: string
+  readonly status: LanguageAppCheckStatus
+  /** Why the check couldn't run; null otherwise. */
+  readonly message: string | null
+  /** How many more items its rules ask for that pass their checks, recorded ones included; an upper bound when rules overlap. */
+  readonly short: number
+  /** Items of the whole worklist this game needs recorded; an upper bound when letters share a sound. */
+  readonly toRecord: number
+  /** Items its rules ask for beyond what the library has; an upper bound when rules overlap. */
+  readonly notInLibrary: number
+}
+
+/** A library item that is not fully recorded. */
+export interface WorklistItem {
+  readonly id: string
+  readonly key: string
+  readonly type: RecordedType
+  readonly text: string
+  readonly gloss: string | null
+  readonly pronunciation: string | null
+  /** The games with a rule that is short of items and fails this one for its recording. */
+  readonly neededBy: readonly { readonly appId: string; readonly title: string }[]
+  /** A recording sent for it waits for review; null for a letter, whose sounds each say so. */
+  readonly pendingDraft: boolean | null
+  /** A letter's unrecorded sounds, each one recording to upload (`[]`: no sound yet); null for every other type. */
+  readonly sounds: readonly { readonly id: string; readonly phoneme: PhonemeRef; readonly pendingDraft: boolean }[] | null
+}
+
+/** What still needs a recording in a language: what a game needs first, then by type and text. */
+export interface RecordingWorklist extends Page<WorklistItem> {
+  readonly languageCode: string
+  /** Items per type in the whole worklist, whatever the filter. */
+  readonly counts: Readonly<Record<RecordedType, number>>
+  readonly games: readonly WorklistGame[]
 }
 
 export interface LibrarySnapshot {
@@ -2220,6 +2306,58 @@ export interface GameManifest extends GameManifestSummary {
   readonly available: readonly AvailableGame[]
 }
 
+// ── Git Issue 65: groups (`/api/groups`) ──
+
+/** A closed group keeps its code and its manifests, and takes no change until it is reopened. */
+export type GroupStatus = 'open' | 'closed'
+
+export const GROUP_STATUSES: readonly GroupStatus[] = ['open', 'closed']
+
+/** The manifest a group gets for a language, with the manifest's name, purpose, state and version as they are now. */
+export interface GroupManifest {
+  readonly langCode: string
+  readonly manifestId: string
+  readonly name: string
+  readonly purpose: GameManifestPurpose
+  readonly state: GameManifestState
+  readonly version: number
+  readonly givenAt: string
+  readonly givenBy: string
+}
+
+/** A named audience; a language it does not list gets the normal content. It holds nobody's name or device (R-43). */
+export interface Group {
+  readonly id: string
+  /** Never changes, and is never used again. */
+  readonly code: string
+  readonly name: string
+  readonly description: string
+  readonly status: GroupStatus
+  /** Raised by one by every change that changes something; writes send it back as `expectedVersion`. */
+  readonly version: number
+  /** By language code; at most one per language. */
+  readonly manifests: readonly GroupManifest[]
+  readonly createdAt: string
+  readonly createdBy: string
+  readonly updatedAt: string
+  readonly updatedBy: string
+}
+
+export interface GroupInput {
+  /** 3 to 32 lower-case letters, digits and single hyphens between them. */
+  readonly code: string
+  /** Trimmed by the API, 1 to 200 characters. */
+  readonly name: string
+  /** At most 2000 characters. */
+  readonly description?: string
+}
+
+export interface GroupChange {
+  readonly name?: string
+  readonly description?: string
+  readonly status?: GroupStatus
+}
+
 // ── Git Issue 171: the audit log (the API's Git Issues 63 and 118) ──
 
 /** How a change was made: signed in to the CMS, a token on REST, or an AI client's tool. */
@@ -2238,6 +2376,21 @@ export interface AuditChange {
   readonly status: number | null
   /** The token's id, never its value; null when signed in. */
   readonly tokenId: string | null
+  /** What it did to a person's access; null when it did nothing to it, or the API kept none (before Git Issue 178). */
+  readonly access: AccessChange | null
+}
+
+/** Git Issue 178: a person's access before and after a change; null where they had, or have, none. */
+export interface AccessChange {
+  readonly before: UserAccess | null
+  readonly after: UserAccess | null
+}
+
+export interface UserAccess {
+  /** A `Role`; open, so a newer API's role still shows. */
+  readonly role: string
+  /** Language codes; none for staff. */
+  readonly reviewLanguages: readonly string[]
 }
 
 export interface AuditEntry {
@@ -2260,7 +2413,7 @@ export interface AuditEntry {
 }
 
 /** The kinds of record the API's `recordType` filter takes; it answers 400 for any other. */
-export const AUDIT_RECORD_TYPES = ['language', 'library', 'app', 'engine', 'content-item', 'manifest', 'requirements', 'publish', 'user', 'token'] as const
+export const AUDIT_RECORD_TYPES = ['language', 'library', 'app', 'engine', 'content-item', 'manifest', 'group', 'requirements', 'publish', 'user', 'token'] as const
 export type AuditRecordType = (typeof AUDIT_RECORD_TYPES)[number]
 
 export interface AuditLogQuery {

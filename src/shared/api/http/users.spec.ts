@@ -47,8 +47,11 @@ describe('HTTP users (US2)', () => {
     const json = { ...fx.userJson, role: 'asset-reviewer', reviewLanguages: ['sw'] }
     const { fake, users } = setup({ 'POST /api/users': { status: 201, json }, [`PATCH /api/users/${encoded}`]: { json } })
     await users.add({ email, note: '', role: 'asset-reviewer', reviewLanguages: ['sw'] })
-    await expect(users.update(email, { reviewLanguages: ['sw'] })).resolves.toMatchObject({ role: 'asset-reviewer', reviewLanguages: ['sw'] })
-    expect(fake.calls.map((c) => c.body)).toEqual([{ email, note: '', role: 'asset-reviewer', reviewLanguages: ['sw'] }, { reviewLanguages: ['sw'] }])
+    await expect(users.update(email, { reviewLanguages: ['sw'], expectedRole: 'asset-reviewer' })).resolves.toMatchObject({ role: 'asset-reviewer', reviewLanguages: ['sw'] })
+    expect(fake.calls.map((c) => c.body)).toEqual([
+      { email, note: '', role: 'asset-reviewer', reviewLanguages: ['sw'] },
+      { reviewLanguages: ['sw'], expectedRole: 'asset-reviewer' },
+    ])
   })
 
   it('passes a duplicate on with its message', async () => {
@@ -56,23 +59,15 @@ describe('HTTP users (US2)', () => {
     await expect(users.add({ email, note: '', role: 'user' })).rejects.toEqual(new ApiError('Already on the allowlist', 409))
   })
 
-  it('changes only what the patch names, with PATCH /api/users/{email}', async () => {
+  it('changes only what the patch names, always with the role the page showed (Git Issue 183), with PATCH /api/users/{email}', async () => {
     const { fake, users } = setup({ [`PATCH /api/users/${encoded}`]: { json: { ...fx.userJson, role: 'user' } } })
-    await expect(users.update(email, { role: 'user' })).resolves.toMatchObject({ role: 'user' })
-    await users.update(email, { role: 'user', expectedRole: 'contributor' })
-    await users.update(email, { reviewLanguages: ['sw'], expectedReviewLanguages: [] })
+    await expect(users.update(email, { role: 'user', expectedRole: 'contributor' })).resolves.toMatchObject({ role: 'user' })
+    await users.update(email, { reviewLanguages: ['sw'], expectedRole: 'asset-reviewer', expectedReviewLanguages: [] })
     expect(fake.calls.map((c) => c.body)).toEqual([
-      { role: 'user' },
       { role: 'user', expectedRole: 'contributor' },
-      { reviewLanguages: ['sw'], expectedReviewLanguages: [] },
+      { reviewLanguages: ['sw'], expectedRole: 'asset-reviewer', expectedReviewLanguages: [] },
     ])
     expect(fake.calls[0]?.url).toBe(`/api/users/${encoded}`)
-  })
-
-  it('sends an empty PATCH for an empty patch', async () => {
-    const { fake, users } = setup({ [`PATCH /api/users/${encoded}`]: { json: fx.userJson } })
-    await users.update(email, {})
-    expect(fake.only().body).toEqual({})
   })
 
   it('removes a user with DELETE /api/users/{email}', async () => {

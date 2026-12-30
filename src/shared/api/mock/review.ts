@@ -7,7 +7,7 @@ import { liveOf } from './revisions'
 import type { MockRuntime } from './runtime'
 
 /** The API's one text order (its `src/shared/data/collation.ts`): the same on every machine, whatever its language. */
-const collator = new Intl.Collator('und', { sensitivity: 'variant' })
+export const collator = new Intl.Collator('und', { sensitivity: 'variant' })
 
 /** The public parts of a language's assets of one type, ordered by text, as the API projects them. */
 function assetsOf(db: MockDb, language: string, type: ReviewAssetType): ReviewAsset[] {

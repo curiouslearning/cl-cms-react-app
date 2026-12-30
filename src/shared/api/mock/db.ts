@@ -1,6 +1,7 @@
 import type {
   AllowedUser,
   AppState,
+  AssetReview,
   AuditEntry,
   LibrarySnapshotDetail,
   ContentVersionSource,
@@ -9,6 +10,7 @@ import type {
   Engine,
   GameManifestPurpose,
   GameManifestState,
+  GroupStatus,
   InventoryItem,
   ItemKind,
   JsonObject,
@@ -113,6 +115,12 @@ export interface AudioVersionRecord {
   readonly note: string | null
   readonly uploadedAt: string | null
   readonly uploadedBy: string | null
+}
+
+/** Git Issue 40: one entry of a review history; rows are only added, oldest first. */
+export interface ReviewRecord extends AssetReview {
+  /** The item's content when it was reviewed; `null` for a seeded entry whose item never counts as changed. */
+  readonly content: string | null
 }
 
 export interface GraphemeRecord {
@@ -366,6 +374,21 @@ export interface GameManifestRecord {
   updatedBy: string
 }
 
+/** Git Issue 65: a group; its manifests by id, their languages being the manifests' own. */
+export interface GroupRecord {
+  readonly id: string
+  readonly code: string
+  name: string
+  description: string
+  status: GroupStatus
+  version: number
+  manifests: { readonly manifestId: string; readonly givenAt: string; readonly givenBy: string }[]
+  readonly createdAt: string
+  readonly createdBy: string
+  updatedAt: string
+  updatedBy: string
+}
+
 /** Which sign-in the mock "server" reports (spec 010): the role picker, or Google through a fake. */
 export type MockProvider = 'mock' | 'firebase'
 
@@ -411,6 +434,8 @@ export interface MockDb {
   mediaDrafts: MediaDraftRecord[]
   /** Git Issue 39: every recording that was served, oldest first. */
   audioVersions: AudioVersionRecord[]
+  /** Git Issue 40. */
+  reviews: ReviewRecord[]
   /** Spec 021: the v2 publish's revisions. */
   revisions: RevisionsRecord
   /** Spec 024: the language-app overrides (a row only while it differs from the default: state on, no title, no order). */
@@ -422,6 +447,8 @@ export interface MockDb {
    * named is Production); `null` once it has run, after which a language manifest made later starts in Development.
    */
   manifestChangeOver: Readonly<Record<string, GameManifestState>> | null
+  /** Git Issue 65: groups; two samples, one closed. */
+  groups: GroupRecord[]
   /** Git Issue 171: the audit log's sample entries. */
   auditEntries: AuditEntry[]
   nextId: number
@@ -520,6 +547,11 @@ export function manifestsPinning(db: MockDb, itemId: string): PinningManifest[] 
     .filter((m) => m.entries.some((e) => e.pins.engine === itemId || e.pins.core === itemId || e.pins.lang === itemId))
     .sort(byManifestListOrder)
     .map((m) => ({ id: m.id, name: m.name, langCode: m.langCode }))
+}
+
+/** The groups that list a manifest, open and closed: what blocks deleting it (Git Issue 65). */
+export function groupsListing(db: MockDb, manifestId: string): Pick<GroupRecord, 'id' | 'code' | 'name'>[] {
+  return db.groups.filter((g) => g.manifests.some((m) => m.manifestId === manifestId)).map(({ id, code, name }) => ({ id, code, name }))
 }
 
 /** The language as the API returns it: derived transitions and live library counts, plus the games counts. */

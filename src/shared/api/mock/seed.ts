@@ -1,6 +1,6 @@
 import { decode } from '../http/decode'
 import { definition as definitionDecoder } from '../http/schemaDto'
-import type { Definition, ItemKind, JsonObject, Problem } from '../types'
+import type { Definition, ItemKind, JsonObject, Problem, ReviewState } from '../types'
 import { tokenExpiry, type Channel } from './db'
 import type {
   AppContentRecord,
@@ -12,6 +12,7 @@ import type {
   MediaDraftRecord,
   MockDb,
   PhonemeRecord,
+  ReviewRecord,
   SchemaVersionRecord,
   SoundRecord,
   SentenceRecord,
@@ -191,6 +192,32 @@ function mediaDrafts(): MediaDraftRecord[] {
       reviewedAt: null,
       note: 'First try, read slowly',
     },
+  ]
+}
+
+/**
+ * Git Issue 40: the letters a, b, c and d in the states a person can meet: reviewed, checked by an AI client, a problem,
+ * and reviewed before its text last changed. Every other item is not reviewed.
+ */
+function reviews(): ReviewRecord[] {
+  const entry = (n: number, letter: string, state: ReviewState, rest: Partial<ReviewRecord> = {}): ReviewRecord => ({
+    id: seedUuid(10, n),
+    assetId: seedIds.grapheme(letter),
+    audioVersionId: null,
+    state,
+    comment: null,
+    via: 'session',
+    createdAt: at(20 + n),
+    createdBy: MOCK_EMAILS.user,
+    content: null,
+    ...rest,
+  })
+  return [
+    entry(1, 'a', 'aiChecked', { via: 'bearer' }),
+    entry(2, 'a', 'nativeReviewed', { comment: 'Checked with a teacher' }),
+    entry(3, 'b', 'aiChecked', { via: 'bearer' }),
+    entry(4, 'c', 'problemFound', { comment: 'The picture shows a K' }),
+    entry(5, 'd', 'nativeReviewed', { content: '' }),
   ]
 }
 
@@ -491,6 +518,7 @@ export function defaultSeed(): MockDb {
     ...phrases(),
     mediaDrafts: mediaDrafts(),
     audioVersions: [],
+    reviews: reviews(),
     // Git Issue #43: no UI text until the app's English file is imported.
     uiTexts: [],
     assetKeys: {},
@@ -501,6 +529,35 @@ export function defaultSeed(): MockDb {
     auditEntries: auditEntries(),
     // Git Issue 123: none stored; the first manifests read makes each language's, as the API's start-up step does.
     gameManifests: [],
+    // Git Issue 65: one open group and one closed; neither lists a manifest, as the seed has language manifests only.
+    groups: [
+      {
+        id: '91000000-0000-4000-8000-000000000001',
+        code: 'pilot-north',
+        name: 'Pilot schools, north',
+        description: 'Ten schools, first term.',
+        status: 'open',
+        version: 1,
+        manifests: [],
+        createdAt: at(22),
+        createdBy: MOCK_EMAILS.user,
+        updatedAt: at(22),
+        updatedBy: MOCK_EMAILS.user,
+      },
+      {
+        id: '91000000-0000-4000-8000-000000000002',
+        code: 'reading-2025',
+        name: 'Reading trial 2025',
+        description: '',
+        status: 'closed',
+        version: 2,
+        manifests: [],
+        createdAt: at(1),
+        createdBy: MOCK_EMAILS.admin,
+        updatedAt: at(24),
+        updatedBy: MOCK_EMAILS.admin,
+      },
+    ],
     // Git Issue 122: sample data in the three states. Haitian Creole was promoted to QA (the next Publish adds it);
     // Hindi and Zulu came after states, so they are in Development; the others shipped before and are Production.
     manifestChangeOver: { 'haitian-creole': 'qa', hi: 'development', zu: 'development' },
