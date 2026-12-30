@@ -127,6 +127,9 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
 
 - [X] T032 The full `npm run verify` on `a98cd04`: all pass; the results are in `test-plan.md` and `docs/specs/changes/65-testspec-7.md`
 
+- [X] T033 Second review, M: a group that cannot be loaded again after a 409 or a 404 stays on screen with the open dialog
+  and what was typed, and the message says so. UISPEC S41, DEVSPEC 7.6. Tests: `GroupPage.spec.tsx`.
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T013 last. Nothing runs in parallel: the page's

@@ -140,6 +140,24 @@ describe('GroupPage: name and description (Git Issue 65, US1)', () => {
     expect(await api.groups.get(group.id)).toMatchObject({ name: 'Pilot schools, north 2', description: 'Eleven schools.', version: group.version + 2 })
   })
 
+  it('keeps the group and the typed text when it cannot be loaded again, says so, and saves once it can', async () => {
+    const { api, group } = await open()
+    const dialog = await edit()
+    await api.groups.update(group.id, { description: 'Eleven schools.' }, group.version)
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Name' }), ' 2')
+    jest.spyOn(api.groups, 'get').mockRejectedValueOnce(new ApiError('Boom', 500))
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
+    expect(await dialog.findByRole('alert')).toHaveTextContent("Someone else changed this group, but it couldn't be loaded again. Try again in a moment.")
+    expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue('Pilot schools, north 2')
+    expect(screen.getByRole('heading', { level: 2, name: 'Pilot schools, north', hidden: true })).toBeInTheDocument()
+    // The version is still the old one, so the next save is refused too, and this time the group loads.
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(dialog.getByRole('alert')).toHaveTextContent('It was loaded again, so check it and try again.'))
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Pilot schools, north 2' })).toBeInTheDocument()
+    expect(await api.groups.get(group.id)).toMatchObject({ name: 'Pilot schools, north 2', description: 'Eleven schools.' })
+  })
+
   it('saves the description without the spaces around it, and sends nothing when only those were added', async () => {
     const { api, group } = await open()
     const update = jest.spyOn(api.groups, 'update')
@@ -311,6 +329,19 @@ describe('GroupPage: give and take away (Git Issue 65, US1)', () => {
     expect(await screen.findByText("Couldn't take the manifest away: The group does not list the manifest")).toBeInTheDocument()
     expect(await panel().findByText(/^This group has no manifests/)).toBeInTheDocument()
     await waitFor(() => expect(panel().getByRole('button', { name: 'Give a manifest' })).toHaveFocus())
+  })
+
+  it('keeps the group and the choice when the manifest is not found and the group cannot be loaded again', async () => {
+    const { api } = await open()
+    const pilot = await api.gameManifests.create({ purpose: 'pilot', langCode: 'en', name: 'English pilot' })
+    const dialog = await openGive()
+    await userEvent.selectOptions(await dialog.findByRole('combobox', { name: 'Manifest' }), pilot.id)
+    jest.spyOn(api.groups, 'give').mockRejectedValueOnce(new ApiError('Manifest not found', 404))
+    jest.spyOn(api.groups, 'get').mockRejectedValueOnce(new ApiError('Boom', 500))
+    await userEvent.click(dialog.getByRole('button', { name: 'Give manifest' }))
+    expect(await dialog.findByRole('alert')).toHaveTextContent("Couldn't give the manifest: Manifest not found (the group couldn't be loaded again)")
+    expect(dialog.getByRole('combobox', { name: 'Manifest' })).toHaveValue(pilot.id)
+    expect(screen.getByRole('heading', { level: 2, name: 'Pilot schools, north', hidden: true })).toBeInTheDocument()
   })
 
   it('says why a manifest could not be taken away', async () => {

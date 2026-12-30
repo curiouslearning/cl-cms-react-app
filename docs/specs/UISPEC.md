@@ -1640,7 +1640,9 @@ content in every language."
   any refusal "Give a manifest" reads the manifests on offer again. Either shows in the dialog when one is open, else in
   an error toast. A dialog stays open with what was typed or chosen; a field nobody typed in follows the group, and the
   next save uses the new version. When the group is now closed, the dialog says "Someone else closed this group, so it takes no changes. Reopen it first." and
-  sends nothing. When the group loaded again no longer has the button used, focus goes to "Give a manifest", or to
+  sends nothing. When the group can't be loaded again, the one on screen and an open dialog stay as they are, and the
+  message is "Someone else changed this group, but it couldn't be loaded again. Try again in a moment." or, after a 404,
+  "Couldn't <action>: <reason> (the group couldn't be loaded again)". When the group loaded again no longer has the button used, focus goes to "Give a manifest", or to
   "Reopen group" when the group is closed.
 - While one of the three dialogs saves, "Cancel" is disabled, the Close button is hidden, and Escape and the backdrop do
   nothing.

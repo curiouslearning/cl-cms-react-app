@@ -436,7 +436,8 @@ DEVSPEC section 43.
   and `panelSx` from `shared/ui/panel.ts`, so they say the same. Taken from `features/manifests`, they would make this
   page's chunk import the Manifests page's lazy chunk, which `npm run size` refuses (section 3).
 - `GroupPage` runs one write at a time (`write`), each with the version shown. 409 `GROUP_CHANGED` and any 404 read the group and the
-  list again; every refusal goes to the open dialog, which keeps what was typed, or to a toast. `EditGroupDialog` and `GiveManifestDialog` save
+  list again; every refusal goes to the open dialog, which keeps what was typed, or to a toast. That second read sets the data itself and does not use `useAsync`'s `reload`, whose error would take the group's
+  place and the dialog with it: when it fails, the group on screen stays. `EditGroupDialog` and `GiveManifestDialog` save
   through it; `NewGroupDialog` creates by itself, as no group is shown yet.
 - `model/groupCode.ts` checks a code before it is sent (the API's rule); `model/groupWords.ts` holds the search, what the
   number of languages means and `givableManifests` (no language manifest, none already listed).

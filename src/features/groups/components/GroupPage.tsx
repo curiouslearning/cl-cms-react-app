@@ -23,6 +23,7 @@ import { useToast } from '@/shared/ui/toast-context'
 import { EditGroupDialog, GiveManifestDialog } from './GroupDialogs'
 
 const CHANGED = 'Someone else changed this group. It was loaded again, so check it and try again.'
+const CHANGED_NOT_LOADED = "Someone else changed this group, but it couldn't be loaded again. Try again in a moment."
 const BUSY = 'Another change is still being saved. Try again when it is done.'
 
 /** The right panel: a region named by its `h2`, the group's name ("Group" while there is none), and the way back. */
@@ -79,7 +80,18 @@ export function GroupPage({ id, onListChanged }: { readonly id: string; readonly
         result.setData(() => group)
         void onListChanged()
       }}
-      reload={() => Promise.all([result.reload(), onListChanged()]).then(() => undefined)}
+      reload={async () => {
+        // Not `result.reload()`: when that fails the error takes the group's place, and an open dialog goes with it.
+        const read = api.groups.get(id).then(
+          (group) => {
+            result.setData(() => group)
+            return true
+          },
+          () => false,
+        )
+        const [loaded] = await Promise.all([read, onListChanged()])
+        return loaded
+      }}
     />
   )
 }
@@ -92,7 +104,8 @@ function GroupView({
   readonly group: Group
   /** Shows the group a write answered. */
   readonly onChanged: (group: Group) => void
-  readonly reload: () => Promise<void>
+  /** Reads the group and the list again; false when the group couldn't be read, and the one on screen stays. */
+  readonly reload: () => Promise<boolean>
 }) {
   const api = useApi()
   const user = useCurrentUser()
@@ -130,12 +143,14 @@ function GroupView({
     } catch (error) {
       const changed = error instanceof ApiError && error.code === 'GROUP_CHANGED'
       // A 404 too: the group or the manifest is no longer what the page shows.
+      let loaded = true
       if (changed || isNotFound(error)) {
         reloaded.current = true
-        await reload()
+        loaded = await reload()
+        if (!loaded) reloaded.current = false
       }
-      if (changed) return CHANGED
-      return `Couldn't ${what}: ${errorMessage(error)}`
+      if (changed) return loaded ? CHANGED : CHANGED_NOT_LOADED
+      return `Couldn't ${what}: ${errorMessage(error)}${loaded ? '' : " (the group couldn't be loaded again)"}`
     } finally {
       running.current = false
       setBusy(false)

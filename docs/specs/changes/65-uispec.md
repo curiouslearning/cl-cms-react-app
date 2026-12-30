@@ -1,3 +1,3 @@
 - George Dzavashvili — Groups (Git Issue #65, slice 1): new screen S41 with its note that groups do not reach phones yet, Groups in the Release group of the menu, the groups S37 names when it refuses a delete, the kind of record "Groups" on S38, and the visibility tables.
 - George Dzavashvili — The table of where the words are has `shared/lib/manifestLabels.ts` for S36, S37 and S41 (Git Issue #65).
-- George Dzavashvili — S41 after the review: what was typed stays when someone else changed the group, nothing closes a dialog that saves, where focus goes, and how a manifest leaves a closed group before it is deleted, which S37 says too (Git Issue #65).
+- George Dzavashvili — S41 after the review: what was typed stays when someone else changed the group, also when it can't be loaded again, nothing closes a dialog that saves, where focus goes, and how a manifest leaves a closed group before it is deleted, which S37 says too (Git Issue #65).
