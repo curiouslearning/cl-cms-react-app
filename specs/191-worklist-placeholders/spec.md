@@ -82,6 +82,9 @@ Staff see on the worklist, with the items to record, what the games ask for that
 - **Texts that are too long (review, M1).** The mock counts as the API does since its spec's T007: an item over a rule's blocking
   longest text does not count as in the library, as a new one can stand in for it, unless every matching item must pass.
 
+- **Closing during a create (review, L1).** The library's forms wait for the dialog and tell it that they are busy, so it cannot
+  be closed from the create to the end of the upload. "Cancel" is inert while a request runs in the edit dialogs too, as they share the forms.
+
 ### Analyze (2026-12-30, the agent's answers)
 
 - FR-001 to FR-003 are T003; FR-004 T002 and T004; FR-005 and FR-006 T004. No critical finding.

@@ -49,6 +49,7 @@ export function AddAssetDialog({
   const api = useApi()
   const noun = nounOf(type).toLowerCase()
   const [file, setFile] = useState<File | null>(null)
+  // From the create to the end of the audio's upload, as the form waits for `created`.
   const [busy, setBusy] = useState(false)
   // The item exists but its audio was not saved: what to tell the person.
   const [partial, setPartial] = useState<string | null>(null)
@@ -73,16 +74,13 @@ export function AddAssetDialog({
 
   const created = async (id: string, stillChosen: boolean) => {
     if (file && hasOwnAudio(type)) {
-      setBusy(true)
       try {
         await uploadAudio(id, file)
       } catch (error) {
-        setBusy(false)
         setPartial(`The ${noun} was created, but its audio was not saved: ${errorMessage(error)}`)
         onAdded(id, stillChosen)
         return
       }
-      setBusy(false)
     }
     onAdded(id, stillChosen)
     onClose()
@@ -102,7 +100,7 @@ export function AddAssetDialog({
       ) : (
         <>
           {note ? <Muted>{note}</Muted> : null}
-          <Form type={type} language={language} startTags={startTags} extra={extra} onClose={onClose} onCreated={(id, still) => void created(id, still)} />
+          <Form type={type} language={language} startTags={startTags} extra={extra} onClose={onClose} onBusy={setBusy} onCreated={created} />
         </>
       )}
     </AssetDialog>
@@ -115,22 +113,23 @@ interface FormProps {
   readonly startTags: readonly string[]
   readonly extra: ReactNode
   readonly onClose: () => void
-  readonly onCreated: (id: string, stillChosen: boolean) => void
+  readonly onBusy: (busy: boolean) => void
+  readonly onCreated: (id: string, stillChosen: boolean) => Promise<void>
 }
 
-function Form({ type, language, startTags, extra, onClose, onCreated }: FormProps) {
+function Form({ type, language, startTags, extra, onClose, onBusy, onCreated }: FormProps) {
   const noop = () => undefined
   switch (type) {
     case 'grapheme':
-      return <GraphemeForm bare grapheme={null} language={language} editable onSaved={noop} onClose={onClose} onCreated={(g, still) => onCreated(g.id, still)} />
+      return <GraphemeForm bare grapheme={null} language={language} editable onSaved={noop} onClose={onClose} onBusy={onBusy} onCreated={(g, still) => onCreated(g.id, still)} />
     case 'phoneme':
-      return <PhonemeForm phoneme={null} language={language} editable onSaved={noop} onClose={onClose} onCreated={(p, still) => onCreated(p.id, still)} />
+      return <PhonemeForm phoneme={null} language={language} editable onSaved={noop} onClose={onClose} onBusy={onBusy} onCreated={(p, still) => onCreated(p.id, still)} />
     case 'syllable':
-      return <SyllableForm syllable={null} language={language} editable onSaved={noop} onClose={onClose} extra={extra} onCreated={(s, still) => onCreated(s.id, still)} />
+      return <SyllableForm syllable={null} language={language} editable onSaved={noop} onClose={onClose} onBusy={onBusy} extra={extra} onCreated={(s, still) => onCreated(s.id, still)} />
     case 'sentence':
-      return <SentenceForm sentence={null} language={language} editable onSaved={noop} onClose={onClose} extra={extra} onCreated={(s, still) => onCreated(s.id, still)} />
+      return <SentenceForm sentence={null} language={language} editable onSaved={noop} onClose={onClose} onBusy={onBusy} extra={extra} onCreated={(s, still) => onCreated(s.id, still)} />
     case 'word':
-      return <NewWord language={language} startTags={startTags} extra={extra} onClose={onClose} onCreated={onCreated} />
+      return <NewWord language={language} startTags={startTags} extra={extra} onClose={onClose} onBusy={onBusy} onCreated={onCreated} />
     default: {
       const exhaustive: never = type
       return exhaustive
@@ -139,7 +138,7 @@ function Form({ type, language, startTags, extra, onClose, onCreated }: FormProp
 }
 
 /** The word form needs the language's graphemes for its segments. */
-function NewWord({ language, startTags, extra, onClose, onCreated }: Pick<FormProps, 'language' | 'startTags' | 'extra' | 'onClose' | 'onCreated'>) {
+function NewWord({ language, startTags, extra, onClose, onBusy, onCreated }: Omit<FormProps, 'type'>) {
   const api = useApi()
   const graphemes = useAsync(() => api.graphemes.list(language.code), [api, language.code])
   if (graphemes.status === 'loading') return <LoadState />
@@ -154,6 +153,7 @@ function NewWord({ language, startTags, extra, onClose, onCreated }: Pick<FormPr
       editable
       onSaved={() => undefined}
       onClose={onClose}
+      onBusy={onBusy}
       extra={extra}
       onCreated={(w, still) => onCreated(w.id, still)}
     />

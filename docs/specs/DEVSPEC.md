@@ -737,7 +737,8 @@ contents and users include only the fields being changed.
   note.
 - **Add** (`AddAssetDialog`) uses the type's form: `GraphemeForm` (graphemes feature), `PhonemeForm`, `SyllableForm`,
   `SentenceForm`, `WordForm` (words feature). Words, syllables and sentences can carry an audio file, uploaded after
-  the item is created; if the upload fails the item stays and the dialog says so.
+  the item is created; if the upload fails the item stays and the dialog says so. A form awaits `onCreated` and reports
+  `onBusy`, so the dialog stays shut to closing, and the form to a second create, until the upload ends.
 - **Edit** (`EditAssetDialog`) loads the item from its own endpoint (phonemes from the language's phoneme list) and
   saves with `PATCH`.
 - **Delete** (`AssetActions`): a confirmation saying what is removed with it, then `DELETE`. A 409 `REFERENCED`

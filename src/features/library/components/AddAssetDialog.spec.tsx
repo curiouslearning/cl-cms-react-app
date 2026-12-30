@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
-import type { AssetType } from '@/shared/api'
+import type { AssetType, CmsApi } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 
 import { AddAssetDialog } from './AddAssetDialog'
@@ -16,6 +16,19 @@ function open(type: AssetType, { mock = createMockApi({ signedInAs: 'user' }), l
   const onClose = jest.fn()
   const view = renderForm((l) => <AddAssetDialog type={type} language={l} onAdded={onAdded} onClose={onClose} />, { mock, ...(language ? { language } : {}) })
   return { ...view, mock, onAdded, onClose }
+}
+/** Holds the next create of a type until the returned function is called. */
+function holdCreate(api: CmsApi, type: AssetType): () => void {
+  let answer = (): void => undefined
+  const held = new Promise<void>((resolve) => (answer = resolve))
+  const { graphemes, phonemes, syllables, words, sentences } = api
+  const target: { create: (input: never) => Promise<unknown> } = { grapheme: graphemes, phoneme: phonemes, syllable: syllables, word: words, sentence: sentences }[type]
+  const create = target.create
+  target.create = async (input) => {
+    await held
+    return create(input)
+  }
+  return () => answer()
 }
 const dialog = (name: string | RegExp) => screen.findByRole('dialog', { name })
 
@@ -87,6 +100,53 @@ describe('AddAssetDialog (spec 016, US4 scenarios 1 to 3, 8, 9)', () => {
     expect(mock.controls.db.syllables.some((s) => s.text === 'ki')).toBe(true)
     await userEvent.click(d.getByRole('button', { name: 'Done' }))
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it.each([
+    ['grapheme', 'Add a letter', 'Text', 'Create grapheme'],
+    ['phoneme', 'Add a phoneme', 'Label', 'Create phoneme'],
+    ['syllable', 'Add a syllable', 'Text', 'Create syllable'],
+    ['word', 'Add a word', 'Text', 'Create word'],
+    ['sentence', 'Add a sentence', 'Text', 'Create sentence'],
+  ] as const)('cannot be closed while a %s is created, then closes once (Git Issue 41)', async (type, title, field, button) => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const { onClose, onAdded } = open(type, { mock })
+    const d = within(await dialog(title))
+    await userEvent.type(await d.findByLabelText(field), 'zebra')
+    const answer = holdCreate(mock.api, type)
+    await userEvent.click(d.getByRole('button', { name: button }))
+    expect(d.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+    expect(d.getByRole('button', { name: 'Cancel' })).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(d.getByRole('button', { name: 'Cancel' }))
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).not.toHaveBeenCalled()
+    answer()
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    expect(onAdded).toHaveBeenCalledTimes(1)
+  })
+
+  it('stays busy while the audio is uploaded: not closed, and no second create (Git Issue 41)', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    const create = jest.spyOn(mock.api.syllables, 'create')
+    let answer = (): void => undefined
+    const upload = mock.api.syllables.uploadAudio
+    jest.spyOn(mock.api.syllables, 'uploadAudio').mockImplementation(async (...args) => {
+      await new Promise<void>((resolve) => (answer = resolve))
+      return upload(...args)
+    })
+    const { onClose } = open('syllable', { mock })
+    const d = within(await dialog('Add a syllable'))
+    await userEvent.type(await d.findByLabelText('Text'), 'ki')
+    await user().upload(d.getByLabelText('Audio file (optional)'), mp3())
+    await userEvent.click(d.getByRole('button', { name: 'Create syllable' }))
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1))
+    await userEvent.click(d.getByRole('button', { name: 'Create syllable' }))
+    await userEvent.click(d.getByRole('button', { name: 'Cancel' }))
+    await userEvent.keyboard('{Escape}')
+    expect(create).toHaveBeenCalledTimes(1)
+    expect(onClose).not.toHaveBeenCalled()
+    answer()
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
   })
 
   it("starts a word with the host's tags, says its note, and says where its audio is added later (Git Issue 41)", async () => {

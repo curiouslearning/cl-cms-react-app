@@ -41,6 +41,7 @@
 | A rule that a new item cannot meet | mock `worklist.spec.ts` "has no line where a new item cannot help…" | Pass |
 | The same need of two rules | mock `worklist.spec.ts` "says what the rules ask for…" | Pass |
 | A text too long for the rule | mock `worklist.spec.ts` "a text that is too long does not count…" and the four after it | Pass |
+| Closing while the item is created or its audio uploaded | `AddAssetDialog.spec.tsx` "cannot be closed while…", "stays busy while the audio…"; `WorklistPage.spec.tsx` "keeps the dialog open while…" | Pass |
 | Cancel gives focus back | `WorklistPage.spec.tsx` "keeps the dialog open with the reason…" | Pass |
 
 ## 5. Manual & Exploratory Checklist

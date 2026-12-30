@@ -243,7 +243,7 @@ describe('WorklistPage: add what is to be created (Git Issue 41, slice 3)', () =
     await dialog.findByLabelText('Text')
     return { ...view, mock, dialog }
   }
-  const create = async (dialog: ReturnType<typeof within>, text: string) => {
+  const createWord = async (dialog: ReturnType<typeof within>, text: string) => {
     await userEvent.type(dialog.getByLabelText('Text'), text)
     await userEvent.click(dialog.getByRole('button', { name: 'Create word' }))
   }
@@ -252,7 +252,7 @@ describe('WorklistPage: add what is to be created (Git Issue 41, slice 3)', () =
     const { dialog, router } = await renderShort()
     expect(dialog.getByLabelText('Tags')).toHaveValue('ftm')
     expect(dialog.getByText(/^Up to 10 words tagged “ftm”, for .+\.$/)).toBeInTheDocument()
-    await create(dialog, 'zebra')
+    await createWord(dialog, 'zebra')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(await rowOf(/^Up to 9 words tagged “ftm”/)).toBeInTheDocument()
     expect(within(await rowOf(/^zebra /)).getByRole('button', { name: 'Upload the recording of the word zebra' })).toBeInTheDocument()
@@ -266,18 +266,35 @@ describe('WorklistPage: add what is to be created (Git Issue 41, slice 3)', () =
   ])('keeps the dialog open with the reason when %s, and gives focus back on Cancel', async (_name, text, refusal, reason) => {
     const { dialog, mock } = await renderShort()
     if (refusal) jest.spyOn(mock.api.words, 'create').mockRejectedValueOnce(refusal)
-    await create(dialog, text)
+    await createWord(dialog, text)
     expect(await dialog.findByRole('alert')).toHaveTextContent(reason)
     expect(dialog.getByLabelText('Text')).toHaveValue(text)
     await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.getByRole('button', { name: ADD })).toHaveFocus())
   })
 
+  it('keeps the dialog open while the item is created, so a late answer cannot close another one', async () => {
+    const { dialog, mock } = await renderShort()
+    const create = mock.api.words.create
+    let answer = (): void => undefined
+    jest.spyOn(mock.api.words, 'create').mockImplementationOnce(async (input) => {
+      await new Promise<void>((resolve) => (answer = resolve))
+      return create(input)
+    })
+    await createWord(dialog, 'zebra')
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await userEvent.keyboard('{Escape}')
+    expect(dialog.getByLabelText('Text')).toHaveValue('zebra')
+    act(() => answer())
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await rowOf(/^zebra /)).toBeInTheDocument()
+  })
+
   it('says that the item can be recorded from the list when its audio was not saved', async () => {
     const { dialog, mock } = await renderShort()
     jest.spyOn(mock.api.words, 'uploadAudio').mockRejectedValueOnce(new ApiError('Server down', 500))
     await userEvent.upload(dialog.getByLabelText('Audio file (optional)'), new File(['id3'], 'a.mp3', { type: 'audio/mpeg' }))
-    await create(dialog, 'zebra')
+    await createWord(dialog, 'zebra')
     expect(await dialog.findByText('It is in the list now: upload its recording there.')).toBeInTheDocument()
     await userEvent.click(dialog.getByRole('button', { name: 'Done' }))
     expect(await rowOf(/^zebra /)).toBeInTheDocument()

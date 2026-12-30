@@ -19,13 +19,15 @@ export interface PhonemeFormProps {
   readonly editable: boolean
   readonly onSaved: (phoneme: Phoneme) => void
   /** `stillChosen` is false when another language was picked while the request ran. */
-  readonly onCreated?: (phoneme: Phoneme, stillChosen: boolean) => void
+  readonly onCreated?: (phoneme: Phoneme, stillChosen: boolean) => void | Promise<void>
+  /** A request started or ended; it lasts until what `onCreated` returns is settled. */
+  readonly onBusy?: (busy: boolean) => void
   readonly onClose?: () => void
   readonly extra?: ReactNode
 }
 
 /** A phoneme's label (required) and IPA (optional), for the library's dialogs (spec 016, FR-021). */
-export function PhonemeForm({ phoneme, language, editable, onSaved, onCreated, onClose, extra }: PhonemeFormProps) {
+export function PhonemeForm({ phoneme, language, editable, onSaved, onCreated, onBusy, onClose, extra }: PhonemeFormProps) {
   const api = useApi()
   const toast = useToast()
   const stillChosen = useStillChosen()
@@ -34,7 +36,7 @@ export function PhonemeForm({ phoneme, language, editable, onSaved, onCreated, o
   const [ipa, setIpa] = useState(phoneme?.ipa ?? '')
   const [labelError, setLabelError] = useState<string | null>(null)
   const [ipaError, setIpaError] = useState<string | null>(null)
-  const { busy, error, run } = useFormAction()
+  const { busy, error, run } = useFormAction(onBusy)
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -50,7 +52,7 @@ export function PhonemeForm({ phoneme, language, editable, onSaved, onCreated, o
       } else {
         const created = await api.phonemes.create({ languageCode: language.code, label: clean(label), ...(clean(ipa) === '' ? {} : { ipa: clean(ipa) }) })
         toast.show(`Phoneme "${created.label}" created`)
-        onCreated?.(created, stillChosen(language.code))
+        await onCreated?.(created, stillChosen(language.code))
       }
     })
   }

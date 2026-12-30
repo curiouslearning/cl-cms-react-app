@@ -583,8 +583,8 @@ A modal titled "Add a <noun>" (hidden description "Create a <noun> in <language>
 letter (`GraphemeForm`: "Text", "Notes", "Create grapheme"), phoneme ("Label", "Create phoneme"), syllable ("Text",
 "Create syllable"), word (`WordForm`: "Text", "Gloss", "Tags" with "Separate tags with commas.", segments builder,
 "Create word") or sentence ("Text", "Gloss", "Create sentence"); words, syllables and sentences can carry an audio
-file. A line "Language: <name> (<code>)" names the target. While a request runs the dialog cannot be closed (no close
-button, Escape and backdrop ignored). If the item was created but its audio failed: "The <noun> was created, but its
+file. A line "Language: <name> (<code>)" names the target. From the create to the end of the audio's upload the form says "Saving…" and the dialog cannot be closed (no close
+button; "Cancel" dimmed; Escape and backdrop ignored). If the item was created but its audio failed: "The <noun> was created, but its
 audio was not saved: <message>", "It is selected in the list: add the audio from its panel." and "Done". On success
 the new item is selected in the list.
 
