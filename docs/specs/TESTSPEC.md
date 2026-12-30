@@ -54,6 +54,7 @@ running Jest; section 3's table is written by `npm run specs:stamp` from the fil
 | `tabTo()` (`src/test/keyboard.ts`) | Press Tab until an element has focus; fails naming the focused element |
 | `fakeFetch` (`src/test/fakeFetch.ts`) | Records requests (method, path, query, JSON or multipart body, headers, credentials) and answers per route; unknown routes answer 404 |
 | `contractFixtures.ts`, `ftmSchemaWithSources.ts`, `languages.ts`, `names.ts` (`src/test/`) | Contract-shaped JSON and shared test data |
+| `installMicrophone()` (`src/test/microphone.ts`) | A microphone and a `MediaRecorder`, which jsdom lacks: allowed or refused, what it hears, unplugged, and how many are still in use |
 | `testGoogleSignIn` (`src/test/googleSignIn.ts`) | Stands in for Firebase's Google sign-in in HTTP-level tests |
 | `parseWorkflowYaml()` (`src/test/workflowYaml.ts`) | A strict reader for the block-YAML subset the workflows use; throws on anything else |
 | `createMockApi()` with `MockControls` (`src/shared/api/mock/createMockApi.ts`) | The mock CMS API, seeded, with failure controls (fail next call, offline, expire session, provider) |
@@ -556,7 +557,7 @@ references, versions). They test the mock, not the API.
 
 ## 15. Shared UI, hooks and helpers (R-46 and supporting) [auto]
 
-- `src/shared/ui/` (23 files, 132 blocks): `badge` 5, `button` 8, `card` 2, `confirm` 9 (a confirmation without a description says its title once; Git Issue #150), `content-text` 3, `dialog` 6 (a hidden description 1 px),
+- `src/shared/ui/` (24 files, 135 blocks): `audio-file-field` 3 (Git Issue #41: a refused file, the form's own problem, the name of the file it holds), `badge` 5, `button` 8, `card` 2, `confirm` 9 (a confirmation without a description says its title once; Git Issue #150), `content-text` 3, `dialog` 6 (a hidden description 1 px),
   `filter-bar` 7, `input` 4, `layout` 4 (hidden text 1 px by 1 px; Git Issue #150), `list-detail` 7, `load-failure` 6 ("Trying again…" while pending, focus kept on the page without scrolling, not inside a dialog or alert dialog), `local-time` 4, `media-file` 15 (Git Issue #39: a kept recording),
   `native-select` 2, `notice` 1, `page` 8, `section-card` 8, `status-chip` 6, `table` 6 (a cell as the row header; with a label, the scroll container a region in the tab order; the scroll container positioned, so hidden text stays in it, Git Issue #150), `textarea` 1, `toaster` 4,
   `unsaved-changes` 12 (leave guard, marked Back entry, spec 077; leaving after a save replaces the marked entry, a second Back while asking (jsdom only), Discard on the first entry, no browser prompt after Discard, Discard after a reload on the guard's entry and after Forward onto a leftover one), `usage-list` 4.
@@ -778,8 +779,10 @@ The page is also in `a11y.spec.tsx`, `focus.spec.tsx`, `navLabels.spec.tsx`, `pe
 | File (`src/features/worklist/`) | Blocks | Checks |
 |---|---|---|
 | `components/WorklistPage.spec.tsx` | 21 | The unrecorded items with their links; what is missing, who needs it and the sound whose draft waits, in the answer's order; a sound's label in the language's script with its IPA; the announced count, never that of the view before; the filters in the address; pages of 50 and a page past the end; nothing left, no match, a failed read, a game no longer switched on; another language clears the filters without a request for the old game; an upload takes the word off the list and focus goes to the heading, a letter stays for its other sound, a cancelled one changes nothing; after an upload the first page, also from the last row of the last page, and no second upload meanwhile; a list that cannot be read again; a failed attempt reads the list again; no upload for a contributor; what each game needs, a check that could not run, a game without a list, no game (R-63, R-11) |
-| `components/UploadRecordingDialog.spec.tsx` | 7 | The file and its note go to the item or the letter's sound; no file, another type or over 5 MB sends nothing; a failed upload keeps the file, the note and the focus and does not mark the file; no change and no closing while it uploads (R-63, R-60) |
+| `components/UploadRecordingDialog.spec.tsx` | 11 | The file and its note go to the item or the letter's sound; no file, another type or over 5 MB sends nothing; a failed upload keeps the file, the note and the focus and does not mark the file; no change and no closing while it uploads; a recording made there is sent with its note and kept after a failed upload, the last of a file and a recording is what is sent, nothing is while it records, and no new recording while it uploads (Git Issue #41, slice 2) (R-63, R-60) |
+| `components/RecordField.spec.tsx` | 11 | On the fake microphone: record, stop, listen, with focus on the one button and each change announced, the running time not; a new recording replaces the last when it is stopped; the stop near 5 MB; the microphone going away; nothing recorded; a refusal and another try; the microphone let go on stop, on leaving and when given after it; disabled; a browser that cannot record, or only MP4 (R-63) |
 | `model/worklistParams.spec.ts` | 3 | The view in the address, unknown values read as unset; the link to an item's panel (R-63) |
+| `model/recorder.spec.ts` | 4 | The format to record in, WebM or Ogg, none for MP4 only; a file the upload accepts; why the microphone was refused, in words (R-63) |
 
 The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`.
 
@@ -848,7 +851,7 @@ The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`.
 | R-60 | `AssetRecordings.spec.tsx`, `AssetAudio.spec.tsx`, `SoundsSection.spec.tsx` (§19, §20), `model/mediaDrafts.spec.ts`, `shared/ui/media-file.spec.tsx`, `LanguagesPage.spec.tsx` (a language with recordings is not deleted), `http/libraryDto.spec.ts`, `http/words.spec.ts` (the note), mock `library.spec.ts` |
 | R-61 | `AssetReviews.spec.tsx`, `AssetRecordings.spec.tsx`, `AssetFilterBar.spec.tsx`, `LibraryPage.spec.tsx`, `model/libraryParams.spec.ts` (§19), `http/library.spec.ts`, `http/libraryDto.spec.ts`, mock `library.spec.ts` |
 | R-62 | `ContentsTable.spec.tsx` (Launch for each role, a disabled Launch with its reason), `model/contentFlags.spec.ts` (both reasons) (§25), `launchUrl.spec.ts` (§13) |
-| R-63 | `WorklistPage.spec.tsx`, `UploadRecordingDialog.spec.tsx`, `model/worklistParams.spec.ts` (§31.5), `LibraryPage.spec.tsx` (the link), `http/library.spec.ts`, mock `worklist.spec.ts`, `contractFixtures.spec.ts` (`recordingWorklistJson`), `a11y.<role>.spec.tsx` |
+| R-63 | `WorklistPage.spec.tsx`, `UploadRecordingDialog.spec.tsx`, `RecordField.spec.tsx`, `model/worklistParams.spec.ts`, `model/recorder.spec.ts` (§31.5), `webImage.spec.ts` (the site may use the microphone), `LibraryPage.spec.tsx` (the link), `http/library.spec.ts`, mock `worklist.spec.ts`, `contractFixtures.spec.ts` (`recordingWorklistJson`), `a11y.<role>.spec.tsx` |
 | R-51 | `HomePage.spec.tsx`, `model/homeWords.spec.ts` (§31.1), `http/home.spec.ts`, mock `home.spec.ts`, `a11y.<role>.spec.tsx`, `SideNav.spec.tsx`, `breadcrumbs.spec.ts`, `signInLanding.spec.tsx` |
 
 ## 33. Engineering checks with no R-id [auto]

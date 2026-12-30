@@ -35,7 +35,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(175-workli
 - [X] T006 PRD: what of R-63 is built; fragment `41-prd.md`.
 - [X] T007 UISPEC: S40's dialog; fragment `41-uispec.md`.
 - [X] T008 DEVSPEC: 13.2, the shared field and the header; fragment `41-devspec.md`.
-- [ ] T009 TESTSPEC: the specs; fragment `41-testspec.md`.
+- [X] T009 TESTSPEC: the specs; fragment `41-testspec.md`.
 - [ ] T010 `CHANGELOG.md`.
 
 ## Phase 4: The checks

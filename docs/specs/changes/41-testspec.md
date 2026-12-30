@@ -1,0 +1,1 @@
+- George Dzavashvili — Recording in the browser (Git Issue #41, slice 2, `specs/175-worklist-recording`): section 31.5 adds `RecordField.spec.tsx` and `model/recorder.spec.ts` and the dialog's recording, section 15 the shared `audio-file-field.spec.tsx`, section 2.1 the fake microphone; 22 test blocks added, none removed.
