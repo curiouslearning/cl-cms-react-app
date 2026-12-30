@@ -59,6 +59,8 @@ describe('the mock audit log (Git Issue 171)', () => {
     expect((await latest())?.change?.access).toEqual({ before: reviewer(['sw', 'en', 'sw']), after: staff })
 
     await api.users.remove(email)
+    // Git Issue 200: the read names the person, removed or not; the stored entry does not.
+    expect((await latest())?.people).toEqual([{ userId: id, email }])
     expect((await latest())?.change).toMatchObject({ operation: 'DELETE /api/users/{email}', records: [id], status: 204, access: { before: staff, after: null } })
     await api.users.add({ email, note: '', role: 'user' })
     expect((await latest())?.change).toMatchObject({ records: [id], access: { before: null, after: staff } })

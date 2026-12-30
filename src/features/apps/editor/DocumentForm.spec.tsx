@@ -17,6 +17,10 @@ import { CmsOptionsProvider } from './cmsOptions'
 import { DocumentForm, type ProblemSnapshot } from './DocumentForm'
 import { createFormValidator } from './schemaTools'
 
+// Every test here renders a whole FTM document. On a loaded machine one that takes 0.4 s alone has taken 15.8 s,
+// past the 15 s of jest.config.js (Git Issue #199).
+jest.setTimeout(60_000)
+
 const schema: JsonObject = ftmContentSchema
 type Doc = typeof ftmEnglishStarter
 
