@@ -536,6 +536,23 @@ describe('AssignmentPage: an item that changed since its last review (Git Issue 
     expect(send).toHaveBeenCalledTimes(3)
   })
 
+  it('leaves nothing to save of an answer cleared as the item changed once more, so the rest can be saved', async () => {
+    const { mock } = await open({ before: answered(1) })
+    await userEvent.click((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' }))
+    await userEvent.click(items().getByRole('button', { name: /^b/ }))
+    await screen.findByRole('heading', { level: 3, name: 'b' })
+    await mock.api.graphemes.update(seedIds.grapheme('a'), { text: 'ả' })
+    await userEvent.click(items().getByRole('button', { name: /^ạ/ }))
+    expect(await screen.findByText('This item changed after you answered it, so your answer was cleared: look at it and answer again.')).toBeInTheDocument()
+    const text = await checkOf(/letter/)
+    expect(text.getByRole('radio', { name: 'Yes' })).not.toBeChecked()
+    expect(text.getByLabelText('Comment (optional)')).toHaveValue('Clear')
+    expect(items().getByRole('button', { name: /^ả/ })).toHaveTextContent('Part done')
+    await userEvent.click((await checkOf(/Is the recording/)).getByRole('radio', { name: 'Yes' }))
+    await save()
+    expect(await screen.findByRole('heading', { level: 3, name: 'b' })).toBeInTheDocument()
+  })
+
   it('has nothing to save once a comment typed on such a check is taken out again', async () => {
     await open({ before: answered(1) })
     const comment = (await checkOf(/letter/)).getByLabelText('Comment (optional)')

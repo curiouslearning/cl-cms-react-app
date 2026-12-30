@@ -30,3 +30,10 @@
 - [X] T013 An answer not saved is cleared, and the item says so, when what it was about changed while another item was open
   (older than this slice): `ItemPanel.tsx`, `answers.ts`.
 - [X] T014 The contract snapshot and the living documents after T010 to T013; `CHANGELOG.md` unchanged.
+
+## After the second review
+
+- [X] T015 Fix T013: a cleared answer on a check that is asked again leaves nothing to save when its comment is the stored one,
+  so the item's other answers can be saved: `ItemPanel.tsx`.
+- [ ] T016 Fix T003: the last toast says how many items are still marked changed: `AssignmentPage.tsx`, `assignmentWords.ts`;
+  UISPEC S43, DEVSPEC 13.3 and TESTSPEC 31.7.
