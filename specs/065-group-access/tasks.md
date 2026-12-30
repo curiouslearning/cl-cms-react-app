@@ -125,6 +125,8 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
 
 - [X] T031 Merge `develop` (#41) and take the contract snapshot again from the API branch: the `groups` tests are now TESTSPEC 31.6.
 
+- [X] T032 The full `npm run verify` on `a98cd04`: all pass; the results are in `test-plan.md` and `docs/specs/changes/65-testspec-7.md`
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T013 last. Nothing runs in parallel: the page's
