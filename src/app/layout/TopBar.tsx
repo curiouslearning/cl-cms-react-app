@@ -3,6 +3,7 @@ import Box from '@mui/material/Box'
 import Breadcrumbs from '@mui/material/Breadcrumbs'
 import IconButton from '@mui/material/IconButton'
 
+import { useCurrentUser } from '@/features/auth'
 import { LanguageSelector } from '@/features/current-language'
 import { useLocation } from 'react-router'
 
@@ -20,7 +21,7 @@ const OWN_PICKER_PAGES = ['/library', '/ui-text'] as const
  */
 export function TopBar({ onMenuClick, menuOpen }: { readonly onMenuClick: () => void; readonly menuOpen: boolean }) {
   const { pathname } = useLocation()
-  const crumbs = breadcrumbFor(pathname)
+  const crumbs = breadcrumbFor(pathname, useCurrentUser())
   const hasOwnPicker = OWN_PICKER_PAGES.some((page) => pathname === page || pathname.startsWith(`${page}/`))
   return (
     <Box

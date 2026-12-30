@@ -6,7 +6,7 @@
 
 - [X] T001 [US1] The permission (FR-001, FR-003): the contract snapshot, `types.ts`, `http/dto.ts`, `sessionInfo.ts`, the
   mock's session and its review assignments; tests beside them.
-- [ ] T002 [US1] The menu, the pages, the breadcrumb and the download hint (FR-002): `permissions.ts`, `routes.tsx`,
+- [X] T002 [US1] The menu, the pages, the breadcrumb and the download hint (FR-002): `permissions.ts`, `routes.tsx`,
   `RequireReviewAssignments.tsx`, `breadcrumbs.ts`, `prefetch.ts`; tests beside them and `reviewAssignments.off.spec.tsx`.
 
 ## Phase 2: Living documents (fragments in `docs/specs/changes/`)

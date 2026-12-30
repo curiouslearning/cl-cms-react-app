@@ -61,7 +61,7 @@ describe('SideNav (spec 015, US2 scenarios 1 to 4)', () => {
     await shell(role)
     await userEvent.click(nav().getByRole('button', { name: 'Advanced' }))
     const shown = nav().getAllByRole('link').map((a) => a.textContent)
-    expect(shown.sort()).toEqual(navItemsFor(role).map((item) => item.label).sort())
+    expect(shown.sort()).toEqual(navItemsFor({ role, canUseReviewAssignments: true }).map((item) => item.label).sort())
   })
 
   it.each(['admin', 'user', 'contributor'] as const)('gives every link a decorative icon, none a blank space, signed in as %s (Git Issue 150, US5)', async (role) => {
