@@ -133,7 +133,8 @@ Notes on what is partly built in the web app, as found while writing these specs
   a change touched, not their values before and after, as the API keeps none, except one: an entry of a change to a
   person's role or review languages, or of their being added or removed, shows the role and languages they had and have
   (Git Issue #178; it works with an API without that part, whose entries hold none). An entry that names a person also
-  shows their email beside the id (Git Issue #200). Not built: a record's history on its own
+  shows their email in its panel, in a "Person" fact ("People" when there are several), while the id stays under
+  "Records" (Git Issue #200). Not built: a record's history on its own
   page (the API's `record` filter), and export; how long entries are kept is open. Also not built: an address of one
   entry. No route reads one entry, so a link to an entry names its page of the log too, and stops finding the entry once
   new entries have moved it to a later page; the page then says so. The API's part releases first.

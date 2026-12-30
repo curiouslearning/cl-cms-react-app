@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Small fixes from the 30 December release review** (Git Issue #200): closing "Upload a recording" asks before it
   discards a recording made there and not uploaded; a library item's edit dialog does not close while it saves; the audit
-  log shows the email of a person an entry names, beside their id (needs the API's part, released first).
+  log's entry detail shows the email of a person the entry names in a "Person" fact (needs the API's part, released first).
 
 ### Added
 
