@@ -200,8 +200,10 @@ export function mockReviewAssignments(rt: MockRuntime): ReviewAssignmentsApi {
         return { ...view(record), items: byItem(record).flatMap((checks) => itemView(record, checks)) }
       }),
 
-    update: (id, { title, dueOn, reviewerId, cancelled: cancel }) =>
+    update: (id, change) =>
       rt.call('editor', () => {
+        const { title, dueOn, reviewerId, cancelled: cancel } = change
+        if (Object.values(change).every((value) => value === undefined)) throw badRequest('Nothing to change')
         const record = find(id)
         checkTitle(title)
         if (title !== undefined && title.trim() === '') throw invalid('title', 'Too small: expected string to have >=1 characters')

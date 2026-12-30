@@ -106,6 +106,7 @@ describe('mock review assignments (Git Issue 62, API DEVSPEC 44)', () => {
     controls.signInAs('admin')
     await expect(skip()).rejects.toMatchObject({ status: 403 })
     await expect(api.reviewAssignments.update(assignment.id, { title: ' Mine ', reviewerId: ADMIN })).resolves.toMatchObject({ title: 'Mine', reviewer: { id: ADMIN } })
+    await expect(api.reviewAssignments.update(assignment.id, {})).rejects.toMatchObject({ status: 400, message: 'Nothing to change' })
     await expect(skip()).resolves.toMatchObject({ progress: { done: 1 } })
     await expect(api.reviewAssignments.update(assignment.id, { cancelled: true })).resolves.toMatchObject({ state: 'cancelled' })
     await expect(skip()).rejects.toMatchObject({ status: 409, code: 'CONFLICT' })
