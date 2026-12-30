@@ -12,13 +12,15 @@ export interface ItemListProps {
   readonly lang: string
   /** The shown item's id. */
   readonly current: string
+  /** Its answers are being sent, so no other item is opened. */
+  readonly locked: boolean
   /** The item has answers that are not saved. */
   readonly isWritten: (item: ReviewAssignmentItem) => boolean
   readonly onChoose: (assetId: string) => void
 }
 
 /** Git Issue 62 (US2): an assignment's items with what is left to do; it scrolls by itself, so the item stays in view. */
-export function ItemList({ items, lang, current, isWritten, onChoose }: ItemListProps) {
+export function ItemList({ items, lang, current, locked, isWritten, onChoose }: ItemListProps) {
   return (
     <Box component="nav" aria-label="Items" sx={(theme) => ({ ...panelSx, p: 1, maxHeight: '70vh', overflowY: 'auto', [theme.breakpoints.down('md')]: { maxHeight: 220 } })}>
       <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 0.25 }}>
@@ -26,7 +28,8 @@ export function ItemList({ items, lang, current, isWritten, onChoose }: ItemList
           <li key={item.assetId}>
             <ButtonBase
               aria-current={item.assetId === current ? 'true' : undefined}
-              onClick={() => onChoose(item.assetId)}
+              aria-disabled={locked || undefined}
+              onClick={() => locked || onChoose(item.assetId)}
               sx={{
                 width: '100%',
                 display: 'flex',

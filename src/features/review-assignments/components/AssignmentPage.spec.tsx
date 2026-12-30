@@ -234,6 +234,19 @@ describe('AssignmentPage: while an answer is saved (Git Issue 62, US2)', () => {
     await userEvent.type(comment, ' letter')
     expect(comment).toHaveValue('Rare letter')
   })
+
+  it('opens no other item meanwhile, so the answer is sent once and its refusal is seen', async () => {
+    const { request, answer } = await saving()
+    const other = items().getByRole('button', { name: /^a/ })
+    expect(other).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(other)
+    expect(screen.getByRole('heading', { level: 3, name: 'b' })).toBeInTheDocument()
+    request.reject(new ApiError('Boom', 500))
+    expect(await screen.findByText("Couldn't save the answer: Boom")).toBeInTheDocument()
+    expect(answer).toHaveBeenCalledTimes(1)
+    await userEvent.click(other)
+    expect(await screen.findByRole('heading', { level: 3, name: 'a' })).toBeInTheDocument()
+  })
 })
 
 describe('AssignmentPage: reading and changing (Git Issue 62, US3 and US4)', () => {

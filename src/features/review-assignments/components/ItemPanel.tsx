@@ -41,6 +41,9 @@ export interface ItemPanelProps {
   readonly answering: boolean
   readonly drafts: AnswerDrafts
   readonly onDraft: (checkId: string, draft: AnswerDraft | null) => void
+  readonly saving: boolean
+  /** Its answers are being sent, or no longer. */
+  readonly onSaving: (saving: boolean) => void
   /** True once, for an item opened by "Save and next". */
   readonly takeFocus: () => boolean
   /** One answer is stored: the assignment as it is now, and the check. */
@@ -92,6 +95,8 @@ function Checks({
   answering,
   drafts,
   onDraft,
+  saving,
+  onSaving,
   onAnswered,
   onDone,
   reload,
@@ -106,7 +111,6 @@ function Checks({
   const api = useApi()
   const [problems, setProblems] = useState<Readonly<Record<string, string>>>({})
   const [refused, setRefused] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
   const running = useRef(false)
   const form = useRef<HTMLFormElement>(null)
   useEffect(() => {
@@ -148,7 +152,7 @@ function Checks({
     setProblems(wrong)
     if (Object.keys(wrong).length > 0) return
     running.current = true
-    setSaving(true)
+    onSaving(true)
     const left = detail.checks.filter((check) => isChanged(check, drafts))
     let sent = 0
     try {
@@ -173,7 +177,7 @@ function Checks({
       }
     } finally {
       running.current = false
-      setSaving(false)
+      onSaving(false)
     }
   }
 

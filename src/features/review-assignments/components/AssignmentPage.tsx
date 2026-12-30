@@ -128,6 +128,8 @@ function AssignmentView({
   // The first item with work left, until one is chosen.
   const [chosen, setChosen] = useState<string | null>(null)
   const current = items.find((i) => i.assetId === chosen) ?? items.find((i) => itemText(i) === 'To do') ?? items[0]
+  /** The shown item's answers are being sent: it stays until they are stored or refused. */
+  const [saving, setSaving] = useState(false)
   /** The heading of an item opened by "Save and next" takes the focus; one chosen from the list leaves it there. */
   const takeFocus = useRef(false)
 
@@ -177,7 +179,7 @@ function AssignmentView({
             [theme.breakpoints.down('md')]: { gridTemplateColumns: 'minmax(0, 1fr)' },
           })}
         >
-          <ItemList items={items} lang={language} current={current.assetId} isWritten={(item) => answering && written(item.checks)} onChoose={setChosen} />
+          <ItemList items={items} lang={language} current={current.assetId} locked={saving} isWritten={(item) => answering && written(item.checks)} onChoose={setChosen} />
           <ItemPanel
             key={current.assetId}
             assignmentId={assignment.id}
@@ -193,9 +195,13 @@ function AssignmentView({
               takeFocus.current = false
               return wanted
             }}
+            saving={saving}
+            onSaving={(sending) => {
+              // Named from here on, so it stays also when an answer leaves another item as the first with work left.
+              if (sending) setChosen(current.assetId)
+              setSaving(sending)
+            }}
             onAnswered={(saved, check) => {
-              // Stay on the item while its other answers are sent, also when this was the last open one.
-              setChosen(current.assetId)
               onChanged((now) => ({
                 ...now,
                 ...saved,

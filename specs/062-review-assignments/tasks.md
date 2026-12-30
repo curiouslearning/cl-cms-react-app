@@ -55,7 +55,7 @@ One High, six Medium and eight Low findings on the web half. Paths are under `sr
   save makes the page read only. Tests: `AssignmentPage.spec.tsx`. (FR-007)
 - [X] T015 (Medium 1) Nothing can be typed or chosen in the questions while they are saved, so no typing is lost. Tests:
   `AssignmentPage.spec.tsx`.
-- [ ] T016 (Medium 2) No other item is opened while one is saved. Tests: `AssignmentPage.spec.tsx`.
+- [X] T016 (Medium 2) No other item is opened while one is saved. Tests: `AssignmentPage.spec.tsx`.
 - [ ] T017 (Medium 3) A check that takes no answer any more doesn't stop the item's other checks: it is neither asked for nor
   sent, and a comment not saved is shown. Tests: `AssignmentPage.spec.tsx`. (US2 AC5)
 - [ ] T018 (Medium 4) The item list is one tab stop with arrow keys, and scrolls to the item shown. Tests: `ItemList.spec.tsx`.
