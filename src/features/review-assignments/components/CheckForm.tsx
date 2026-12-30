@@ -19,6 +19,8 @@ const MAX_COMMENT = 500
 export interface CheckFormProps {
   readonly question: string
   readonly answer: AnswerDraft
+  /** It is being sent, so it can't be changed: what is typed now would be lost. The fields stay, and with them the focus. */
+  readonly saving: boolean
   /** The answers that can be given; the others stay visible, disabled. */
   readonly verdicts: readonly (typeof REVIEW_VERDICTS)[number][]
   readonly problem: string | null
@@ -28,7 +30,7 @@ export interface CheckFormProps {
 }
 
 /** Git Issue 62 (US2): one question with Yes, Problem and "I can't check this", and its comment. */
-export function CheckForm({ question, answer, verdicts, problem, onChange, children }: CheckFormProps) {
+export function CheckForm({ question, answer, saving, verdicts, problem, onChange, children }: CheckFormProps) {
   const id = useId()
   const needsComment = answer.verdict === 'problem' || answer.verdict === 'skipped'
   const aboutComment = problem !== null && answer.verdict !== null
@@ -45,7 +47,8 @@ export function CheckForm({ question, answer, verdicts, problem, onChange, child
         value={answer.verdict ?? ''}
         aria-describedby={problem !== null && !aboutComment ? `${id}-problem` : undefined}
         data-invalid={problem !== null && !aboutComment ? 'true' : undefined}
-        onChange={(e) => onChange({ ...answer, verdict: REVIEW_VERDICTS.find((v) => v === e.target.value) ?? null })}
+        aria-readonly={saving || undefined}
+        onChange={(e) => saving || onChange({ ...answer, verdict: REVIEW_VERDICTS.find((v) => v === e.target.value) ?? null })}
       >
         {REVIEW_VERDICTS.map((verdict) => (
           <FormControlLabel key={verdict} value={verdict} disabled={!verdicts.includes(verdict)} control={<Radio size="small" />} label={VERDICT_LABELS[verdict]} />
@@ -60,6 +63,7 @@ export function CheckForm({ question, answer, verdicts, problem, onChange, child
           rows={2}
           maxLength={MAX_COMMENT}
           value={answer.comment}
+          readOnly={saving}
           aria-required={needsComment || undefined}
           aria-invalid={aboutComment || undefined}
           aria-describedby={aboutComment ? `${id}-problem` : undefined}

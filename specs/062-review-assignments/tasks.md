@@ -53,7 +53,7 @@ One High, six Medium and eight Low findings on the web half. Paths are under `sr
   Tests: `form-dialog.spec.tsx`, `titled-panel.spec.tsx`, `ManifestsPage.spec.tsx`.
 - [X] T014 (Medium 6) The focus goes to the assignment's `h2` after it was cancelled, after it was made, and when a refused
   save makes the page read only. Tests: `AssignmentPage.spec.tsx`. (FR-007)
-- [ ] T015 (Medium 1) Nothing can be typed or chosen in the questions while they are saved, so no typing is lost. Tests:
+- [X] T015 (Medium 1) Nothing can be typed or chosen in the questions while they are saved, so no typing is lost. Tests:
   `AssignmentPage.spec.tsx`.
 - [ ] T016 (Medium 2) No other item is opened while one is saved. Tests: `AssignmentPage.spec.tsx`.
 - [ ] T017 (Medium 3) A check that takes no answer any more doesn't stop the item's other checks: it is neither asked for nor

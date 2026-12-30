@@ -233,6 +233,7 @@ function Checks({
           key={check.id}
           question={questionOf(check, detail)}
           answer={answerOf(check, drafts)}
+          saving={saving}
           verdicts={verdictsFor(check, isThere(check))}
           problem={problems[check.id] ?? null}
           onChange={(answer) => {

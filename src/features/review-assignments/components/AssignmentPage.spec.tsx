@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
-import { ApiError } from '@/shared/api'
+import { ApiError, type ReviewAssignment } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { SEED_NOW, seedIds } from '@/shared/api/mock/seed'
 import { UnsavedChangesProvider } from '@/shared/ui/unsaved-changes'
@@ -16,6 +16,17 @@ const GUARDED = [{ path: '/review-assignments/:id', element: <UnsavedChangesProv
 const ADMIN = '00000000-0000-4000-8000-000000000001'
 const EDITOR = '00000000-0000-4000-8000-000000000003'
 const audio = () => new File([new Uint8Array([1, 2, 3])], 'a.mp3', { type: 'audio/mpeg' })
+
+/** A promise the test settles itself, to act while a request is on its way. */
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (reason: Error) => void
+  const promise = new Promise<T>((done, fail) => {
+    resolve = done
+    reject = fail
+  })
+  return { promise, resolve, reject }
+}
 
 /** The editor's assignment of the letters a (with a recording) and b, opened as `role`. */
 async function open({
@@ -192,6 +203,36 @@ describe('AssignmentPage: answers not saved (Git Issue 62, US2)', () => {
     await screen.findByRole('heading', { level: 3, name: 'b' })
     await userEvent.click(all())
     await waitFor(() => expect(router.state.location.pathname).toBe('/review-assignments'))
+  })
+})
+
+describe('AssignmentPage: while an answer is saved (Git Issue 62, US2)', () => {
+  /** Opens "b", answers Problem with a comment, and submits; the request is the test's to settle. */
+  async function saving() {
+    const view = await open()
+    await userEvent.click(items().getByRole('button', { name: /^b/ }))
+    const text = await checkOf(/letter/)
+    await userEvent.click(text.getByRole('radio', { name: 'Problem' }))
+    await userEvent.type(text.getByLabelText('Comment'), 'Rare')
+    const request = deferred<ReviewAssignment>()
+    const answer = jest.spyOn(view.mock.api.reviewAssignments, 'answer').mockReturnValueOnce(request.promise)
+    await save()
+    expect(screen.getByRole('button', { name: 'Saving…' })).toBeInTheDocument()
+    return { ...view, text, request, answer }
+  }
+
+  it('takes no typing and no other answer, so nothing written is lost', async () => {
+    const { text, request } = await saving()
+    const comment = text.getByLabelText('Comment')
+    expect(comment).toHaveAttribute('readonly')
+    await userEvent.type(comment, ' letter')
+    await userEvent.click(text.getByRole('radio', { name: 'Yes' }))
+    expect(text.getByRole('radio', { name: 'Problem' })).toBeChecked()
+    expect(comment).toHaveValue('Rare')
+    request.reject(new ApiError('Boom', 500))
+    expect(await screen.findByText("Couldn't save the answer: Boom")).toBeInTheDocument()
+    await userEvent.type(comment, ' letter')
+    expect(comment).toHaveValue('Rare letter')
   })
 })
 
