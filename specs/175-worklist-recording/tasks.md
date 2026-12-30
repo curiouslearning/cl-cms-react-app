@@ -26,7 +26,7 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(175-workli
 **Independent test**: `npx jest src/features/worklist`.
 
 - [X] T003 [US2] `model/recorder.ts`: the format to record in and the words for each reason. Tests: `recorder.spec.ts`.
-- [ ] T004 [US1] [US2] `useRecorder.ts` and `RecordField.tsx`: record, stop, listen, record again, the limit, the reasons,
+- [X] T004 [US1] [US2] `useRecorder.ts` and `RecordField.tsx`: record, stop, listen, record again, the limit, the reasons,
   letting the microphone go. Tests: `RecordField.spec.tsx`, with the fake microphone `src/test/microphone.ts`.
 - [ ] T005 [US1] The dialog sends a file or a recording. Tests: `UploadRecordingDialog.spec.tsx`.
 
