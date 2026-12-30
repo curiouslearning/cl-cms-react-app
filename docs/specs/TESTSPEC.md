@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.49 (Git Issue #183) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.33 · DEVSPEC v0.47 · UISPEC v0.40
+**Status:** v0.50 (Git Issue #65) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.34 · DEVSPEC v0.48 · UISPEC v0.41
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,19 +102,19 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 142 | 1621 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 147 | 1667 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 26 | 224 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 101 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 31 | 355 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 32 | 360 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 32 | 427 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 33 | 436 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 132 |
-| Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
+| Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 10 | 44 |
 | Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **293** | **3066** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 196 |
+| **Total** | | **301** | **3129** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 200 |
 
 Checks outside Jest:
 
@@ -218,6 +218,8 @@ and concurrency above (section 12).
   (constitution). These are written by hand and not checked by any test.
 
 ## 7. Current pass count
+
+**Gates on the Groups page, slice 1 (Git Issue #65, `specs/065-group-access`), in the gate container, 2026-12-30.** `node:22-bookworm-slim`, `git` installed, a fresh `node_modules`. `CI=true npm run verify` on `5c48e40` (with `develop` merged up to #41, after the fixes of both reviews) passed from end to end: lint, typecheck, 301 of 301 suites, 7053 of 7053 tests, coverage 94.87% statements, 88.2% branches, 97.06% functions, 96.5% lines, the build, and the size step (89 chunks, no cycles; initial JS 139.38 kB gzip, budget 150 kB). The commit after it changes documents only.
 
 **Gates on the role sent with every change of a user (Git Issue #183, `specs/183-expected-role`), after the independent review, in the gate container, 2026-12-30.** `node:22-bookworm-slim`, `git` installed, a fresh `node_modules`, on `000db12` (with `develop` merged in): `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size) and `npm run specs:check`, all passing: 289 suites and 6756 tests; coverage (floor 80%) statements 94.69%, branches 87.81%, functions 96.98%, lines 96.35%; initial JS 139.12 kB gzip (budget 150 kB). The branch adds no block and removes 1.
 
@@ -1001,3 +1003,7 @@ of these checks has a matching R-id.
 - 2026-12-30 — George Dzavashvili — Recording worklist after the second review (Git Issue #41): section 14 counts and names the mock's added block.
 - 2026-12-30 — George Dzavashvili — A change of a user says which role the page showed (Git Issue #183): section 13 counts one block fewer in `http/users.spec.ts`, whose case of an empty change can no longer be written.
 - 2026-12-30 — George Dzavashvili — Section 7 has the full run of the branch `183-expected-role` (Git Issue #183).
+- 2026-12-30 — George Dzavashvili — Groups (Git Issue #65, slice 1): new section 31.6 for the `groups` feature, the HTTP and mock rows, the refused manifest delete, three more addresses in the accessibility sweep and the trace of R-64.
+- 2026-12-30 — George Dzavashvili — The three tests of a manifest's purpose, state and author in words move from the manifests feature to `shared/lib/manifestLabels.spec.ts` (Git Issue #65).
+- 2026-12-30 — George Dzavashvili — Section 7 has the gates' results for the Groups page, slice 1 (Git Issue #65).
+- 2026-12-30 — George Dzavashvili — The tests added after the review of the Groups page: sections 14 and 31.6 (Git Issue #65).

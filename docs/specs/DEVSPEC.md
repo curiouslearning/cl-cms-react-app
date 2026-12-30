@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.47 (Git Issue #183) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.33 (R-01…R-51) · UISPEC v0.40 · TESTSPEC v0.49
+**Status:** v0.48 (Git Issue #65) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.34 (R-01…R-51) · UISPEC v0.41 · TESTSPEC v0.50
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -1593,3 +1593,6 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-30 — George Dzavashvili — Section 13.2 after the reviews (Git Issue #41): the count's status region, the first page after an upload, a failed attempt, and what the mock checks; the contract snapshot is the API branch's at `71ddfb97`.
 - 2026-12-30 — George Dzavashvili — Section 13.2 after the second review (Git Issue #41): the mock needs a recording only for a blocking `audioRequired` validation.
 - 2026-12-30 — George Dzavashvili — A change of a user says which role the page showed (Git Issue #183, `specs/183-expected-role`): section 23 says that the client's type requires `expectedRole`.
+- 2026-12-30 — George Dzavashvili — Groups (Git Issue #65, slice 1): the `/groups` routes and menu item, the `groups` namespace, new section 7.6 on the feature and its mock, and the contract snapshot from the API branch.
+- 2026-12-30 — George Dzavashvili — The words and the panel style that the Manifests and Groups pages share are in `src/shared` (Git Issue #65): sections 3 and 7.6.
+- 2026-12-30 — George Dzavashvili — Section 8.1 lists the 27 namespaces, and section 7.6 says when a group is loaded again and how the mock answers a closed group and a wrong id, after the review (Git Issue #65).

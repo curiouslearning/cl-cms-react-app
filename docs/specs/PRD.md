@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.33 (Git Issue #41) · **Last updated:** 2026-12-30
-**Trace targets:** DEVSPEC v0.46 · UISPEC v0.40 · TESTSPEC v0.48
+**Status:** v0.34 (Git Issue #65) · **Last updated:** 2026-12-30
+**Trace targets:** DEVSPEC v0.48 · UISPEC v0.41 · TESTSPEC v0.50
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -251,3 +251,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-30 — George Dzavashvili — Review status of library items and recordings, the web part (Git Issue #40, `specs/040-asset-review-status`): new row R-61 with what the web shows of review states and what is not built.
 - 2026-12-30 — George Dzavashvili — Recording worklist, the web half of Git Issue #41 (`specs/041-recording-worklist`): R-63 delivered by the new `worklist` feature, with what is left to slice 2.
 - 2026-12-30 — George Dzavashvili — R-63 after the reviews (Git Issue #41): a game whose requirements are met needs no recording.
+- 2026-12-30 — George Dzavashvili — R-64 (groups, Git Issue #65, slice 1) delivered by the new `groups` feature, with `manifests` naming the groups that keep a manifest from being deleted, and what is not built (nothing reaches phones until slice 2).

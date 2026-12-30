@@ -1,1 +1,0 @@
-- George Dzavashvili — R-64 (groups, Git Issue #65, slice 1) delivered by the new `groups` feature, with `manifests` naming the groups that keep a manifest from being deleted, and what is not built (nothing reaches phones until slice 2).

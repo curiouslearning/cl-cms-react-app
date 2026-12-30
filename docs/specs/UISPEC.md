@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.40 (Git Issue #41) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.33 (R-01 to R-51) · DEVSPEC v0.46 · TESTSPEC v0.48
+**Status:** v0.41 (Git Issue #65) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.34 (R-01 to R-51) · DEVSPEC v0.48 · TESTSPEC v0.50
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -2068,3 +2068,6 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-30 — George Dzavashvili — Recording worklist, the web half of Git Issue #41 (`specs/041-recording-worklist`): new screen S40 with its games, filters, list, upload dialog, states and what is not built, its link in S10's header, its route outside the menu, the picker in its header, focus after an upload, its wording and its rows in the visibility matrix.
 - 2026-12-30 — George Dzavashvili — S40 after the reviews (Git Issue #41): "Still needs" for each game, the announced count, a waiting recording per sound, a sound's label with its IPA, the upload's status and what follows a saved or a failed one, a game of another language in a link; 7.2 says contributors have no upload cards on S26.
 - 2026-12-30 — George Dzavashvili — S40 after the second review (Git Issue #41): "Up to 15 more", the upload's status is there from the start, and the note is read-only while a recording uploads.
+- 2026-12-30 — George Dzavashvili — Groups (Git Issue #65, slice 1): new screen S41 with its note that groups do not reach phones yet, Groups in the Release group of the menu, the groups S37 names when it refuses a delete, the kind of record "Groups" on S38, and the visibility tables.
+- 2026-12-30 — George Dzavashvili — The table of where the words are has `shared/lib/manifestLabels.ts` for S36, S37 and S41 (Git Issue #65).
+- 2026-12-30 — George Dzavashvili — S41 after the review: what was typed stays when someone else changed the group, also when it can't be loaded again, nothing closes a dialog that saves, where focus goes, and how a manifest leaves a closed group before it is deleted, which S37 says too (Git Issue #65).
