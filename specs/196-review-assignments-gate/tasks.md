@@ -18,4 +18,4 @@
 
 ## Phase 3: Delivery
 
-- [ ] T007 `test-plan.md`.
+- [X] T007 `test-plan.md`.
