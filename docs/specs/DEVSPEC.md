@@ -441,6 +441,7 @@ DEVSPEC section 43.
   through it; `NewGroupDialog` creates by itself, as no group is shown yet.
 - `model/groupCode.ts` checks a code before it is sent (the API's rule); `model/groupWords.ts` holds the search, what the
   number of languages means and `givableManifests` (no language manifest, none already listed).
+- A group just made takes the focus on its heading once it is loaded (`takeFocus`, true once); one chosen from the list does not.
 - After "Take away", a close or a reopen, the button used is gone and focus moves to the one that takes its place.
 - `features/manifests/model/listingGroups.ts` reads the groups of a refused manifest delete (409 `MANIFEST_IN_GROUPS`,
   `details.groups`), which the manifest's panel shows as links.

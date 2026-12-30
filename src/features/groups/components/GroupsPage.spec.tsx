@@ -101,7 +101,12 @@ describe('GroupsPage: a new group (Git Issue 65, US1)', () => {
     expect(router.state.location.pathname).toBe(`/groups/${made?.id ?? ''}`)
     await waitFor(async () => expect(await rows()).toHaveLength(3))
     expect(await screen.findByText('Group created')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'New group' })).toHaveFocus()
+    expect(screen.getByRole('heading', { level: 2, name: 'Arm A' })).toHaveFocus()
+    // Only the group just made: one chosen from the list leaves the focus where it was.
+    await userEvent.click(screen.getByRole('link', { name: /Pilot schools, north/ }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Pilot schools, north' })).not.toHaveFocus()
+    await userEvent.click(screen.getByRole('link', { name: /Arm A/ }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Arm A' })).not.toHaveFocus()
   })
 
   it('stays open while the group is made, whatever asks it to close, and can be closed again after a refusal', async () => {

@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Link } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
@@ -27,13 +27,25 @@ const CHANGED_NOT_LOADED = "Someone else changed this group, but it couldn't be 
 const BUSY = 'Another change is still being saved. Try again when it is done.'
 
 /** The right panel: a region named by its `h2`, the group's name ("Group" while there is none), and the way back. */
-function Panel({ title, chip, actions, children }: { readonly title: string; readonly chip?: ReactNode; readonly actions?: ReactNode; readonly children: ReactNode }) {
+function Panel({
+  title,
+  headingRef,
+  chip,
+  actions,
+  children,
+}: {
+  readonly title: string
+  readonly headingRef?: Ref<HTMLHeadingElement>
+  readonly chip?: ReactNode
+  readonly actions?: ReactNode
+  readonly children: ReactNode
+}) {
   const headingId = useId()
   return (
     <Box component="section" aria-labelledby={headingId} sx={{ ...panelSx, p: 2.5, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 1.5 }}>
         <Box sx={{ flex: '1 1 260px', minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-          <Typography component="h2" variant="h2" id={headingId} sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+          <Typography component="h2" variant="h2" id={headingId} ref={headingRef} tabIndex={-1} sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
             {title}
           </Typography>
           {chip}
@@ -51,7 +63,16 @@ function Panel({ title, chip, actions, children }: { readonly title: string; rea
 }
 
 /** Git Issue 65 (R-64): the chosen group, the right panel of the Groups page. */
-export function GroupPage({ id, onListChanged }: { readonly id: string; readonly onListChanged: () => Promise<void> }) {
+export function GroupPage({
+  id,
+  onListChanged,
+  takeFocus,
+}: {
+  readonly id: string
+  readonly onListChanged: () => Promise<void>
+  /** True once, for a group just made: its heading takes the focus the closed dialog left nowhere. */
+  readonly takeFocus: () => boolean
+}) {
   const api = useApi()
   const result = useAsync(() => api.groups.get(id), [api, id])
   if (result.status === 'loading') {
@@ -76,6 +97,7 @@ export function GroupPage({ id, onListChanged }: { readonly id: string; readonly
   return (
     <GroupView
       group={result.data}
+      takeFocus={takeFocus}
       onChanged={(group) => {
         result.setData(() => group)
         void onListChanged()
@@ -98,10 +120,12 @@ export function GroupPage({ id, onListChanged }: { readonly id: string; readonly
 
 function GroupView({
   group,
+  takeFocus,
   onChanged,
   reload,
 }: {
   readonly group: Group
+  readonly takeFocus: () => boolean
   /** Shows the group a write answered. */
   readonly onChanged: (group: Group) => void
   /** Reads the group and the list again; false when the group couldn't be read, and the one on screen stays. */
@@ -120,6 +144,11 @@ function GroupView({
   const [giving, setGiving] = useState(false)
   const giveButton = useRef<HTMLButtonElement>(null)
   const languages = names.status === 'ready' ? names.data : null
+
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (takeFocus()) heading.current?.focus()
+  }, [takeFocus])
 
   const statusButton = useRef<HTMLButtonElement>(null)
   // A group loaded again may no longer have the button used, so focus would be nowhere: the first action takes it, once
@@ -227,6 +256,7 @@ function GroupView({
   return (
     <Panel
       title={group.name}
+      headingRef={heading}
       chip={group.status === 'closed' ? <StatusChip tone="grey">Closed</StatusChip> : null}
       actions={
         !editable ? null : group.status === 'closed' ? (

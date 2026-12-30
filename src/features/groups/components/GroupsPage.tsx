@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box'
 import { useTheme } from '@mui/material/styles'
 import useMediaQuery from '@mui/material/useMediaQuery'
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useMatch, useNavigate } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
@@ -31,6 +31,13 @@ export function GroupsPage() {
   const id = useMatch('/groups/:id')?.params.id ?? null
   const result = useAsync(() => api.groups.list(), [api])
   const [creating, setCreating] = useState(false)
+  // The group just made, until its page has taken the focus.
+  const justMade = useRef<string | null>(null)
+  const takeFocus = useCallback(() => {
+    const mine = id !== null && justMade.current === id
+    if (mine) justMade.current = null
+    return mine
+  }, [id])
   const onePanel = useMediaQuery(useTheme().breakpoints.down('lg'), { noSsr: true })
   const editable = canEdit(user.role)
   return (
@@ -47,6 +54,7 @@ export function GroupsPage() {
           onCreated={(made) => {
             setCreating(false)
             toast.show('Group created')
+            justMade.current = made.id
             void result.reload()
             void navigate(`/groups/${encodeURIComponent(made.id)}`)
           }}
@@ -79,7 +87,7 @@ export function GroupsPage() {
         </Box>
         <Box sx={{ minWidth: 0, ...(onePanel && id === null ? { display: 'none' } : {}) }}>
           {id !== null ? (
-            <GroupPage key={id} id={id} onListChanged={result.reload} />
+            <GroupPage key={id} id={id} onListChanged={result.reload} takeFocus={takeFocus} />
           ) : result.status === 'ready' && result.data.length > 0 ? (
             <Box sx={{ ...panelSx, p: 2.5 }}>
               <Muted>Choose a group from the list.</Muted>
