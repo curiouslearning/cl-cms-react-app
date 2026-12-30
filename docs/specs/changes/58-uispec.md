@@ -1,1 +1,0 @@
-- George Dzavashvili — S7's Delete tooltip and refusal name library snapshots, and S44 shows a language's library items 50 at a time (Git Issue #58, after the review).

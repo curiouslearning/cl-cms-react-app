@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.56 (Git Issue #58) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.39 · DEVSPEC v0.54 · UISPEC v0.46
+**Status:** v0.57 (Git Issue #58) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.39 · DEVSPEC v0.55 · UISPEC v0.47
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -103,18 +103,18 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 158 | 1764 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 158 | 1766 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 27 | 227 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 102 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
 | API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 33 | 370 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 34 | 453 |
-| Shared UI building blocks | `src/shared/ui/` | 26 | 138 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 34 | 454 |
+| Shared UI building blocks | `src/shared/ui/` | 27 | 140 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 10 | 44 |
 | Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **318** | **3263** |
+| **Total** | | **319** | **3268** |
 | Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 215 |
 
 Checks outside Jest:
@@ -1049,3 +1049,4 @@ of these checks has a matching R-id.
 - 2026-12-30 — George Dzavashvili — The review flow off (Git Issue #62, `specs/196-review-assignments-gate`): the new `src/app/reviewAssignments.off.spec.tsx` (section 9), one more block each in `breadcrumbs.spec.ts`, `permissions.spec.ts`, `sessionInfo.spec.ts`, `http/dto.spec.ts` and the mock's `reviewAssignments.spec.ts`, and the R-65 row.
 - 2026-12-30 — George Dzavashvili — `DocumentForm.spec.tsx` may take 60 s for each test, after one passed 15 s on a loaded machine (Git Issue #199).
 - 2026-12-30 — George Dzavashvili — Sections 8, 13, 14, 19 and 22 and the traceability table for R-66: 13 blocks added, with the new `VersionPage.spec.tsx` and `SnapshotPage.spec.tsx`; none removed (Git Issue #58).
+- 2026-12-30 — George Dzavashvili — Sections 13, 15 and 22: 5 blocks added, none removed, for the paged library items, the shared `pager-button.spec.tsx` and the mock's refusal to delete a language with snapshots (Git Issue #58, after the review).

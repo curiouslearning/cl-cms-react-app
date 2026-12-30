@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.46 (Git Issue #58) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.39 (R-01 to R-51) · DEVSPEC v0.54 · TESTSPEC v0.56
+**Status:** v0.47 (Git Issue #58) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.39 (R-01 to R-51) · DEVSPEC v0.55 · TESTSPEC v0.57
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -2279,3 +2279,4 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-30 — George Dzavashvili — S42 and S43 after the review (Git Issue #62): the way back asks before it discards answers, nothing changes and no other item opens while answers are saved, a check that takes no answer any more doesn't stop the others and what is not saved of it can be discarded, an answer given again after a change is always sent, the item list is one tab stop that follows the item shown, where the focus goes, and what "Not saved" shows; nothing closes a manifest's dialog while it saves (S36, S37).
 - 2026-12-30 — George Dzavashvili — S42, S43 and their menu item exist only where the server's review flow is on; elsewhere their addresses are not found (Git Issue #62, `specs/196-review-assignments-gate`).
 - 2026-12-30 — George Dzavashvili — New screens S44 (a content version: where it came from and what its newest Publish was made from) and S45 (one library snapshot), and S20's version numbers link to S44 (Git Issue #58).
+- 2026-12-30 — George Dzavashvili — S7's Delete tooltip and refusal name library snapshots, and S44 shows a language's library items 50 at a time (Git Issue #58, after the review).

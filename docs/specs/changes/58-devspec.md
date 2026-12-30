@@ -1,1 +1,0 @@
-- George Dzavashvili — Section 17: the version page's library items come 50 to a page, with the shared `PagerButton` (Git Issue #58, after the review).
