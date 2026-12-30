@@ -47,6 +47,8 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   ['/review-assignments', 'Review assignments'],
   [`/review-assignments/${seedIds.reviewAssignment}`, 'Review assignments'],
   ['/inventory', 'Content versions'],
+  // Git Issue 58: a version's page, of a published one.
+  [`/inventory/versions/${seedIds.publishedVersion}`, 'Content version'],
   // Git Issue 46: the activity library, with a book's language tier picked.
   ['/activity-library?engine=word-garden&book=the-fox&language=sw', 'Activity library'],
   // Git Issue 75 (US6): a language with no versions of a game, checked against the game's lists (the check path).

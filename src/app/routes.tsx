@@ -37,6 +37,7 @@ import {
   UploadPage,
   AuditLogPage,
   UsersPage,
+  VersionPage,
   WorklistPage,
 } from './pages/lazyPages'
 import { LibraryRedirect } from './pages/LibraryRedirect'
@@ -95,6 +96,8 @@ function sectionRoutes(): RouteObject[] {
       ],
     },
     { path: 'inventory', element: <InventoryPage /> },
+    // Git Issue 58 (R-66): one version, reached from its number in the list.
+    { path: 'inventory/versions/:id', element: <VersionPage /> },
     // Game asset requirements. The Asset requirements page is retired (Git Issue #75): its address opens the activity
     // library; the versions, the editor and language assets stay here until #75's open question is answered.
     {

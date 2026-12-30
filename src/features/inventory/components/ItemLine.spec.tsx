@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 
 import type { InventoryItem } from '@/shared/api'
 import { renderThemed, resolvedStyle } from '@/test/style'
@@ -28,16 +29,17 @@ describe('ItemLine: the version buttons name their game (Git Issue 150, US6)', (
 
   it('names the delete and notes buttons with the version and its game', () => {
     const { rerender } = renderThemed(
-      <ul>
+      <MemoryRouter><ul>
         <ItemLine item={item} label="Engine runtime" onEditNotes={noop} onDelete={noop} />
-      </ul>,
+      </ul></MemoryRouter>,
     )
     expect(screen.getByRole('button', { name: 'Delete this version, Engine runtime v2 of Feed The Monster' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add version notes for Engine runtime v2 of Feed The Monster' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'v2, Engine runtime of Feed The Monster: where it came from' })).toHaveAttribute('href', '/inventory/versions/item-1')
     rerender(
-      <ul>
+      <MemoryRouter><ul>
         <ItemLine item={{ ...item, versionNotes: 'Faster boot' }} label="Engine runtime" onEditNotes={noop} onDelete={noop} />
-      </ul>,
+      </ul></MemoryRouter>,
     )
     expect(screen.getByRole('button', { name: 'Edit version notes for Engine runtime v2 of Feed The Monster' })).toBeInTheDocument()
   })
@@ -45,9 +47,9 @@ describe('ItemLine: the version buttons name their game (Git Issue 150, US6)', (
   it('names a book\'s version with the book and its engine', () => {
     const pack: InventoryItem = { ...item, kind: 'lang', engineSlug: 'word-garden', engineTitle: 'Word Garden', bookSlug: 'the-fox', bookTitle: 'The Fox', langCode: 'sw', languageDisplayName: 'Swahili', version: 1 }
     renderThemed(
-      <ul>
+      <MemoryRouter><ul>
         <ItemLine item={pack} label="Swahili" onEditNotes={noop} onDelete={noop} />
-      </ul>,
+      </ul></MemoryRouter>,
     )
     expect(screen.getByRole('button', { name: 'Delete this version, Swahili v1 of The Fox (Word Garden)' })).toBeInTheDocument()
   })
@@ -56,9 +58,9 @@ describe('ItemLine: the version buttons name their game (Git Issue 150, US6)', (
 describe('ItemLine (Git Issue 148)', () => {
   it('shows "Pinned by" in the neutral grey tone, not green: a pin is not a promise that the version ships (review)', () => {
     renderThemed(
-      <ul>
+      <MemoryRouter><ul>
         <ItemLine item={item} label="Engine runtime" />
-      </ul>,
+      </ul></MemoryRouter>,
     )
     const chip = screen.getByText('Pinned by English').parentElement
     if (!chip) throw new Error('no chip')
