@@ -52,6 +52,8 @@
 ## 5. Manual & Exploratory Checklist
 
 - [ ] A real recording in Chrome, Edge, Firefox and Safari (18.4 or later): the sound, its playback, the upload
+- [ ] Quiet sounds recorded alone, /s/ and /f/ above all, against the same sounds from a phone or a recorder: the browser's
+  own noise suppression and gain control are on (`{ audio: true }`) and may soften or cut them
 - [ ] The permission question: allowed, blocked, and dismissed
 - [ ] Safari before 18.4: no "Record" button, the reason instead
 - [ ] The built image: `check-server.mjs`, and the browser asks for the microphone there
