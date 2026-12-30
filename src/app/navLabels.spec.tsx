@@ -15,6 +15,7 @@ const PAGES: readonly (readonly [label: string, url: string])[] = [
   ['Languages', '/languages'],
   ['UI text', '/ui-text'],
   ['Review assignments', '/review-assignments'],
+  ['Review assignments', `/review-assignments/${seedIds.reviewAssignment}`],
   ['Activity library', '/activity-library'],
   ['Game library', '/apps'],
   ['Game library', `/apps/${APP}`],

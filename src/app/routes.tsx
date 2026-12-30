@@ -20,6 +20,7 @@ import {
   LanguagesPage,
   LibraryPage,
   GroupsPage,
+  AssignmentPage,
   AssignmentsPage,
   ManifestsPage,
   NotFoundPage,
@@ -82,6 +83,7 @@ function sectionRoutes(): RouteObject[] {
     { path: 'ui-text', element: <UiTextPage /> },
     // Git Issue 62 (R-65): review assignments, every role; editors assign, and the reviewer answers.
     { path: 'review-assignments', element: <AssignmentsPage /> },
+    { path: 'review-assignments/:id', element: <AssignmentPage /> },
     { path: 'inventory', element: <InventoryPage /> },
     // Game asset requirements. The Asset requirements page is retired (Git Issue #75): its address opens the activity
     // library; the versions, the editor and language assets stay here until #75's open question is answered.

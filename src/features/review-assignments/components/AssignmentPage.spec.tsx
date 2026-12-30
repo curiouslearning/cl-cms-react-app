@@ -1,0 +1,158 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { axe } from 'jest-axe'
+
+import { createMockApi } from '@/shared/api/mock/createMockApi'
+import { SEED_NOW, seedIds } from '@/shared/api/mock/seed'
+import { renderSection } from '@/test/renderSection'
+
+import { AssignmentPage } from './AssignmentPage'
+
+const ROUTES = [{ path: '/review-assignments/:id', element: <AssignmentPage /> }]
+const ADMIN = '00000000-0000-4000-8000-000000000001'
+const EDITOR = '00000000-0000-4000-8000-000000000003'
+const audio = () => new File([new Uint8Array([1, 2, 3])], 'a.mp3', { type: 'audio/mpeg' })
+
+/** The editor's assignment of the letters a (with a recording) and b, opened as `role`. */
+async function open({ role = 'user', before }: { readonly role?: 'admin' | 'user' | 'contributor'; readonly before?: (mock: ReturnType<typeof createMockApi>, id: string) => Promise<unknown> } = {}) {
+  const mock = createMockApi({ signedInAs: 'admin', now: () => new Date(SEED_NOW) })
+  await mock.api.graphemes.uploadSoundAudio(seedIds.grapheme('a'), seedIds.sound('a'), audio())
+  const { assignment } = await mock.api.reviewAssignments.create({
+    language: 'en',
+    selection: { type: 'grapheme', from: 1, to: 2 },
+    checklist: 'text-audio',
+    reviewerId: EDITOR,
+    dueOn: '2026-10-15',
+    title: 'Letters round 1',
+  })
+  await before?.(mock, assignment.id)
+  mock.controls.signInAs(role)
+  const view = renderSection(ROUTES, { url: `/review-assignments/${assignment.id}`, role, mock })
+  await screen.findByRole('heading', { level: 2, name: 'Letters round 1' })
+  return { ...view, mock, id: assignment.id }
+}
+
+const items = () => within(screen.getByRole('navigation', { name: 'Items' }))
+const checkOf = async (question: RegExp) => within(await screen.findByRole('group', { name: question }))
+const save = () => userEvent.click(screen.getByRole('button', { name: 'Save and next' }))
+
+describe('AssignmentPage: answering (Git Issue 62, US2)', () => {
+  it('asks about the text and the recording, saves both and opens the next item', async () => {
+    const { container, mock, id } = await open()
+    const recording = await checkOf(/Is the recording/)
+    expect(container.querySelector('audio')).toHaveAttribute('aria-label', expect.stringMatching(/^Recording of a/))
+    expect(await axe(container)).toHaveNoViolations()
+    await userEvent.click((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' }))
+    expect(items().getByRole('button', { name: /^a/ })).toHaveTextContent('Not saved')
+    await userEvent.click(recording.getByRole('radio', { name: 'Problem' }))
+    await userEvent.type(recording.getByLabelText('Comment'), 'Too quiet')
+    await save()
+    await waitFor(() => expect(screen.getByRole('heading', { level: 3, name: 'b' })).toHaveFocus())
+    expect(screen.getByText('1 of 2 done, 1 with a problem')).toBeInTheDocument()
+    expect(items().getByRole('button', { name: /^a/ })).toHaveTextContent('Problem')
+    await expect(mock.api.reviewAssignments.get(id)).resolves.toMatchObject({ items: [{ checks: [{ verdict: 'ok' }, { verdict: 'problem', comment: 'Too quiet' }] }, {}] })
+    await expect(mock.api.library.asset(seedIds.grapheme('a'))).resolves.toMatchObject({ review: { state: 'nativeReviewed' } })
+  })
+
+  it('needs an answer to each question and a comment for a problem or a skip', async () => {
+    await open()
+    const text = await checkOf(/letter/)
+    await userEvent.click(text.getByRole('radio', { name: 'Problem' }))
+    await save()
+    expect(text.getByLabelText('Comment')).toHaveAccessibleDescription('Say what the problem is')
+    expect(text.getByLabelText('Comment')).toHaveFocus()
+    expect((await checkOf(/Is the recording/)).getByText('Choose an answer')).toBeInTheDocument()
+    await userEvent.click(text.getByRole('radio', { name: "I can't check this" }))
+    await save()
+    expect(text.getByLabelText('Comment')).toHaveAccessibleDescription("Say why you can't check it")
+  })
+
+  it('no longer offers skipping once a status was set, and keeps what is written when another item is opened', async () => {
+    await open()
+    await userEvent.click(items().getByRole('button', { name: /^b/ }))
+    const text = await checkOf(/letter/)
+    await userEvent.click(text.getByRole('radio', { name: 'Yes' }))
+    await save()
+    await screen.findByRole('heading', { level: 3, name: 'a' })
+    await userEvent.type((await checkOf(/letter/)).getByLabelText('Comment (optional)'), 'Half')
+    await userEvent.click(items().getByRole('button', { name: /^b/ }))
+    expect((await checkOf(/letter/)).getByRole('radio', { name: "I can't check this" })).toBeDisabled()
+    await userEvent.click(items().getByRole('button', { name: /^a/ }))
+    expect((await checkOf(/letter/)).getByLabelText('Comment (optional)')).toHaveValue('Half')
+  })
+
+  it('loads an item that changed again, keeps the comment and asks for the answer again', async () => {
+    const { mock } = await open()
+    const recording = await checkOf(/Is the recording/)
+    await userEvent.click((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' }))
+    await userEvent.click(recording.getByRole('radio', { name: 'Problem' }))
+    await userEvent.type(recording.getByLabelText('Comment'), 'Too quiet')
+    await mock.api.graphemes.uploadSoundAudio(seedIds.grapheme('a'), seedIds.sound('a'), audio())
+    await save()
+    expect(await screen.findByText(/This item changed after you opened it. It was loaded again/)).toBeInTheDocument()
+    const again = await checkOf(/Is the recording/)
+    expect(again.getByRole('radio', { name: 'Problem' })).not.toBeChecked()
+    expect(again.getByLabelText('Comment (optional)')).toHaveValue('Too quiet')
+    await userEvent.click(again.getByRole('radio', { name: 'Yes' }))
+    await userEvent.click((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' }))
+    await save()
+    expect(await screen.findByRole('heading', { level: 3, name: 'b' })).toBeInTheDocument()
+  })
+
+  it('shows what was written when the assignment was cancelled meanwhile', async () => {
+    const { mock, id } = await open()
+    await userEvent.click(items().getByRole('button', { name: /^b/ }))
+    const text = await checkOf(/letter/)
+    await userEvent.click(text.getByRole('radio', { name: 'Problem' }))
+    await userEvent.type(text.getByLabelText('Comment'), 'Rare letter')
+    await mock.api.reviewAssignments.update(id, { cancelled: true })
+    await save()
+    expect(await screen.findByText(/It was cancelled, so it takes no more answers/)).toBeInTheDocument()
+    expect(screen.getByText(/Couldn't save the answer/)).toBeInTheDocument()
+    expect(screen.getByText('Not saved: Rare letter')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save and next' })).not.toBeInTheDocument()
+  })
+
+  it('lets a deleted item only be skipped, and says when nothing is left', async () => {
+    await open({
+      before: async ({ api }, id) => {
+        await api.reviewAssignments.update(id, { reviewerId: ADMIN })
+        const { checks, contentMarker, recordings } = await api.reviewAssignments.item(id, seedIds.grapheme('a'))
+        for (const check of checks) {
+          await api.reviewAssignments.answer(id, check.id, {
+            verdict: 'ok',
+            contentMarker: contentMarker ?? '',
+            ...(check.subject === 'recording' ? { audioVersionId: recordings[0]?.audioVersionId ?? '' } : {}),
+          })
+        }
+        await api.reviewAssignments.update(id, { reviewerId: EDITOR })
+        const item = api.reviewAssignments.item
+        jest.spyOn(api.reviewAssignments, 'item').mockImplementation(async (...args) => ({ ...(await item(...args)), deleted: true, contentMarker: null }))
+      },
+    })
+    expect(await screen.findByText('This item was deleted from the library.')).toBeInTheDocument()
+    const text = await checkOf(/letter/)
+    expect(text.getByRole('radio', { name: 'Yes' })).toBeDisabled()
+    await userEvent.click(text.getByRole('radio', { name: "I can't check this" }))
+    await userEvent.type(text.getByLabelText('Comment'), 'Gone')
+    await save()
+    expect(await screen.findByText('Saved. No item is left to check.')).toBeInTheDocument()
+    expect(screen.getByText('2 of 2 done')).toBeInTheDocument()
+  })
+})
+
+describe('AssignmentPage: reading (Git Issue 62, US3)', () => {
+  it.each(['admin', 'contributor'] as const)('is read only for %s, who is not the reviewer', async (role) => {
+    const { container } = await open({ role })
+    expect(await screen.findAllByText('Not answered yet')).toHaveLength(2)
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+    expect(screen.getByText('Only the person it is assigned to can answer.')).toBeInTheDocument()
+    expect(screen.queryAllByText(/editor@curiouslearning\.org/)).toHaveLength(role === 'admin' ? 1 : 0)
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it.each(['nope', '99999999-0000-4000-8000-000000000001'])('says that %s does not exist', async (id) => {
+    renderSection(ROUTES, { url: `/review-assignments/${id}`, role: 'user' })
+    expect(await screen.findByText(/This review assignment doesn't exist/)).toBeInTheDocument()
+  })
+})
