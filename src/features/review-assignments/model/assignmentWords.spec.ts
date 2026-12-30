@@ -1,6 +1,6 @@
 import type { ReviewAssignmentItem, ReviewCheck } from '@/shared/api'
 
-import { itemText, nextOpenItem, progressText, questionOf } from './assignmentWords'
+import { finishedText, itemText, nextOpenItem, progressText, questionOf } from './assignmentWords'
 
 const check = (over: Partial<ReviewCheck> = {}): ReviewCheck => ({ id: 'c', subject: 'text', soundId: null, verdict: null, comment: null, answeredAt: null, answeredBy: null, ...over })
 const item = (assetId: string, ...checks: ReviewCheck[]): ReviewAssignmentItem => ({ assetId, type: 'word', text: assetId, deleted: false, checks })
@@ -16,6 +16,12 @@ describe('review assignments in words (Git Issue 62)', () => {
     expect(itemText(item('a', check({ verdict: 'problem' }), check()))).toBe('Part done')
     expect(itemText(item('a', check({ verdict: 'problem' }), check({ verdict: 'ok' })))).toBe('Problem')
     expect(itemText(item('a', check({ verdict: 'skipped' }), check({ verdict: 'ok' })))).toBe('Done')
+  })
+
+  it('says at the end what is still marked changed', () => {
+    expect(finishedText(0)).toBe('Saved. No item is left to check.')
+    expect(finishedText(1)).toBe('Saved. 1 item changed since its review.')
+    expect(finishedText(2)).toBe('Saved. 2 items changed since their review.')
   })
 
   it('asks about what is shown, and names the recording when there are several', () => {

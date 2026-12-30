@@ -92,3 +92,5 @@ called slices 2 to 4.
 - **What a checklist cannot clear** (after the independent review): the item's mark stays and the line says so. "New
   assignment" looks at the range for "Audio only" alone: the library's list has the item's own mark, not its recordings'.
 - **An answer not saved whose item changed** while another one was open is cleared, a chosen "I can't check this" too.
+- **The last toast** counts the items the library marks as changed. A mark on a recording alone is not in that list, so it is
+  not counted; the item itself says it.

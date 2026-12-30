@@ -21,6 +21,12 @@ export function progressText({ items, done, problems }: ReviewAssignment['progre
   return `${String(done)} of ${String(items)} done${problems === 0 ? '' : `, ${String(problems)} with a problem`}`
 }
 
+/** What a save says when every item has its answers; `changed` of them are still marked changed since their review. */
+export function finishedText(changed: number): string {
+  if (changed === 0) return 'Saved. No item is left to check.'
+  return changed === 1 ? 'Saved. 1 item changed since its review.' : `Saved. ${String(changed)} items changed since their review.`
+}
+
 /** An item has work left until every check is answered. */
 export const isOpen = ({ checks }: Pick<ReviewAssignmentItem, 'checks'>): boolean => checks.some((c) => c.verdict === null)
 

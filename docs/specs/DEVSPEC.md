@@ -872,7 +872,10 @@ permission counts as off. The audit log's type filter still offers "Review assig
   choice, and what is chosen is a draft with `again`, so an equal answer is sent too; it counts as unanswered when the item is
   saved. "New assignment" with "Audio only" reads the range from the library, 200 at a time, until an item has `changedSince`.
 - **A draft names what it is about** (`about`: the content marker, and the recording's version). When the item is read again
-  and is something else, its verdict is cleared and its comment stays, as after a 409 `REVIEW_CONTENT_CHANGED`.
+  and is something else, its verdict is cleared and its comment stays, as after a 409 `REVIEW_CONTENT_CHANGED`. Nothing stays when
+  the comment is the stored one and the check is asked again anyway.
+- **At the end** (`finished` in `AssignmentPage`) the library's `review=changed` list, 200 at a time, says how many of the
+  assignment's items are marked changed. That is an item's own mark; one on a recording alone is not counted.
 - **Cancelling** is offered until the assignment is done. The API decides: after its 409 the assignment is read again.
 - **The item list** (`ItemList`) can hold 500 rows: they are memoised with plain values, so a keystroke renders one row at
   most, and only one is a tab stop (roving `tabIndex`).

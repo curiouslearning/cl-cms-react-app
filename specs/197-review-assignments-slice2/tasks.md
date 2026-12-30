@@ -35,5 +35,5 @@
 
 - [X] T015 Fix T013: a cleared answer on a check that is asked again leaves nothing to save when its comment is the stored one,
   so the item's other answers can be saved: `ItemPanel.tsx`.
-- [ ] T016 Fix T003: the last toast says how many items are still marked changed: `AssignmentPage.tsx`, `assignmentWords.ts`;
+- [X] T016 Fix T003: the last toast says how many items are still marked changed: `AssignmentPage.tsx`, `assignmentWords.ts`;
   UISPEC S43, DEVSPEC 13.3 and TESTSPEC 31.7.

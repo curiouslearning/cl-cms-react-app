@@ -776,7 +776,7 @@ question the reviewer chooses "Yes", "Problem" or "I can't check this" and may w
 - An item whose content, or a recording it asks about, changed after its review status was set says "This item changed
   since its last review. Check it as it is now." above the questions, until "Yes" or "Problem" is saved for what changed. A
   question answered before the change stands without a choice, its comment kept, so the same answer can be given again;
-  "Save and next" with nothing written asks for it ("Choose an answer"). When no question of the checklist is about what
+  "Save and next" with nothing written asks for it ("Choose an answer"), and with only other questions answered saves those. When no question of the checklist is about what
   changed ("Audio only" and a changed text, "Text only" and a recording's status), the line is "This item changed since its last review
   in a way this checklist does not ask about. It stays marked as changed for a review that does."
 - "Save and next" saves the questions that were answered; the others can wait for another day. A question that was written
@@ -785,7 +785,8 @@ question the reviewer chooses "Yes", "Problem" or "I can't check this" and may w
   nothing written on, the open questions say "Choose an answer".
   It sends the answers that changed, one after the other, then opens the next item with work left, an item answered in
   part too, round to the start, and its heading takes the focus; with none left the toast says "Saved. No item is left to
-  check.", or "Saved. The rest of this item is still to answer." when only the shown item has questions left. While it saves
+  check." (or "Saved. 3 items changed since their review." when the library still marks some of the assignment's items as changed, and only
+  "Saved." when that can't be read), or "Saved. The rest of this item is still to answer." when only the shown item has questions left. While it saves
   ("Saving…") the answers and comments can't be changed; the fields stay, so the focus does too.
 - "Yes" sets Native reviewed and "Problem" sets Problem found with the comment, on the item or on the recording (S10).
   "I can't check this" sets nothing. An answer can be changed, but after "Yes" or "Problem" the check is no longer

@@ -520,7 +520,7 @@ describe('AssignmentPage: an item that changed since its last review (Git Issue 
     // "b" is the only one with work left by the list.
     await userEvent.click((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' }))
     await save()
-    await screen.findByText('Saved. No item is left to check.')
+    await screen.findByText('Saved. 1 item changed since its review.')
     await userEvent.click(items().getByRole('button', { name: /^ạ/ }))
     const [text, recording] = [await checkOf(/letter/), await checkOf(/Is the recording/)]
     await save()
@@ -534,6 +534,14 @@ describe('AssignmentPage: an item that changed since its last review (Git Issue 
     await save()
     await waitFor(() => expect(screen.queryByText(LINE)).not.toBeInTheDocument())
     expect(send).toHaveBeenCalledTimes(3)
+  })
+
+  it('claims nothing about the items when it cannot read which ones changed', async () => {
+    const { mock } = await open({ before: answered(2) })
+    jest.spyOn(mock.api.library, 'assets').mockRejectedValue(new ApiError('Boom', 500))
+    await userEvent.click((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' }))
+    await save()
+    expect(await screen.findByText('Saved.')).toBeInTheDocument()
   })
 
   it('leaves nothing to save of an answer cleared as the item changed once more, so the rest can be saved', async () => {
