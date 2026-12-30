@@ -11,7 +11,9 @@ import { NoteField } from '@/shared/ui/note-field'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { KINDS } from '../model/worklistParams'
+import { RecordField } from './RecordField'
 import { SoundName } from './SoundName'
+import { useRecorder } from './useRecorder'
 
 /** One missing recording: an item's own, or that of one of a letter's sounds. */
 export interface MissingRecording {
@@ -38,8 +40,8 @@ function upload(api: CmsApi, { item, sound }: MissingRecording, file: File, note
 }
 
 /**
- * Uploads one recording from the worklist (Git Issue 41): the file, checked for type and 5 MB when it is chosen, and an
- * optional note. It stays open with the reason when the upload fails.
+ * Uploads one recording from the worklist (Git Issue 41): a file, checked for type and 5 MB when it is chosen, or what is
+ * recorded here, whichever came last, and an optional note. It stays open with the reason when the upload fails.
  */
 export function UploadRecordingDialog({
   recording,
@@ -64,23 +66,40 @@ export function UploadRecordingDialog({
   const [attempted, setAttempted] = useState(false)
   const { item, sound } = recording
 
+  // A new recording takes the place of a chosen file: the file field starts again, empty.
+  const [takes, setTakes] = useState(0)
+  const recorder = useRecorder(() => {
+    setTakes((n) => n + 1)
+    setFile(null)
+    setProblem(null)
+  })
+  const chosen = recorder.take?.file ?? file
+  /** "Upload recording" was pressed before the recording was done; forgotten once it is. */
+  const [early, setEarly] = useState(false)
+  if (early && recorder.state === 'idle') setEarly(false)
+
   const pick = (picked: File | null) => {
     setProblem(null)
     setFile(picked)
+    if (picked) recorder.discard()
   }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (busy) return
-    if (!file) {
-      setProblem('Choose an audio file.')
+    if (recorder.state !== 'idle') {
+      setEarly(true)
+      return
+    }
+    if (!chosen) {
+      setProblem(recorder.unavailable ? 'Choose an audio file.' : 'Choose an audio file or record one.')
       return
     }
     setProblem(null)
     setFailure(null)
     setBusy(true)
     try {
-      await upload(api, recording, file, note.trim() || undefined)
+      await upload(api, recording, chosen, note.trim() || undefined)
       toast.show('Audio saved')
       onSaved()
     } catch (error) {
@@ -114,7 +133,8 @@ export function UploadRecordingDialog({
         </DialogHeader>
         <Stack component="form" noValidate onSubmit={(event: FormEvent) => void submit(event)} sx={{ gap: 2 }}>
           {/* What is being sent stays what the form shows; the note is read-only, which keeps its focus. */}
-          <AudioFileField label="Audio file" problem={problem} disabled={busy} onChange={pick} />
+          <AudioFileField key={takes} label="Audio file" problem={problem} disabled={busy || recorder.state !== 'idle'} onChange={pick} />
+          <RecordField recorder={recorder} disabled={busy} />
           <div>
             <NoteField label="Note about the recording (optional)" value={note} readOnly={busy} onChange={setNote} />
             {/* Always there and only its text changes, so a screen reader announces it; empty, it takes no height. */}
@@ -122,6 +142,7 @@ export function UploadRecordingDialog({
               <span role="status">{busy ? 'Uploading…' : null}</span>
             </Muted>
           </div>
+          {early ? <ErrorText>{recorder.state === 'asking' ? 'Answer the browser about the microphone first.' : 'Stop the recording first.'}</ErrorText> : null}
           {failure ? <ErrorText>{failure}</ErrorText> : null}
           <DialogFooter>
             <Button type="button" variant="outline" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : onClose(attempted))}>
