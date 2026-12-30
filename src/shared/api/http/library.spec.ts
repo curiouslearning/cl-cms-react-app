@@ -174,6 +174,13 @@ describe('HTTP library (contract §2, §3)', () => {
     expect(fake.calls[0]?.body).toEqual({ languageCode: 'sw' })
   })
 
+  it('reads the recording worklist of a language, sending only the values that are set (Git Issue 41)', async () => {
+    const { fake, library } = setup({ 'GET /api/languages/sw/worklist': { json: fx.recordingWorklistJson } })
+    await expect(library.worklist('sw')).resolves.toEqual(fx.recordingWorklistJson)
+    await library.worklist('sw', { type: 'grapheme', neededBy: 'any', offset: 50 })
+    expect(fake.calls.map((c) => c.query)).toEqual([{ limit: '50' }, { type: 'grapheme', neededBy: 'any', limit: '50', offset: '50' }])
+  })
+
   it('reports a snapshot answer without the unchanged flag as unexpected', async () => {
     const { library } = setup({ 'POST /api/library/snapshots': { status: 201, json: { ...snapshotJson, items: [] } } })
     await expect(library.createSnapshot('sw')).rejects.toThrow('$.unchanged')

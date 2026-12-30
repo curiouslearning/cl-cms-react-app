@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Recording worklist** ([spec](specs/041-recording-worklist/spec.md), Git Issue #41, F5): the library links to a page
+  that lists a language's letters, syllables, words and sentences that still need a recording, what a game needs first,
+  and names the games. Staff narrow it by kind and by game. Editors upload a recording, with an optional note, straight
+  from the row, and the item leaves the list; a letter stays until each of its sounds is recorded. The page also shows
+  what each game switched on in the language still needs, with how many items the library does not have yet; a game whose
+  requirements are met needs no recording. Placeholders
+  for those items, and recording in the browser, come later. Needs the API's part, which is released first.
 - **Review status in the library** ([spec](specs/040-asset-review-status/spec.md), Git Issue #40, F20): every letter,
   sound, syllable, word and sentence says whether it is Not reviewed, AI checked, Native reviewed or Problem found, on its row and in
   its panel, and the list filters by it, or by what changed since its review. Editors set the state or leave a comment ("Problem found" needs one), and the

@@ -37,6 +37,8 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   ['/library?tab=sentences', 'Language library'],
   [`/library?tab=letters&asset=${seedIds.grapheme('c')}`, 'Language library'],
   [`/library?tab=words&asset=${seedIds.word('cat')}`, 'Language library'],
+  // Git Issue 41: what still needs a recording.
+  ['/library/worklist', 'Recording worklist'],
   // Git Issue 43: the parent app's UI text (empty in the seed; the page's own spec checks it with strings).
   ['/ui-text', 'UI text'],
   ['/inventory', 'Content versions'],
