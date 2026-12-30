@@ -1,1 +1,0 @@
-- George Dzavashvili — Merge of `develop` (Git Issues #200 and #62, slice 2) into build provenance (Git Issue #58): the contract snapshot is taken from the merged API, and the version page is on the shared `PagerButton`'s list.

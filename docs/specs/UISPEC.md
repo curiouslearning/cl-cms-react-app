@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.47 (Git Issue #62) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.40 (R-01 to R-66) · DEVSPEC v0.55 · TESTSPEC v0.57
+**Status:** v0.48 (Git Issue #58) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.41 (R-01 to R-66) · DEVSPEC v0.56 · TESTSPEC v0.58
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -2307,3 +2307,4 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-30 — George Dzavashvili — S7's Delete tooltip and refusal name library snapshots, and S44 shows a language's library items 50 at a time (Git Issue #58, after the review).
 - 2026-12-30 — George Dzavashvili — S12 does not close while its form saves, S40's upload dialog asks before it discards a recording that was not uploaded, S38's panel names a person by email, and the requirement range reads R-01 to R-65 (Git Issue #200).
 - 2026-12-30 — George Dzavashvili — S42 offers "Changed since its review"; S43 has no "Cancel assignment" on a done one, says when an item changed since its last review, saves an item answered in part ("Part done"), and clears an unsaved answer whose item changed; both say what a checklist cannot clear (Git Issue #62, `specs/197-review-assignments-slice2`).
+- 2026-12-30 — George Dzavashvili — Merge of `develop` (Git Issues #200 and #62, slice 2) into build provenance (Git Issue #58): both sides kept.

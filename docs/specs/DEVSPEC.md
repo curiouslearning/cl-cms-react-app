@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.55 (Git Issue #62) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.40 (R-01…R-66) · UISPEC v0.47 · TESTSPEC v0.57
+**Status:** v0.56 (Git Issue #58) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.41 (R-01…R-66) · UISPEC v0.48 · TESTSPEC v0.58
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -1719,3 +1719,4 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-30 — George Dzavashvili — Section 17: the version page's library items come 50 to a page, with the shared `PagerButton` (Git Issue #58, after the review).
 - 2026-12-30 — George Dzavashvili — `EditAssetDialog` passes the forms' busy state on, `UploadRecordingDialog` asks before discarding a recording, `AuditEntry.people` and the mock's version of it, and the requirement range reads R-01 to R-65 (Git Issue #200).
 - 2026-12-30 — George Dzavashvili — Section 13.3 (Git Issue #62, `specs/197-review-assignments-slice2`): an item answered in part, `changedSince` on an assigned item and its recordings, drafts that name what they are about, and no cancelling of a done assignment; section 8.1, the contract snapshot; and the shared `PagerButton`.
+- 2026-12-30 — George Dzavashvili — Merge of `develop` (Git Issues #200 and #62, slice 2) into build provenance (Git Issue #58): the contract snapshot is taken from the merged API, and the version page is on the shared `PagerButton`'s list.
