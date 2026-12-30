@@ -367,6 +367,61 @@ describe('AssignmentPage: an item that changed (Git Issue 62, US2)', () => {
   })
 })
 
+describe('AssignmentPage: an item that changed since its last review (Git Issue 62, slice 2)', () => {
+  const LINE = 'This item changed since its last review. Check it as it is now.'
+  /** The letter a and its recording were reviewed, then the letter changed. */
+  const change = async ({ api }: ReturnType<typeof createMockApi>) => {
+    const id = seedIds.grapheme('a')
+    const [version] = await api.library.audioVersions(id)
+    await api.library.addReview(id, { state: 'nativeReviewed' })
+    await api.library.addRecordingReview(version?.id ?? '', { state: 'nativeReviewed' })
+    await api.graphemes.update(id, { text: 'ạ' })
+  }
+
+  it('says so until the text and the recording are answered', async () => {
+    const { container, mock } = await open({ before: change })
+    expect(await screen.findByText(LINE)).toBeInTheDocument()
+    expect(await axe(container)).toHaveNoViolations()
+    await userEvent.click((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' }))
+    await userEvent.click((await checkOf(/Is the recording/)).getByRole('radio', { name: 'Yes' }))
+    // The second answer is refused, so the item stays: only the text was reviewed again.
+    const { answer } = mock.api.reviewAssignments
+    const send = jest.spyOn(mock.api.reviewAssignments, 'answer').mockImplementationOnce(answer).mockRejectedValueOnce(new ApiError('Boom', 500))
+    await save()
+    await screen.findByText("Couldn't save the answer: Boom")
+    expect(screen.getByText(LINE)).toBeInTheDocument()
+    await save()
+    await screen.findByRole('heading', { level: 3, name: 'b' })
+    expect(send).toHaveBeenCalledTimes(3)
+    expect(screen.queryByText(LINE)).not.toBeInTheDocument()
+    await userEvent.click(items().getByRole('button', { name: /^ạ/ }))
+    await checkOf(/letter/)
+    expect(screen.queryByText(LINE)).not.toBeInTheDocument()
+  })
+
+  it('asks again what was answered before it changed, and takes the same answer', async () => {
+    const { mock } = await open({
+      before: async (mock, id) => {
+        const { api } = mock
+        await api.reviewAssignments.update(id, { reviewerId: ADMIN })
+        const { checks, contentMarker } = await api.reviewAssignments.item(id, seedIds.grapheme('a'))
+        await api.reviewAssignments.answer(id, checks[0]?.id ?? '', { verdict: 'ok', comment: 'Clear', contentMarker: contentMarker ?? '' })
+        await api.reviewAssignments.update(id, { reviewerId: EDITOR })
+        await api.graphemes.update(seedIds.grapheme('a'), { text: 'ạ' })
+      },
+    })
+    const text = await checkOf(/letter/)
+    expect(text.getByRole('radio', { name: 'Yes' })).not.toBeChecked()
+    expect(text.getByLabelText('Comment (optional)')).toHaveValue('Clear')
+    expect(items().getByRole('button', { name: /^ạ/ })).not.toHaveTextContent('Not saved')
+    await userEvent.click(text.getByRole('radio', { name: 'Yes' }))
+    await userEvent.click((await checkOf(/Is the recording/)).getByRole('radio', { name: 'Yes' }))
+    await save()
+    await screen.findByRole('heading', { level: 3, name: 'b' })
+    await expect(mock.api.library.asset(seedIds.grapheme('a'))).resolves.toMatchObject({ review: { state: 'nativeReviewed', changedSince: false } })
+  })
+})
+
 describe('AssignmentPage: a recording that is not on the API (Git Issue 62)', () => {
   it('says it cannot be played here, not that it was removed', async () => {
     const { container } = await open({

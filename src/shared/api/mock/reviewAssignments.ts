@@ -25,11 +25,12 @@ const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 const KIND_NAMES: Readonly<Record<RecordedType, string>> = { grapheme: 'letters', syllable: 'syllables', word: 'words', sentence: 'sentences' }
-const STATE_NAMES: Readonly<Record<ReviewState, string>> = {
+const STATE_NAMES: Readonly<Record<ReviewState | 'changed', string>> = {
   notReviewed: 'not reviewed',
   aiChecked: 'AI checked',
   nativeReviewed: 'native reviewed',
   problemFound: 'problem found',
+  changed: 'changed since review',
 }
 const STATE_ORDER: readonly ReviewAssignmentState[] = ['overdue', 'open', 'done', 'cancelled']
 
@@ -108,7 +109,7 @@ export function mockReviewAssignments(rt: MockRuntime): ReviewAssignmentsApi {
     )
     if (!item) throw notFound(`"${assetId}" is not in this review assignment`)
     const now = live(record, assetId)
-    if (!now) return { ...item, gloss: null, imageUrl: null, contentMarker: null, recordings: [] }
+    if (!now) return { ...item, gloss: null, imageUrl: null, contentMarker: null, changedSince: false, recordings: [] }
     const content = contentOf(rt.db, assetId)
     const label = (soundId: string | null) => {
       const sound = soundsOf(rt.db, assetId).find((s) => s.id === soundId)
@@ -119,9 +120,10 @@ export function mockReviewAssignments(rt: MockRuntime): ReviewAssignmentsApi {
       gloss: now.gloss,
       imageUrl: rt.db.graphemes.find((g) => g.id === assetId)?.image?.dataUrl ?? null,
       contentMarker: fingerprint(content),
+      changedSince: now.review.changedSince,
       recordings: audioVersionsOf(rt, assetId, content)
         .filter((v) => v.current)
-        .map(({ id, soundId, fileUrl }) => ({ soundId, label: label(soundId), audioVersionId: id, fileUrl })),
+        .map(({ id, soundId, fileUrl, review }) => ({ soundId, label: label(soundId), audioVersionId: id, changedSince: review.changedSince, fileUrl })),
     }
   }
 
@@ -169,7 +171,7 @@ export function mockReviewAssignments(rt: MockRuntime): ReviewAssignmentsApi {
         checkReviewer(reviewerId)
         const selected = entries(rt.db, language, type)
           .map((e) => e.summary)
-          .filter((a) => review === undefined || a.review.state === review)
+          .filter((a) => review === undefined || (review === 'changed' ? a.review.changedSince : a.review.state === review))
           .sort((a, b) => a.text.localeCompare(b.text) || a.id.localeCompare(b.id))
           .slice(from - 1, to)
         const checks = selected.flatMap(({ id: assetId, text, audioState }): CheckRecord[] => {

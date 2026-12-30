@@ -33,6 +33,9 @@ type Recording = ReviewAssignmentItemDetail['recordings'][number]
 
 const recordingIn = ({ recordings }: ReviewAssignmentItemDetail, { soundId }: ReviewCheck): Recording | null => recordings.find((r) => r.soundId === soundId) ?? null
 
+/** What the check is about changed after its review status was set. */
+const changedIn = (item: ReviewAssignmentItemDetail, check: ReviewCheck) => (check.subject === 'text' ? item.changedSince : recordingIn(item, check)?.changedSince === true)
+
 /** The answers a check takes on the item as it is; none for one that was answered and whose subject is gone. */
 const verdictsIn = (item: ReviewAssignmentItemDetail, check: ReviewCheck) => verdictsFor(check, !item.deleted && (check.subject === 'text' || recordingIn(item, check) !== null))
 
@@ -90,7 +93,18 @@ export function ItemPanel(props: ItemPanelProps) {
           {...props}
           detail={detail.data}
           onLoaded={(now) => detail.setData(() => now)}
-          onCheck={(check) => detail.setData((now) => ({ ...now, checks: now.checks.map((c) => (c.id === check.id ? check : c)) }))}
+          onCheck={(check) =>
+            detail.setData((now) => {
+              // Yes and Problem review what the check is about as it is now; a skip reviews nothing.
+              const reviewed = check.verdict !== 'skipped'
+              return {
+                ...now,
+                checks: now.checks.map((c) => (c.id === check.id ? check : c)),
+                changedSince: now.changedSince && !(reviewed && check.subject === 'text'),
+                recordings: now.recordings.map((r) => (reviewed && check.subject === 'recording' && r.soundId === check.soundId ? { ...r, changedSince: false } : r)),
+              }
+            })
+          }
         />
       )}
     </Box>
@@ -129,6 +143,8 @@ function Checks({
 
   const recordingOf = (check: ReviewCheck) => recordingIn(detail, check)
   const verdictsOf = (check: ReviewCheck) => verdictsIn(detail, check)
+  /** Its answer set a status for content that changed since: it is asked again, and the same answer counts. */
+  const isAskedAgain = (check: ReviewCheck) => (check.verdict === 'ok' || check.verdict === 'problem') && changedIn(detail, check)
 
   /** Sends one answer; it stays written until it is stored. */
   const send = async (check: ReviewCheck) => {
@@ -206,6 +222,7 @@ function Checks({
   const shown = (
     <>
       {detail.deleted ? <Typography variant="body2">This item was deleted from the library.</Typography> : null}
+      {detail.changedSince || detail.checks.some((check) => changedIn(detail, check)) ? <Typography variant="body2">This item changed since its last review. Check it as it is now.</Typography> : null}
       {detail.gloss ? (
         <Box sx={{ typography: 'body2' }}>
           Meaning: <ContentText lang={lang}>{detail.gloss}</ContentText>
@@ -263,14 +280,14 @@ function Checks({
         <CheckForm
           key={check.id}
           question={questionOf(check, detail)}
-          answer={answerOf(check, drafts)}
+          answer={isAskedAgain(check) && drafts[check.id] === undefined ? { ...answerOf(check, drafts), verdict: null } : answerOf(check, drafts)}
           saving={saving}
           verdicts={verdictsOf(check)}
           problem={problems[check.id] ?? null}
           onChange={(answer) => {
             const { [check.id]: _solved, ...others } = problems
             setProblems(others)
-            onDraft(check.id, answer)
+            onDraft(check.id, isAskedAgain(check) ? { ...answer, again: true } : answer)
           }}
         >
           {player(check)}

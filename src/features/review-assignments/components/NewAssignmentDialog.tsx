@@ -90,7 +90,7 @@ function NewAssignmentForm({
   const id = useId()
   const [language, setLanguage] = useState('')
   const [type, setType] = useState<RecordedType>('word')
-  const [review, setReview] = useState<ReviewState | ''>('')
+  const [review, setReview] = useState<ReviewState | 'changed' | ''>('')
   const [from, setFrom] = useState('1')
   // Null until typed in: it follows the number of items there are.
   const [typedTo, setTo] = useState<string | null>(null)
@@ -182,13 +182,14 @@ function NewAssignmentForm({
         </FormField>
         <FormField id={`${id}-review`} label="Review status" problem={null}>
           {(aria) => (
-            <NativeSelect {...aria} value={review} onChange={(e) => setReview(REVIEW_STATES.find((s) => s === e.target.value) ?? '')}>
+            <NativeSelect {...aria} value={review} onChange={(e) => setReview(([...REVIEW_STATES, 'changed'] as const).find((s) => s === e.target.value) ?? '')}>
               <option value="">Any status</option>
               {REVIEW_STATES.map((s) => (
                 <option key={s} value={s}>
                   {REVIEW_LABELS[s]}
                 </option>
               ))}
+              <option value="changed">Changed since its review</option>
             </NativeSelect>
           )}
         </FormField>

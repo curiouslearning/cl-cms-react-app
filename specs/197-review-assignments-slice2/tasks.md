@@ -3,7 +3,7 @@
 **Input**: [spec.md](spec.md), [plan.md](plan.md). Tests first, seen failing. One commit per task, light mode, in order.
 
 - [X] T001 [US1] No "Cancel assignment" on a done one (FR-001): `AssignmentPage.tsx`, `AssignmentActions.tsx`, the mock.
-- [ ] T002 [US2] Assign what changed, and say it on the item (FR-002, FR-003): the contract snapshot and fixture, `types.ts`,
+- [X] T002 [US2] Assign what changed, and say it on the item (FR-002, FR-003): the contract snapshot and fixture, `types.ts`,
   `http/reviewAssignments.ts`, the mock, `NewAssignmentDialog.tsx`, `ItemPanel.tsx`.
 - [ ] T003 [US3] Save part of an item (FR-004, FR-005): `ItemPanel.tsx`, `AssignmentPage.tsx`, `assignmentWords.ts`.
 - [ ] T004 `PagerButton` in `src/shared/ui` for the library, the audit log, the worklist, the outside reviewer's page and

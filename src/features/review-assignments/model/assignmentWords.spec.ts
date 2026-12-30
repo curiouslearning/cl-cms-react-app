@@ -22,7 +22,7 @@ describe('review assignments in words (Git Issue 62)', () => {
     expect(questionOf(check(), shown)).toBe('Is the word right?')
     expect(questionOf(check(), { ...shown, gloss: 'cat' })).toBe('Are the word and its meaning right?')
     expect(questionOf(check(), { ...shown, gloss: 'cat', imageUrl: '/i' })).toBe('Are the word, its meaning and its picture right?')
-    const recordings = [{ soundId: 's', label: '/a/', audioVersionId: 'v', fileUrl: '/f' }]
+    const recordings = [{ soundId: 's', label: '/a/', audioVersionId: 'v', changedSince: false, fileUrl: '/f' }]
     expect(questionOf(check({ subject: 'recording', soundId: 's' }), { ...shown, recordings })).toBe('Is the recording of /a/ right?')
     expect(questionOf(check({ subject: 'recording', soundId: null }), { ...shown, recordings })).toBe('Is the recording right?')
   })

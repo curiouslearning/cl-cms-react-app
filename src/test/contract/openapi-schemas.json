@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at b300bdbc",
+  "source": "cl-cms-express-api docs/openapi.yaml at 24e1d19a",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -5967,6 +5967,7 @@
             "gloss",
             "imageUrl",
             "contentMarker",
+            "changedSince",
             "recordings"
           ],
           "properties": {
@@ -5989,6 +5990,10 @@
               ],
               "description": "Opaque: names the content an answer is about; null for a deleted asset."
             },
+            "changedSince": {
+              "type": "boolean",
+              "description": "Whether the content changed since the asset's last review, whoever made it (#40); an answer about the content now ends it. False for a deleted asset."
+            },
             "recordings": {
               "type": "array",
               "description": "What it serves now, a letter's in the order of its sounds.",
@@ -5998,7 +6003,8 @@
                   "soundId",
                   "label",
                   "audioVersionId",
-                  "fileUrl"
+                  "fileUrl",
+                  "changedSince"
                 ],
                 "properties": {
                   "soundId": {
@@ -6020,6 +6026,10 @@
                   },
                   "fileUrl": {
                     "type": "string"
+                  },
+                  "changedSince": {
+                    "type": "boolean",
+                    "description": "Whether the asset's content changed since this recording's own last review."
                   }
                 }
               }

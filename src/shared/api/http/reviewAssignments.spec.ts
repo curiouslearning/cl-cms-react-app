@@ -65,6 +65,14 @@ describe('HTTP review assignments (Git Issue 62)', () => {
     await expect(setup({ [path]: { json: before } }, 'https://api.test').reviews.item(assignment.id, assetId)).resolves.toMatchObject({ checks: [{ answeredBy: null }, { answeredBy: null }] })
   })
 
+  it('reads what changed since its review, and nothing from an API that does not say', async () => {
+    const path = `GET ${ONE}/items/${assetId}`
+    await expect(setup({ [path]: { json: reviewAssignmentItemJson } }).reviews.item(assignment.id, assetId)).resolves.toMatchObject({ changedSince: true, recordings: [{ changedSince: true }] })
+    const { changedSince: _changed, ...older } = reviewAssignmentItemJson
+    const before = { ...older, recordings: older.recordings.map(({ changedSince: _since, ...recording }) => recording) }
+    await expect(setup({ [path]: { json: before } }).reviews.item(assignment.id, assetId)).resolves.toMatchObject({ changedSince: false, recordings: [{ changedSince: false }] })
+  })
+
   it('assigns, changes and answers with what was given, and nothing else', async () => {
     const input = { language: 'sw', selection: { type: 'grapheme', from: 1, to: 2 }, checklist: 'text-audio', reviewerId: 'u1', dueOn: '2027-01-15' } as const
     const made = setup({ [`POST ${LIST}`]: { status: 201, json: createdReviewAssignmentJson } })

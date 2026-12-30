@@ -159,6 +159,21 @@ describe('New assignment (Git Issue 62, US1)', () => {
     expect(await screen.findByText(said)).toBeInTheDocument()
   })
 
+  it('assigns what changed since its review, counted as the library filters it', async () => {
+    const { form, api } = await openDialog()
+    const count = jest.spyOn(api.library, 'assets')
+    await userEvent.selectOptions(form.getByLabelText('Language'), 'en')
+    await userEvent.selectOptions(form.getByLabelText('Kind of item'), 'grapheme')
+    await userEvent.selectOptions(form.getByLabelText('Review status'), 'Changed since its review')
+    await form.findByText(/There is 1 letter to choose from/)
+    await userEvent.selectOptions(form.getByLabelText('Reviewer'), 'admin@curiouslearning.org')
+    await userEvent.type(form.getByLabelText('Due date'), '2026-10-15')
+    expect(count).toHaveBeenCalledWith(expect.objectContaining({ review: 'changed' }))
+    const create = jest.spyOn(api.reviewAssignments, 'create')
+    await userEvent.click(form.getByRole('button', { name: 'Assign' }))
+    await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ selection: { type: 'grapheme', review: 'changed', from: 1, to: 1 } })))
+  })
+
   it('waits with "Assign" until the items are counted, as the range follows the count', async () => {
     const { form, api } = await openDialog()
     let counted!: (page: Awaited<ReturnType<typeof api.library.assets>>) => void
