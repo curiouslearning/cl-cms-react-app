@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Review assignments** ([spec](specs/062-review-assignments/spec.md), Git Issue #62, F17): a new page in "Language
+  library" where an editor asks an admin or editor to check a range of a language's letters, syllables, words or
+  sentences by a date: the text, the recordings, or both. That person goes through them one by one and answers "Yes",
+  "Problem" or "I can't check this", with a comment for the last two; "Yes" shows in the library as Native reviewed and
+  "Problem" as Problem found. The list opens on the reader's own work, with what is overdue first, and shows how far each
+  one is. Editors change the title, the due date and the reviewer, or cancel. No emails are sent. Needs the API's part,
+  which is released first.
 - **Record in the browser** ([spec](specs/175-worklist-recording/spec.md), Git Issue #41, F5): the recording worklist's
   upload dialog records with the microphone, as well as taking a file. Editors press "Record", then "Stop", listen, record again if it is not
   good, and upload it with an optional note. It stops by itself near 5 MB, and the dialog says why when the browser has

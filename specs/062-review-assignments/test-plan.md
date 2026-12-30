@@ -64,13 +64,11 @@
 ## 6. Results
 
 In a headless browser (Brave, with outside addresses blocked) on sample data, in light and dark at both sizes: the list,
-an assignment refused with fields missing and then made with a long title, "Problem" refused without a comment and then
+the sample's overdue assignment opened, an assignment refused with fields missing and then made with a long title, "Problem" refused without a comment and then
 saved, the next item opened with the focus on its heading, the change dialog, the assignment cancelled. No console
 error, no request to another host, no page wider than the screen.
 
-Fast mode for each commit (counts in its `Gates` line).
-
-@@GATES@@
+Fast mode for each commit (counts in its `Gates` line). The full gates' results are added by T011.
 
 ## 7. Known Gaps & Risks
 
