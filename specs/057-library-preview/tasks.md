@@ -23,3 +23,4 @@
 Fixes after the security review of 31 December 2026:
 
 - [X] T009 [US1] The draft note says that recordings and assets not yet reviewed play too; its case and UISPEC S21.
+- [X] T010 `develop` merged (Git Issue #62, slice 2) and the contract snapshot regenerated from the API branch.
