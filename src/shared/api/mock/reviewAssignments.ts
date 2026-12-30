@@ -237,7 +237,7 @@ export function mockReviewAssignments(rt: MockRuntime): ReviewAssignmentsApi {
         if (verdict !== 'ok' && comment === null) throw invalid('comment', verdict === 'problem' ? 'Say what the problem is' : 'Say why it cannot be checked')
         const otherRecording = () => contentChanged('The recording was replaced or removed since it was heard. Load the item again')
         const serves = (item: ReviewAssignmentItemDetail) => item.recordings.some((r) => r.soundId === check.soundId && r.audioVersionId === audioVersionId)
-        const same = check.verdict === verdict && check.comment === comment
+        const same = check.verdict === verdict && check.comment === comment && check.answeredBy === rt.actor()
         if (verdict === 'skipped') {
           if (check.subject === 'recording' && audioVersionId !== undefined && !serves(detail(record, check.assetId))) throw otherRecording()
           if (same) return view(record)
@@ -251,7 +251,7 @@ export function mockReviewAssignments(rt: MockRuntime): ReviewAssignmentsApi {
           const version = check.subject === 'recording' ? (audioVersionId ?? null) : null
           const content = contentOf(rt.db, check.assetId)
           const state = verdict === 'ok' ? 'nativeReviewed' : 'problemFound'
-          // Sent twice: the answer and the state it set are there already.
+          // Sent twice by one person: the answer and the state it set are there already.
           const set = version === null ? itemReview(rt.db, check.assetId, content) : recordingReview(rt.db, version, content)
           if (same && set.state === state && !set.changedSince) return view(record)
           addReview(rt, { assetId: check.assetId, audioVersionId: version, content }, { state, ...(comment === null ? {} : { comment }) })

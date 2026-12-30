@@ -78,3 +78,13 @@ One High, six Medium and eight Low findings on the web half. Paths are under `sr
 - [X] T031 The client and the mock follow the review of the API half: `answeredBy` on a check (none from an older API), a skip
   that names a recording, the same answer sent twice, who may filter by reviewer; the contract snapshot. Done before T027.
   Tests: `http/reviewAssignments.spec.ts`, `mock/reviewAssignments.spec.ts`, `contractFixtures.spec.ts`
+
+## Phase 5: The second independent review
+
+- [X] T032 (Low 1) The mock stores the same answer of the next reviewer as theirs, as the API does. Tests:
+  `mock/reviewAssignments.spec.ts`.
+- [ ] T033 (Low 2) After an item changed, a check answered again is always sent, also with the answer it had. Tests:
+  `AssignmentPage.spec.tsx`. (US2 AC4)
+- [ ] T034 (Low 3) What is not saved of a check that takes no answer any more can be discarded. Tests:
+  `AssignmentPage.spec.tsx`; `docs/specs/UISPEC.md` S43. (US2 AC5)
+- [ ] T035 What ran on the merged tree, and the TESTSPEC and DEVSPEC of T032 to T034

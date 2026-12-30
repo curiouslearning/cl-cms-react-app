@@ -116,6 +116,21 @@ describe('mock review assignments (Git Issue 62, API DEVSPEC 44)', () => {
     expect(await total()).toBe(before + 3)
   })
 
+  it('stores the same answer of the next reviewer as theirs', async () => {
+    const { api, controls } = await setup()
+    const { assignment } = await api.reviewAssignments.create(LETTERS)
+    const id = seedIds.grapheme('a')
+    const { checks, contentMarker } = await api.reviewAssignments.item(assignment.id, id)
+    const answer = () => api.reviewAssignments.answer(assignment.id, checks[0]?.id ?? '', { verdict: 'ok', contentMarker: contentMarker ?? '' })
+    await answer()
+    const { total } = await api.library.reviews(id)
+    await api.reviewAssignments.update(assignment.id, { reviewerId: ADMIN })
+    controls.signInAs('admin')
+    await answer()
+    await expect(api.library.reviews(id)).resolves.toMatchObject({ total: total + 1 })
+    await expect(api.reviewAssignments.item(assignment.id, id)).resolves.toMatchObject({ checks: [{ answeredBy: 'admin@curiouslearning.org' }, {}] })
+  })
+
   it('refuses a skip that names a recording the check does not serve', async () => {
     const { api } = await setup()
     const { assignment } = await api.reviewAssignments.create(LETTERS)
