@@ -127,10 +127,13 @@ function AppIcon({ app }: { readonly app: LanguageApp }) {
 export function LanguageAppRow({
   app,
   actions,
+  onPlay,
   place = null,
 }: {
   readonly app: LanguageApp
   readonly actions: AppRowActions | null
+  /** Plays the game with the library as it is now (Git Issue 57). It changes nothing, so every staff role has it; a removed game doesn't. */
+  readonly onPlay?: (app: LanguageApp) => void
   /** Null in the "Removed" section: removed apps have no place in the order. */
   readonly place?: RowPlace | null
 }) {
@@ -236,6 +239,17 @@ export function LanguageAppRow({
           </Box>
         ) : null}
       </Stack>
+      {onPlay ? (
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={`Play draft of ${app.title}`}
+          title="Play this game with the library as it is now, before it is published"
+          onClick={() => onPlay(app)}
+        >
+          Play draft
+        </Button>
+      ) : null}
       {actions ? (
         <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
           {app.state === 'removed' ? (
