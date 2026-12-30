@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
+import { ApiError } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { SEED_NOW, seedIds } from '@/shared/api/mock/seed'
 import { renderSection } from '@/test/renderSection'
@@ -141,14 +142,47 @@ describe('AssignmentPage: answering (Git Issue 62, US2)', () => {
   })
 })
 
-describe('AssignmentPage: reading (Git Issue 62, US3)', () => {
+describe('AssignmentPage: reading and changing (Git Issue 62, US3 and US4)', () => {
   it.each(['admin', 'contributor'] as const)('is read only for %s, who is not the reviewer', async (role) => {
     const { container } = await open({ role })
     expect(await screen.findAllByText('Not answered yet')).toHaveLength(2)
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
     expect(screen.getByText('Only the person it is assigned to can answer.')).toBeInTheDocument()
     expect(screen.queryAllByText(/editor@curiouslearning\.org/)).toHaveLength(role === 'admin' ? 1 : 0)
+    expect(screen.queryAllByRole('button', { name: 'Change' })).toHaveLength(role === 'admin' ? 1 : 0)
     expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('changes the title, the due date and the reviewer, and keeps the typing when refused', async () => {
+    const { mock } = await open({ role: 'admin' })
+    await userEvent.click(screen.getByRole('button', { name: 'Change' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Change the assignment' })
+    const form = within(dialog)
+    const title = await form.findByLabelText('Title')
+    expect(await axe(dialog)).toHaveNoViolations()
+    await userEvent.clear(title)
+    await userEvent.click(form.getByRole('button', { name: 'Save' }))
+    expect(title).toHaveAccessibleDescription('Give the assignment a title.')
+    await userEvent.type(title, 'Round 2')
+    await userEvent.selectOptions(form.getByLabelText('Reviewer'), ADMIN)
+    const update = jest.spyOn(mock.api.reviewAssignments, 'update')
+    update.mockRejectedValueOnce(new ApiError('This assignment was cancelled', 409))
+    await userEvent.click(form.getByRole('button', { name: 'Save' }))
+    expect(await form.findByText("Couldn't change the assignment: This assignment was cancelled")).toBeInTheDocument()
+    expect(title).toHaveValue('Round 2')
+    await userEvent.click(form.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Round 2' })).toBeInTheDocument()
+    expect(update).toHaveBeenLastCalledWith(expect.any(String), { title: 'Round 2', reviewerId: ADMIN })
+    // The reviewer is now the reader, who can answer.
+    expect(await screen.findByRole('button', { name: 'Save and next' })).toBeInTheDocument()
+  })
+
+  it('cancels after asking', async () => {
+    await open({ role: 'admin' })
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel assignment' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel the assignment' }))
+    expect(await screen.findByText('Cancelled')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Change' })).not.toBeInTheDocument()
   })
 
   it.each(['nope', '99999999-0000-4000-8000-000000000001'])('says that %s does not exist', async (id) => {

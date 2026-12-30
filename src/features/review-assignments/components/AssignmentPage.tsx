@@ -4,7 +4,7 @@ import { useId, useRef, useState, type ReactNode } from 'react'
 import { useParams } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
-import { ApiError, errorMessage, isNotFound, useApi, type ReviewAssignmentWithItems, type ReviewCheck } from '@/shared/api'
+import { ApiError, errorMessage, isNotFound, useApi, type ReviewAssignment, type ReviewAssignmentWithItems, type ReviewCheck } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { languageNameOf, useLanguageNames } from '@/shared/hooks/useLanguageNames'
 import { Muted } from '@/shared/ui/layout'
@@ -19,6 +19,7 @@ import { useUnsavedChanges } from '@/shared/ui/unsaved-changes-context'
 
 import { isChanged, type AnswerDraft, type AnswerDrafts } from '../model/answers'
 import { CHECKLIST_LABELS, itemText, nextOpenItem, progressText, STATE_LABELS, STATE_TONES } from '../model/assignmentWords'
+import { AssignmentActions } from './AssignmentActions'
 import { ItemList } from './ItemList'
 import { ItemPanel } from './ItemPanel'
 
@@ -73,7 +74,7 @@ function Loaded({ id }: { readonly id: string }) {
   )
 }
 
-function Panel({ title, chip, children }: { readonly title: string; readonly chip?: ReactNode; readonly children: ReactNode }) {
+function Panel({ title, chip, actions, children }: { readonly title: string; readonly chip?: ReactNode; readonly actions?: ReactNode; readonly children: ReactNode }) {
   const headingId = useId()
   return (
     <Box component="section" aria-labelledby={headingId} sx={{ ...panelSx, p: 2.5, mb: 2, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 1.5 }}>
@@ -84,6 +85,7 @@ function Panel({ title, chip, children }: { readonly title: string; readonly chi
           </Typography>
           {chip}
         </Box>
+        {actions}
       </Box>
       {children}
     </Box>
@@ -123,11 +125,14 @@ function AssignmentView({
   const written = (checks: readonly ReviewCheck[]) => checks.some((c) => isChanged(c, drafts))
   useUnsavedChanges(answering && items.some((i) => written(i.checks)), 'The answers you have not saved will be lost.')
 
+  const merge = (saved: ReviewAssignment) => onChanged((now) => ({ ...now, ...saved }))
+
   return (
     <>
       <Panel
         title={assignment.title}
         chip={<StatusChip tone={STATE_TONES[state]}>{STATE_LABELS[state]}</StatusChip>}
+        actions={editable && state !== 'cancelled' ? <AssignmentActions assignment={assignment} onSaved={merge} reload={reload} /> : null}
       >
         <Box sx={{ typography: 'body2' }}>
           {`${languageNameOf(names.status === 'ready' ? names.data : null, language)} · ${CHECKLIST_LABELS[checklist]} · Due `}

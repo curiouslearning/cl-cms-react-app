@@ -31,7 +31,7 @@ They are T012 to T021 of the API repository's `specs/062-review-assignments/task
 - [X] T004 [US2] [US3] The checklist page S43: the items, the current one with its recordings, the answers, "Save and
   next", a changed item loaded again, read only for everyone else. Tests: `AssignmentPage.spec.tsx`, `answers.spec.ts`.
   (FR-005, FR-006, FR-007)
-- [ ] T005 [US4] Change and cancel on S43. Tests: `AssignmentPage.spec.tsx`. (FR-003, FR-007)
+- [X] T005 [US4] Change and cancel on S43. Tests: `AssignmentPage.spec.tsx`. (FR-003, FR-007)
 
 ## Phase 3: The documents and the browser check
 
