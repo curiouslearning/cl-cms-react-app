@@ -47,6 +47,6 @@ description: "Tasks for Git Issue 41, slice 3 (web): items still to be created"
 - [X] T015 L5: an answer without `toCreate` reads as none. Tests: `http/library.spec.ts`.
 - [X] T016 L6: DEVSPEC 13.2 on closing the dialog.
 - [X] T017 L7: why a game's "Items not in the library" can differ from the lines. Tests: `WorklistPage.spec.tsx`.
-- [ ] T018 The full `verify` again; the TESTSPEC section 7 entry.
+- [X] T018 The full `verify` again; the TESTSPEC section 7 entry.
 
 T001 → T002 → T003 → T004 → T005 to T010 → T011 to T018. No two tasks run in parallel.
