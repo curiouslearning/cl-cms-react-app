@@ -1,1 +1,0 @@
-- George Dzavashvili — The review flow off (Git Issue #62, `specs/196-review-assignments-gate`): the new `src/app/reviewAssignments.off.spec.tsx` (section 9), one more block each in `breadcrumbs.spec.ts`, `permissions.spec.ts`, `sessionInfo.spec.ts`, `http/dto.spec.ts` and the mock's `reviewAssignments.spec.ts`, and the R-65 row.

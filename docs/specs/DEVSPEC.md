@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.52 (Git Issue #62) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.37 (R-01…R-51) · UISPEC v0.44 · TESTSPEC v0.53
+**Status:** v0.53 (Git Issue #62) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.38 (R-01…R-51) · UISPEC v0.45 · TESTSPEC v0.54
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -1675,3 +1675,4 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-30 — George Dzavashvili — Section 13.2: what is still to be created on the recording worklist, and the library's "Add" dialog opened there, whose closing moves focus to the list's heading (Git Issue #41, slice 3, `specs/191-worklist-placeholders`).
 - 2026-12-30 — George Dzavashvili — Review assignments (Git Issue #62, slice 1): new section 13.3 for the `review-assignments` feature, its two routes, menu item and `reviewAssignments` namespace, `invalidFieldOf`, and the review status words moved to `shared/lib/reviewLabels.ts`.
 - 2026-12-30 — George Dzavashvili — Section 13.3 after the review of Git Issue #62: saving keeps the item and its fields, checks that take no answer, the item list's memoised rows and tab stop, where the focus goes, recordings that can't be played and `answeredBy`; section 9 names the shared form dialog and titled panel.
+- 2026-12-30 — George Dzavashvili — Review assignments only with the session's `canUseReviewAssignments` (Git Issue #62, `specs/196-review-assignments-gate`): the permission (section 10), the menu, breadcrumb and routes (sections 7 and 7.1), what the off state shows (13.3), the mock's switch (27), and the contract snapshot from the API's `62-review-assignments-gate`.

@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.44 (Git Issue #62) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.37 (R-01 to R-51) · DEVSPEC v0.52 · TESTSPEC v0.53
+**Status:** v0.45 (Git Issue #62) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.38 (R-01 to R-51) · DEVSPEC v0.53 · TESTSPEC v0.54
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -2234,3 +2234,4 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-30 — George Dzavashvili — S40: the lines "To be created" with "Add" for editors, their words, the count, the empty state, why a game's "Items not in the library" can differ from the lines, and the known gap of a tag with a comma in it (Git Issue #41, slice 3, `specs/191-worklist-placeholders`).
 - 2026-12-30 — George Dzavashvili — Review assignments (Git Issue #62, slice 1): new screens S42, the list with "New assignment", and S43, one assignment with its checklist, its change and its cancelling; the menu item in "Language library", the audit log's kind of record, the confirmation, the wording table and the visibility matrix follow.
 - 2026-12-30 — George Dzavashvili — S42 and S43 after the review (Git Issue #62): the way back asks before it discards answers, nothing changes and no other item opens while answers are saved, a check that takes no answer any more doesn't stop the others and what is not saved of it can be discarded, an answer given again after a change is always sent, the item list is one tab stop that follows the item shown, where the focus goes, and what "Not saved" shows; nothing closes a manifest's dialog while it saves (S36, S37).
+- 2026-12-30 — George Dzavashvili — S42, S43 and their menu item exist only where the server's review flow is on; elsewhere their addresses are not found (Git Issue #62, `specs/196-review-assignments-gate`).

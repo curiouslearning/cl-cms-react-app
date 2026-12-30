@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.37 (Git Issue #62) · **Last updated:** 2026-12-30
-**Trace targets:** DEVSPEC v0.52 · UISPEC v0.44 · TESTSPEC v0.53
+**Status:** v0.38 (Git Issue #62) · **Last updated:** 2026-12-30
+**Trace targets:** DEVSPEC v0.53 · UISPEC v0.45 · TESTSPEC v0.54
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -264,3 +264,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-30 — George Dzavashvili — R-63: editors record in the browser on the worklist's upload dialog (Git Issue #41, slice 2, `specs/175-worklist-recording`); placeholders for the items a new game needs wait for a product decision.
 - 2026-12-30 — George Dzavashvili — R-63: the recording worklist shows what is still to be created for the games, and an editor adds it from there (Git Issue #41, slice 3, `specs/191-worklist-placeholders`).
 - 2026-12-30 — George Dzavashvili — R-65 (review assignments and checklists, Git Issue #62, slice 1) delivered by the new `review-assignments` feature, with what is not built yet named.
+- 2026-12-30 — George Dzavashvili — R-65 is off for everyone until the server's `REVIEWERS_ENABLED` is on (Git Issue #62, `specs/196-review-assignments-gate`): no menu item and no page.
