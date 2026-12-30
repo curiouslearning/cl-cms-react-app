@@ -350,16 +350,18 @@ activity."
 - **Row actions** (`LanguageRowActions.tsx`): "Edit"; one button per allowed status move, named by the API's
   transition label; "Seed from template" while the language is in its initial status (tooltip "Copy the English words
   and sentences into this language (safe to repeat)"); "Delete" (destructive). Delete is disabled with the tooltip
-  "Cannot delete: this language has <n> game(s). Remove its content first." when its game counts are not zero.
+  "Cannot delete: this language has <n> game(s). Remove its content first; once it has library snapshots (a Publish takes
+  one), it can only be retired." when its game counts are not zero.
 - **Confirmations:** a status move whose transition carries a confirm text asks "<Label> language "<code>"
   (<name>)?" with that text and a destructive "<Label>" button. Delete asks "Delete language "<code>" (<name>)?" with
   "It will disappear from the upload dropdowns, and new content can no longer target this code until it is re-added." and
   a destructive "Delete" (the button's tooltip is "Delete this language"). Neither says the language is empty: the page
-  knows its games only, and the API refuses one with letters, words or kept recordings (Git Issue #181).
+  knows its games only, and the API refuses one with letters, words, kept recordings or library snapshots (Git Issues #181, #58).
 - **Toasts:** "Language "<code>" is now <status>", "Language "<code>": Seeded <n> words and <m> sentences from the
   English template", "Language "<code>" deleted", or the API's message as an error toast ("This language has recordings that
   are kept; it cannot be deleted; retire it instead" for one that was recorded, even after its items are deleted, Git
-  Issue #39).
+  Issue #39; "Language "<code>" has library snapshots, which are never deleted (a Publish takes one), so it can only be
+  retired, not deleted; retire it instead" for one whose snapshots are the only reason, Git Issue #58).
 - **Focus:** after a change or a delete, if the row left the filtered list (a deleted row always has), focus moves to
   the filter group, or to "Add language" when the last language was deleted and the filter went with the table;
   otherwise, if focus was lost, to the row's "Edit" link (Git Issue #150).

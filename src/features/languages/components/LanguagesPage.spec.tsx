@@ -240,7 +240,7 @@ describe('LanguagesPage (US2)', () => {
     expect(button).toBeDisabled()
     expect(button).toHaveAttribute(
       'title',
-      'Cannot delete: this language has 2 games. Remove its content first.',
+      'Cannot delete: this language has 2 games. Remove its content first; once it has library snapshots (a Publish takes one), it can only be retired.',
     )
   })
 

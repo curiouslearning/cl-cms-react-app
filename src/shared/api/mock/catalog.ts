@@ -212,6 +212,13 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
         if (rt.db.audioVersions.some((v) => v.languageCode === code)) {
           throw new ApiError('This language has recordings that are kept; it cannot be deleted; retire it instead', 409)
         }
+        // Git Issue 58: neither are library snapshots.
+        if (rt.db.snapshots.some((s) => s.languageCode === code)) {
+          throw new ApiError(
+            `Language "${code}" has library snapshots, which are never deleted (a Publish takes one), so it can only be retired, not deleted; retire it instead`,
+            409,
+          )
+        }
         rt.db.languages = rt.db.languages.filter((l) => l.code !== code)
         // Git Issue 61: it leaves every reviewer's list with it, so a later language of the same code is nobody's.
         const without = <T extends { readonly reviewLanguages: readonly string[] }>(user: T): T => ({ ...user, reviewLanguages: user.reviewLanguages.filter((c) => c !== code) })

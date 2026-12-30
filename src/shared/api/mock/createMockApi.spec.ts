@@ -245,6 +245,16 @@ describe('mock API: languages', () => {
       message: 'Language "zu" is used by 1 app content and cannot be deleted; retire it instead',
     })
   })
+
+  it('refuses (409) to delete a language whose only trace is a library snapshot, and says so (Git Issue 58)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    await api.library.createSnapshot('zu')
+    await expect(api.languages.remove('zu')).rejects.toMatchObject({
+      status: 409,
+      message:
+        'Language "zu" has library snapshots, which are never deleted (a Publish takes one), so it can only be retired, not deleted; retire it instead',
+    })
+  })
 })
 
 describe('mock API: content', () => {
