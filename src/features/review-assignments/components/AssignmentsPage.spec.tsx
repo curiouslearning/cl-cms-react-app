@@ -174,6 +174,21 @@ describe('New assignment (Git Issue 62, US1)', () => {
     await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ selection: { type: 'grapheme', review: 'changed', from: 1, to: 1 } })))
   })
 
+  it('says when the range has changed items that "Audio only" cannot clear', async () => {
+    const { form } = await openDialog()
+    const HINT = 'Some of these items changed since their last review. "Audio only" does not clear that: choose "Text and audio" or "Text only".'
+    await fill(form)
+    await userEvent.selectOptions(form.getByLabelText('What to check'), 'audio')
+    const to = form.getByLabelText('To number')
+    // The seed's "d", the fourth, changed.
+    expect(form.queryByText(HINT)).not.toBeInTheDocument()
+    await userEvent.clear(to)
+    await userEvent.type(to, '4')
+    expect(await form.findByText(HINT)).toBeInTheDocument()
+    await userEvent.selectOptions(form.getByLabelText('What to check'), 'text-audio')
+    expect(form.queryByText(HINT)).not.toBeInTheDocument()
+  })
+
   it('waits with "Assign" until the items are counted, as the range follows the count', async () => {
     const { form, api } = await openDialog()
     let counted!: (page: Awaited<ReturnType<typeof api.library.assets>>) => void

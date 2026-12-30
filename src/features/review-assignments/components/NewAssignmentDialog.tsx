@@ -35,6 +35,9 @@ import { DueField, FormField, ReviewerField } from './AssignmentForm'
 
 const FIELDS = ['language', 'selection', 'selection.from', 'selection.to', 'checklist', 'reviewerId', 'dueOn', 'title'] as const
 
+/** The most items the API lists at once. */
+const LIST_MAX = 200
+
 const capital = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`
 const wholeNumber = (text: string): number | null => (/^\d{1,7}$/.test(text.trim()) && Number(text) >= 1 ? Number(text) : null)
 
@@ -109,6 +112,18 @@ function NewAssignmentForm({
   const kind = KINDS[type]
   // "To number" is about to be filled in: submitting now would call it missing.
   const counting = language !== '' && typedTo === null && count.status === 'loading'
+
+  // "Audio only" asks nothing about the text, so a changed item of the range stays marked, whatever is answered.
+  const uncleared = useAsync(async () => {
+    const [first, last] = [wholeNumber(from), wholeNumber(to)]
+    if (checklist !== 'audio' || language === '' || first === null || last === null || last - first >= REVIEW_ASSIGNMENT_MAX_ITEMS) return false
+    for (let at = first; at <= last; at += LIST_MAX) {
+      const { items } = await api.library.assets({ language, type, ...(review === '' ? {} : { review }), limit: Math.min(LIST_MAX, last - at + 1), offset: at - 1 })
+      if (items.some((asset) => asset.review.changedSince)) return true
+      if (items.length < LIST_MAX) return false
+    }
+    return false
+  }, [api, language, type, review, checklist, from, to])
 
   // The field a problem is about takes the focus.
   const form = useRef<HTMLFormElement>(null)
@@ -222,6 +237,7 @@ function NewAssignmentForm({
                 ? `There are no ${kind.many} to assign here.`
                 : `There ${total === 1 ? `is 1 ${kind.one}` : `are ${String(total)} ${kind.many}`} to choose from, in the library's order, by text. One assignment holds at most ${String(REVIEW_ASSIGNMENT_MAX_ITEMS)}.`}
         </Muted>
+        {uncleared.status === 'ready' && uncleared.data ? <Muted>Some of these items changed since their last review. &quot;Audio only&quot; does not clear that: choose &quot;Text and audio&quot; or &quot;Text only&quot;.</Muted> : null}
       </Box>
       <FieldGrid>
         <ReviewerField id={`${id}-reviewer`} people={people} value={reviewerId} onChange={(e) => setReviewerId(e.target.value)} problem={problemOf('reviewerId')} />

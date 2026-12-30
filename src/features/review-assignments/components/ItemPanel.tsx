@@ -227,7 +227,11 @@ function Checks({
   const shown = (
     <>
       {detail.deleted ? <Typography variant="body2">This item was deleted from the library.</Typography> : null}
-      {detail.changedSince || detail.checks.some((check) => changedIn(detail, check)) ? <Typography variant="body2">This item changed since its last review. Check it as it is now.</Typography> : null}
+      {detail.checks.some((check) => changedIn(detail, check)) ? (
+        <Typography variant="body2">This item changed since its last review. Check it as it is now.</Typography>
+      ) : detail.changedSince || detail.recordings.some((recording) => recording.changedSince) ? (
+        <Typography variant="body2">This item changed since its last review in a way this checklist does not ask about. It stays marked as changed for a review that does.</Typography>
+      ) : null}
       {detail.gloss ? (
         <Box sx={{ typography: 'body2' }}>
           Meaning: <ContentText lang={lang}>{detail.gloss}</ContentText>

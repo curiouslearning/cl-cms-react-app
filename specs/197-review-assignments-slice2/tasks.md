@@ -24,7 +24,7 @@
 
 - [X] T010 Fix T002: an answered item that changed asks for an answer when nothing is chosen, and is not called finished with
   a part of it: `ItemPanel.tsx`.
-- [ ] T011 Fix T002: the item says when the checklist does not ask about what changed, and "New assignment" says it of
+- [X] T011 Fix T002: the item says when the checklist does not ask about what changed, and "New assignment" says it of
   "Audio only": `ItemPanel.tsx`, `NewAssignmentDialog.tsx`.
 - [ ] T012 Fix T002: a comment typed and taken out again leaves nothing to save: `ItemPanel.tsx`.
 - [ ] T013 An answer not saved is cleared, and the item says so, when what it was about changed while another item was open

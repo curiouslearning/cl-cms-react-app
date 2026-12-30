@@ -460,6 +460,25 @@ describe('AssignmentPage: an item that changed since its last review (Git Issue 
     await api.graphemes.update(seedIds.grapheme('a'), { text: 'ạ' })
   }
 
+  const UNCOVERED = 'This item changed since its last review in a way this checklist does not ask about. It stays marked as changed for a review that does.'
+
+  it.each([
+    ['audio', /Is the recording/],
+    ['text', /letter/],
+  ] as const)('says with the checklist "%s" what it cannot clear, once the rest is answered', async (checklist, question) => {
+    const mock = createMockApi({ signedInAs: 'user', now: () => new Date(SEED_NOW) })
+    await mock.api.graphemes.uploadSoundAudio(seedIds.grapheme('a'), seedIds.sound('a'), audio())
+    await change(mock)
+    const { assignment } = await mock.api.reviewAssignments.create({ language: 'en', selection: { type: 'grapheme', from: 1, to: 1 }, checklist, reviewerId: EDITOR, dueOn: '2026-10-15' })
+    renderSection(ROUTES, { url: `/review-assignments/${assignment.id}`, role: 'user', mock })
+    const check = await checkOf(question)
+    expect(screen.getByText(LINE)).toBeInTheDocument()
+    await userEvent.click(check.getByRole('radio', { name: 'Yes' }))
+    await save()
+    expect(await screen.findByText(UNCOVERED)).toBeInTheDocument()
+    expect(screen.queryByText(LINE)).not.toBeInTheDocument()
+  })
+
   it('does not pass an answered item that changed when nothing is chosen, nor call it finished with a part of it', async () => {
     const { mock } = await open({ before: answered(2) })
     const send = jest.spyOn(mock.api.reviewAssignments, 'answer')
