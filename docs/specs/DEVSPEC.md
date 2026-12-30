@@ -762,11 +762,19 @@ works in the current language (section 11) and carries the picker in its header,
   while another page of the same view does; a page past the end goes back to the last one. `FilterBar`'s `summary` is a
   `role="status"` that is always there, empty while a view loads. A 400 with a game in the filter shows the API's message with "Clear filters".
 - `WorklistGames` shows the answer's `games`; `WorklistTable` the rows, with a button for each missing recording for
-  editors. `UploadRecordingDialog` checks the file (`checkFile`) and calls what the library's panel calls:
+  editors. `UploadRecordingDialog` takes a file (`shared/ui/audio-file-field.tsx`, which checks it with `checkFile` and is also the library's
+  "Add" dialog's) or a recording, the last of the two, and calls what the library's panel calls:
   `uploadAudio(id, file, note?)` of words, syllables and sentences, or `graphemes.uploadSoundAudio(id, soundId, file,
   note?)`. After it the page goes to page 1, or reads page 1 again, and moves focus to its heading: a page is of the list
   as it is when read. A recording saved onto the answer on screen has no upload until the next answer. A dialog closed
   after a failed attempt (`onClose(attempted)`) reads the same page again.
+- **Recording in the browser** (Git Issue #41, slice 2, `specs/175-worklist-recording`): `components/useRecorder.ts` on the platform's
+  `getUserMedia` and `MediaRecorder`, no library. `model/recorder.ts` picks the first format the browser records of WebM and
+  Ogg (Opus), what the API accepts of what browsers record; there is no recording with none of them (Safari before 18.4 has
+  only MP4) or without `navigator.mediaDevices` (a page not on HTTPS or localhost). A take is a `File` of the bare type
+  (`recording.webm`, `audio/webm`), so it goes through the same upload. Data comes each second and the recorder stops 256 kB
+  before 5 MB. The microphone's tracks are stopped on stop, when the dialog goes away, and when the browser gives them
+  only after that. What a browser records is stored as it is: WebM and Ogg may not play on older iPhones and iPads.
 - The mock (`mock/worklist.ts`) works the list out from its own library. Its requirement checks match no library item, so a
   game's need comes from the rules in force there (`MockRequirementLists.rules`): an unrecorded item that fails the blocking
   `audioRequired` validation of a rule that is short of items, unless its text is too long for the rule. It does not count a word's stones
@@ -1438,7 +1446,7 @@ capability removed. `docker/web/Caddyfile` serves:
 | Missing `/assets/*` | 404, `no-store` |
 | `/api`, `/api/*` | 404, `no-store` (the edge must route these to the API) |
 | `/healthz` | `200 ok`, `no-store` |
-| Every answer | `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`, a `Permissions-Policy` denying camera, microphone, geolocation, payment and USB; no `Server` header; gzip or zstd |
+| Every answer | `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`, a `Permissions-Policy` that gives the microphone to the site's own origin only (`microphone=(self)`, for the recording worklist; a previewed game's sandboxed frame has an origin of its own) and denies camera, geolocation, payment and USB; no `Server` header; gzip or zstd |
 
 On the test VM an edge Caddy terminates TLS, sends `/api/*` to the API container and everything else to the web
 container, so the app and the API share one origin (session cookie first-party, no CORS, previews framable under

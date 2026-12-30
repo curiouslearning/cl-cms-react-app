@@ -1,0 +1,1 @@
+- George Dzavashvili — Section 13.2 has recording in the browser and the shared audio file field, and section 30.3 the web image's `microphone=(self)` (Git Issue #41, slice 2, `specs/175-worklist-recording`).
