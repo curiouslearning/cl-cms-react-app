@@ -1,5 +1,7 @@
 import type { ReviewCheck, ReviewVerdict } from '@/shared/api'
 
+import { VERDICT_LABELS } from './assignmentWords'
+
 /** An answer being written, not sent yet; `verdict` is `null` until one is chosen. */
 export interface AnswerDraft {
   readonly verdict: ReviewVerdict | null
@@ -17,6 +19,13 @@ export const answerOf = (check: ReviewCheck, drafts: AnswerDrafts): AnswerDraft 
 export function isChanged(check: ReviewCheck, drafts: AnswerDrafts): boolean {
   const [now, before] = [answerOf(check, drafts), storedAnswer(check)]
   return now.verdict !== before.verdict || now.comment.trim() !== before.comment
+}
+
+/** What was written for a check and is not saved, the answer and the comment, or null: shown once it can't be sent. */
+export function unsavedText(check: ReviewCheck, drafts: AnswerDrafts): string | null {
+  if (!isChanged(check, drafts)) return null
+  const { verdict, comment } = answerOf(check, drafts)
+  return [...(verdict === null ? [] : [VERDICT_LABELS[verdict]]), ...(comment.trim() === '' ? [] : [comment.trim()])].join('. ') || null
 }
 
 /** Why an answer cannot be sent as it is, or null. */

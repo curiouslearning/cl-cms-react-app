@@ -60,7 +60,7 @@ One High, six Medium and eight Low findings on the web half. Paths are under `sr
   sent, and a comment not saved is shown. Tests: `AssignmentPage.spec.tsx`. (US2 AC5)
 - [X] T018 (Medium 4) The item list is one tab stop with arrow keys, and scrolls to the item shown. Tests: `ItemList.spec.tsx`.
 - [X] T019 (Medium 5) A keystroke renders only the row it changes. Tests: `ItemList.spec.tsx`.
-- [ ] T020 (Low 2) After a cancel or a new reviewer the answer not saved shows as well as its comment. Tests:
+- [X] T020 (Low 2) After a cancel or a new reviewer the answer not saved shows as well as its comment. Tests:
   `AssignmentPage.spec.tsx`. (US2 AC6)
 - [ ] T021 (Low 3) "Your comment is kept" only when there was one. Tests: `AssignmentPage.spec.tsx`.
 - [ ] T022 (Low 4) An item read again after a 409 is up to date in the list too. Tests: `AssignmentPage.spec.tsx`.

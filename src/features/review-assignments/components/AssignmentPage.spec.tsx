@@ -133,7 +133,7 @@ describe('AssignmentPage: answering (Git Issue 62, US2)', () => {
     expect(await screen.findByText(/It was cancelled, so it takes no more answers/)).toBeInTheDocument()
     expect(screen.getByText(/Couldn't save the answer/)).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Letters round 1' })).toHaveFocus()
-    expect(screen.getByText('Not saved: Rare letter')).toBeInTheDocument()
+    expect(screen.getByText('Not saved: Problem. Rare letter')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save and next' })).not.toBeInTheDocument()
   })
 

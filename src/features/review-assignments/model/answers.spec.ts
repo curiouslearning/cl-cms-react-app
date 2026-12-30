@@ -1,6 +1,6 @@
 import type { ReviewCheck } from '@/shared/api'
 
-import { answerOf, answerProblem, isChanged, verdictsFor } from './answers'
+import { answerOf, answerProblem, isChanged, unsavedText, verdictsFor } from './answers'
 
 const check: ReviewCheck = { id: 'c1', subject: 'text', soundId: null, verdict: 'problem', comment: 'Wrong', answeredAt: '2026-09-30T09:00:00.000Z' }
 
@@ -28,5 +28,13 @@ describe('answers being written (Git Issue 62)', () => {
     expect(verdictsFor(check, true)).toEqual(['ok', 'problem'])
     expect(verdictsFor(open, false)).toEqual(['skipped'])
     expect(verdictsFor(check, false)).toEqual([])
+  })
+
+  it('says what of an answer is not saved', () => {
+    expect(unsavedText(check, {})).toBeNull()
+    expect(unsavedText(check, { c1: { verdict: 'problem', comment: 'Wrong ' } })).toBeNull()
+    expect(unsavedText(check, { c1: { verdict: 'skipped', comment: ' Unknown word ' } })).toBe("I can't check this. Unknown word")
+    expect(unsavedText(check, { c1: { verdict: 'ok', comment: '' } })).toBe('Yes')
+    expect(unsavedText(check, { c1: { verdict: null, comment: 'Half' } })).toBe('Half')
   })
 })

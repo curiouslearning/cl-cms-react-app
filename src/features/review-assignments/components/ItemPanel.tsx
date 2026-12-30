@@ -21,7 +21,7 @@ import { LocalTime } from '@/shared/ui/local-time'
 import { LoadState } from '@/shared/ui/page'
 import { panelSx } from '@/shared/ui/panel'
 
-import { answerOf, answerProblem, isChanged, verdictsFor, type AnswerDraft, type AnswerDrafts } from '../model/answers'
+import { answerOf, answerProblem, isChanged, unsavedText, verdictsFor, type AnswerDraft, type AnswerDrafts } from '../model/answers'
 import { questionOf, VERDICT_LABELS } from '../model/assignmentWords'
 import { CheckForm } from './CheckForm'
 
@@ -222,7 +222,7 @@ function Checks({
     )
   }
 
-  const readOnly = (check: ReviewCheck) => (
+  const readOnly = (check: ReviewCheck, unsaved = unsavedText(check, drafts)) => (
     <Box key={check.id} sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 0.75 }}>
       <Typography component="h4" variant="h3">
         {questionOf(check, detail)}
@@ -230,7 +230,7 @@ function Checks({
       {player(check)}
       <StoredAnswer check={check} />
       {/* What the reader wrote before it could no longer be answered. */}
-      {drafts[check.id]?.comment.trim() ? <Muted>{`Not saved: ${drafts[check.id]?.comment.trim() ?? ''}`}</Muted> : null}
+      {unsaved === null ? null : <Muted>{`Not saved: ${unsaved}`}</Muted>}
     </Box>
   )
 
