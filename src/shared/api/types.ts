@@ -290,8 +290,8 @@ export interface NewAllowedUser {
 export interface AllowedUserPatch {
   readonly role?: Role
   readonly reviewLanguages?: readonly string[]
-  /** The user's role as the page showed it: the change is refused (409) once it is another (Git Issue 61). */
-  readonly expectedRole?: Role
+  /** The user's role as the page showed it, in every change (Git Issue 183): refused (409) once it is another (Git Issue 61). */
+  readonly expectedRole: Role
   /** The user's review languages as the page showed them: refused (409) once they are others (Git Issue 61). */
   readonly expectedReviewLanguages?: readonly string[]
 }

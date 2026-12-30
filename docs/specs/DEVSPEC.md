@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.46 (Git Issue #41) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.33 (R-01…R-51) · UISPEC v0.40 · TESTSPEC v0.48
+**Status:** v0.47 (Git Issue #183) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.33 (R-01…R-51) · UISPEC v0.40 · TESTSPEC v0.49
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -1155,8 +1155,8 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   roles are offered only with `canAddReviewers` (section 10), plus the role a row already has; the API's 400 shows as any
   failure does. The dialog reads the languages again before it saves and leaves out codes that are gone. `confirmRole` asks
   before a change between staff and reviewer, both ways.
-- Every role change sends `expectedRole`, the role the row showed; the API answers 409 when the user has another (Git
-  Issue #61). After any failed role change, and after a 404 or 409 on the languages, the list loads again.
+- Every change of a user sends `expectedRole`, the role the page showed: `AllowedUserPatch` requires it, as the API does
+  (400 without it, Git Issue #183), and the API answers 409 when the user has another (Git Issue #61). After any failed role change, and after a 404 or 409 on the languages, the list loads again.
 - After that 404 or 409, `saveLanguages` hands the open dialog the reloaded reviewer (Git Issue #181). The dialog starts
   its ticks again from any new `user` object, and asks for the languages again only when the reviewer's differ
   (`LanguageChoice` is keyed on them). A row whose role or languages are no longer those the dialog opened with goes the
@@ -1562,3 +1562,4 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-30 — George Dzavashvili — Recording worklist, the web half of Git Issue #41 (`specs/041-recording-worklist`): the `/library/worklist` route, `library.worklist`, new section 13.2 on the `worklist` feature with its mock, and the contract snapshot from the API's branch.
 - 2026-12-30 — George Dzavashvili — Section 13.2 after the reviews (Git Issue #41): the count's status region, the first page after an upload, a failed attempt, and what the mock checks; the contract snapshot is the API branch's at `71ddfb97`.
 - 2026-12-30 — George Dzavashvili — Section 13.2 after the second review (Git Issue #41): the mock needs a recording only for a blocking `audioRequired` validation.
+- 2026-12-30 — George Dzavashvili — A change of a user says which role the page showed (Git Issue #183, `specs/183-expected-role`): section 23 says that the client's type requires `expectedRole`.

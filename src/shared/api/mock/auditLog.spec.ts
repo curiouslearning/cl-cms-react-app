@@ -44,7 +44,7 @@ describe('the mock audit log (Git Issue 171)', () => {
       change: { via: 'session', operation: 'POST /api/users', path: '/api/users', records: [id], status: 201, tokenId: null, access: { before: null, after: reviewer(['en']) } },
     })
 
-    await api.users.update(email, { reviewLanguages: ['en', 'sw'] })
+    await api.users.update(email, { reviewLanguages: ['en', 'sw'], expectedRole: 'asset-reviewer' })
     expect((await latest())?.change).toMatchObject({
       operation: 'PATCH /api/users/{email}',
       path: '/api/users/{email}',
@@ -52,9 +52,9 @@ describe('the mock audit log (Git Issue 171)', () => {
       status: 200,
       access: { before: reviewer(['en']), after: reviewer(['en', 'sw']) },
     })
-    await api.users.update(email, { reviewLanguages: ['sw', 'en', 'sw'] })
+    await api.users.update(email, { reviewLanguages: ['sw', 'en', 'sw'], expectedRole: 'asset-reviewer' })
     expect((await latest())?.change).toMatchObject({ records: [id], access: null })
-    await api.users.update(email, { role: 'user' })
+    await api.users.update(email, { role: 'user', expectedRole: 'asset-reviewer' })
     const staff = { role: 'user', reviewLanguages: [] }
     expect((await latest())?.change?.access).toEqual({ before: reviewer(['sw', 'en', 'sw']), after: staff })
 
