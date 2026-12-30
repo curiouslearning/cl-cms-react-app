@@ -1,0 +1,1 @@
+- George Dzavashvili — Review assignments (Git Issue #62, slice 1): new section 31.7 for the `review-assignments` feature, the HTTP and mock rows, the R-65 coverage row, and two more addresses for the per-role accessibility checks (31).

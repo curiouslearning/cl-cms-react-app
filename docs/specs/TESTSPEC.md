@@ -423,7 +423,7 @@ time out (#47's first run, at load average 55 to 88, had 14 such timeouts in sui
   page (Apps tab), Library on each tab, the Recording worklist (Git Issue #41), a letter's and a word's detail, Content versions, Language assets, Upload
   content, Publish, MCP & developer tools, Game library list, an app, a content, schema versions, one version, UI text
   the activity library with a language tier picked and with a language that has no versions of a game (its check),
-  a game's Requirement versions, Home at `/`, Manifests, and Groups with an open and a closed group (29 URLs); and a manifest, opened from the Manifests list
+  a game's Requirement versions, Home at `/`, Manifests, Groups with an open and a closed group, and Review assignments with one of them (31 URLs); and a manifest, opened from the Manifests list
   (its id is made by the mock on first read), for each role (Git Issue #123).
 - Editor forms (language new and edit, app new and edit, schema builder, the requirements editor on a book's list,
   new content), not-authorized screens for six role and URL pairs (the requirements editor for a user among them), not-found, sign-in (role picker and Google, in each state, including "not allowed"),
@@ -444,14 +444,14 @@ Many feature specs also end with a "has no accessibility violations" case for th
 | `src/app/shell.spec.tsx` | 1 | The lazily loaded shell failing to download |
 | `src/app/signInLanding.spec.tsx` | 11 | Where a person lands after sign-in, sign-out and session expiry (mock and Google; the default page is Home at `/`), a late 401 from a previous session |
 | `src/app/focus.spec.tsx` | 1 (`it.each`, 10 pages) | The one focus ring (2px, `primary.main`), the menu and account card included, on every keyboard stop of Languages, Content versions, Publish, MCP & developer tools, Users, Audit log, Language library, UI text, Game library and Upload content; the walk reaches a stop inside `main` |
-| `src/app/navLabels.spec.tsx` | 3 | Sidebar link, breadcrumb and page heading say the same (Groups and a group too); Library is the one exception ("Language library") |
+| `src/app/navLabels.spec.tsx` | 3 | Sidebar link, breadcrumb and page heading say the same (Groups and a group, Review assignments and one of them too); Library is the one exception ("Language library") |
 | `src/app/layout/AppLayout.spec.tsx` | 9 | Signing out, signed-in person and header |
 | `src/app/layout/SideNav.spec.tsx` | 22 | Menu groups and items per role (the Release group: Manifests, Groups, then Publish); Home first with no group label, current only at `/` (Git Issue #111); every item with its icon, none a blank space (`it.each`, three roles), UI text's and Activity library's by name (Git Issue #150); the light menu on paper with its right border, the Jost group labels, the text brand block, the current item on `selectedRow` in `primary.main` with its bar and bold text (spec 112); a sidebar link asks before leaving unsaved edits (spec 077), but a modified or non-primary click is left to the browser (`it.each`, 5 kinds) |
 | `src/app/layout/NavDrawer.spec.tsx` | 13 | Narrow-screen drawer on the paper colour, widening, skip link |
 | `src/app/layout/TopBar.spec.tsx` | 6 | Top bar: breadcrumb with the bold current crumb, the language picker and the Appearance select |
 | `src/app/layout/SidebarUserCard.spec.tsx` | 10 | User card, role in words; on the page colour, initials on `primary.main`, an outlined "Sign out" |
 | `src/app/layout/ColorSchemeSelect.spec.tsx` | 9 | The Appearance select (spec 112): its three choices and the system default, switching and storing, a stored choice from the first render, an unknown stored value, storage that refuses to write or to read, the system's dark mode followed, on `/library` too, axe |
-| `src/app/layout/breadcrumbs.spec.ts` | 4 | Breadcrumb trail (`/manifests` and a manifest under "Release > Manifests", `/groups` and a group under "Release > Groups"); `/` is the single crumb "Home"; an unknown path (`/nowhere`, `//`, the empty path) is "Not found" |
+| `src/app/layout/breadcrumbs.spec.ts` | 4 | Breadcrumb trail (`/manifests` and a manifest under "Release > Manifests", `/groups` and a group under "Release > Groups", `/review-assignments` and one of them under "Language library > Review assignments"); `/` is the single crumb "Home"; an unknown path (`/nowhere`, `//`, the empty path) is "Not found" |
 | `src/app/layout/confirmReload.spec.tsx` | 1 | Reload after the confirmation failed to load |
 | `src/app/pages/RouteErrorPage.spec.tsx` | 10 | Route error page; start-up failure page (spec 077), which takes focus on its heading and sets the tab title, and applies a stored dark scheme on its first render (spec 112) |
 | `src/app/boot.spec.tsx` | 3 | Start-up (`boot()`): "Loading the CMS…" gives way to the CMS once the data layer is loaded, or to the start-up failure page when it cannot be; a page without the root element is refused |
@@ -501,7 +501,7 @@ Many feature specs also end with a "has no accessibility violations" case for th
 
 Each HTTP spec drives one client module over `fakeFetch` and asserts method, path, query, body and the decoded
 answer, plus refusals of malformed answers. Fixtures follow the API contract as hand-copied in
-`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (6 blocks, one of them the audit log's kinds of record against the contract's enum (Git Issue #171); 57 fixtures, among them `groupJson` (Git Issue #65) and `recordingWorklistJson` (Git Issue #41), among them `languageVersionResultJson` and `languageVersionCreatedJson` (Git Issue #55), among them `schemaProposalJson` (Git Issue #119), `pinnedContentItemJson` (a version two manifests pin, Git Issue #148), `gameManifestJson` and `gameManifestSummaryJson` (with `state` since Git Issue #122, against the snapshot from the API's pull request #156), `outdatedSentenceContentJson`, an outdated sentence reference, and Git Issue #120's `draftContentVersionJson`, `contentWithDraftJson`, `pendingDraftVersionJson` and `proposedContentJson`) validates each one
+`src/test/contractFixtures.ts` (v0.4.0). `src/test/contractFixtures.spec.ts` (6 blocks, one of them the audit log's kinds of record against the contract's enum (Git Issue #171); 60 fixtures, among them `groupJson` (Git Issue #65), the three of the review assignments (Git Issue #62) and `recordingWorklistJson` (Git Issue #41), among them `languageVersionResultJson` and `languageVersionCreatedJson` (Git Issue #55), among them `schemaProposalJson` (Git Issue #119), `pinnedContentItemJson` (a version two manifests pin, Git Issue #148), `gameManifestJson` and `gameManifestSummaryJson` (with `state` since Git Issue #122, against the snapshot from the API's pull request #156), `outdatedSentenceContentJson`, an outdated sentence reference, and Git Issue #120's `draftContentVersionJson`, `contentWithDraftJson`, `pendingDraftVersionJson` and `proposedContentJson`) validates each one
 against its schema in `src/test/contract/openapi-schemas.json`, a committed snapshot of the contract's component
 schemas, refuses a broken fixture and any property its schema does not declare (nested and in composed objects too),
 and holds the fixtures' `CONTRACT_VERSION` to the snapshot's. The list of fixtures is derived from the fixture
@@ -509,7 +509,7 @@ module's exports through a name-to-schema map; an export the map does not name f
 answers (`ContentInvalid`, `SchemaFetchFailed`) point at the generic `Error` schema only, so no 422 body has a schema of
 its own to check. The snapshot is
 refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs --api <path>`; it comes from the API's
-branch `41-recording-worklist` with `develop` merged in, at `71ddfb97` (Git Issue #41, which adds the worklist's schemas). It holds Git Issue #55's
+branch `41-recording-worklist` with `develop` merged in, at `71ddfb97` (Git Issue #41, which adds the worklist's schemas), and then from `62-review-assignments` at `efa652ca` (Git Issue #62). It holds Git Issue #55's
 `LanguageVersionResult` with its review's `matched`, `needsChoice`, `pendingDraft` and `supersededDraftId`, a draft
 summary's `source` and the version source `generated`, and carries Git Issue #120's content `drafts` and `proposed`,
 `DraftContentVersion` and a version's draft status, Git Issue #114's five reference kinds
@@ -537,6 +537,7 @@ and Git Issue #121's game manifest schemas. `GameManifestEntry`'s problem items 
 | `http/activityLibrary.spec.ts` | 6 | R-21 (the tree, an engine, a game's and a book's language tier, refusals) |
 | `http/gameManifests.spec.ts` | 18 | R-52, R-53, R-55 (the list, a manifest with `include=checks` decoded field for field, packs as parts, a gone pin and an unknown problem code, adding, removing and moving a pin with `expectedVersion`, a malformed answer refused, `MANIFEST_CHANGED` kept with its code; Git Issue #116: creating, renaming and describing, deleting with a 204, switching and retitling a game, ordering; Git Issue #122: the state read and an unknown one refused, promoting and moving back with the shown version, the cross-check refusal with its games) |
 | `http/groups.spec.ts` | 5 | R-64 (the list and a group field for field, an unknown status, purpose or state refused, each change with the version shown, a refusal's code kept) |
+| `http/reviewAssignments.spec.ts` | 6 | R-65 (Git Issue #62: a page with the filters that are set, one assignment and the people, an unknown state, checklist or verdict refused, an item's files on the API only, what each change sends, a refusal's code and the field of a 400) |
 | `http/auditLog.spec.ts` | 4 | R-54 (a page field for field with every filter sent; unset filters left out, an unknown kind of entry or record kept; Git Issue #178: a change of a person's access with either side null, an unknown role kept, none from an older API, each wrong shape read as none) |
 | `http/home.spec.ts` | 6 | R-51 (the summary field for field, the drop reason `manifest-in-development` (Git Issue #122), an unavailable preview and nothing live, an unknown app problem code kept, a malformed answer refused, an API error) |
 
@@ -559,6 +560,7 @@ references, versions). They test the mock, not the API.
 | `activityLibrary.spec.ts` (6) | R-21 (tree order, unset-up nodes, details, lists in force, 404s) |
 | `gameManifests.spec.ts` (25) | R-52, R-53, R-19, R-55 (Git Issue #148: each content version's `pinnedBy` in the list's order, none on an unpinned one, a moved pin, a new upload pinned by nothing; one language manifest per language made on first read, list order, the pins and newer versions, adding with `ENTRY_EXISTS`, removing, moving a pin with `UNKNOWN_VERSION`, `PIN_WRONG_SLOT` and no bump for the same pin, `MANIFEST_CHANGED` with the current version, a pinned version's delete refused with `VERSION_IS_PINNED`; Git Issue #116: creating a study manifest, `LANGUAGE_PURPOSE`, `LANGUAGE_RETIRED` and an unknown language, renaming with no bump when nothing changes, deleting and `LANGUAGE_MANIFEST`, switching and retitling a game, ordering and an order that misses a game; Git Issue #122: the seed's three states, a later language and a new manifest in Development, every change of a manifest in QA refused with `MANIFEST_IN_QA` before the version, Production kept on a change, promote and move back with the version kept, the refusals in the API's order with `details.state` and `details.games`, contributors refused, promote and move back answered without the per-game checks as the API does) |
 | `groups.spec.ts` (9) | R-64, R-52 (list order, codes unique among closed groups too, one manifest per language, no language manifest, the version checked before "closed", a closed group refusing only what would change it, 400 for an id that is not a UUID, a listed manifest not deleted, contributors only read) |
+| `reviewAssignments.spec.ts` (7) | R-65, R-61 (Git Issue #62: the order and the filters, the made title and the checks, what is left out, the field of what can't be assigned, the review state an answer sets, changed or deleted content, the reviewer only, a cancelled one, no names for a contributor) |
 | `worklist.spec.ts` (10) | R-63 (Git Issue #41: what the library counts as missing audio, phonemes left out, by type then text; a letter's unrecorded sounds, an item gone once recorded; a game's need first, from its rules with recordings, and what they ask for beyond the library; a letter needed for its sound's phoneme; no need for a rule already met, a text too long or a recording a rule only warns about; which recording waits, not a picture; the API's order; 404 and 400) |
 | `auditLog.spec.ts` (3) | R-54 (newest first, paged, admins only; person, kind of record and time as the API filters, 400 for an unknown kind of record; Git Issue #178: an entry for each change of a person, by id and with the access before and after, none for a refused one) |
 | `home.spec.ts` (8) | R-51 (the counts, rows in code order without retired languages, library and UI text counts as their own endpoints give them, app problems and short checks, the live revision, a running publish and the preview, nothing live, a session needed) |
@@ -808,6 +810,20 @@ A refused manifest delete is in `ManifestPage.spec.tsx` (63 blocks) and `model/l
 in the per-role accessibility files `a11y.<role>.spec.tsx`, `breadcrumbs.spec.ts`, `prefetch.spec.ts`, `permissions.spec.ts`
 and `SideNav.spec.tsx`. What it looked like in a browser is in `specs/065-group-access/test-plan.md`.
 
+### 31.7 Feature `review-assignments` (R-65) [auto]
+
+| File (`src/features/review-assignments/`) | Blocks | Checks |
+|---|---|---|
+| `components/AssignmentsPage.spec.tsx` | 9 | The reader's own first, everyone's, the filters, nothing assigned, a contributor's view without names, a page past the end, a failed list tried again; "New assignment": the count, what is sent, what is missing at its field with the focus, a refusal at its field with the typing kept |
+| `components/AssignmentPage.spec.tsx` | 10 | Answering: both questions saved and the next item with the focus, what an answer needs, no skip after a status was set, the typing kept across items, an item that changed, an assignment cancelled meanwhile, a deleted item, nothing left; read only for anyone else; the change dialog with a refusal, cancelling, an address of no assignment |
+| `model/answers.spec.ts` | 3 | What is written against what was answered, what an answer needs, which answers a check takes |
+| `model/assignmentParams.spec.ts` | 3 | The view in the address, by who reads it; unknown values read as unset |
+| `model/assignmentWords.spec.ts` | 4 | Progress, an item's state, the questions, the next item with work left |
+
+The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `navLabels.spec.tsx`, `breadcrumbs.spec.ts`,
+`prefetch.spec.ts`, `permissions.spec.ts` and `SideNav.spec.tsx`. What they looked like in a browser is in
+`specs/062-review-assignments/test-plan.md`.
+
 ## 32. Requirement coverage
 
 "Not served" means the PRD gives the web app no part in it; see the API repo's TESTSPEC.md.
@@ -870,6 +886,7 @@ and `SideNav.spec.tsx`. What it looked like in a browser is in `specs/065-group-
 | R-58 | `AssetMediaDrafts.spec.tsx`, `model/mediaDrafts.spec.ts` (§19), `http/library.spec.ts`, `http/libraryDto.spec.ts`, mock `library.spec.ts` |
 | R-54 | `AuditLogPage.spec.tsx`, `model/auditParams.spec.ts`, `model/auditParams.zone.spec.ts`, `model/entryText.spec.ts` (§31.3), `http/auditLog.spec.ts`, mock `auditLog.spec.ts`, `contractFixtures.spec.ts` (`auditEntryListJson`), `a11y.spec.tsx` |
 | R-64 | `GroupsPage.spec.tsx`, `GroupPage.spec.tsx`, `model/groupCode.spec.ts`, `model/groupWords.spec.ts` (§31.6), `ManifestPage.spec.tsx` and `model/listingGroups.spec.ts` (§31.2), `http/groups.spec.ts`, mock `groups.spec.ts`, `contractFixtures.spec.ts` (`groupJson`), `a11y.<role>.spec.tsx` |
+| R-65 | `AssignmentsPage.spec.tsx`, `AssignmentPage.spec.tsx`, `model/answers.spec.ts`, `model/assignmentParams.spec.ts`, `model/assignmentWords.spec.ts` (§31.7), `http/reviewAssignments.spec.ts`, mock `reviewAssignments.spec.ts`, `contractFixtures.spec.ts` (`reviewAssignmentWithItemsJson`, `reviewAssignmentItemJson`, `createdReviewAssignmentJson`), `a11y.<role>.spec.tsx` |
 | R-59 | `ReviewPage.spec.tsx` (§31.4), `src/app/reviewer.spec.tsx` (§9), `UsersPage.reviewers.spec.tsx` (§29), `permissions.spec.ts`, `http/review.spec.ts`, `http/users.spec.ts`, mock `review.spec.ts` and `curation.spec.ts`. That the API refuses a reviewer everything else is the API's test |
 | R-60 | `AssetRecordings.spec.tsx`, `AssetAudio.spec.tsx`, `SoundsSection.spec.tsx` (§19, §20), `model/mediaDrafts.spec.ts`, `shared/ui/media-file.spec.tsx`, `LanguagesPage.spec.tsx` (a language with recordings is not deleted), `http/libraryDto.spec.ts`, `http/words.spec.ts` (the note), mock `library.spec.ts` |
 | R-61 | `AssetReviews.spec.tsx`, `AssetRecordings.spec.tsx`, `AssetFilterBar.spec.tsx`, `LibraryPage.spec.tsx`, `model/libraryParams.spec.ts` (§19), `http/library.spec.ts`, `http/libraryDto.spec.ts`, mock `library.spec.ts` |
@@ -906,7 +923,7 @@ of these checks has a matching R-id.
 - **No coverage threshold.** Removed: `verify` holds coverage at 80% (spec 076, section 6).
 - **Requirements screens.** The editor's download and individual rule fields have no case of their own (R-26). The screens stay as standing screens reached from the activity library (decided by George Dzavashvili on 2026-12-15, Git Issue #75).
 - **Removing superseded versions** (R-19): no web screen, by decision (#78, 2026-12-28), so no web test.
-- **Visible focus** is checked on 9 pages (`focus.spec.tsx`), not on the language, app, content or requirements pages; axe covers 29 URLs, Requirement versions, Language assets and a language's check with no versions among them, and the requirements editor.
+- **Visible focus** is checked on 9 pages (`focus.spec.tsx`), not on the language, app, content or requirements pages; axe covers 31 URLs, Requirement versions, Language assets and a language's check with no versions among them, and the requirements editor.
 - **Color contrast in the rendered page**: axe's color rules cannot run in jsdom; only theme tokens are checked.
 - **Fonts and the scheme's first paint** (spec 112): jsdom loads no font and paints nothing, so the faces' look and
   the absence of a flash on reload are checked by hand only (section 34).
