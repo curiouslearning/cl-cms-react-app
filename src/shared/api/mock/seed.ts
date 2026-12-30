@@ -237,6 +237,7 @@ function reviewAssignments(): ReviewAssignmentRecord[] {
     verdict: null,
     comment: null,
     answeredAt: null,
+    answeredBy: null,
     ...answer,
   })
   const made = { language: 'en', checklist: 'text', cancelled: false, createdBy: MOCK_EMAILS.admin } as const
@@ -248,7 +249,7 @@ function reviewAssignments(): ReviewAssignmentRecord[] {
       reviewerId: '00000000-0000-4000-8000-000000000003',
       dueOn: '2026-09-28',
       createdAt: at(20),
-      checks: [letter(1, 'a', { verdict: 'ok', answeredAt: at(22) }), letter(2, 'b'), letter(3, 'c')],
+      checks: [letter(1, 'a', { verdict: 'ok', answeredAt: at(22), answeredBy: MOCK_EMAILS.user }), letter(2, 'b'), letter(3, 'c')],
     },
     {
       ...made,
@@ -257,7 +258,7 @@ function reviewAssignments(): ReviewAssignmentRecord[] {
       reviewerId: '00000000-0000-4000-8000-000000000001',
       dueOn: '2026-09-25',
       createdAt: at(18),
-      checks: [{ ...letter(4, 'cat', { verdict: 'problem', comment: 'The meaning is of another cat', answeredAt: at(19) }), assetId: seedIds.word('cat'), type: 'word' }],
+      checks: [{ ...letter(4, 'cat', { verdict: 'problem', comment: 'The meaning is of another cat', answeredAt: at(19), answeredBy: MOCK_EMAILS.admin }), assetId: seedIds.word('cat'), type: 'word' }],
     },
   ]
 }

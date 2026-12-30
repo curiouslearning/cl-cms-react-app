@@ -2,7 +2,7 @@ import type { ReviewCheck } from '@/shared/api'
 
 import { answerOf, answerProblem, isChanged, unsavedText, verdictsFor } from './answers'
 
-const check: ReviewCheck = { id: 'c1', subject: 'text', soundId: null, verdict: 'problem', comment: 'Wrong', answeredAt: '2026-09-30T09:00:00.000Z' }
+const check: ReviewCheck = { id: 'c1', subject: 'text', soundId: null, verdict: 'problem', comment: 'Wrong', answeredAt: '2026-09-30T09:00:00.000Z', answeredBy: null }
 
 describe('answers being written (Git Issue 62)', () => {
   it('shows what is written before what was answered, and knows when it differs', () => {

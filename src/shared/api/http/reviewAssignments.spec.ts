@@ -57,6 +57,14 @@ describe('HTTP review assignments (Git Issue 62)', () => {
     await expect(elsewhere.reviews.item(assignment.id, assetId)).resolves.toMatchObject({ imageUrl: null, recordings: [{ soundId: 's1', audioVersionId: recording?.audioVersionId, fileUrl: null }] })
   })
 
+  it('reads who answered, and nobody from an API that does not say', async () => {
+    const path = `GET ${ONE}/items/${assetId}`
+    const { reviews } = setup({ [path]: { json: reviewAssignmentItemJson } }, 'https://api.test')
+    await expect(reviews.item(assignment.id, assetId)).resolves.toMatchObject({ checks: [{ answeredBy: 'editor@curiouslearning.org' }, { answeredBy: null }] })
+    const before = { ...reviewAssignmentItemJson, checks: reviewAssignmentItemJson.checks.map(({ answeredBy: _by, ...check }) => check) }
+    await expect(setup({ [path]: { json: before } }, 'https://api.test').reviews.item(assignment.id, assetId)).resolves.toMatchObject({ checks: [{ answeredBy: null }, { answeredBy: null }] })
+  })
+
   it('assigns, changes and answers with what was given, and nothing else', async () => {
     const input = { language: 'sw', selection: { type: 'grapheme', from: 1, to: 2 }, checklist: 'text-audio', reviewerId: 'u1', dueOn: '2027-01-15' } as const
     const made = setup({ [`POST ${LIST}`]: { status: 201, json: createdReviewAssignmentJson } })

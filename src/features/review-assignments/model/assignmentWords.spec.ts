@@ -2,7 +2,7 @@ import type { ReviewAssignmentItem, ReviewCheck } from '@/shared/api'
 
 import { itemText, nextOpenItem, progressText, questionOf } from './assignmentWords'
 
-const check = (over: Partial<ReviewCheck> = {}): ReviewCheck => ({ id: 'c', subject: 'text', soundId: null, verdict: null, comment: null, answeredAt: null, ...over })
+const check = (over: Partial<ReviewCheck> = {}): ReviewCheck => ({ id: 'c', subject: 'text', soundId: null, verdict: null, comment: null, answeredAt: null, answeredBy: null, ...over })
 const item = (assetId: string, ...checks: ReviewCheck[]): ReviewAssignmentItem => ({ assetId, type: 'word', text: assetId, deleted: false, checks })
 
 describe('review assignments in words (Git Issue 62)', () => {

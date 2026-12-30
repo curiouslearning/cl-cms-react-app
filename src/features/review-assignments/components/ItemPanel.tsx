@@ -2,6 +2,7 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
+import { useCurrentUser } from '@/features/auth'
 import {
   errorMessage,
   isReviewedContentChanged,
@@ -117,6 +118,7 @@ function Checks({
   readonly onCheck: (check: ReviewCheck) => void
 }) {
   const api = useApi()
+  const user = useCurrentUser()
   const [problems, setProblems] = useState<Readonly<Record<string, string>>>({})
   const [refused, setRefused] = useState<string | null>(null)
   const running = useRef(false)
@@ -141,7 +143,7 @@ function Checks({
       ...(verdict === 'skipped' || check.subject === 'text' || recording === null ? {} : { audioVersionId: recording.audioVersionId }),
     }
     const saved = await api.reviewAssignments.answer(assignmentId, check.id, answer)
-    const stored: ReviewCheck = { ...check, verdict, comment: comment || null, answeredAt: new Date().toISOString() }
+    const stored: ReviewCheck = { ...check, verdict, comment: comment || null, answeredAt: new Date().toISOString(), answeredBy: user.email }
     onCheck(stored)
     onDraft(check.id, null)
     onAnswered(saved, stored)

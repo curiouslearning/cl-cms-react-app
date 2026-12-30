@@ -78,6 +78,7 @@ describe('mock review assignments (Git Issue 62, API DEVSPEC 44)', () => {
     await api.reviewAssignments.answer(assignment.id, text?.id ?? '', { verdict: 'problem', comment: ' Not a letter ', contentMarker })
     const [served] = item.recordings
     expect(served).toMatchObject({ soundId: seedIds.sound('a') })
+    await expect(api.reviewAssignments.item(assignment.id, seedIds.grapheme('a'))).resolves.toMatchObject({ checks: [{ answeredBy: 'editor@curiouslearning.org' }, { answeredBy: null }] })
     const answered = await api.reviewAssignments.answer(assignment.id, recording?.id ?? '', { verdict: 'ok', contentMarker, audioVersionId: served?.audioVersionId ?? '' })
     expect(answered.progress).toEqual({ items: 2, done: 1, problems: 1 })
     await expect(api.library.asset(seedIds.grapheme('a'))).resolves.toMatchObject({ review: { state: 'problemFound' } })
@@ -96,6 +97,32 @@ describe('mock review assignments (Git Issue 62, API DEVSPEC 44)', () => {
     await expect(api.reviewAssignments.answer(assignment.id, checks[1]?.id ?? '', heard)).rejects.toMatchObject({ code: 'REVIEW_CONTENT_CHANGED' })
     await expect(api.reviewAssignments.answer(assignment.id, checks[0]?.id ?? '', { verdict: 'ok', contentMarker: 'old' })).rejects.toMatchObject({ code: 'REVIEW_CONTENT_CHANGED' })
     await expect(api.reviewAssignments.answer(assignment.id, checks[0]?.id ?? '', { verdict: 'skipped', comment: 'Unknown word' })).resolves.toMatchObject({ progress: { done: 0 } })
+  })
+
+  it('stores the same answer once, and again when its state no longer stands', async () => {
+    const { api } = await setup()
+    const { assignment } = await api.reviewAssignments.create(LETTERS)
+    const id = seedIds.grapheme('a')
+    const { checks, contentMarker, recordings } = await api.reviewAssignments.item(assignment.id, id)
+    const total = async () => (await api.library.reviews(id)).total
+    const before = await total()
+    const yes = { verdict: 'ok', contentMarker: contentMarker ?? '', audioVersionId: recordings[0]?.audioVersionId ?? '' } as const
+    const answer = () => api.reviewAssignments.answer(assignment.id, checks[1]?.id ?? '', yes)
+    await answer()
+    await answer()
+    expect(await total()).toBe(before + 1)
+    await api.library.addRecordingReview(yes.audioVersionId, { state: 'problemFound', comment: 'Noisy' })
+    await answer()
+    expect(await total()).toBe(before + 3)
+  })
+
+  it('refuses a skip that names a recording the check does not serve', async () => {
+    const { api } = await setup()
+    const { assignment } = await api.reviewAssignments.create(LETTERS)
+    const { checks, recordings } = await api.reviewAssignments.item(assignment.id, seedIds.grapheme('a'))
+    const skip = (audioVersionId: string) => api.reviewAssignments.answer(assignment.id, checks[1]?.id ?? '', { verdict: 'skipped', comment: 'x', audioVersionId })
+    await expect(skip(ADMIN)).rejects.toMatchObject({ status: 409, code: 'REVIEW_CONTENT_CHANGED' })
+    await expect(skip(recordings[0]?.audioVersionId ?? '')).resolves.toMatchObject({ progress: { done: 0 } })
   })
 
   it('answers for the reviewer only, and for nobody once it is cancelled', async () => {
@@ -120,6 +147,10 @@ describe('mock review assignments (Git Issue 62, API DEVSPEC 44)', () => {
       [null, null],
       [null, null],
     ])
+    await expect(api.reviewAssignments.list({ reviewer: EDITOR, limit: 50, offset: 0 })).rejects.toMatchObject({ status: 403 })
+    await expect(api.reviewAssignments.list({ reviewer: 'me', limit: 50, offset: 0 })).resolves.toMatchObject({ total: 0 })
+    const { items: letters } = await api.reviewAssignments.get(seedIds.reviewAssignment)
+    expect(letters[0]?.checks[0]).toMatchObject({ verdict: 'ok', answeredBy: null })
     await expect(api.reviewAssignments.reviewers()).rejects.toMatchObject({ status: 403 })
     await expect(api.reviewAssignments.create(LETTERS)).rejects.toMatchObject({ status: 403 })
     await expect(api.reviewAssignments.get('nope')).rejects.toMatchObject({ status: 400 })

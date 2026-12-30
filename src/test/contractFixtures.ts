@@ -797,8 +797,8 @@ export const reviewAssignmentItemJson = {
   text: 'a',
   deleted: false,
   checks: [
-    { id: '6b1f4a52-0000-4000-8000-000000000064', subject: 'text', soundId: null, verdict: 'ok', comment: 'Clear', answeredAt: T },
-    { id: '6b1f4a52-0000-4000-8000-000000000065', subject: 'recording', soundId: 's1', verdict: null, comment: null, answeredAt: null },
+    { id: '6b1f4a52-0000-4000-8000-000000000064', subject: 'text', soundId: null, verdict: 'ok', comment: 'Clear', answeredAt: T, answeredBy: 'editor@curiouslearning.org' },
+    { id: '6b1f4a52-0000-4000-8000-000000000065', subject: 'recording', soundId: 's1', verdict: null, comment: null, answeredAt: null, answeredBy: null },
   ],
   gloss: null,
   imageUrl: '/api/graphemes/6b1f4a52-0000-4000-8000-000000000063/image',

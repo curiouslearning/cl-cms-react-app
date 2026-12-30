@@ -12,7 +12,7 @@ import {
   type ReviewAssignmentWithItems,
   type ReviewCheck,
 } from '../types'
-import { array, boolean, nullable, object, oneOf, string, type Decoder } from './decode'
+import { array, boolean, nullable, object, oneOf, string, withDefault, type Decoder } from './decode'
 import { libraryDecoders, page } from './libraryDto'
 import { integer } from './schemaDto'
 import type { Transport } from './transport'
@@ -40,6 +40,8 @@ const check: Decoder<ReviewCheck> = object({
   verdict: nullable(oneOf(REVIEW_VERDICTS)),
   comment: nullable(string),
   answeredAt: nullable(string),
+  // Absent from an API older than the web app.
+  answeredBy: withDefault(nullable(string), null),
 })
 const itemFields = { assetId: string, type: oneOf(RECORDED_TYPES), text: string, deleted: boolean, checks: array(check) }
 const item: Decoder<ReviewAssignmentItem> = object(itemFields)

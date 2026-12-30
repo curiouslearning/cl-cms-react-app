@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at efa652ca",
+  "source": "cl-cms-express-api docs/openapi.yaml at 2cba09af",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -5856,7 +5856,8 @@
               "soundId",
               "verdict",
               "comment",
-              "answeredAt"
+              "answeredAt",
+              "answeredBy"
             ],
             "properties": {
               "id": {
@@ -5902,6 +5903,13 @@
                   "null"
                 ],
                 "format": "date-time"
+              },
+              "answeredBy": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Email of who gave the answer; null for a caller who is not an editor."
               }
             }
           }

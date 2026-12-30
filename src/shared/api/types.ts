@@ -2407,6 +2407,8 @@ export interface ReviewCheck {
   readonly verdict: ReviewVerdict | null
   readonly comment: string | null
   readonly answeredAt: string | null
+  /** Email, for editors only: who gave the answer, who need not be the reviewer any more. */
+  readonly answeredBy: string | null
 }
 
 export interface ReviewAssignmentItem {

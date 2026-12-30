@@ -75,6 +75,6 @@ One High, six Medium and eight Low findings on the web half. Paths are under `sr
 - [ ] T028 `docs/specs/DEVSPEC.md` section 13.3 and the shared parts, with `62-devspec.md`
 - [ ] T029 `docs/specs/TESTSPEC.md`: the new and changed spec files, with `62-testspec.md`
 - [ ] T030 `spec.md` "Choices made while building" and `test-plan.md`, with the "Previous"/"Next" follow-up
-- [ ] T031 The client and the mock follow the review of the API half: `answeredBy` on a check (none from an older API), a skip
+- [X] T031 The client and the mock follow the review of the API half: `answeredBy` on a check (none from an older API), a skip
   that names a recording, the same answer sent twice, who may filter by reviewer; the contract snapshot. Done before T027.
   Tests: `http/reviewAssignments.spec.ts`, `mock/reviewAssignments.spec.ts`, `contractFixtures.spec.ts`

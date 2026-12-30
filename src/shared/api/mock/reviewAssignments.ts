@@ -14,7 +14,7 @@ import { audioVersionsOf } from './audioVersions'
 import { findLanguage, newUuid, type ReviewAssignmentRecord } from './db'
 import { soundsOf } from './lexicon'
 import { contentOf, entries, fingerprint, intIn, MAX_LIMIT } from './library'
-import { addReview } from './reviews'
+import { addReview, itemReview, recordingReview } from './reviews'
 import { badRequest, notFound, type MockRuntime } from './runtime'
 
 type CheckRecord = ReviewAssignmentRecord['checks'][number]
@@ -97,7 +97,7 @@ export function mockReviewAssignments(rt: MockRuntime): ReviewAssignmentsApi {
         type: first.type,
         text: now?.text ?? first.text,
         deleted: !now,
-        checks: checks.map(({ assetId: _asset, type: _type, text: _text, ...check }) => check),
+        checks: checks.map(({ assetId: _asset, type: _type, text: _text, ...check }) => ({ ...check, answeredBy: rt.user?.role === 'contributor' ? null : check.answeredBy })),
       },
     ]
   }
@@ -130,6 +130,9 @@ export function mockReviewAssignments(rt: MockRuntime): ReviewAssignmentsApi {
       rt.call('signed-in', () => {
         const limit = intIn(query.limit, DEFAULT_LIMIT, 1, MAX_LIMIT, 'limit')
         const offset = intIn(query.offset, 0, 0, Number.MAX_SAFE_INTEGER, 'offset')
+        if (rt.user?.role === 'contributor' && query.reviewer !== undefined && query.reviewer !== 'me') {
+          throw new ApiError('Only an editor can list the assignments of someone else. Use reviewer=me', 403)
+        }
         const reviewer = query.reviewer === 'me' ? (myId() ?? '') : query.reviewer
         const all = rt.db.reviewAssignments
           .filter((a) => (query.language === undefined || a.language === query.language) && (reviewer === undefined || a.reviewerId === reviewer))
@@ -174,7 +177,7 @@ export function mockReviewAssignments(rt: MockRuntime): ReviewAssignmentsApi {
             ...(checklist === 'audio' ? [] : [{ subject: 'text' as const, soundId: null }]),
             ...(checklist === 'text' ? [] : recorded.map((soundId) => ({ subject: 'recording' as const, soundId }))),
           ]
-          return asked.map((check) => ({ ...check, id: newUuid(rt.db), assetId, type, text, verdict: null, comment: null, answeredAt: null }))
+          return asked.map((check) => ({ ...check, id: newUuid(rt.db), assetId, type, text, verdict: null, comment: null, answeredAt: null, answeredBy: null }))
         })
         if (checks.length === 0) throw invalid('selection', selected.length === 0 ? 'Nothing in the library matches this selection' : 'Nothing in this selection has a recording to review')
         const made = `${known.displayName} ${KIND_NAMES[type]} ${String(from)}–${String(from + selected.length - 1)}${review === undefined ? '' : ` (${STATE_NAMES[review]})`}`
@@ -232,22 +235,28 @@ export function mockReviewAssignments(rt: MockRuntime): ReviewAssignmentsApi {
           throw conflict('This check was already answered, and the review state it set stays. Answer Yes or Problem instead of skipping it')
         }
         if (verdict !== 'ok' && comment === null) throw invalid('comment', verdict === 'problem' ? 'Say what the problem is' : 'Say why it cannot be checked')
-        if (verdict !== 'skipped') {
+        const otherRecording = () => contentChanged('The recording was replaced or removed since it was heard. Load the item again')
+        const serves = (item: ReviewAssignmentItemDetail) => item.recordings.some((r) => r.soundId === check.soundId && r.audioVersionId === audioVersionId)
+        const same = check.verdict === verdict && check.comment === comment
+        if (verdict === 'skipped') {
+          if (check.subject === 'recording' && audioVersionId !== undefined && !serves(detail(record, check.assetId))) throw otherRecording()
+          if (same) return view(record)
+        } else {
           if (contentMarker === undefined) throw invalid('contentMarker', 'Say which content the answer is about')
           if (check.subject === 'recording' && audioVersionId === undefined) throw invalid('audioVersionId', 'Say which recording the answer is about')
           const now = detail(record, check.assetId)
           if (now.deleted) throw contentChanged('This item was deleted from the library. It can only be skipped')
-          if (check.subject === 'recording' && now.recordings.find((r) => r.soundId === check.soundId)?.audioVersionId !== audioVersionId) {
-            throw contentChanged('The recording was replaced or removed since it was heard. Load the item again')
-          }
+          if (check.subject === 'recording' && !serves(now)) throw otherRecording()
           if (now.contentMarker !== contentMarker) throw contentChanged('The content of this asset changed since it was read. Read it again before reviewing it')
-          addReview(
-            rt,
-            { assetId: check.assetId, audioVersionId: check.subject === 'recording' ? (audioVersionId ?? null) : null, content: contentOf(rt.db, check.assetId) },
-            { state: verdict === 'ok' ? 'nativeReviewed' : 'problemFound', ...(comment === null ? {} : { comment }) },
-          )
+          const version = check.subject === 'recording' ? (audioVersionId ?? null) : null
+          const content = contentOf(rt.db, check.assetId)
+          const state = verdict === 'ok' ? 'nativeReviewed' : 'problemFound'
+          // Sent twice: the answer and the state it set are there already.
+          const set = version === null ? itemReview(rt.db, check.assetId, content) : recordingReview(rt.db, version, content)
+          if (same && set.state === state && !set.changedSince) return view(record)
+          addReview(rt, { assetId: check.assetId, audioVersionId: version, content }, { state, ...(comment === null ? {} : { comment }) })
         }
-        Object.assign(check, { verdict, comment, answeredAt: rt.nowIso() })
+        Object.assign(check, { verdict, comment, answeredAt: rt.nowIso(), answeredBy: rt.actor() })
         return view(record)
       }),
   }
