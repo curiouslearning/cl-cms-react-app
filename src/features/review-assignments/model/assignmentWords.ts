@@ -21,9 +21,18 @@ export function progressText({ items, done, problems }: ReviewAssignment['progre
   return `${String(done)} of ${String(items)} done${problems === 0 ? '' : `, ${String(problems)} with a problem`}`
 }
 
+/** What a save says when every item has its answers; `changed` of them are still marked changed since their review. */
+export function finishedText(changed: number): string {
+  if (changed === 0) return 'Saved. No item is left to check.'
+  return changed === 1 ? 'Saved. 1 item changed since its review.' : `Saved. ${String(changed)} items changed since their review.`
+}
+
+/** An item has work left until every check is answered. */
+export const isOpen = ({ checks }: Pick<ReviewAssignmentItem, 'checks'>): boolean => checks.some((c) => c.verdict === null)
+
 /** An item's place in the work: what is still open comes before what was found. */
-export function itemText({ checks }: Pick<ReviewAssignmentItem, 'checks'>): 'To do' | 'Problem' | 'Done' {
-  if (checks.some((c) => c.verdict === null)) return 'To do'
+export function itemText({ checks }: Pick<ReviewAssignmentItem, 'checks'>): 'To do' | 'Part done' | 'Problem' | 'Done' {
+  if (isOpen({ checks })) return checks.some((c) => c.verdict !== null) ? 'Part done' : 'To do'
   return checks.some((c) => c.verdict === 'problem') ? 'Problem' : 'Done'
 }
 
@@ -42,5 +51,5 @@ export function questionOf({ subject, soundId }: ReviewCheck, item: Pick<ReviewA
 /** The next item with an open check after `current`, from the start again at the end; `null` when none is left. */
 export function nextOpenItem(items: readonly ReviewAssignmentItem[], current: string | null): ReviewAssignmentItem | null {
   const at = items.findIndex((i) => i.assetId === current)
-  return [...items.slice(at + 1), ...items.slice(0, at + 1)].find((i) => i.assetId !== current && itemText(i) === 'To do') ?? null
+  return [...items.slice(at + 1), ...items.slice(0, at + 1)].find((i) => i.assetId !== current && isOpen(i)) ?? null
 }

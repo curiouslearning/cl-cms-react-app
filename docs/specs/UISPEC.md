@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.47 (Git Issue #58) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.39 (R-01 to R-51) · DEVSPEC v0.55 · TESTSPEC v0.57
+**Status:** v0.47 (Git Issue #62) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.40 (R-01 to R-66) · DEVSPEC v0.55 · TESTSPEC v0.57
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -600,7 +600,8 @@ A modal titled "Edit <noun>", loaded fresh: "Loading…", "This <noun> no longer
 "Image removed") and its sounds (`SoundsSection.tsx`: add an existing phoneme, or create one with "New phoneme label"
 and "IPA (optional)"; each sound takes a note with its recording, "Note about the audio of c (/k/) (optional)", and removing
 the recording says "The apps stop getting it. The recording is kept.", Git Issue #39;
-removing a sound asks for confirmation with "Its recordings are kept. The phoneme stays in the language."); the letter dialog stays open after saving. Other types close once saved. A word's segment builder
+removing a sound asks for confirmation with "Its recordings are kept. The phoneme stays in the language."); the letter dialog stays open after saving. Other types close once saved. While the form saves, "Cancel" does nothing,
+Escape leaves the dialog open and the close button is not there (Git Issue #200). A word's segment builder
 says "Type the word first, then auto-fill its segments." when empty and "No segments yet." with no segments.
 
 ### S40. Recording worklist (`src/features/worklist/components/WorklistPage.tsx` and siblings)
@@ -647,7 +648,9 @@ for that line.
 Editors have "Upload" beside each missing recording, named "Upload the recording of the word kitabu" or "Upload the
 recording of the letter c, sound /k/"; contributors have none.
 
-**Upload a recording** (a dialog): the item (and the sound) in words, "Audio file" ("MP3, WAV, OGG or WebM, up to 5 MB."),
+**Upload a recording** (a dialog). "Cancel", the close button and Escape close it. While a recording made here is not
+uploaded, or one is being recorded, they first ask "Discard the recording?" ("It was not uploaded.", "Cancel", "Discard");
+with no such recording, a chosen file included, they ask nothing (Git Issue #200). The dialog shows: the item (and the sound) in words, "Audio file" ("MP3, WAV, OGG or WebM, up to 5 MB."),
 "Or record it with the microphone" (below), "Note about the recording (optional)", "Cancel" and "Upload recording". No file, a file of another type or one over 5 MB
 is explained at the field and nothing is sent. While it uploads a polite status, there from the start, says "Uploading…",
 the file field is disabled, "Record again" does nothing, the note is read-only and the dialog cannot be closed. A failed upload keeps the dialog open with the reason above its
@@ -728,12 +731,14 @@ the language and, for editors, the reviewer's email, with "Can no longer review"
 
 **New assignment** (a dialog): "The items are fixed when you assign them: one added to the library later does not
 join." Fields: "Language" (the languages that can be picked), "Kind of item" (Letters, Syllables, Words, Sentences),
-"Review status" ("Any status" or one of S10's four), "What to check" ("Text and audio", "Audio only", "Text only"),
+"Review status" ("Any status", one of S10's four, or "Changed since its review", as in the library's filter), "What to check" ("Text and audio", "Audio only", "Text only"),
 "From number" (1) and "To number" (the number of items there are, at most 500, until it is typed in), then a polite line "There
 are 214 words to choose from, in the library's order, by text. One assignment holds at most 500." (or that there are
 none, or that they couldn't be counted, which stops nothing), "Reviewer" (active admins and editors, with "The CMS sends
 no message, so tell them."), "Due date" (from today, UTC) and "Title (optional)" ("Left empty, it is made from the
-language, the kind and the numbers.").
+language, the kind and the numbers."). When "Audio only" is chosen and the range has an item that changed since its review,
+a second polite line says "Some of these items changed since their last review. "Audio only" does not clear that: choose
+"Text and audio" or "Text only"."
 
 - "Assign" waits for the count while "To number" follows it. It checks what is missing or out of order first, and says it under the field, which takes the focus. What the
   API refuses is said the same way when it names a field of the form, else "Couldn't assign the review: <message>" above
@@ -763,8 +768,8 @@ you" or, for editors, "Assigned to <email>"; the progress, a polite status; when
 can't answer reads "Only the person it is assigned to can answer.", and on a cancelled one "It was cancelled, so it takes
 no more answers. The review statuses already set stay."
 
-**Items** (a navigation "Items", scrolling by itself): each item a button with its text and "To do", "Problem", "Done",
-or "Not saved" while it has answers not sent; the shown one has `aria-current`, and the list scrolls to it. The list is one
+**Items** (a navigation "Items", scrolling by itself): each item a button with its text and "To do", "Part done" (some of its questions
+are answered), "Problem", "Done", or "Not saved" while it has answers not sent; the shown one has `aria-current`, and the list scrolls to it. The list is one
 tab stop, the shown item, however long it is: the up and down arrows, Home and End move in it, and Enter opens the item.
 The page opens on the first item with work left. No other item opens while answers are being saved. Below `md` the list stands above the item.
 
@@ -773,10 +778,20 @@ each check: "Is the word right?" ("Are the word, its meaning and its picture rig
 recording there was when it was assigned, "Is the recording right?" with a player (a letter's names its sound). Under each
 question the reviewer chooses "Yes", "Problem" or "I can't check this" and may write a comment (at most 500 characters).
 
-- "Save and next" needs an answer to every question ("Choose an answer") and a comment for "Problem" ("Say what the
-  problem is") and "I can't check this" ("Say why you can't check it"); the first field with a problem takes the focus.
-  It sends the answers that changed, one after the other, then opens the next item with work left, round to the start,
-  and its heading takes the focus; with none left the toast says "Saved. No item is left to check." While it saves
+- An item whose content, or a recording it asks about, changed after its review status was set says "This item changed
+  since its last review. Check it as it is now." above the questions, until "Yes" or "Problem" is saved for what changed. A
+  question answered before the change stands without a choice, its comment kept, so the same answer can be given again;
+  "Save and next" with nothing written asks for it ("Choose an answer"), and with only other questions answered saves those. When no question of the checklist is about what
+  changed ("Audio only" and a changed text, "Text only" and a recording's status), the line is "This item changed since its last review
+  in a way this checklist does not ask about. It stays marked as changed for a review that does."
+- "Save and next" saves the questions that were answered; the others can wait for another day. A question that was written
+  on needs an answer ("Choose an answer"), and a comment for "Problem" ("Say what the problem is") and "I can't check
+  this" ("Say why you can't check it"); then nothing is sent, and the first field with a problem takes the focus. With
+  nothing written on, the open questions say "Choose an answer".
+  It sends the answers that changed, one after the other, then opens the next item with work left, an item answered in
+  part too, round to the start, and its heading takes the focus; with none left the toast says "Saved. No item is left to
+  check." (or "Saved. 3 items changed since their review." when the library still marks some of the assignment's items as changed, and only
+  "Saved." when that can't be read), or "Saved. The rest of this item is still to answer." when only the shown item has questions left. While it saves
   ("Saving…") the answers and comments can't be changed; the fields stay, so the focus does too.
 - "Yes" sets Native reviewed and "Problem" sets Problem found with the comment, on the item or on the recording (S10).
   "I can't check this" sets nothing. An answer can be changed, but after "Yes" or "Problem" the check is no longer
@@ -793,14 +808,19 @@ question the reviewer chooses "Yes", "Problem" or "I can't check this" and may w
   the answer given before. Any other refusal loads the assignment again and says "Couldn't save the answer: <message>". When
   it was cancelled or given to someone else meanwhile, the page becomes read only, the assignment's title takes the
   focus, and what was written shows as "Not saved: <answer>. <comment>".
-- What is written stays while another item is opened; leaving the page asks first (§7.3).
+- An answer not saved whose item changed while another one was open is cleared when the item is opened again, which says
+  "This item changed after you answered it, so your answer was cleared: look at it and answer again.", with "Your comment is
+  kept." when there was one.
+- What is written stays while another item is opened, but for that; leaving the page asks first (§7.3).
 - For everyone else the answers show in words with their comment and time, or "Not answered yet".
 
 **Change** (editors, not on a cancelled one): a dialog with "Title", "Due date" and "Reviewer"; the answers so far stay.
 It sends only what changed, keeps what was typed when refused, and closes on success with the toast "Assignment
 changed". A reviewer who can no longer review is listed as "<email> (can no longer review)" until another is chosen.
 **Cancel assignment** asks "Cancel <title>?" (§7.3, red, "Cancel the assignment" or "Keep it"); then "Assignment
-cancelled", and the assignment's title takes the focus, as the button is gone.
+cancelled", and the assignment's title takes the focus, as the button is gone. A Done one has no "Cancel assignment",
+only "Change". One that became Done while it was open here is refused: the toast says "Couldn't cancel the assignment:
+This review assignment is done, so it cannot be cancelled", the page shows it as Done, and the title takes the focus.
 
 - AC1. Given the reviewer, when they answer every question of an item, then the review status shows in the library and
   the next item with work left opens.
@@ -808,6 +828,10 @@ cancelled", and the assignment's title takes the focus, as the button is gone.
 - AC3. Given a recording replaced while the item was open, then nothing is saved for it and the comment stays.
 - AC4. Given anyone but the reviewer, then no answer can be given.
 - AC5. Given an editor, when they cancel, then the answers so far stay and no more are taken.
+- AC6. Given a Done assignment, then it can be changed and not cancelled.
+- AC7. Given an item with two questions, when one is answered and saved, then the item says "Part done", is not counted as
+  done, and opens again with that answer when it is its turn or the page is opened another day.
+- AC8. Given an item that changed since its last review, then the page says so until what changed is answered.
 
 ### S31. UI text (`src/features/ui-text/components/UiTextPage.tsx`, `UiTextAuditPanel.tsx`)
 
@@ -1887,7 +1911,8 @@ languages, "Asset reviewer: English (en), Swahili (sw)", in the order of their c
 there is none. A language that is gone from the CMS shows by its code, as all do until their names have loaded or when
 they can't be; a role this version does not know shows by the API's name. Such an entry ends with "The log keeps the role
 and languages shown here, and no other values from before or after this change." The person is named by their user id under
-"Records". An entry about a user without these facts altered neither, or is from before the log kept them. A language's
+"Records", and by their email, as it is now, in a fact "Person" ("People" when there are several) that every entry whose
+records name a person has, a language's delete included (Git Issue #200; an API from before it sends none). An entry about a user without these facts altered neither, or is from before the log kept them. A language's
 delete has none either: its "Records" name the reviewers it was taken from.
 
 "Close" beside the heading, or Escape in the list or the panel, closes the entry and
@@ -2280,3 +2305,5 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-30 — George Dzavashvili — S42, S43 and their menu item exist only where the server's review flow is on; elsewhere their addresses are not found (Git Issue #62, `specs/196-review-assignments-gate`).
 - 2026-12-30 — George Dzavashvili — New screens S44 (a content version: where it came from and what its newest Publish was made from) and S45 (one library snapshot), and S20's version numbers link to S44 (Git Issue #58).
 - 2026-12-30 — George Dzavashvili — S7's Delete tooltip and refusal name library snapshots, and S44 shows a language's library items 50 at a time (Git Issue #58, after the review).
+- 2026-12-30 — George Dzavashvili — S12 does not close while its form saves, S40's upload dialog asks before it discards a recording that was not uploaded, S38's panel names a person by email, and the requirement range reads R-01 to R-65 (Git Issue #200).
+- 2026-12-30 — George Dzavashvili — S42 offers "Changed since its review"; S43 has no "Cancel assignment" on a done one, says when an item changed since its last review, saves an item answered in part ("Part done"), and clears an unsaved answer whose item changed; both say what a checklist cannot clear (Git Issue #62, `specs/197-review-assignments-slice2`).

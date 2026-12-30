@@ -13,6 +13,7 @@ import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { NativeSelect } from '@/shared/ui/native-select'
 import { LoadState, PageHeader } from '@/shared/ui/page'
+import { PagerButton } from '@/shared/ui/pager-button'
 import { SectionCard } from '@/shared/ui/section-card'
 
 import { upToLabel } from '../model/toCreate'
@@ -218,12 +219,8 @@ function Pages({ page, lastPage, total, onPage }: { readonly page: number; reado
   return (
     <Box component="nav" aria-label="Pages" sx={{ py: 1 }}>
       <Row>
-        <Button variant="outline" size="sm" aria-disabled={page === 1 || undefined} onClick={() => (page === 1 ? undefined : onPage(page - 1))}>
-          Previous
-        </Button>
-        <Button variant="outline" size="sm" aria-disabled={page === lastPage || undefined} onClick={() => (page === lastPage ? undefined : onPage(page + 1))}>
-          Next
-        </Button>
+        <PagerButton label="Previous" disabled={page === 1} onClick={() => onPage(page - 1)} />
+        <PagerButton label="Next" disabled={page === lastPage} onClick={() => onPage(page + 1)} />
         {/* Not announced: the filter bar's count says the page. */}
         <Muted>{`${String(first)} to ${String(Math.min(first + PAGE_SIZE - 1, total))} of ${String(total)}`}</Muted>
       </Row>

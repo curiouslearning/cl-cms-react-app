@@ -1,12 +1,12 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.39 (Git Issue #58) · **Last updated:** 2026-12-30
-**Trace targets:** DEVSPEC v0.54 · UISPEC v0.46 · TESTSPEC v0.56
+**Status:** v0.40 (Git Issue #62) · **Last updated:** 2026-12-30
+**Trace targets:** DEVSPEC v0.55 · UISPEC v0.47 · TESTSPEC v0.57
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
 and what it must do. This document does not repeat that text. It says what the web app's part of the product is and
-which requirement ids (R-01 to R-63) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
+which requirement ids (R-01 to R-66) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
 
 Written from the API repo's PRD v0.1 and from reading the code at `4614e2f`; not checked by running the app.
 
@@ -96,7 +96,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-62 | Anyone signed in (contributors included) tries a gameplay document in its game from the app page ("Launch"), disabled with a reason when the app would get nothing | `apps` |
 | R-63 | Recording worklist: what still needs a recording in a language, what a game needs first, with what each game still needs and what is still to be created for it, which editors add there; editors upload a recording, or record it in the browser, straight onto the item | `worklist` (reached from `library`) |
 | R-64 | Groups: a pilot, a study or one arm of it gets its own manifest in a language, everything else is the normal content; editors create, describe, give, take away, close and reopen; nothing reaches phones yet | `groups`; `manifests` (a manifest a group lists is not deleted) |
-| R-65 | Review assignments: an editor asks one admin or editor to check a range of a language's letters, syllables, words or sentences by a date, with one of three checklists; that person answers item by item, which sets the review states of R-61; staff see who has what and how far it is. **Off for everyone until the server's `REVIEWERS_ENABLED` is on** (off by default): no menu item and no page | `review-assignments` |
+| R-65 | Review assignments: an editor asks one admin or editor to check a range of a language's letters, syllables, words or sentences by a date, with one of three checklists; that person answers item by item, which sets the review states of R-61, can leave an item half answered and finish it later, and sees what changed since its last review; a finished assignment is not cancelled; staff see who has what and how far it is. **Off for everyone until the server's `REVIEWERS_ENABLED` is on** (off by default): no menu item and no page | `review-assignments` |
 | R-66 | Build provenance: a content version's page says who uploaded it (user id and role, never a name or an email), when and with which checksum, and what the newest Publish that sent it was made from: per language the library snapshot, the review states and each item's audio fingerprint, as they were then. What was not recorded reads "Not recorded" | `inventory`; `library` (the snapshot) |
 
 Notes on what is partly built in the web app, as found while writing these specs:
@@ -123,9 +123,9 @@ Notes on what is partly built in the web app, as found while writing these specs
   the lock on a study's manifest, links or QR codes for joining (slice 2, which Stephanie and Creesen confirm first) and
   random splits (#66). A group holds nobody's name, phone number or device id (R-43): the dialogs ask not to write them,
   and nothing checks the text. The API's part releases first.
-- R-65: the Review assignments pages (Git Issue #62, roadmap F17) are slice 1: letters, syllables, words and sentences,
-  assigned to admins and editors. No email is sent: overdue work is marked and listed first. Not built: games (slice 2),
-  asking for a new recording (slice 3), outside reviewers (slice 4), UI text, and a first pass by AI (#42). The API's part
+- R-65: the Review assignments pages (Git Issue #62, roadmap F17) are the first part: letters, syllables, words and sentences,
+  assigned to admins and editors. No email is sent: overdue work is marked and listed first. Not built: games,
+  asking for a new recording, outside reviewers, UI text, and a first pass by AI (#42). The API's part
   releases first.
 - R-55: the Manifests page (Git Issue #122) shows each manifest's state, and editors promote a manifest from
   Development to QA and move it back, behind confirmations, with the API's refusals in words (the cross-check lists the
@@ -136,7 +136,9 @@ Notes on what is partly built in the web app, as found while writing these specs
 - R-54: the Audit log page (Git Issue #171) reads the API's log, for admins only and read only. An entry names the records
   a change touched, not their values before and after, as the API keeps none, except one: an entry of a change to a
   person's role or review languages, or of their being added or removed, shows the role and languages they had and have
-  (Git Issue #178; it works with an API without that part, whose entries hold none). Not built: a record's history on its own
+  (Git Issue #178; it works with an API without that part, whose entries hold none). An entry that names a person also
+  shows their email in its panel, in a "Person" fact ("People" when there are several), while the id stays under
+  "Records" (Git Issue #200). Not built: a record's history on its own
   page (the API's `record` filter), and export; how long entries are kept is open. Also not built: an address of one
   entry. No route reads one entry, so a link to an entry names its page of the log too, and stops finding the entry once
   new entries have moved it to a later page; the page then says so. The API's part releases first.
@@ -270,3 +272,5 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-30 — George Dzavashvili — R-65 (review assignments and checklists, Git Issue #62, slice 1) delivered by the new `review-assignments` feature, with what is not built yet named.
 - 2026-12-30 — George Dzavashvili — R-65 is off for everyone until the server's `REVIEWERS_ENABLED` is on (Git Issue #62, `specs/196-review-assignments-gate`): no menu item and no page.
 - 2026-12-30 — George Dzavashvili — R-66, build provenance: a content version's page says where it came from and what its newest Publish was made from; R-14 gains a page for one snapshot (Git Issue #58).
+- 2026-12-30 — George Dzavashvili — R-54's note says an entry that names a person shows their email, and the requirement range reads R-01 to R-65 (Git Issue #200).
+- 2026-12-30 — George Dzavashvili — R-65 after the product owner's decisions of 30 Dec 2026 (Git Issue #62, `specs/197-review-assignments-slice2`): a finished assignment is not cancelled, what changed since its review can be assigned and says so, and an item can be left half answered.

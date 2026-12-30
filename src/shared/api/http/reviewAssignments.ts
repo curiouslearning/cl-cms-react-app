@@ -53,7 +53,9 @@ const itemDetailFields = object({
   gloss: nullable(string),
   imageUrl: nullable(string),
   contentMarker: nullable(string),
-  recordings: array(object({ soundId: nullable(string), label: nullable(string), audioVersionId: string, fileUrl: string })),
+  // Absent, as a recording's, from an API older than the web app.
+  changedSince: withDefault(boolean, false),
+  recordings: array(object({ soundId: nullable(string), label: nullable(string), audioVersionId: string, changedSince: withDefault(boolean, false), fileUrl: string })),
 })
 
 /** Git Issue 62: review assignments (cl-cms-express-api `/api/review-assignments`). */

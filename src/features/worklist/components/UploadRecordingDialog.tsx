@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { errorMessage, useApi, type CmsApi, type Language, type WorklistItem } from '@/shared/api'
 import { AudioFileField } from '@/shared/ui/audio-file-field'
 import { Button } from '@/shared/ui/button'
+import { useConfirm } from '@/shared/ui/confirm-context'
 import { ContentText } from '@/shared/ui/content-text'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { ErrorText, Muted } from '@/shared/ui/layout'
@@ -41,7 +42,8 @@ function upload(api: CmsApi, { item, sound }: MissingRecording, file: File, note
 
 /**
  * Uploads one recording from the worklist (Git Issue 41): a file, checked for type and 5 MB when it is chosen, or what is
- * recorded here, whichever came last, and an optional note. It stays open with the reason when the upload fails.
+ * recorded here, whichever came last, and an optional note. It stays open with the reason when the upload fails. Closing
+ * it asks first when something was recorded here, or is being recorded, and not uploaded (Git Issue 200).
  */
 export function UploadRecordingDialog({
   recording,
@@ -76,6 +78,7 @@ export function UploadRecordingDialog({
     setProblem(null)
   })
   const chosen = recorder.take?.file ?? file
+  const confirm = useConfirm()
   /** "Upload recording" was pressed before the recording was done; forgotten once it is. */
   const [early, setEarly] = useState(false)
   if (early && recorder.state === 'idle') setEarly(false)
@@ -84,6 +87,14 @@ export function UploadRecordingDialog({
     setProblem(null)
     setFile(picked)
     if (picked) recorder.discard()
+  }
+
+  /** A chosen file is still on the person's disk; a recording made here is only here. */
+  const close = async () => {
+    if (busy) return
+    const unsent = recorder.take !== null || recorder.state === 'recording'
+    if (unsent && !(await confirm({ title: 'Discard the recording?', description: 'It was not uploaded.', confirmLabel: 'Discard', destructive: true }))) return
+    onClose(attempted)
   }
 
   const submit = async (event: FormEvent) => {
@@ -116,7 +127,7 @@ export function UploadRecordingDialog({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !busy) onClose(attempted)
+        if (!open) void close()
       }}
     >
       <DialogContent dismissOnBackdrop={false} showCloseButton={!busy}>
@@ -148,7 +159,7 @@ export function UploadRecordingDialog({
           {early ? <ErrorText>{recorder.state === 'asking' ? 'Answer the browser about the microphone first, or choose a file.' : 'Stop the recording first.'}</ErrorText> : null}
           {failure ? <ErrorText>{failure}</ErrorText> : null}
           <DialogFooter>
-            <Button type="button" variant="outline" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : onClose(attempted))}>
+            <Button type="button" variant="outline" aria-disabled={busy || undefined} onClick={() => void close()}>
               Cancel
             </Button>
             <Button type="submit" aria-disabled={busy || undefined}>

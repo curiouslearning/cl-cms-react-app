@@ -840,7 +840,8 @@ export const reviewAssignmentItemJson = {
   gloss: null,
   imageUrl: '/api/graphemes/6b1f4a52-0000-4000-8000-000000000063/image',
   contentMarker: 'm1',
-  recordings: [{ soundId: 's1', label: '/a/', audioVersionId: '6b1f4a52-0000-4000-8000-000000000066', fileUrl: '/api/library/audio-versions/6b1f4a52-0000-4000-8000-000000000066/file' }],
+  changedSince: true,
+  recordings: [{ soundId: 's1', label: '/a/', audioVersionId: '6b1f4a52-0000-4000-8000-000000000066', changedSince: true, fileUrl: '/api/library/audio-versions/6b1f4a52-0000-4000-8000-000000000066/file' }],
 }
 
 /** `GET /api/review-assignments/{id}`: the review with its items. */
@@ -881,6 +882,7 @@ export const auditEntryListJson = {
         access: { before: { role: 'user', reviewLanguages: [] }, after: { role: 'asset-reviewer', reviewLanguages: ['es', 'fr'] } },
       },
       recordType: 'user',
+      people: [{ userId: 'u3', email: 'reviewer@curiouslearning.org' }],
     },
     {
       id: 'a3',
@@ -895,6 +897,7 @@ export const auditEntryListJson = {
       reason: null,
       change: { via: 'bearer', operation: 'PATCH /api/words/{id}', path: '/api/words/w1', records: ['w1'], status: 200, tokenId: 't1', access: null },
       recordType: 'library',
+      people: [],
     },
     {
       id: 'a2',
@@ -909,6 +912,7 @@ export const auditEntryListJson = {
       reason: null,
       change: null,
       recordType: 'publish',
+      people: [],
     },
     {
       id: 'a1',
@@ -923,6 +927,7 @@ export const auditEntryListJson = {
       reason: { code: 'MISSING_FILES', message: 'Files are missing.' },
       change: null,
       recordType: null,
+      people: [],
     },
   ],
   total: 4,

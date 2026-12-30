@@ -2497,8 +2497,19 @@ export interface ReviewAssignmentItemDetail extends ReviewAssignmentItem {
   readonly imageUrl: string | null
   /** Names the content an answer is about; `null` for a deleted item. */
   readonly contentMarker: string | null
-  /** `label`: the phoneme of a letter's sound. `fileUrl`: `null` when the file is not on the API, so it isn't played. */
-  readonly recordings: readonly { readonly soundId: string | null; readonly label: string | null; readonly audioVersionId: string; readonly fileUrl: string | null }[]
+  /** Its content changed after its review status was set. */
+  readonly changedSince: boolean
+  /**
+   * `label`: the phoneme of a letter's sound. `changedSince`: as the item's, for the recording's own status. `fileUrl`: `null`
+   * when the file is not on the API, so it isn't played.
+   */
+  readonly recordings: readonly {
+    readonly soundId: string | null
+    readonly label: string | null
+    readonly audioVersionId: string
+    readonly changedSince: boolean
+    readonly fileUrl: string | null
+  }[]
 }
 
 export interface ReviewAssignmentQuery {
@@ -2512,8 +2523,8 @@ export interface ReviewAssignmentQuery {
 
 export interface ReviewAssignmentInput {
   readonly language: string
-  /** A range of the library's order, by text, both ends included, of the items in `review` when it is given. */
-  readonly selection: { readonly type: RecordedType; readonly review?: ReviewState; readonly from: number; readonly to: number }
+  /** A range of the library's order, by text, both ends included, of the items in `review` when it is given: a state, or `changed` since their review. */
+  readonly selection: { readonly type: RecordedType; readonly review?: ReviewState | 'changed'; readonly from: number; readonly to: number }
   readonly checklist: ReviewChecklist
   readonly reviewerId: string
   readonly dueOn: string
@@ -2597,6 +2608,11 @@ export interface AuditEntry {
   readonly change: AuditChange | null
   /** The part of the CMS it is about; open like `kind`, null when the API can't tell. */
   readonly recordType: string | null
+  /**
+   * The people among `change.records`, by user id, with their email as it is when the log is read (Git Issue 200);
+   * absent from an API from before it.
+   */
+  readonly people?: readonly { readonly userId: string; readonly email: string }[]
 }
 
 /** The kinds of record the API's `recordType` filter takes; it answers 400 for any other. */

@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.55 (Git Issue #58) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.39 (R-01…R-51) · UISPEC v0.47 · TESTSPEC v0.57
+**Status:** v0.55 (Git Issue #62) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.40 (R-01…R-66) · UISPEC v0.47 · TESTSPEC v0.57
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -483,8 +483,9 @@ branch `41-recording-worklist` with `develop` merged in, at `71ddfb97`, which ad
 and for Git Issue #65 from the API's branch `65-group-access-slice1` at `183fe800`, which adds the group schemas and the
 audit log's kind `group`; and for Git Issue #62 from the API's branch `62-review-assignments` at `2f781370`, which adds the
 review assignments' schemas and the kind `review-assignment`; then from its branch `62-review-assignments-gate` at
-`b300bdbc`, which adds the session's `canUseReviewAssignments`; and for Git Issue #58 from the API's branch `58-build-provenance`
-at `b9b3421e`, which adds `ContentItemProvenance`). Its
+`b300bdbc`, which adds the session's `canUseReviewAssignments`, and from `62-review-assignments-slice2` at `a3e71494`, which
+adds an assigned item's and its recordings' `changedSince`; and for Git Issue #58 from the API's branch `58-build-provenance`
+at `8995890f`, with `develop` merged, which adds `ContentItemProvenance`). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
@@ -598,6 +599,9 @@ contents and users include only the fields being changed.
   page reload is shown until dismissed.
 - **Form dialogs** (`src/shared/ui/form-dialog.tsx`): a dialog around a form that nothing closes while it saves; Groups,
   Manifests and Review assignments use it.
+- **Pages of a list** (`src/shared/ui/pager-button.tsx`): "Previous" and "Next" are one `PagerButton`, focusable at the ends
+  (`aria-disabled`), in the library, the audit log, the recording worklist, Review assignments, a content version's
+  library items and the outside reviewer's page.
 - **Titled panels** (`src/shared/ui/titled-panel.tsx`): the panel of one record on those pages, a region named by its `h2`,
   which a page can focus (`headingRef`), with its chips, details and actions.
 - **One action at a time.** Buttons that start a write keep focus while busy (`aria-disabled`, not `disabled`; the "Can be played offline" switch uses `disabled` while busy) and a
@@ -757,7 +761,8 @@ contents and users include only the fields being changed.
   the item is created; if the upload fails the item stays and the dialog says so. A form awaits `onCreated` and reports
   `onBusy`, so the dialog stays shut to closing, and the form to a second create, until the upload ends.
 - **Edit** (`EditAssetDialog`) loads the item from its own endpoint (phonemes from the language's phoneme list) and
-  saves with `PATCH`.
+  saves with `PATCH`. Each form reports `onBusy`, which the dialog passes to `AssetDialog` as `busy`, so it does not close
+  while a save runs (Git Issue #200).
 - **Delete** (`AssetActions`): a confirmation saying what is removed with it, then `DELETE`. A 409 `REFERENCED`
   answer shows how many contents use the asset, with a "Show where" button that moves focus to the "Used by"
   section (R-12). Focus does not move on its own.
@@ -816,7 +821,9 @@ works in the current language (section 11) and carries the picker in its header,
   `uploadAudio(id, file, note?)` of words, syllables and sentences, or `graphemes.uploadSoundAudio(id, soundId, file,
   note?)`. After it the page goes to page 1, or reads page 1 again, and moves focus to its heading: a page is of the list
   as it is when read. A recording saved onto the answer on screen has no upload until the next answer. A dialog closed
-  after a failed attempt (`onClose(attempted)`) reads the same page again.
+  after a failed attempt (`onClose(attempted)`) reads the same page again. Every way of closing it asks first (`useConfirm`)
+  while the recorder holds a take or is recording (Git Issue #200); a chosen file is still on the person's disk, so it
+  is not asked about.
 - **To be created** (Git Issue #41, slice 3, `specs/191-worklist-placeholders`): `WorklistTable` shows the answer's `toCreate`
   before the items, on page 1 only, as the lines are not paged (an answer without `toCreate`, from an API rolled back, reads as none); `model/toCreate.ts` words them. "Add" opens the library's
   `AddAssetDialog`, which `features/library/index.ts` exports, through `lazy(() => import('@/features/library'))`: a static import
@@ -837,7 +844,7 @@ works in the current language (section 11) and carries the picker in its header,
 
 ### 13.3 Review assignments (R-65)
 
-`src/features/review-assignments` (Git Issue #62, `specs/062-review-assignments`, slice 1), one lazy chunk with two pages
+`src/features/review-assignments` (Git Issue #62, `specs/062-review-assignments` and `specs/197-review-assignments-slice2`), one lazy chunk with two pages
 (`loadReviewAssignments`, prefetch key `/review-assignments`), every staff role. The rules are the API's (its DEVSPEC
 section 44); this app decides none of them again except to say early what a form lacks.
 
@@ -865,6 +872,19 @@ permission counts as off. The audit log's type filter still offers "Review assig
   equals the stored answer. A check `verdictsFor` leaves no answer for is shown read only, and is
   neither asked for nor sent. Any other refusal
   reads the assignment again without `useAsync`'s `reload`, whose error would take the page's place.
+- **An item answered in part**: `ItemPanel` sends the checks `isChanged` says were written on and asks for what an answer
+  lacks only on those; with none written on it asks on the open ones. `isOpen` (`model/assignmentWords.ts`) is an item with an open
+  check, "To do" or "Part done": the first of them opens with the page, and `nextOpenItem` goes from one to the next.
+- **Changed since its review**: `changedSince`, on the item and on each recording, is false when an API from before it
+  leaves it out. `ItemPanel` clears the one a stored Yes or Problem was about. A check answered before the change shows no
+  choice, and what is chosen is a draft with `again`, so an equal answer is sent too; it counts as unanswered when the item is
+  saved. "New assignment" with "Audio only" reads the range from the library, 200 at a time, until an item has `changedSince`.
+- **A draft names what it is about** (`about`: the content marker, and the recording's version). When the item is read again
+  and is something else, its verdict is cleared and its comment stays, as after a 409 `REVIEW_CONTENT_CHANGED`. Nothing stays when
+  the comment is the stored one and the check is asked again anyway.
+- **At the end** (`finished` in `AssignmentPage`) the library's `review=changed` list, 200 at a time, says how many of the
+  assignment's items are marked changed. That is an item's own mark; one on a recording alone is not counted.
+- **Cancelling** is offered until the assignment is done. The API decides: after its 409 the assignment is read again.
 - **The item list** (`ItemList`) can hold 500 rows: they are memoised with plain values, so a keystroke renders one row at
   most, and only one is a tab stop (roving `tabIndex`).
 - **Focus**: the list hands `{ justMade: true }` over in the router's state, so only an assignment just made focuses its title
@@ -1305,6 +1325,9 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   `record` filter). One about a person must ask by their id without `recordType=user`: a language's delete that took the
   language from them is an entry of type `language` with their id among its `records`.
 - The API has no route for one entry, and the list sends whole entries, so the panel shows the one on the page.
+- `AuditEntry.people` (Git Issue #200) is `{ userId, email }` for the records that are people, looked up by the API as it
+  reads; the HTTP decoder gives none for an API from before it, and the mock works it out from its users, removed ones
+  included. The panel shows the emails; `records` keeps the ids.
 - `AuditLogPage` keeps what a person has just opened (`OpenRequest`): the panel moves focus to the heading after a
   keyboard pick and scrolls it into view when the panel is stacked under the list, and then uses the pick up
   (`onShown`), so an entry the address opens, Back and Forward included, does neither. While a page loads, an entry not
@@ -1694,3 +1717,5 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-30 — George Dzavashvili — Review assignments only with the session's `canUseReviewAssignments` (Git Issue #62, `specs/196-review-assignments-gate`): the permission (section 10), the menu, breadcrumb and routes (sections 7 and 7.1), what the off state shows (13.3), the mock's switch (27), and the contract snapshot from the API's `62-review-assignments-gate`.
 - 2026-12-30 — George Dzavashvili — Sections 7, 8, 13, 17 and 27: the version page with its provenance and the page of one library snapshot, their client calls and the mock's record (Git Issue #58, `specs/058-build-provenance`).
 - 2026-12-30 — George Dzavashvili — Section 17: the version page's library items come 50 to a page, with the shared `PagerButton` (Git Issue #58, after the review).
+- 2026-12-30 — George Dzavashvili — `EditAssetDialog` passes the forms' busy state on, `UploadRecordingDialog` asks before discarding a recording, `AuditEntry.people` and the mock's version of it, and the requirement range reads R-01 to R-65 (Git Issue #200).
+- 2026-12-30 — George Dzavashvili — Section 13.3 (Git Issue #62, `specs/197-review-assignments-slice2`): an item answered in part, `changedSince` on an assigned item and its recordings, drafts that name what they are about, and no cancelling of a done assignment; section 8.1, the contract snapshot; and the shared `PagerButton`.

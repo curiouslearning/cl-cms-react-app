@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at b9b3421e",
+  "source": "cl-cms-express-api docs/openapi.yaml at 8995890f",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -3799,7 +3799,8 @@
         "manifests",
         "reason",
         "change",
-        "recordType"
+        "recordType",
+        "people"
       ],
       "properties": {
         "id": {
@@ -3915,6 +3916,25 @@
               "type": "null"
             }
           ]
+        },
+        "people": {
+          "type": "array",
+          "description": "The people among a change's records (#200), for showing their email to the admins who read the log; worked out at read time, never stored. Empty when it names none.",
+          "items": {
+            "type": "object",
+            "required": [
+              "userId",
+              "email"
+            ],
+            "properties": {
+              "userId": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              }
+            }
+          }
         },
         "recordType": {
           "description": "#171: the kind of record the entry is about, worked out from its kind and operation; null when none fits (a route or tool since removed).",
@@ -5968,6 +5988,7 @@
             "gloss",
             "imageUrl",
             "contentMarker",
+            "changedSince",
             "recordings"
           ],
           "properties": {
@@ -5990,6 +6011,10 @@
               ],
               "description": "Opaque: names the content an answer is about; null for a deleted asset."
             },
+            "changedSince": {
+              "type": "boolean",
+              "description": "Whether the content changed since the asset's last review, whoever made it (#40); an answer about the content now ends it. False for a deleted asset."
+            },
             "recordings": {
               "type": "array",
               "description": "What it serves now, a letter's in the order of its sounds.",
@@ -5999,7 +6024,8 @@
                   "soundId",
                   "label",
                   "audioVersionId",
-                  "fileUrl"
+                  "fileUrl",
+                  "changedSince"
                 ],
                 "properties": {
                   "soundId": {
@@ -6021,6 +6047,10 @@
                   },
                   "fileUrl": {
                     "type": "string"
+                  },
+                  "changedSince": {
+                    "type": "boolean",
+                    "description": "Whether the asset's content changed since this recording's own last review."
                   }
                 }
               }
