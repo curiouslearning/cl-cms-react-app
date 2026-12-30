@@ -1,0 +1,1 @@
+- George Dzavashvili — S42, S43 and their menu item exist only where the server's review flow is on; elsewhere their addresses are not found (Git Issue #62, `specs/196-review-assignments-gate`).

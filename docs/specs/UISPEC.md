@@ -111,7 +111,7 @@ navigation landmark named "Sections" with the groups below, in this order. Label
 | Language library | Languages | `/languages` | Translate | all roles |
 | Language library | Library | `/library` | Sort-by-alpha | all roles |
 | Language library | UI text | `/ui-text` | Text fields | all roles |
-| Language library | Review assignments | `/review-assignments` | Assignment (a clipboard with a tick) | all roles |
+| Language library | Review assignments | `/review-assignments` | Assignment (a clipboard with a tick) | all roles, only where the server's review flow is on (S42) |
 | Games | Activity library | `/activity-library` | Extension (a puzzle piece) | all roles |
 | Games | Game library | `/apps` | Gamepad | all roles |
 | Games | Content versions | `/inventory` | Inventory box | all roles |
@@ -697,6 +697,11 @@ go.
 **Route:** `/review-assignments?assigned=&state=&language=&page=`. **Who:** all roles; assigning for editors.
 **Serves:** R-65 (Git Issue #62, roadmap F17).
 
+**Only where the review flow is on** (the server's `REVIEWERS_ENABLED`, off by default; the session's
+`canUseReviewAssignments`). Elsewhere S42 and S43 do not exist for any role: the menu has no "Review assignments", and
+their addresses show the page of any unknown address ("Not found", "There is no CMS page at this address."), with the
+breadcrumb "Not found".
+
 Header: h1 "Review assignments", "Who checks which letters, syllables, words and sentences, and by when. An answer sets
 the review status in the library; the apps get the same files." and, for editors, "New assignment". Contributors see
 "Contributors have read-only access to review assignments."
@@ -742,7 +747,7 @@ language, the kind and the numbers.").
 
 ### S43. Review assignment (`src/features/review-assignments/components/AssignmentPage.tsx`, `ItemList.tsx`, `ItemPanel.tsx`, `CheckForm.tsx`, `AssignmentActions.tsx`)
 
-**Route:** `/review-assignments/:id`. **Who:** all roles read; the assigned person answers; editors change and cancel.
+**Route:** `/review-assignments/:id`, only where S42 is. **Who:** all roles read; the assigned person answers; editors change and cancel.
 **Serves:** R-65 (Git Issue #62), R-61.
 
 Header: h1 "Review assignments" with the link "All review assignments", which asks first when answers are not saved
@@ -2082,8 +2087,8 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 | S9 Language page | Yes | Yes | View | No |
 | S10 Library (+ S11, S12) | Yes | Yes | View (no dialogs) | No |
 | S40 Recording worklist | Yes | Yes | View (no upload) | No |
-| S42 Review assignments | Yes | Yes | View (no names) | No |
-| S43 Review assignment | Yes (answers when assigned) | Yes (answers when assigned) | View (no names) | No |
+| S42 Review assignments (where the review flow is on) | Yes | Yes | View (no names) | No |
+| S43 Review assignment (where the review flow is on) | Yes (answers when assigned) | Yes (answers when assigned) | View (no names) | No |
 | S31 UI text (+ S32, S33) | Yes | Yes | View (no dialogs; download Yes) | No |
 | S34 Activity library | View | View | View | No |
 | S13 Game library | Yes | View (no "New app") | View | No |

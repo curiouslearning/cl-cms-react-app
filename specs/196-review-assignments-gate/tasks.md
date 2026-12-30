@@ -13,7 +13,7 @@
 
 - [X] T003 PRD R-65; fragment `62-prd.md`.
 - [X] T004 DEVSPEC sections 3, 9, 10, 13.3 and the mock's; fragment `62-devspec.md`; `CHANGELOG.md`.
-- [ ] T005 UISPEC the menu, S42 and S43; fragment `62-uispec.md`.
+- [X] T005 UISPEC the menu, S42 and S43; fragment `62-uispec.md`.
 - [ ] T006 TESTSPEC; fragment `62-testspec.md`.
 
 ## Phase 3: Delivery
