@@ -771,7 +771,8 @@ question the reviewer chooses "Yes", "Problem" or "I can't check this" and may w
 - A recording whose file is not on the API says "This recording can't be played here." and can be answered.
 - An item that changed after it was opened is not answered: it is loaded again, the comments stay, the answers not sent
   are cleared, the list shows it as it is now, and "This item changed after you opened it. It was loaded again: look at it
-  and answer again." shows, with "Your comment is kept." when there was one. Any other refusal loads the assignment again and says "Couldn't save the answer: <message>". When
+  and answer again." shows, with "Your comment is kept." when there was one. What is answered then is sent, also when it is
+  the answer given before. Any other refusal loads the assignment again and says "Couldn't save the answer: <message>". When
   it was cancelled or given to someone else meanwhile, the page becomes read only, the assignment's title takes the
   focus, and what was written shows as "Not saved: <answer>. <comment>".
 - What is written stays while another item is opened; leaving the page asks first (§7.3).

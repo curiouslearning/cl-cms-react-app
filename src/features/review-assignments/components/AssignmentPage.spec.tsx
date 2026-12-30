@@ -316,6 +316,32 @@ describe('AssignmentPage: an item that changed (Git Issue 62, US2)', () => {
     expect(await screen.findByText('This item changed after you opened it. It was loaded again: look at it and answer again.')).toBeInTheDocument()
     expect(items().getByRole('button', { name: /^ḅ/ })).toHaveTextContent('To do')
   })
+
+  it('sends a check that is answered again, also with the answer it had', async () => {
+    const { mock, id } = await open({
+      before: async ({ api, controls }, assignmentId) => {
+        const { checks, contentMarker } = await api.reviewAssignments.item(assignmentId, seedIds.grapheme('b'))
+        controls.signInAs('user')
+        await api.reviewAssignments.answer(assignmentId, checks[0]?.id ?? '', { verdict: 'ok', contentMarker: contentMarker ?? '' })
+      },
+    })
+    await userEvent.click(items().getByRole('button', { name: /^b/ }))
+    const text = await checkOf(/letter/)
+    await userEvent.click(text.getByRole('radio', { name: 'Problem' }))
+    await userEvent.type(text.getByLabelText('Comment'), 'x')
+    await mock.api.graphemes.update(seedIds.grapheme('b'), { text: 'ḅ' })
+    await save()
+    await screen.findByText(/This item changed after you opened it/)
+    const again = await checkOf(/letter/)
+    await userEvent.clear(again.getByLabelText(/^Comment/))
+    await userEvent.click(again.getByRole('radio', { name: 'Yes' }))
+    expect(items().getByRole('button', { name: /^ḅ/ })).toHaveTextContent('Not saved')
+    const answer = jest.spyOn(mock.api.reviewAssignments, 'answer')
+    await save()
+    expect(await screen.findByRole('heading', { level: 3, name: 'a' })).toBeInTheDocument()
+    expect(answer).toHaveBeenCalledWith(id, expect.any(String), expect.objectContaining({ verdict: 'ok' }))
+    await expect(mock.api.library.asset(seedIds.grapheme('b'))).resolves.toMatchObject({ review: { state: 'nativeReviewed', changedSince: false } })
+  })
 })
 
 describe('AssignmentPage: a recording that is not on the API (Git Issue 62)', () => {

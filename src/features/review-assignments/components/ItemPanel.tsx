@@ -185,7 +185,7 @@ function Checks({
             const { comment } = answerOf(check, drafts)
             const written = comment.trim() !== (check.comment ?? '')
             const closed = now.checks.some((c) => c.id === check.id && verdictsIn(now, c).length === 0)
-            onDraft(check.id, closed && !written ? null : { verdict: null, comment })
+            onDraft(check.id, closed && !written ? null : { verdict: null, comment, again: true })
             kept ||= comment.trim() !== '' && !closed
           }
           setRefused(`${CHANGED}${kept ? ' Your comment is kept.' : ''}`)

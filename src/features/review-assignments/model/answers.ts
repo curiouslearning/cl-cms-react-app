@@ -6,6 +6,8 @@ import { VERDICT_LABELS } from './assignmentWords'
 export interface AnswerDraft {
   readonly verdict: ReviewVerdict | null
   readonly comment: string
+  /** The item changed under it: whatever is answered now is sent, also what was answered before, as that was about the old content. */
+  readonly again?: boolean
 }
 
 /** The drafts of an assignment by check id, those of other items included, so changing the item loses nothing. */
@@ -18,7 +20,7 @@ export const answerOf = (check: ReviewCheck, drafts: AnswerDrafts): AnswerDraft 
 
 export function isChanged(check: ReviewCheck, drafts: AnswerDrafts): boolean {
   const [now, before] = [answerOf(check, drafts), storedAnswer(check)]
-  return now.verdict !== before.verdict || now.comment.trim() !== before.comment
+  return (now.again === true && now.verdict !== null) || now.verdict !== before.verdict || now.comment.trim() !== before.comment
 }
 
 /** What was written for a check and is not saved, the answer and the comment, or null: shown once it can't be sent. */
