@@ -72,16 +72,16 @@ table of languages scrolls inside its own region, as the games table of a manife
 
 Fast mode for each commit (counts in its `Gates` line).
 
-The full gates (`CI=true npm run verify`), in the gate container (`node:22-bookworm-slim`), on `a98cd04`, after the
-independent review's fixes and with `develop` merged up to #41: one run, passed from end to end.
+The full gates (`CI=true npm run verify`), in the gate container (`node:22-bookworm-slim`), on `5c48e40`, after the
+fixes of both reviews and with `develop` merged up to #41: one run, passed from end to end.
 
 | Gate | Result |
 | --- | --- |
 | lint, typecheck, build | Pass |
-| tests | 301 of 301 suites, 7051 of 7051 tests; coverage 94.86%, 88.19%, 97.06%, 96.5% |
-| size | Pass: initial JS 139.39 kB gzip (budget 150 kB), 89 chunks, no cycles |
+| tests | 301 of 301 suites, 7053 of 7053 tests; coverage 94.87%, 88.2%, 97.06%, 96.5% |
+| size | Pass: initial JS 139.38 kB gzip (budget 150 kB), 89 chunks, no cycles |
 
-The browser check above was made before the review's fixes and the merges of `develop`, and was not repeated.
+The browser check above was made before the reviews' fixes and the merges of `develop`, and was not repeated.
 
 ## 7. Known Gaps & Risks
 
