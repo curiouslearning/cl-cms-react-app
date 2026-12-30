@@ -721,7 +721,7 @@ language, the kind and the numbers.").
 - "Assign" waits for the count while "To number" follows it. It checks what is missing or out of order first, and says it under the field, which takes the focus. What the
   API refuses is said the same way when it names a field of the form, else "Couldn't assign the review: <message>" above
   the buttons. The dialog stays open with everything typed.
-- While it saves nothing closes it. Then S43 opens for the new assignment with the toast "Review assigned", and "3
+- While it saves nothing closes it. Then S43 opens for the new assignment, its title taking the focus, with the toast "Review assigned", and "3
   without a recording were left out." when "Audio only" left items out.
 
 - AC1. Given an editor, when they open the page, then their own assignments show, the overdue ones first.
@@ -735,7 +735,8 @@ language, the kind and the numbers.").
 **Route:** `/review-assignments/:id`. **Who:** all roles read; the assigned person answers; editors change and cancel.
 **Serves:** R-65 (Git Issue #62), R-61.
 
-Header: h1 "Review assignments" with the link "All review assignments". An address of no assignment says "This review
+Header: h1 "Review assignments" with the link "All review assignments", which asks first when answers are not saved
+(§7.3). An address of no assignment says "This review
 assignment doesn't exist. Check the address, or choose one from the list."; a failed load says "Couldn't load the review
 assignment: <message>" with "Try again".
 
@@ -746,8 +747,9 @@ can't answer reads "Only the person it is assigned to can answer.", and on a can
 no more answers. The review statuses already set stay."
 
 **Items** (a navigation "Items", scrolling by itself): each item a button with its text and "To do", "Problem", "Done",
-or "Not saved" while it has answers not sent; the shown one has `aria-current`. The page opens on the first item with
-work left. Below `md` the list stands above the item.
+or "Not saved" while it has answers not sent; the shown one has `aria-current`, and the list scrolls to it. The list is one
+tab stop, the shown item, however long it is: the up and down arrows, Home and End move in it, and Enter opens the item.
+The page opens on the first item with work left. No other item opens while answers are being saved. Below `md` the list stands above the item.
 
 **The item** (a panel, h3 its text, "Item 3 of 200"), read fresh each time: its meaning, its picture, and a question for
 each check: "Is the word right?" ("Are the word, its meaning and its picture right?" when they show) and, for each
@@ -757,17 +759,21 @@ question the reviewer chooses "Yes", "Problem" or "I can't check this" and may w
 - "Save and next" needs an answer to every question ("Choose an answer") and a comment for "Problem" ("Say what the
   problem is") and "I can't check this" ("Say why you can't check it"); the first field with a problem takes the focus.
   It sends the answers that changed, one after the other, then opens the next item with work left, round to the start,
-  and its heading takes the focus; with none left the toast says "Saved. No item is left to check."
+  and its heading takes the focus; with none left the toast says "Saved. No item is left to check." While it saves
+  ("Saving…") the answers and comments can't be changed; the fields stay, so the focus does too.
 - "Yes" sets Native reviewed and "Problem" sets Problem found with the comment, on the item or on the recording (S10).
   "I can't check this" sets nothing. An answer can be changed, but after "Yes" or "Problem" the check is no longer
   skipped: that choice is disabled, and a line says why.
 - A deleted item says "This item was deleted from the library." and a removed recording "This recording was removed.";
-  either can only be answered with "I can't check this".
+  either can only be answered with "I can't check this". One that was already answered "Yes" or "Problem" takes no answer any
+  more: it shows as for everyone else, a comment not saved as "Not saved: <comment>", and the item's other questions can
+  still be answered.
+- A recording whose file is not on the API says "This recording can't be played here." and can be answered.
 - An item that changed after it was opened is not answered: it is loaded again, the comments stay, the answers not sent
-  are cleared, and "This item changed after you opened it. It was loaded again: look at it and answer again. Your comment
-  is kept." shows. Any other refusal loads the assignment again and says "Couldn't save the answer: <message>". When
-  it was cancelled or given to someone else meanwhile, the page becomes read only and what was written shows as "Not
-  saved: <comment>".
+  are cleared, the list shows it as it is now, and "This item changed after you opened it. It was loaded again: look at it
+  and answer again." shows, with "Your comment is kept." when there was one. Any other refusal loads the assignment again and says "Couldn't save the answer: <message>". When
+  it was cancelled or given to someone else meanwhile, the page becomes read only, the assignment's title takes the
+  focus, and what was written shows as "Not saved: <answer>. <comment>".
 - What is written stays while another item is opened; leaving the page asks first (§7.3).
 - For everyone else the answers show in words with their comment and time, or "Not answered yet".
 
@@ -775,7 +781,7 @@ question the reviewer chooses "Yes", "Problem" or "I can't check this" and may w
 It sends only what changed, keeps what was typed when refused, and closes on success with the toast "Assignment
 changed". A reviewer who can no longer review is listed as "<email> (can no longer review)" until another is chosen.
 **Cancel assignment** asks "Cancel <title>?" (§7.3, red, "Cancel the assignment" or "Keep it"); then "Assignment
-cancelled".
+cancelled", and the assignment's title takes the focus, as the button is gone.
 
 - AC1. Given the reviewer, when they answer every question of an item, then the review status shows in the library and
   the next item with work left opens.
@@ -1343,7 +1349,8 @@ up the page never scrolls sideways: the manifest's header actions wrap, and its 
 - "New manifest" (editors) opens the dialog "New manifest": "Purpose" (Study, Pilot, Other; a language's own manifest
   is made with the language), "Language" (draft and active languages, "<name> (<code>)"), "Name" and "Description
   (optional)", "Create manifest" and "Cancel". An empty name says "Give the manifest a name." and sends nothing. The
-  new manifest opens and the list shows it. A refusal stays in the dialog: "Couldn't create the manifest: <reason>".
+  new manifest opens and the list shows it. A refusal stays in the dialog: "Couldn't create the manifest: <reason>". While it
+  saves nothing closes the dialog, as with S37's two (Git Issue #62).
 
 **Acceptance criteria**
 

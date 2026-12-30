@@ -71,7 +71,7 @@ One High, six Medium and eight Low findings on the web half. Paths are under `sr
   answers it: its service refuses that before it looks at the comment. Tests: `mock/reviewAssignments.spec.ts`.
 - [X] T026 (Low 8) Tests for what had none: one submit at a time, only changed answers sent, a reviewer who can no longer
   review, the "left out" toast (US1 AC2), "Assign" waiting for the count, the limit of 500.
-- [ ] T027 `docs/specs/UISPEC.md` S42, S43, with `62-uispec.md`
+- [X] T027 `docs/specs/UISPEC.md` S42, S43, with `62-uispec.md`
 - [ ] T028 `docs/specs/DEVSPEC.md` section 13.3 and the shared parts, with `62-devspec.md`
 - [ ] T029 `docs/specs/TESTSPEC.md`: the new and changed spec files, with `62-testspec.md`
 - [ ] T030 `spec.md` "Choices made while building" and `test-plan.md`, with the "Previous"/"Next" follow-up
