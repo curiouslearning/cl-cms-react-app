@@ -18,4 +18,4 @@
 
 ## Delivery
 
-- [ ] T009 `test-plan.md`.
+- [X] T009 `test-plan.md`.
