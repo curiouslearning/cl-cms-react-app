@@ -9,4 +9,4 @@
 - [X] T005 DEVSPEC: routes, client, inventory, library, mock; fragment.
 - [X] T006 UISPEC: the two screens, S20; fragment.
 - [X] T007 TESTSPEC: the new specs and traceability; fragment.
-- [ ] T008 `CHANGELOG.md`, `README.md` routes and `test-plan.md`.
+- [X] T008 `CHANGELOG.md`, `README.md` routes and `test-plan.md`.
