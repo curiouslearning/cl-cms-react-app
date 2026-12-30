@@ -772,9 +772,31 @@ export const groupJson = {
   updatedBy: 'editor@curiouslearning.org',
 }
 
-/** `GET /api/audit-log` (Git Issue 171): a change with a token, a rollback, and a failed publish. */
+/** `GET /api/audit-log` (Git Issue 171): a person's access changed (Git Issue 178), a change with a token, a rollback, and a failed publish. */
 export const auditEntryListJson = {
   items: [
+    {
+      id: 'a4',
+      kind: 'change',
+      outcome: 'succeeded',
+      at: T,
+      actor: { userId: 'u2', email: 'admin@curiouslearning.org' },
+      revision: null,
+      rollbackOf: null,
+      languages: [],
+      manifests: [],
+      reason: null,
+      change: {
+        via: 'session',
+        operation: 'PATCH /api/users/{email}',
+        path: '/api/users/{email}',
+        records: ['u3'],
+        status: 200,
+        tokenId: null,
+        access: { before: { role: 'user', reviewLanguages: [] }, after: { role: 'asset-reviewer', reviewLanguages: ['es', 'fr'] } },
+      },
+      recordType: 'user',
+    },
     {
       id: 'a3',
       kind: 'change',
@@ -786,7 +808,7 @@ export const auditEntryListJson = {
       languages: [],
       manifests: [],
       reason: null,
-      change: { via: 'bearer', operation: 'PATCH /api/words/{id}', path: '/api/words/w1', records: ['w1'], status: 200, tokenId: 't1' },
+      change: { via: 'bearer', operation: 'PATCH /api/words/{id}', path: '/api/words/w1', records: ['w1'], status: 200, tokenId: 't1', access: null },
       recordType: 'library',
     },
     {
@@ -818,7 +840,7 @@ export const auditEntryListJson = {
       recordType: null,
     },
   ],
-  total: 3,
+  total: 4,
   limit: 50,
   offset: 0,
 }

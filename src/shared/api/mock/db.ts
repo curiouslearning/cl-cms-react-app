@@ -1,6 +1,7 @@
 import type {
   AllowedUser,
   AppState,
+  AssetReview,
   AuditEntry,
   LibrarySnapshotDetail,
   ContentVersionSource,
@@ -114,6 +115,12 @@ export interface AudioVersionRecord {
   readonly note: string | null
   readonly uploadedAt: string | null
   readonly uploadedBy: string | null
+}
+
+/** Git Issue 40: one entry of a review history; rows are only added, oldest first. */
+export interface ReviewRecord extends AssetReview {
+  /** The item's content when it was reviewed; `null` for a seeded entry whose item never counts as changed. */
+  readonly content: string | null
 }
 
 export interface GraphemeRecord {
@@ -427,6 +434,8 @@ export interface MockDb {
   mediaDrafts: MediaDraftRecord[]
   /** Git Issue 39: every recording that was served, oldest first. */
   audioVersions: AudioVersionRecord[]
+  /** Git Issue 40. */
+  reviews: ReviewRecord[]
   /** Spec 021: the v2 publish's revisions. */
   revisions: RevisionsRecord
   /** Spec 024: the language-app overrides (a row only while it differs from the default: state on, no title, no order). */

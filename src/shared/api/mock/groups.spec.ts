@@ -9,7 +9,7 @@ async function setup() {
   return { ...mock, group, study }
 }
 
-describe('mock groups (Git Issue 65, API DEVSPEC 42)', () => {
+describe('mock groups (Git Issue 65, API DEVSPEC 43)', () => {
   it('lists open groups first, then by name', async () => {
     const { api } = await setup()
     expect((await api.groups.list()).map((g) => [g.name, g.status])).toEqual([

@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Review status in the library** ([spec](specs/040-asset-review-status/spec.md), Git Issue #40, F20): every letter,
+  sound, syllable, word and sentence says whether it is Not reviewed, AI checked, Native reviewed or Problem found, on its row and in
+  its panel, and the list filters by it, or by what changed since its review. Editors set the state or leave a comment ("Problem found" needs one), and the
+  history says what was said, when, and for editors by whom. Each recording has its own state and history; a new one
+  starts at Not reviewed. An item whose text, meaning, picture, sounds or pronunciation changed after its review says so, on its
+  row and its recordings too, and a review of an item that changed while its panel was open is not saved: the form asks to reload it and keeps what was typed. Information only: it does not change what an app
+  requires or what Publish ships. Needs the API's part, which is released first.
 - **Groups for pilots and studies** ([spec](specs/065-group-access/spec.md), Git Issue #65, F15, slice 1): "Groups" under
   Release lists the groups, each with a permanent code, and says which languages get their own manifest and that every
   other language gets the normal content. Editors make a group, give it a study, pilot or other manifest, take it away,
@@ -27,7 +34,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   how the change was made, which records it touched, and for a Publish or rollback its revision, languages and
   manifests. The filters are in the address, so a view can be shared; a link to one
   entry can stop finding it once newer entries have moved it to a later page. The page only reads; the log keeps no values from
-  before or after a change. Needs the API's part, which is released first.
+  before or after a change, except a person's access (next entry). Needs the API's part, which is released first.
+- **Who was given what access, in the audit log** ([spec](specs/178-audit-access-panel/spec.md), Git Issue #178, F14 and
+  F18): the entry of a change to a person says in words whether they were added, removed, or given another role or other
+  languages, with the role and languages before and after. Entries from before the API's part show as they did.
 - **Outside reviewers** ([spec](specs/061-reviewer-roles/spec.md), Git Issue #61, F18): an admin can add a reviewer on
   Users, as an asset reviewer or a game reviewer, and pick the languages they cover. A reviewer signs in to one read-only
   page, Review, with its own bar and no menu: an asset reviewer looks at and listens to the letters, words, syllables and
@@ -671,6 +681,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Undoing a failed Publish** ([spec](specs/182-rollback-after-failed-publish/spec.md), Git Issue #182): when a publish
+  or rollback was attempted after the live revision and did not finish, app users could be left with some of its files,
+  and the live revision could not be rolled back to. Editors now see **Roll back to this** on the live revision too, with
+  the reason; it puts that revision's files back as a new revision. Before any rollback asks to confirm, the page checks
+  that nothing was published or attempted meanwhile, and says so when something was. Needs the API's part, released first or together.
 - **Four small fixes from the release review** ([spec](specs/181-release-review-fixes/spec.md), Git Issue #181):
   - Audit log: rows still on screen while another page or a filter's entries load can't be opened; before, such an entry
     opened and then vanished.

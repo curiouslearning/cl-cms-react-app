@@ -25,7 +25,7 @@ function view(db: MockDb, { manifests, ...record }: GroupRecord): Group {
   }
 }
 
-/** Git Issue 65: the API's group routes (its DEVSPEC 42) in memory. */
+/** Git Issue 65: the API's group routes (its DEVSPEC 43) in memory. */
 export function mockGroups(rt: MockRuntime): GroupsApi {
   /** Refuses an id in the address that is not a UUID, as the API does before it looks anything up. */
   const checkIds = (...ids: string[]) => {
