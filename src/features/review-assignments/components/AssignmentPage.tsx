@@ -116,14 +116,16 @@ function AssignmentView({
   useEffect(() => {
     if (justMade) title.current?.focus()
   }, [justMade])
-  // Cancelling takes the buttons away, and a refused save can take the form away: the focus would be nowhere.
+  // Cancelling takes the buttons away, also when it is refused as the last answer came first, and a refused save can take
+  // the form away: the focus would be nowhere.
   const changeable = editable && state !== 'cancelled'
-  const could = useRef({ changeable, answering })
+  const cancellable = changeable && state !== 'done'
+  const could = useRef({ cancellable, answering })
   useEffect(() => {
-    const lost = (could.current.changeable && !changeable) || (could.current.answering && !answering)
-    could.current = { changeable, answering }
+    const lost = (could.current.cancellable && !cancellable) || (could.current.answering && !answering)
+    could.current = { cancellable, answering }
     if (lost && (document.activeElement === null || document.activeElement === document.body)) title.current?.focus()
-  }, [changeable, answering])
+  }, [cancellable, answering])
 
   // The first item with work left, until one is chosen.
   const [chosen, setChosen] = useState<string | null>(null)

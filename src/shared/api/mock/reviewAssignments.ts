@@ -221,6 +221,7 @@ export function mockReviewAssignments(rt: MockRuntime): ReviewAssignmentsApi {
         if (record.cancelled) throw cancelled()
         if (dueOn !== undefined && dueOn !== record.dueOn) checkDue(dueOn)
         if (reviewerId !== undefined && reviewerId !== record.reviewerId) checkReviewer(reviewerId)
+        if (cancel && view(record).state === 'done') throw conflict('This review assignment is done, so it cannot be cancelled')
         if (title !== undefined) record.title = title.trim()
         if (dueOn !== undefined) record.dueOn = dueOn
         if (reviewerId !== undefined) record.reviewerId = reviewerId

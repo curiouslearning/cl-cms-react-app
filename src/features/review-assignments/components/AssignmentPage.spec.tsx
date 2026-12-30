@@ -452,6 +452,31 @@ describe('AssignmentPage: reading and changing (Git Issue 62, US3 and US4)', () 
     expect(screen.getByRole('heading', { level: 2, name: 'Letters round 1' })).toHaveFocus()
   })
 
+  /** Skips every check left, as the reviewer: the assignment is done. */
+  const finish = async ({ api }: ReturnType<typeof createMockApi>, id: string) => {
+    await api.reviewAssignments.update(id, { reviewerId: ADMIN })
+    for (const { checks } of (await api.reviewAssignments.get(id)).items) for (const check of checks) await api.reviewAssignments.answer(id, check.id, { verdict: 'skipped', comment: 'No sound here' })
+    await api.reviewAssignments.update(id, { reviewerId: EDITOR })
+  }
+
+  it('offers no cancelling of a done one, which can still be changed', async () => {
+    await open({ role: 'admin', before: finish })
+    expect(screen.getByText('Done', { selector: '.MuiChip-label' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Change' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancel assignment' })).not.toBeInTheDocument()
+  })
+
+  it('shows one that was finished meanwhile as done, and does not cancel it', async () => {
+    const { mock, id } = await open({ role: 'admin' })
+    await finish(mock, id)
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel assignment' }))
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel the assignment' }))
+    expect(await screen.findByText("Couldn't cancel the assignment: This review assignment is done, so it cannot be cancelled")).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancel assignment' })).not.toBeInTheDocument()
+    expect(screen.getByText('2 of 2 done')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Letters round 1' })).toHaveFocus()
+  })
+
   it.each(['nope', '99999999-0000-4000-8000-000000000001'])('says that %s does not exist', async (id) => {
     renderSection(ROUTES, { url: `/review-assignments/${id}`, role: 'user' })
     expect(await screen.findByText(/This review assignment doesn't exist/)).toBeInTheDocument()

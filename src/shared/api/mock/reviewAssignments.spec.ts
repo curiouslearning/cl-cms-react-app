@@ -155,6 +155,17 @@ describe('mock review assignments (Git Issue 62, API DEVSPEC 44)', () => {
     await expect(api.reviewAssignments.update(assignment.id, { title: 'Again' })).rejects.toMatchObject({ status: 409 })
   })
 
+  it('does not cancel one that is done, nor take what comes with it, and changes it all the same', async () => {
+    const { api } = await setup()
+    const { assignment } = await api.reviewAssignments.create({ ...LETTERS, selection: { type: 'grapheme', from: 2, to: 2 } })
+    const { checks } = await api.reviewAssignments.item(assignment.id, seedIds.grapheme('b'))
+    await api.reviewAssignments.answer(assignment.id, checks[0]?.id ?? '', { verdict: 'skipped', comment: 'x' })
+    const refused = { status: 409, code: 'CONFLICT', message: 'This review assignment is done, so it cannot be cancelled' }
+    await expect(api.reviewAssignments.update(assignment.id, { cancelled: true, title: 'Mine' })).rejects.toMatchObject(refused)
+    await expect(api.reviewAssignments.get(assignment.id)).resolves.toMatchObject({ state: 'done', title: assignment.title })
+    await expect(api.reviewAssignments.update(assignment.id, { title: 'Mine' })).resolves.toMatchObject({ state: 'done', title: 'Mine' })
+  })
+
   it('shows a contributor no names and takes nothing from them', async () => {
     const { api } = createMockApi({ signedInAs: 'contributor', now })
     const { items } = await api.reviewAssignments.list({ limit: 50, offset: 0 })
