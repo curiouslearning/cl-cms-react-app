@@ -18,7 +18,7 @@ import { useToast } from '@/shared/ui/toast-context'
 import { useLeaveGuard, useUnsavedChanges } from '@/shared/ui/unsaved-changes-context'
 
 import { isChanged, type AnswerDraft, type AnswerDrafts } from '../model/answers'
-import { CHECKLIST_LABELS, itemText, nextOpenItem, progressText, STATE_LABELS, STATE_TONES } from '../model/assignmentWords'
+import { CHECKLIST_LABELS, isOpen, nextOpenItem, progressText, STATE_LABELS, STATE_TONES } from '../model/assignmentWords'
 import { isJustMade } from '../model/justMade'
 import { AssignmentActions } from './AssignmentActions'
 import { ItemList } from './ItemList'
@@ -129,7 +129,7 @@ function AssignmentView({
 
   // The first item with work left, until one is chosen.
   const [chosen, setChosen] = useState<string | null>(null)
-  const current = items.find((i) => i.assetId === chosen) ?? items.find((i) => itemText(i) === 'To do') ?? items[0]
+  const current = items.find((i) => i.assetId === chosen) ?? items.find(isOpen) ?? items[0]
   /** The shown item's answers are being sent: it stays until they are stored or refused. */
   const [saving, setSaving] = useState(false)
   /** The heading of an item opened by "Save and next" takes the focus; one chosen from the list leaves it there. */
@@ -213,10 +213,10 @@ function AssignmentView({
                 items: now.items.map((i) => (i.assetId === current.assetId ? { ...i, checks: i.checks.map((c) => (c.id === check.id ? check : c)) } : i)),
               }))
             }}
-            onDone={() => {
+            onDone={(complete) => {
               const next = nextOpenItem(items, current.assetId)
               if (next === null) {
-                toast.show('Saved. No item is left to check.')
+                toast.show(complete ? 'Saved. No item is left to check.' : 'Saved. The rest of this item is still to answer.')
                 return
               }
               takeFocus.current = true

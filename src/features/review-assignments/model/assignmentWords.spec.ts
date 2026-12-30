@@ -12,7 +12,8 @@ describe('review assignments in words (Git Issue 62)', () => {
   })
 
   it('calls an item open until every check is answered, then says what was found', () => {
-    expect(itemText(item('a', check({ verdict: 'problem' }), check()))).toBe('To do')
+    expect(itemText(item('a', check(), check()))).toBe('To do')
+    expect(itemText(item('a', check({ verdict: 'problem' }), check()))).toBe('Part done')
     expect(itemText(item('a', check({ verdict: 'problem' }), check({ verdict: 'ok' })))).toBe('Problem')
     expect(itemText(item('a', check({ verdict: 'skipped' }), check({ verdict: 'ok' })))).toBe('Done')
   })
@@ -32,5 +33,7 @@ describe('review assignments in words (Git Issue 62)', () => {
     expect(nextOpenItem([a, b, c], 'a')).toBe(c)
     expect(nextOpenItem([a, b, c], 'c')).toBe(a)
     expect(nextOpenItem([b, c], 'c')).toBeNull()
+    const half = item('d', check({ verdict: 'ok' }), check())
+    expect(nextOpenItem([b, half, c], 'c')).toBe(half)
   })
 })

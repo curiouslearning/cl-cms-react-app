@@ -59,8 +59,8 @@ export interface ItemPanelProps {
   readonly onReloaded: (item: ReviewAssignmentItem) => void
   /** One answer is stored: the assignment as it is now, and the check. */
   readonly onAnswered: (saved: ReviewAssignment, check: ReviewCheck) => void
-  /** Every answer of the item is stored. */
-  readonly onDone: () => void
+  /** Every answer given is stored; `complete`: none of the item's checks is left to answer. */
+  readonly onDone: (complete: boolean) => void
   /** Reads the assignment again; false when it couldn't be read. */
   readonly reload: () => Promise<boolean>
 }
@@ -171,8 +171,10 @@ function Checks({
     setRefused(null)
     // One that takes no answer any more is neither asked for nor sent, so it doesn't hold up the others.
     const open = detail.checks.filter((check) => verdictsOf(check).length > 0)
+    const left = open.filter((check) => isChanged(check, drafts))
+    // The rest can wait for another day; with nothing answered at all, the open ones say so.
     const wrong = Object.fromEntries(
-      open.flatMap((check) => {
+      (left.length > 0 ? left : open.filter((check) => check.verdict === null)).flatMap((check) => {
         const problem = answerProblem(answerOf(check, drafts))
         return problem === null ? [] : [[check.id, problem] as const]
       }),
@@ -181,14 +183,13 @@ function Checks({
     if (Object.keys(wrong).length > 0) return
     running.current = true
     onSaving(true)
-    const left = open.filter((check) => isChanged(check, drafts))
     let sent = 0
     try {
       for (const check of left) {
         await send(check)
         sent += 1
       }
-      onDone()
+      onDone(detail.checks.every((check) => check.verdict !== null || left.includes(check)))
     } catch (error) {
       if (isReviewedContentChanged(error)) {
         const now = await api.reviewAssignments.item(assignmentId, detail.assetId).catch(() => null)

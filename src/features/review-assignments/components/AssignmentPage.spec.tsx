@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
@@ -79,17 +79,62 @@ describe('AssignmentPage: answering (Git Issue 62, US2)', () => {
     await expect(mock.api.library.asset(seedIds.grapheme('a'))).resolves.toMatchObject({ review: { state: 'nativeReviewed' } })
   })
 
-  it('needs an answer to each question and a comment for a problem or a skip', async () => {
-    await open()
+  it('needs an answer, and a comment for a problem or a skip', async () => {
+    const { mock } = await open()
+    const answer = jest.spyOn(mock.api.reviewAssignments, 'answer')
     const text = await checkOf(/letter/)
+    const recording = await checkOf(/Is the recording/)
+    await save()
+    expect(text.getByText('Choose an answer')).toBeInTheDocument()
+    expect(recording.getByText('Choose an answer')).toBeInTheDocument()
     await userEvent.click(text.getByRole('radio', { name: 'Problem' }))
     await save()
     expect(text.getByLabelText('Comment')).toHaveAccessibleDescription('Say what the problem is')
     expect(text.getByLabelText('Comment')).toHaveFocus()
-    expect((await checkOf(/Is the recording/)).getByText('Choose an answer')).toBeInTheDocument()
+    expect(recording.queryByText('Choose an answer')).not.toBeInTheDocument()
     await userEvent.click(text.getByRole('radio', { name: "I can't check this" }))
+    await userEvent.type(recording.getByLabelText('Comment (optional)'), 'Too quiet')
     await save()
     expect(text.getByLabelText('Comment')).toHaveAccessibleDescription("Say why you can't check it")
+    // A comment without an answer is not lost silently.
+    expect(recording.getByText('Choose an answer')).toBeInTheDocument()
+    expect(answer).not.toHaveBeenCalled()
+  })
+
+  it('saves an item answered in part, which comes round again until the rest is answered', async () => {
+    const { mock, id, router } = await open()
+    await userEvent.click((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' }))
+    await save()
+    await waitFor(() => expect(screen.getByRole('heading', { level: 3, name: 'b' })).toHaveFocus())
+    expect(items().getByRole('button', { name: /^a/ })).toHaveTextContent('Part done')
+    expect(screen.getByText('0 of 2 done')).toBeInTheDocument()
+    await expect(mock.api.reviewAssignments.get(id)).resolves.toMatchObject({ items: [{ checks: [{ verdict: 'ok' }, { verdict: null }] }, {}] })
+    await userEvent.click((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' }))
+    await save()
+    await waitFor(() => expect(screen.getByRole('heading', { level: 3, name: 'a' })).toHaveFocus())
+    // Another day.
+    await act(() => router.navigate('/elsewhere'))
+    await act(() => router.navigate(`/review-assignments/${id}`))
+    expect((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' })).toBeChecked()
+    const recording = await checkOf(/Is the recording/)
+    await userEvent.click(recording.getByRole('radio', { name: 'Yes' }))
+    await save()
+    expect(await screen.findByText('Saved. No item is left to check.')).toBeInTheDocument()
+    expect(screen.getByText('2 of 2 done')).toBeInTheDocument()
+  })
+
+  it('stays on the only item left when it is saved in part, and says so', async () => {
+    await open()
+    await userEvent.click(items().getByRole('button', { name: /^b/ }))
+    await userEvent.click((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' }))
+    await save()
+    await screen.findByRole('heading', { level: 3, name: 'a' })
+    await userEvent.click((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' }))
+    await save()
+    expect(await screen.findByText('Saved. The rest of this item is still to answer.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: 'a' })).toBeInTheDocument()
+    expect(screen.queryByText('Choose an answer')).not.toBeInTheDocument()
+    expect(screen.getByText('1 of 2 done')).toBeInTheDocument()
   })
 
   it('no longer offers skipping once a status was set, and keeps what is written when another item is opened', async () => {
