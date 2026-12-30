@@ -1,1 +1,0 @@
-- George Dzavashvili — The draft preview (Git Issue #57): `DraftPreviewDialog` and `content.draftPreviewInfo` (sections 11 and 18), and "Play draft" on the Apps tab (12.4); `languages` now uses `preview` (3.2).
