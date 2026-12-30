@@ -97,12 +97,16 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-63 | Recording worklist: what still needs a recording in a language, what a game needs first, with what each game still needs and what is still to be created for it, which editors add there; editors upload a recording, or record it in the browser, straight onto the item | `worklist` (reached from `library`) |
 | R-64 | Groups: a pilot, a study or one arm of it gets its own manifest in a language, everything else is the normal content; editors create, describe, give, take away, close and reopen; nothing reaches phones yet | `groups`; `manifests` (a manifest a group lists is not deleted) |
 | R-65 | Review assignments: an editor asks one admin or editor to check a range of a language's letters, syllables, words or sentences by a date, with one of three checklists; that person answers item by item, which sets the review states of R-61; staff see who has what and how far it is. **Off for everyone until the server's `REVIEWERS_ENABLED` is on** (off by default): no menu item and no page | `review-assignments` |
+| R-66 | Build provenance: a content version's page says who uploaded it (user id and role, never a name or an email), when and with which checksum, and what the newest Publish that sent it was made from: per language the library snapshot, the review states and each item's audio fingerprint, as they were then. What was not recorded reads "Not recorded" | `inventory`; `library` (the snapshot) |
 
 Notes on what is partly built in the web app, as found while writing these specs:
 
 - R-19: the web app has no screen for removing superseded versions, by decision (#78, 2026-12-28).
-- R-14: the client can list and read library snapshots, but no screen uses those calls until after cutover, by
-  decision (#78, 2026-12-28).
+- R-14: the client can list and read library snapshots, but no screen lists them until after cutover, by
+  decision (#78, 2026-12-28). One snapshot has a read-only page, which R-66 links to (Git Issue #58).
+- R-66: the first part of Git Issue #58 (roadmap F21): versions uploaded as a ZIP, and publishes. A version built from
+  a snapshot waits for one-step build (#56), and the developer route for #59. Nothing is filled in for older uploads and
+  publishes. The API's part releases first.
 - R-26, R-27: the activity library shows the requirements lists in force and the library check; the trial "Asset
   requirements" check page is retired into it (Git Issue #75). R-27 is fully met for every role: the activity library keeps
   a check path (decided by George Dzavashvili on 2026-12-15), and a game's or a book's details check any pickable
