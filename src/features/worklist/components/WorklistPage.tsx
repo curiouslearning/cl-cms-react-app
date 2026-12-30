@@ -77,6 +77,10 @@ function Worklist({ language }: { readonly language: Language }) {
     if (tooFar) show({ type, neededBy, page: lastPage })
   }, [tooFar, show, type, neededBy, lastPage])
 
+  // Not part of the pages: before the items, on the first one.
+  const toCreate = list.status === 'ready' && page === 1 ? list.data.toCreate : []
+  const upTo = toCreate.reduce((sum, line) => sum + line.upTo, 0)
+
   const [uploading, setUploading] = useState<MissingRecording | null>(null)
   // After an upload, also a failed one, its button may go away with the row: focus moves to the list's heading.
   const heading = useRef<HTMLHeadingElement>(null)
@@ -124,7 +128,7 @@ function Worklist({ language }: { readonly language: Language }) {
         summary={
           // In the page from the start and emptied while a view loads, so a screen reader hears each new count.
           <span role="status">
-            {list.status === 'ready' && !tooFar ? `Showing ${String(list.data.items.length)} of ${String(list.data.total)}${lastPage > 1 ? ` · Page ${String(page)} of ${String(lastPage)}` : ''}` : null}
+            {list.status === 'ready' && !tooFar ? `Showing ${String(list.data.items.length)} of ${String(list.data.total)}${lastPage > 1 ? ` · Page ${String(page)} of ${String(lastPage)}` : ''}${upTo > 0 ? ` · Up to ${String(upTo)} to be created` : ''}` : null}
           </span>
         }
       >
@@ -163,8 +167,8 @@ function Worklist({ language }: { readonly language: Language }) {
           </Row>
         ) : list.status === 'error' ? (
           <LoadFailure message={`Couldn't load the worklist: ${errorMessage(list.error)}`} onRetry={list.reload} />
-        ) : list.data.total > 0 ? (
-          <WorklistTable items={list.data.items} saved={saved} language={language} onUpload={editable ? setUploading : undefined} />
+        ) : list.data.total > 0 || toCreate.length > 0 ? (
+          <WorklistTable toCreate={toCreate} items={list.data.items} saved={saved} language={language} onUpload={editable ? setUploading : undefined} />
         ) : filtered ? (
           <Row>
             <Muted>No item matches these filters.</Muted>

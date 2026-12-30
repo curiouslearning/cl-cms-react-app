@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
-import { ApiError, type RecordingWorklist, type Role, type WorklistItem } from '@/shared/api'
+import { ApiError, type RecordingWorklist, type Role, type WorklistItem, type WorklistToCreate } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { seedIds } from '@/shared/api/mock/seed'
 import { renderSection } from '@/test/renderSection'
@@ -189,6 +189,42 @@ describe('WorklistPage: the list (Git Issue 41, US1)', () => {
     expect(await list()).toBeInTheDocument()
     expect(screen.getByText('Contributors have read-only access to the library.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Upload/ })).not.toBeInTheDocument()
+  })
+})
+
+const TO_CREATE: WorklistToCreate = { type: 'word', upTo: 7, tag: 'ftm', maxTextLength: 8, neededBy: [FOX, { appId: 'x::en', title: 'Sight Words' }] }
+const LINE = /^Up to 7 words tagged “ftm” of at most 8 characters/
+
+describe('WorklistPage: what is still to be created (Git Issue 41, slice 3)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('starts with what the library does not have, told apart from the items in words, and counts it apart', async () => {
+    const { container } = renderAnswer(answer([item('cat')], { toCreate: [TO_CREATE] }))
+    const rows = within(await list()).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(2)
+    const line = within(await rowOf(LINE))
+    expect(rows[0]).toBe(await rowOf(LINE))
+    expect(line.getByText('To be created')).toBeInTheDocument()
+    expect(line.getByText('Word')).toBeInTheDocument()
+    expect(line.getByText('The Fox, Sight Words')).toBeInTheDocument()
+    // Not a library item: nothing to open, nothing to upload onto.
+    expect(line.queryByRole('link')).not.toBeInTheDocument()
+    expect(line.queryByRole('button', { name: /^Upload/ })).not.toBeInTheDocument()
+    expect(screen.getByText('Showing 1 of 1 · Up to 7 to be created')).toHaveAttribute('role', 'status')
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('shows the lines on the first page only', async () => {
+    renderAnswer(answer([item('cat')], { toCreate: [TO_CREATE], total: 60, offset: 50 }), `${PATH}?page=2`)
+    expect(await screen.findByText('Showing 1 of 60 · Page 2 of 2')).toBeInTheDocument()
+    expect(within(await list()).queryByText('To be created')).not.toBeInTheDocument()
+  })
+
+  it('does not say that nothing waits while something is to be created', async () => {
+    renderAnswer(answer([], { toCreate: [TO_CREATE] }), `${PATH}?type=word`, 'contributor')
+    const line = within(await rowOf(LINE))
+    expect(line.getByText('Not in the library yet')).toBeInTheDocument()
+    expect(screen.queryByText('No item matches these filters.')).not.toBeInTheDocument()
   })
 })
 

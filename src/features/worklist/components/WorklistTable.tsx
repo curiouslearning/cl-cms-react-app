@@ -1,6 +1,6 @@
 import Stack from '@mui/material/Stack'
 
-import type { Language, WorklistItem } from '@/shared/api'
+import type { Language, WorklistItem, WorklistToCreate } from '@/shared/api'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { ContentText, Phonetic } from '@/shared/ui/content-text'
@@ -8,11 +8,14 @@ import { Muted, Row } from '@/shared/ui/layout'
 import { RouterLink } from '@/shared/ui/link'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
+import { upToLabel } from '../model/toCreate'
 import { KINDS, libraryPath } from '../model/worklistParams'
 import { SoundName } from './SoundName'
 import type { MissingRecording } from './UploadRecordingDialog'
 
 export interface WorklistTableProps {
+  /** What the library does not have yet, shown before the items. */
+  readonly toCreate: readonly WorklistToCreate[]
   readonly items: readonly WorklistItem[]
   /** Uploaded a moment ago, while the list is read again. */
   readonly saved: readonly MissingRecording[]
@@ -21,8 +24,11 @@ export interface WorklistTableProps {
   readonly onUpload?: ((recording: MissingRecording) => void) | undefined
 }
 
-/** One page of the worklist (Git Issue 41): the item, what is missing, with its upload, and which games need it. */
-export function WorklistTable({ items, saved, language, onUpload }: WorklistTableProps) {
+/**
+ * One page of the worklist (Git Issue 41): what is still to be created, marked in words, then each item, what is missing,
+ * with its upload, and which games need it.
+ */
+export function WorklistTable({ toCreate, items, saved, language, onUpload }: WorklistTableProps) {
   return (
     <Table label={`Items to record in ${language.displayName}`}>
       <TableHeader>
@@ -34,6 +40,21 @@ export function WorklistTable({ items, saved, language, onUpload }: WorklistTabl
         </TableRow>
       </TableHeader>
       <TableBody>
+        {toCreate.map((line) => (
+          <TableRow key={JSON.stringify([line.type, line.tag, line.maxTextLength])}>
+            <TableCell rowHeader>
+              <Row>
+                {upToLabel(line)}
+                <Badge>To be created</Badge>
+              </Row>
+            </TableCell>
+            <TableCell>{KINDS[line.type].one}</TableCell>
+            <TableCell>
+              <Muted>Not in the library yet</Muted>
+            </TableCell>
+            <TableCell>{line.neededBy.map((game) => game.title).join(', ')}</TableCell>
+          </TableRow>
+        ))}
         {items.map((item) => (
           <TableRow key={item.id}>
             <TableCell rowHeader>

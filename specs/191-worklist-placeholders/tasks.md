@@ -21,7 +21,7 @@ description: "Tasks for Git Issue 41, slice 3 (web): items still to be created"
 
 **Independent test**: `npx jest src/features/worklist`.
 
-- [ ] T003 [US1] The lines in the table, the count and the empty states. Tests: `model/toCreate.spec.ts`,
+- [X] T003 [US1] The lines in the table, the count and the empty states. Tests: `model/toCreate.spec.ts`,
   `WorklistPage.spec.tsx`.
 - [ ] T004 [US2] "Add" on a line. Tests: `WorklistPage.spec.tsx`.
 
