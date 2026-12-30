@@ -64,7 +64,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-18 | Upload ZIP packs as versions and extract them to the content store (editors and admins signed in, and any token on the API; a contributor signed in no longer, Git Issue #83) | `upload` |
 | R-19 | Content versions inventory: notes, delete a version, superseded clean-up | `inventory`; `activity-library` (read only) |
 | R-21 | Activity library: engines, books and language tiers as one tree, with per-engine and per-language detail | `activity-library` |
-| R-20 | Pack preview through a capability URL | `preview`, `inventory` |
+| R-20 | Pack preview through a capability URL; a language's game played with the library as it is now, before Publish (Git Issue #57, the library half) | `preview`, `inventory`, `languages` |
 | R-22 | Schema apps linked to an engine | `apps` |
 | R-23 | Schema builder (references to graphemes, words, sounds, syllables and sentences), versions, import and activation | `apps` |
 | R-24 | Gameplay documents with validated content versions and resolved references (syllables and sentences picked like words) | `apps` |
