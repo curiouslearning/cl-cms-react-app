@@ -1,0 +1,1 @@
+- George Dzavashvili — S40: the lines "To be created" with "Add" for editors, their words, the count and the empty state (Git Issue #41, slice 3, `specs/191-worklist-placeholders`).

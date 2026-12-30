@@ -620,7 +620,7 @@ list in use, so nothing is checked". Without a game: "No game is switched on in 
 **Filters** (a `FilterBar`), kept in the address, each going back to page 1: "Kind of item" ("Any kind", then "Letters
 (4)", "Syllables", "Words", "Sentences", with how many of each the whole worklist has) and "Needed by" ("Needed or not",
 "Needed by a game", then each game switched on). Picking another language clears them: a game belongs to one language.
-At the end a polite status "Showing 50 of 214 · Page 1 of 5" (without the page when there is one), empty while a view loads.
+At the end a polite status "Showing 50 of 214 · Page 1 of 5" (without the page when there is one), empty while a view loads; page 1 adds "· Up to 12 to be created" when a line below asks for items.
 
 **To record** (a card with the table "Items to record in Swahili"), 50 a page: "Item" (its text in its own language, a
 link to its panel in S10, with its meaning and pronunciation, and "Draft waiting" when a recording sent for it waits for
@@ -629,6 +629,15 @@ script and its IPA in brackets, with its own "Draft waiting"; "No sound yet: add
 the library" for a letter without a sound) and "Needed by" (the games' names, or "No game"). What a game needs comes
 first, then letters, syllables, words and sentences, each by text. "Previous", "Next" and "1 to 50 of 214" as in S39,
 which leave while another filter loads.
+**To be created:** page 1 starts with what the games ask for and the library does not have, one row for each kind, tag and
+longest text, within the filters: "Up to 7 words tagged “ftm” of at most 8 characters" with the badge "To be created" (words, not
+colour alone), its kind and the games. It is no library item: no link, no upload. Editors have "Add", named "Add a word
+tagged “ftm” of at most 8 characters"; contributors read "Not in the library yet". "Add" opens S11's dialog on this page, the
+tag filled in, with "Up to 7 words tagged “ftm” of at most 8 characters, for The Fox." above the form. A refusal (the word exists, not
+allowed) stays in the dialog with what was typed. Once created, the dialog closes, the list is read from its first page and focus
+goes to the heading "To record": the line asks for one fewer, and the item is a row to record. When its audio was not saved, the
+dialog says "It is in the list now: upload its recording there." "Cancel" gives focus back to "Add".
+
 Editors have "Upload" beside each missing recording, named "Upload the recording of the word kitabu" or "Upload the
 recording of the letter c, sound /k/"; contributors have none.
 
@@ -645,7 +654,7 @@ move up; until then its row says "Saved" instead of "Upload". Both move focus to
 | Loading | "Loading…" in the card; the filters and the games stay while another view of the same language loads |
 | Failed | "Couldn't load the worklist: <message>" with "Try again" |
 | A game that is not switched on, or one of another language in a link | The API's message with "Clear filters", which shows the whole list |
-| Nothing left | "Nothing in Swahili is waiting for a recording." |
+| Nothing left, and nothing to be created | "Nothing in Swahili is waiting for a recording." |
 | Nothing matches the filters | "No item matches these filters." with "Clear filters" |
 | A page past the end | Goes back to the page that is now the last |
 
@@ -669,8 +678,6 @@ go.
 | The microphone does not answer | "The microphone does not answer: it may be in use by another program. Close that and try again, or choose a file." |
 | Another failure | "The microphone could not be used. Try again, or choose a file." |
 | Nothing was heard from it | "Nothing was recorded. Try again, or choose a file." |
-
-Not built (Git Issue #41): placeholders for the items a new game needs, which wait for a product decision.
 
 - AC1. Given unrecorded items, when the page opens, then each shows what is missing and who needs it, a game's first.
 - AC2. Given an editor, when they upload a word's file from its row, then the word leaves the list and focus is on "To

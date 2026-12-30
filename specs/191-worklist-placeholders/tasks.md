@@ -28,7 +28,7 @@ description: "Tasks for Git Issue 41, slice 3 (web): items still to be created"
 ## Phase 3: The documents (fragments in `docs/specs/changes/`)
 
 - [X] T005 PRD: what of R-63 is built; fragment `41-prd.md`.
-- [ ] T006 UISPEC: S40; fragment `41-uispec.md`.
+- [X] T006 UISPEC: S40; fragment `41-uispec.md`.
 - [ ] T007 DEVSPEC: 13.2; fragment `41-devspec.md`.
 - [ ] T008 TESTSPEC: the specs; fragment `41-testspec.md`.
 - [ ] T009 `CHANGELOG.md`.
