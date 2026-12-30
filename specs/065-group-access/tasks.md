@@ -136,6 +136,8 @@ T007, the audit log's kind of record "Groups" (FR-013), is part of T001: `contra
 - [X] T035 Second review, L: the heading of a group just made takes the focus when its page has loaded; a group chosen from the
   list leaves it where it was. UISPEC S41, DEVSPEC 7.6. Test: `GroupsPage.spec.tsx`.
 
+- [X] T036 Second review: `test-plan.md` section 7 names the follow-up on a request that hangs. Not built on this branch.
+
 ## Dependencies
 
 T001 → T002 → T003 → T004 → T005; T006 needs T001 only. T008 to T013 last. Nothing runs in parallel: the page's

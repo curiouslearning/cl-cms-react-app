@@ -87,6 +87,8 @@ The browser check above was made before the review's fixes and the merges of `de
 
 - The API's part must be released first: without it the page can't load groups.
 - Nothing checks a name or description for people's details; the hint beside the fields asks not to write them (R-43).
+- Follow-up: a dialog can't be closed while its request hangs, as no request of the web client has a time limit. It is
+  not changed here: the limit belongs to the client that every feature uses.
 
 ## 8. Sign-off
 
