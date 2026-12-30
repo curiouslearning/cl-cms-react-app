@@ -455,12 +455,13 @@ Many feature specs also end with a "has no accessibility violations" case for th
 | `src/app/layout/TopBar.spec.tsx` | 6 | Top bar: breadcrumb with the bold current crumb, the language picker and the Appearance select |
 | `src/app/layout/SidebarUserCard.spec.tsx` | 10 | User card, role in words; on the page colour, initials on `primary.main`, an outlined "Sign out" |
 | `src/app/layout/ColorSchemeSelect.spec.tsx` | 9 | The Appearance select (spec 112): its three choices and the system default, switching and storing, a stored choice from the first render, an unknown stored value, storage that refuses to write or to read, the system's dark mode followed, on `/library` too, axe |
-| `src/app/layout/breadcrumbs.spec.ts` | 4 | Breadcrumb trail (`/manifests` and a manifest under "Release > Manifests", `/groups` and a group under "Release > Groups", `/review-assignments` and one of them under "Language library > Review assignments"); `/` is the single crumb "Home"; an unknown path (`/nowhere`, `//`, the empty path) is "Not found" |
+| `src/app/layout/breadcrumbs.spec.ts` | 5 | Breadcrumb trail (`/manifests` and a manifest under "Release > Manifests", `/groups` and a group under "Release > Groups", `/review-assignments` and one of them under "Language library > Review assignments", and "Not found" without the permission, Git Issue #62); `/` is the single crumb "Home"; an unknown path (`/nowhere`, `//`, the empty path) is "Not found" |
 | `src/app/layout/confirmReload.spec.tsx` | 1 | Reload after the confirmation failed to load |
 | `src/app/pages/RouteErrorPage.spec.tsx` | 10 | Route error page; start-up failure page (spec 077), which takes focus on its heading and sets the tab title, and applies a stored dark scheme on its first render (spec 112) |
 | `src/app/boot.spec.tsx` | 3 | Start-up (`boot()`): "Loading the CMS…" gives way to the CMS once the data layer is loaded, or to the start-up failure page when it cannot be; a page without the root element is refused |
 | `src/app/pages/routeError.spec.ts` | 4 | `describeRouteError` |
 | `src/app/pages/reload.spec.ts` | 2 | `reloadPage` |
+| `src/app/reviewAssignments.off.spec.tsx` | 3 | Git Issue #62 (R-65), the review flow off: for each staff role no menu item, and "Not found" with its breadcrumb at the list and at one assignment (axe); an API that sends no permission counts as off and is asked for no assignment; both are there where it is on |
 | `src/app/reviewer.spec.tsx` | 5 | Git Issue #61 (R-59, R-02), both reviewer roles: they start on `/review` with their own bar, no sidebar and no language picker (axe); every other address leads back to it (`it.each`, 8 addresses, the recording worklist among them); only the session and the review reads are requested; sign-out. Each staff role is sent from `/review` to Home |
 | `src/app/pages/LibraryRedirect.spec.tsx` | 5 | Old Graphemes and Words URLs lead into the library (R-13) |
 | `src/app/pages/RequirementsRedirect.spec.tsx` | 6 | The retired Asset requirements address opens the activity library with its game, book and language (a language with no versions lands on its check), replacing the history entry; a link with a language and no game opens Language assets; no "POC for CLT-129" (R-27, Git Issue #75) |
@@ -513,7 +514,7 @@ module's exports through a name-to-schema map; an export the map does not name f
 answers (`ContentInvalid`, `SchemaFetchFailed`) point at the generic `Error` schema only, so no 422 body has a schema of
 its own to check. The snapshot is
 refreshed from an API checkout with `node scripts/contract/refresh-schemas.mjs --api <path>`; it comes from the API's
-branch `41-recording-worklist` with `develop` merged in, at `71ddfb97` (Git Issue #41, which adds the worklist's schemas), and then from `62-review-assignments` at `2f781370` (Git Issue #62). It holds Git Issue #55's
+branch `41-recording-worklist` with `develop` merged in, at `71ddfb97` (Git Issue #41, which adds the worklist's schemas), and then from `62-review-assignments` at `2f781370` and `62-review-assignments-gate` at `b300bdbc` (Git Issue #62). It holds Git Issue #55's
 `LanguageVersionResult` with its review's `matched`, `needsChoice`, `pendingDraft` and `supersededDraftId`, a draft
 summary's `source` and the version source `generated`, and carries Git Issue #120's content `drafts` and `proposed`,
 `DraftContentVersion` and a version's draft status, Git Issue #114's five reference kinds
@@ -526,7 +527,7 @@ and Git Issue #121's game manifest schemas. `GameManifestEntry`'s problem items 
 | `errors.spec.ts`, `revisionErrors.spec.ts`, `schemaErrors.spec.ts` | 8, 16, 10 | R-41, R-32, R-34, R-23 (`proposalReplacedOf`, Git Issue #119), R-22 (`engineLinkedOf`) |
 | `createApi.spec.ts`, `ApiProvider.spec.tsx`, `launchUrl.spec.ts`, `schemaUrl.spec.ts` | 12, 4, 5, 3 | mock or HTTP mode selection; R-20, R-22, R-62 |
 | `googleSignIn.spec.ts`, `firebase/firebaseGoogleSignIn.spec.ts` | 10, 15 | R-01 |
-| `http/transport.spec.ts`, `http/decode.spec.ts`, `http/dto.spec.ts`, `http/createHttpApi.spec.ts` | 28, 6, 30, 3 | R-41 (error envelope, network errors, 401, request ids); R-53 (`dto.spec.ts`: a content version's `pinnedBy` in order, absent read as none, a malformed one refused; Git Issue #148); R-56 (`dto`: a content's drafts and a version's draft status, defaulted for an older API); R-57 (`dto`: a language version's result, a missing item's kind and every kind's count checked; `createHttpApi`: the new call among the members) |
+| `http/transport.spec.ts`, `http/decode.spec.ts`, `http/dto.spec.ts`, `http/createHttpApi.spec.ts` | 28, 6, 31, 3 | R-41 (error envelope, network errors, 401, request ids); R-53 (`dto.spec.ts`: a content version's `pinnedBy` in order, absent read as none, a malformed one refused; Git Issue #148); R-56 (`dto`: a content's drafts and a version's draft status, defaulted for an older API); R-57 (`dto`: a language version's result, a missing item's kind and every kind's count checked; `createHttpApi`: the new call among the members) |
 | `http/session.spec.ts` | 17 | R-01 |
 | `http/users.spec.ts`, `http/tokens.spec.ts` | 6, 4 | R-03, R-04; R-59 (`users`: a reviewer's languages sent and read, the role the page showed sent with every change (Git Issue #183), and the languages) |
 | `http/review.spec.ts` | 3 | R-59 (the languages, a page of assets and the games, field for field) |
@@ -564,7 +565,7 @@ references, versions). They test the mock, not the API.
 | `activityLibrary.spec.ts` (6) | R-21 (tree order, unset-up nodes, details, lists in force, 404s) |
 | `gameManifests.spec.ts` (25) | R-52, R-53, R-19, R-55 (Git Issue #148: each content version's `pinnedBy` in the list's order, none on an unpinned one, a moved pin, a new upload pinned by nothing; one language manifest per language made on first read, list order, the pins and newer versions, adding with `ENTRY_EXISTS`, removing, moving a pin with `UNKNOWN_VERSION`, `PIN_WRONG_SLOT` and no bump for the same pin, `MANIFEST_CHANGED` with the current version, a pinned version's delete refused with `VERSION_IS_PINNED`; Git Issue #116: creating a study manifest, `LANGUAGE_PURPOSE`, `LANGUAGE_RETIRED` and an unknown language, renaming with no bump when nothing changes, deleting and `LANGUAGE_MANIFEST`, switching and retitling a game, ordering and an order that misses a game; Git Issue #122: the seed's three states, a later language and a new manifest in Development, every change of a manifest in QA refused with `MANIFEST_IN_QA` before the version, Production kept on a change, promote and move back with the version kept, the refusals in the API's order with `details.state` and `details.games`, contributors refused, promote and move back answered without the per-game checks as the API does) |
 | `groups.spec.ts` (9) | R-64, R-52 (list order, codes unique among closed groups too, one manifest per language, no language manifest, the version checked before "closed", a closed group refusing only what would change it, 400 for an id that is not a UUID, a listed manifest not deleted, contributors only read) |
-| `reviewAssignments.spec.ts` (10) | R-65, R-61 (Git Issue #62: the order and the filters, the made title and the checks, what is left out, the field of what can't be assigned, the review state an answer sets, changed or deleted content, the same answer twice and from the next reviewer, a skip that names a recording, the reviewer only, a cancelled one, an empty change, no names for a contributor, who may filter by `me` only) |
+| `reviewAssignments.spec.ts` (11) | R-65, R-61 (Git Issue #62: the order and the filters, the made title and the checks, what is left out, the field of what can't be assigned, the review state an answer sets, changed or deleted content, the same answer twice and from the next reviewer, a skip that names a recording, the reviewer only, a cancelled one, an empty change, no names for a contributor, who may filter by `me` only) |
 | `worklist.spec.ts` (13) | R-63 (Git Issue #41: what the library counts as missing audio, phonemes left out, by type then text; a letter's unrecorded sounds, an item gone once recorded; a game's need first, from its rules with recordings, and what they ask for beyond the library, as a number and as lines still to be created, texts too long for a rule left out; a letter needed for its sound's phoneme; no need for a rule already met, a text too long or a recording a rule only warns about; which recording waits, not a picture; the API's order; 404 and 400) |
 | `auditLog.spec.ts` (3) | R-54 (newest first, paged, admins only; person, kind of record and time as the API filters, 400 for an unknown kind of record; Git Issue #178: an entry for each change of a person, by id and with the access before and after, none for a refused one) |
 | `home.spec.ts` (8) | R-51 (the counts, rows in code order without retired languages, library and UI text counts as their own endpoints give them, app problems and short checks, the live revision, a running publish and the preview, nothing live, a session needed) |
@@ -588,9 +589,9 @@ references, versions). They test the mock, not the API.
 | `components/SessionProvider.spec.tsx` | 14 | Session check, expiry, sign-out |
 | `components/guards.spec.tsx` | 10 | `RequireSession`, `RedirectIfSignedIn`, `RequireRole` |
 | `components/ServerUnavailable.spec.tsx` | 6 | Server-unavailable screen (R-46) |
-| `model/permissions.spec.ts` | 12 | Role permissions, reviewers editing nothing and having no menu (Git Issue #61), the Release group holds Manifests, Groups, then Publish (Git Issues #123 and #65), navigation groups, role names (R-02) |
+| `model/permissions.spec.ts` | 13 | Role permissions, Review assignments left out for each staff role without `canUseReviewAssignments` (Git Issue #62), reviewers editing nothing and having no menu (Git Issue #61), the Release group holds Manifests, Groups, then Publish (Git Issues #123 and #65), navigation groups, role names (R-02) |
 | `model/outage.spec.ts` | 4 | Why the session check failed, in plain words |
-| `model/sessionInfo.spec.ts` | 4 | `readSessionInfo`; `canAddReviewers` kept only when it is true (Git Issue #61) |
+| `model/sessionInfo.spec.ts` | 5 | `readSessionInfo`; `canAddReviewers` (Git Issue #61) and `canUseReviewAssignments` (Git Issue #62) kept only when true |
 | `index.spec.ts` | 1 | Feature entry stays start-up-light |
 
 ## 17. Feature `current-language` (R-07, R-13) [auto]
@@ -828,7 +829,9 @@ and `SideNav.spec.tsx`. What it looked like in a browser is in `specs/065-group-
 
 The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `navLabels.spec.tsx`, `breadcrumbs.spec.ts`,
 `prefetch.spec.ts`, `permissions.spec.ts` and `SideNav.spec.tsx`. What they looked like in a browser is in
-`specs/062-review-assignments/test-plan.md`.
+`specs/062-review-assignments/test-plan.md`. The mock has the review flow on, so all of these see the pages; the off state,
+the server's default, is in `src/app/reviewAssignments.off.spec.tsx` (§9), the mock's `reviewAssignments.spec.ts` and
+`http/dto.spec.ts`.
 
 ## 32. Requirement coverage
 
@@ -892,7 +895,7 @@ The pages are also in the per-role accessibility files `a11y.<role>.spec.tsx`, `
 | R-58 | `AssetMediaDrafts.spec.tsx`, `model/mediaDrafts.spec.ts` (§19), `http/library.spec.ts`, `http/libraryDto.spec.ts`, mock `library.spec.ts` |
 | R-54 | `AuditLogPage.spec.tsx`, `model/auditParams.spec.ts`, `model/auditParams.zone.spec.ts`, `model/entryText.spec.ts` (§31.3), `http/auditLog.spec.ts`, mock `auditLog.spec.ts`, `contractFixtures.spec.ts` (`auditEntryListJson`), `a11y.spec.tsx` |
 | R-64 | `GroupsPage.spec.tsx`, `GroupPage.spec.tsx`, `model/groupCode.spec.ts`, `model/groupWords.spec.ts` (§31.6), `ManifestPage.spec.tsx` and `model/listingGroups.spec.ts` (§31.2), `http/groups.spec.ts`, mock `groups.spec.ts`, `contractFixtures.spec.ts` (`groupJson`), `a11y.<role>.spec.tsx` |
-| R-65 | `AssignmentsPage.spec.tsx`, `AssignmentPage.spec.tsx`, `ItemList.spec.tsx`, `model/answers.spec.ts`, `model/assignmentParams.spec.ts`, `model/assignmentWords.spec.ts` (§31.7), `http/reviewAssignments.spec.ts`, mock `reviewAssignments.spec.ts`, `contractFixtures.spec.ts` (`reviewAssignmentWithItemsJson`, `reviewAssignmentItemJson`, `createdReviewAssignmentJson`), `a11y.<role>.spec.tsx` |
+| R-65 | `src/app/reviewAssignments.off.spec.tsx` (off until `REVIEWERS_ENABLED`), `AssignmentsPage.spec.tsx`, `AssignmentPage.spec.tsx`, `ItemList.spec.tsx`, `model/answers.spec.ts`, `model/assignmentParams.spec.ts`, `model/assignmentWords.spec.ts` (§31.7), `http/reviewAssignments.spec.ts`, mock `reviewAssignments.spec.ts`, `contractFixtures.spec.ts` (`reviewAssignmentWithItemsJson`, `reviewAssignmentItemJson`, `createdReviewAssignmentJson`), `a11y.<role>.spec.tsx` |
 | R-59 | `ReviewPage.spec.tsx` (§31.4), `src/app/reviewer.spec.tsx` (§9), `UsersPage.reviewers.spec.tsx` (§29), `permissions.spec.ts`, `http/review.spec.ts`, `http/users.spec.ts`, mock `review.spec.ts` and `curation.spec.ts`. That the API refuses a reviewer everything else is the API's test |
 | R-60 | `AssetRecordings.spec.tsx`, `AssetAudio.spec.tsx`, `SoundsSection.spec.tsx` (§19, §20), `model/mediaDrafts.spec.ts`, `shared/ui/media-file.spec.tsx`, `LanguagesPage.spec.tsx` (a language with recordings is not deleted), `http/libraryDto.spec.ts`, `http/words.spec.ts` (the note), mock `library.spec.ts` |
 | R-61 | `AssetReviews.spec.tsx`, `AssetRecordings.spec.tsx`, `AssetFilterBar.spec.tsx`, `LibraryPage.spec.tsx`, `model/libraryParams.spec.ts` (§19), `http/library.spec.ts`, `http/libraryDto.spec.ts`, mock `library.spec.ts` |
