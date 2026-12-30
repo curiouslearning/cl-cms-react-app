@@ -101,6 +101,26 @@ describe('EditAssetDialog (spec 016, US4 scenarios 4, 8)', () => {
     expect(await d.findByLabelText('Text')).toHaveValue('ca')
   })
 
+  it.each([
+    ['grapheme', 'graphemes', 'Text'],
+    ['phoneme', 'phonemes', 'Label'],
+    ['syllable', 'syllables', 'Text'],
+    ['word', 'words', 'Text'],
+    ['sentence', 'sentences', 'Text'],
+  ] as const)('does not close while a %s saves: no close button, and Escape does nothing (Git Issue 200)', async (type, group, field) => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api[group], 'update').mockReturnValue(new Promise<never>(() => undefined))
+    const { onClose } = await open(type, mock)
+    const d = within(await screen.findByRole('dialog'))
+    await userEvent.type(await d.findByLabelText(field), '2')
+    expect(d.getByRole('button', { name: 'Close' })).toBeInTheDocument()
+    await userEvent.click(d.getByRole('button', { name: 'Save' }))
+    expect(await d.findByText('Saving…')).toBeInTheDocument()
+    expect(d.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
   it('closes with Cancel', async () => {
     const { onClose } = await open('word')
     await userEvent.click(within(await dialog('Edit word')).getByRole('button', { name: 'Cancel' }))

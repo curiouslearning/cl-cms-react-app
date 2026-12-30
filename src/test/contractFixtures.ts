@@ -844,6 +844,7 @@ export const auditEntryListJson = {
         access: { before: { role: 'user', reviewLanguages: [] }, after: { role: 'asset-reviewer', reviewLanguages: ['es', 'fr'] } },
       },
       recordType: 'user',
+      people: [{ userId: 'u3', email: 'reviewer@curiouslearning.org' }],
     },
     {
       id: 'a3',
@@ -858,6 +859,7 @@ export const auditEntryListJson = {
       reason: null,
       change: { via: 'bearer', operation: 'PATCH /api/words/{id}', path: '/api/words/w1', records: ['w1'], status: 200, tokenId: 't1', access: null },
       recordType: 'library',
+      people: [],
     },
     {
       id: 'a2',
@@ -872,6 +874,7 @@ export const auditEntryListJson = {
       reason: null,
       change: null,
       recordType: 'publish',
+      people: [],
     },
     {
       id: 'a1',
@@ -886,6 +889,7 @@ export const auditEntryListJson = {
       reason: { code: 'MISSING_FILES', message: 'Files are missing.' },
       change: null,
       recordType: null,
+      people: [],
     },
   ],
   total: 4,

@@ -1,12 +1,12 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.38 (Git Issue #62) · **Last updated:** 2026-12-30
-**Trace targets:** DEVSPEC v0.53 · UISPEC v0.45 · TESTSPEC v0.54
+**Status:** v0.39 (Git Issue #200) · **Last updated:** 2026-12-30
+**Trace targets:** DEVSPEC v0.54 · UISPEC v0.46 · TESTSPEC v0.55
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
 and what it must do. This document does not repeat that text. It says what the web app's part of the product is and
-which requirement ids (R-01 to R-63) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
+which requirement ids (R-01 to R-65) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
 
 Written from the API repo's PRD v0.1 and from reading the code at `4614e2f`; not checked by running the app.
 
@@ -132,7 +132,9 @@ Notes on what is partly built in the web app, as found while writing these specs
 - R-54: the Audit log page (Git Issue #171) reads the API's log, for admins only and read only. An entry names the records
   a change touched, not their values before and after, as the API keeps none, except one: an entry of a change to a
   person's role or review languages, or of their being added or removed, shows the role and languages they had and have
-  (Git Issue #178; it works with an API without that part, whose entries hold none). Not built: a record's history on its own
+  (Git Issue #178; it works with an API without that part, whose entries hold none). An entry that names a person also
+  shows their email in its panel, in a "Person" fact ("People" when there are several), while the id stays under
+  "Records" (Git Issue #200). Not built: a record's history on its own
   page (the API's `record` filter), and export; how long entries are kept is open. Also not built: an address of one
   entry. No route reads one entry, so a link to an entry names its page of the log too, and stops finding the entry once
   new entries have moved it to a later page; the page then says so. The API's part releases first.
@@ -265,3 +267,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-30 — George Dzavashvili — R-63: the recording worklist shows what is still to be created for the games, and an editor adds it from there (Git Issue #41, slice 3, `specs/191-worklist-placeholders`).
 - 2026-12-30 — George Dzavashvili — R-65 (review assignments and checklists, Git Issue #62, slice 1) delivered by the new `review-assignments` feature, with what is not built yet named.
 - 2026-12-30 — George Dzavashvili — R-65 is off for everyone until the server's `REVIEWERS_ENABLED` is on (Git Issue #62, `specs/196-review-assignments-gate`): no menu item and no page.
+- 2026-12-30 — George Dzavashvili — R-54's note says an entry that names a person shows their email, and the requirement range reads R-01 to R-65 (Git Issue #200).
