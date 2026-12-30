@@ -71,6 +71,7 @@ import type {
   Syllable,
   SyllableInput,
   SyllablePatch,
+  DraftPreviewInfo,
   PreviewInfo,
   ReservedCore,
   ReservedEngine,
@@ -228,6 +229,8 @@ export interface ContentApi {
   /** URL of a language pack's icon. */
   iconUrl(itemId: string): string
   previewInfo(itemId: string): Promise<PreviewInfo>
+  /** Git Issue 57: a new preview of a language's game with the library as it is now; without `contentId` the API picks the document. */
+  draftPreviewInfo(langCode: string, appKey: string, contentId?: string): Promise<DraftPreviewInfo>
 }
 
 export interface SlugsApi {

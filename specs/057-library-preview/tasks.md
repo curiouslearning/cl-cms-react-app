@@ -4,7 +4,7 @@
 
 ## Phase 1: User Story 1 (P1)
 
-- [ ] T001 [US1] The client (FR-001): the contract snapshot, `types.ts`, `CmsApi.ts`, `http/content.ts`, `http/dto.ts` and
+- [X] T001 [US1] The client (FR-001): the contract snapshot, `types.ts`, `CmsApi.ts`, `http/content.ts`, `http/dto.ts` and
   the mock; tests beside them.
 - [ ] T002 [US1] `DraftPreviewDialog` (US1.2 to US1.4, FR-002, FR-003) with its spec.
 - [ ] T003 [US1] "Play draft" on the Apps tab (US1.1, US1.5) with its cases.

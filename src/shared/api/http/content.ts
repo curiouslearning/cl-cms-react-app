@@ -2,7 +2,7 @@ import type { ContentApi } from '../CmsApi'
 import { ApiError, NetworkError } from '../errors'
 import type { DeleteVersionResult, PreviewInfo } from '../types'
 import { array, isRecord, object, string } from './decode'
-import { engine, inventoryItem, preview } from './dto'
+import { draftPreview, engine, inventoryItem, preview } from './dto'
 import type { FetchLike, Transport } from './transport'
 
 const item = (id: string) => `/api/content-items/${encodeURIComponent(id)}`
@@ -22,12 +22,12 @@ async function entryFailure(response: Response): Promise<string> {
 }
 
 /**
- * Creates a 30-minute preview and checks its entry before the dialog loads it (research §R11). The entry is a public
+ * Takes a new 30-minute preview and checks its entry before the dialog loads it (research §R11). The entry is a public
  * capability URL served in a CSP sandbox, so the check sends no cookie. Each call makes a new preview, so reopening
  * the dialog after expiry just works.
  */
-async function createPreview(transport: Transport, baseUrl: string, fetch: FetchLike, itemId: string): Promise<PreviewInfo> {
-  const answer = await transport.request('POST', `${item(itemId)}/previews`, preview)
+async function checked<T extends PreviewInfo>(baseUrl: string, fetch: FetchLike, created: Promise<T>): Promise<T> {
+  const answer = await created
   const entryUrl = `${baseUrl}${answer.entryUrl}`
   let response: Response
   try {
@@ -40,13 +40,21 @@ async function createPreview(transport: Transport, baseUrl: string, fetch: Fetch
       requestId: response.headers.get('X-Request-Id'),
     })
   }
-  return { title: answer.title, orientation: answer.orientation, entryUrl }
+  return { ...answer, entryUrl }
 }
 
 /** Inventory and lifecycle (contract: `/api/content-items`, `/api/engines`). */
 export function httpContent(transport: Transport, baseUrl: string, fetch: FetchLike): ContentApi {
   return {
-    previewInfo: (itemId) => createPreview(transport, baseUrl, fetch, itemId),
+    previewInfo: (itemId) => checked(baseUrl, fetch, transport.request('POST', `${item(itemId)}/previews`, preview)),
+    draftPreviewInfo: (langCode, appKey, contentId) =>
+      checked(
+        baseUrl,
+        fetch,
+        transport.request('POST', `/api/languages/${encodeURIComponent(langCode)}/apps/${encodeURIComponent(appKey)}/previews`, draftPreview, {
+          body: contentId === undefined ? {} : { contentId },
+        }),
+      ),
     // Cookie-authenticated, so it loads as a same-origin <img> (http-mapping.md, mismatch 4).
     iconUrl: (itemId) => `${baseUrl}${item(itemId)}/icon`,
     inventory: () => transport.request('GET', '/api/content-items', array(inventoryItem)),

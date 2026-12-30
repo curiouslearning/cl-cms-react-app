@@ -22,6 +22,7 @@ import { allowedTransitionsOf } from './languageStatus'
 import { appContentUsage } from './apps'
 import { MOCK_FIREBASE_CONFIG, type FakeGoogle } from './fakeGoogle'
 import { ensureLanguageManifests } from './gameManifests'
+import { buildLanguageApps } from './languageApps'
 import { lexiconUsage } from './lexicon'
 import { badRequest, notFound, SLUG_PATTERN, type MockRuntime } from './runtime'
 
@@ -315,6 +316,27 @@ export function mockContent(rt: MockRuntime): ContentApi {
           orientation: engine.orientation,
           entryUrl: `${rt.options.assetBase}mock-preview.html?${query.toString()}`,
         }
+      }),
+    draftPreviewInfo: (langCode, appKey, contentId) =>
+      rt.call('signed-in', () => {
+        const language = findLanguage(rt.db, langCode)
+        const app = language && buildLanguageApps(rt.db, langCode, rt.nowIso()).apps.find((a) => a.appKey === appKey)
+        if (!language || !app) throw notFound(`Language ${langCode} has no app ${appKey}`)
+        const engine = findEngine(rt.db, app.engineSlug)
+        if (!engine || !app.packs.some((p) => p.kind === 'engine')) throw new ApiError(`${app.title} cannot be played: its engine pack is missing`, 409, { code: 'CONFLICT' })
+        const schemaApp = rt.db.apps.find((a) => a.engineSlug === app.engineSlug)
+        const contents = rt.db.appContents
+          .filter((c) => c.appId === schemaApp?.id && c.langCode === langCode)
+          .map(({ id, name }) => ({ id, name }))
+          .sort((a, b) => a.name.localeCompare(b.name))
+        const content = contentId === undefined ? contents[0] : contents.find((c) => c.id === contentId)
+        if (contents.length === 0) {
+          throw new ApiError(`${app.title} has no gameplay data in the CMS for ${language.displayName}, so nothing from the library would show in it`, 409, { code: 'CONFLICT' })
+        }
+        if (!content) throw notFound(`${app.title} has no gameplay document ${contentId ?? ''} in ${language.displayName}`)
+        const title = `${app.title} — ${language.displayName}`
+        const query = new URLSearchParams({ title, orientation: engine.orientation })
+        return { title, orientation: engine.orientation, entryUrl: `${rt.options.assetBase}mock-preview.html?${query.toString()}`, content, contents }
       }),
   }
 }

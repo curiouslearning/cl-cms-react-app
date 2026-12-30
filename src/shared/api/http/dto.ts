@@ -207,6 +207,10 @@ export const inventoryItem: Decoder<InventoryItem> = object({
 /** `Preview` → what `PreviewInfo` needs; `entryUrl` is still relative to the API base URL. */
 export const preview = object({ title: string, orientation, entryUrl: string })
 
+const draftContent = object({ id: string, name: string })
+/** `DraftPreview` → what `DraftPreviewInfo` needs (Git Issue 57). */
+export const draftPreview = object({ title: string, orientation, entryUrl: string, content: draftContent, contents: array(draftContent) })
+
 export const reservedEngine: Decoder<ReservedEngine> = object({
   slug: string,
   initialized: boolean,

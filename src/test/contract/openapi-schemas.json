@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 0826a462",
+  "source": "cl-cms-express-api docs/openapi.yaml at 70d8501e",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -9408,6 +9408,104 @@
               }
             }
           }
+        }
+      }
+    },
+    "DraftPreview": {
+      "type": "object",
+      "description": "A game of a language with the library as it is now (Git Issue #57): a `Preview` without a channel.",
+      "required": [
+        "token",
+        "title",
+        "engineTitle",
+        "bookSlug",
+        "langCode",
+        "orientation",
+        "entryQuery",
+        "entryUrl",
+        "expiresAt",
+        "zips",
+        "content",
+        "contents"
+      ],
+      "properties": {
+        "token": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "engineTitle": {
+          "type": "string"
+        },
+        "bookSlug": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "langCode": {
+          "type": "string"
+        },
+        "orientation": {
+          "$ref": "#/components/schemas/Orientation"
+        },
+        "entryQuery": {
+          "type": "string",
+          "description": "Query string from the engine's urlTemplate, with `content` naming the gameplay document inside the preview."
+        },
+        "entryUrl": {
+          "type": "string",
+          "description": "`/api/previews/{token}/` + `entryQuery`; load it in an iframe."
+        },
+        "expiresAt": {
+          "$ref": "#/components/schemas/DateTime"
+        },
+        "zips": {
+          "type": "array",
+          "description": "Ordered ZIP set (engine, optional book, language).",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "size"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "size": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "content": {
+          "$ref": "#/components/schemas/DraftPreviewContent"
+        },
+        "contents": {
+          "type": "array",
+          "description": "Every gameplay document the game can play in the language, by name.",
+          "items": {
+            "$ref": "#/components/schemas/DraftPreviewContent"
+          }
+        }
+      }
+    },
+    "DraftPreviewContent": {
+      "type": "object",
+      "description": "A gameplay document of the game.",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string"
         }
       }
     },
