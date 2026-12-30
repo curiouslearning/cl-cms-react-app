@@ -186,6 +186,25 @@ describe('ManifestsPage: New manifest (Git Issue 116, US2)', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't create the manifest: English is retired.")
   })
 
+  it('stays open while the manifest is made, whatever asks it to close, and can be closed again after a refusal', async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    let refuse!: (reason: Error) => void
+    jest.spyOn(mock.api.gameManifests, 'create').mockReturnValueOnce(new Promise((_done, fail) => (refuse = fail)))
+    render({ role: 'user', mock })
+    await loaded()
+    await userEvent.click(screen.getByRole('button', { name: 'New manifest' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'New manifest' }))
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Name' }), 'Late study')
+    await userEvent.click(dialog.getByRole('button', { name: 'Create manifest' }))
+    expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('dialog', { name: 'New manifest' })).toBeInTheDocument()
+    refuse(new ApiError('Boom', 500))
+    expect(await dialog.findByRole('alert')).toHaveTextContent("Couldn't create the manifest: Boom")
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
   it('offers contributors no "New manifest" (US5)', async () => {
     render()
     await loaded()

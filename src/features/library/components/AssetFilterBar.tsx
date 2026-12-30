@@ -3,6 +3,7 @@ import Stack from '@mui/material/Stack'
 import { useEffect, useRef, useState } from 'react'
 
 import { REVIEW_STATES, type AppSummary } from '@/shared/api'
+import { REVIEW_LABELS } from '@/shared/lib/reviewLabels'
 import { Button } from '@/shared/ui/button'
 import { FilterBar } from '@/shared/ui/filter-bar'
 import { Input } from '@/shared/ui/input'
@@ -10,7 +11,6 @@ import { ErrorText } from '@/shared/ui/layout'
 import { NativeSelect } from '@/shared/ui/native-select'
 
 import { MAX_QUERY_LENGTH, pageCount, reviewOf, type LibraryView } from '../model/libraryParams'
-import { REVIEW_LABELS } from '../model/reviews'
 
 export const SEARCH_DEBOUNCE_MS = 300
 

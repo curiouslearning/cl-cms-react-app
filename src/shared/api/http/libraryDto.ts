@@ -334,5 +334,5 @@ export function libraryDecoders(baseUrl: string) {
     }
   }
 
-  return { asset, detail, mediaDraft, audioVersions }
+  return { asset, detail, mediaDraft, audioVersions, absolute }
 }

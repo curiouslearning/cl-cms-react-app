@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Review assignments** ([spec](specs/062-review-assignments/spec.md), Git Issue #62, F17): a new page in "Language
+  library" where an editor asks an admin or editor to check a range of a language's letters, syllables, words or
+  sentences by a date: the text, the recordings, or both. That person goes through them one by one and answers "Yes",
+  "Problem" or "I can't check this", with a comment for the last two; "Yes" shows in the library as Native reviewed and
+  "Problem" as Problem found. The list opens on the reader's own work, with what is overdue first, and shows how far each
+  one is. Editors change the title, the due date and the reviewer, or cancel. No emails are sent. Needs the API's part,
+  which is released first.
 - **Items still to be created on the recording worklist** ([spec](specs/191-worklist-placeholders/spec.md), Git Issue #41,
   F5): the list starts with what the games ask for and the library does not have, such as "Up to 7 words tagged “ftm”",
   marked "To be created", with the games. Editors press "Add" to create the item without leaving the page; it is then listed to

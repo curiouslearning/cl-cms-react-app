@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 75286870",
+  "source": "cl-cms-express-api docs/openapi.yaml at 2f781370",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -3938,12 +3938,13 @@
         "content-item",
         "manifest",
         "group",
+        "review-assignment",
         "requirements",
         "publish",
         "user",
         "token"
       ],
-      "description": "A part of the CMS (#171). `library`: letters, sounds, words, syllables, sentences and UI text (one MCP tool writes them all); `language`: languages with their app lists; `app`: gameplay apps, their schemas and documents; `engine`: engines and the reserved slugs; `content-item`: uploaded versions; `manifest`: manifests, with promote and move back; `group`: groups (#65); `publish`: Publish and rollback; `token`: MCP tokens."
+      "description": "A part of the CMS (#171). `library`: letters, sounds, words, syllables, sentences and UI text (one MCP tool writes them all); `language`: languages with their app lists; `app`: gameplay apps, their schemas and documents; `engine`: engines and the reserved slugs; `content-item`: uploaded versions; `manifest`: manifests, with promote and move back; `group`: groups (#65); `review-assignment`: review assignments (#62); `publish`: Publish and rollback; `token`: MCP tokens."
     },
     "AuditChange": {
       "type": "object",
@@ -5657,6 +5658,375 @@
           "type": "string"
         }
       }
+    },
+    "ReviewAssignmentState": {
+      "type": "string",
+      "enum": [
+        "open",
+        "overdue",
+        "done",
+        "cancelled"
+      ],
+      "description": "#62: `done` once every check is answered; `overdue` when it is not and the due day (UTC) has ended."
+    },
+    "ReviewChecklist": {
+      "type": "string",
+      "enum": [
+        "text-audio",
+        "audio",
+        "text"
+      ],
+      "description": "#62: what is asked about each asset: is the text right, is each recording right, or both."
+    },
+    "ReviewAssignment": {
+      "type": "object",
+      "description": "#62: a list of assets one person reviews by a date.",
+      "required": [
+        "id",
+        "kind",
+        "language",
+        "title",
+        "checklist",
+        "reviewer",
+        "dueOn",
+        "state",
+        "progress",
+        "createdAt",
+        "createdBy"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "asset"
+          ]
+        },
+        "language": {
+          "$ref": "#/components/schemas/LanguageCode"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "checklist": {
+          "$ref": "#/components/schemas/ReviewChecklist"
+        },
+        "reviewer": {
+          "description": "Null for a caller who is not an editor.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "id",
+                "email",
+                "canReview"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "canReview": {
+                  "type": "boolean",
+                  "description": "False once the person was removed or is no longer an editor."
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dueOn": {
+          "type": "string",
+          "format": "date"
+        },
+        "state": {
+          "$ref": "#/components/schemas/ReviewAssignmentState"
+        },
+        "progress": {
+          "type": "object",
+          "description": "Counted in assets.",
+          "required": [
+            "items",
+            "done",
+            "problems"
+          ],
+          "properties": {
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "done": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Assets with every check answered."
+            },
+            "problems": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Assets with a check answered `problem`."
+            }
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "An email; null for a caller who is not an editor."
+        }
+      }
+    },
+    "ReviewAssignmentPage": {
+      "type": "object",
+      "required": [
+        "items",
+        "total",
+        "limit",
+        "offset"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ReviewAssignment"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
+        }
+      }
+    },
+    "ReviewAssignmentItem": {
+      "type": "object",
+      "description": "#62: one asset of an assignment with its checks.",
+      "required": [
+        "assetId",
+        "type",
+        "text",
+        "deleted",
+        "checks"
+      ],
+      "properties": {
+        "assetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "grapheme",
+            "syllable",
+            "word",
+            "sentence"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "description": "The text now; a deleted asset's last one."
+        },
+        "deleted": {
+          "type": "boolean"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "subject",
+              "soundId",
+              "verdict",
+              "comment",
+              "answeredAt",
+              "answeredBy"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "subject": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "recording"
+                ]
+              },
+              "soundId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The sound of a letter whose recording it is about."
+              },
+              "verdict": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "ok",
+                  "problem",
+                  "skipped",
+                  null
+                ],
+                "description": "Null while the check is open."
+              },
+              "comment": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "answeredAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "answeredBy": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Email of who gave the answer; null for a caller who is not an editor."
+              }
+            }
+          }
+        }
+      }
+    },
+    "ReviewAssignmentWithItems": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/ReviewAssignment"
+        },
+        {
+          "type": "object",
+          "required": [
+            "items"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "description": "In order; at most 500, not paged.",
+              "items": {
+                "$ref": "#/components/schemas/ReviewAssignmentItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "CreatedReviewAssignment": {
+      "type": "object",
+      "required": [
+        "assignment",
+        "leftOut"
+      ],
+      "properties": {
+        "assignment": {
+          "$ref": "#/components/schemas/ReviewAssignment"
+        },
+        "leftOut": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Assets of the selection with nothing to ask about: `audio` only, no recording."
+        }
+      }
+    },
+    "ReviewAssignmentItemDetail": {
+      "description": "#62: one asset of an assignment as it is now, with its checks.",
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/ReviewAssignmentItem"
+        },
+        {
+          "type": "object",
+          "required": [
+            "gloss",
+            "imageUrl",
+            "contentMarker",
+            "recordings"
+          ],
+          "properties": {
+            "gloss": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "imageUrl": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "contentMarker": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Opaque: names the content an answer is about; null for a deleted asset."
+            },
+            "recordings": {
+              "type": "array",
+              "description": "What it serves now, a letter's in the order of its sounds.",
+              "items": {
+                "type": "object",
+                "required": [
+                  "soundId",
+                  "label",
+                  "audioVersionId",
+                  "fileUrl"
+                ],
+                "properties": {
+                  "soundId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The phoneme of a letter's sound."
+                  },
+                  "audioVersionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "fileUrl": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "GroupStatus": {
       "type": "string",

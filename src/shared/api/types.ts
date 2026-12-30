@@ -2372,6 +2372,126 @@ export interface GroupChange {
   readonly status?: GroupStatus
 }
 
+// ── Git Issue 62: review assignments (`/api/review-assignments`) ──
+
+/** What each item of an assignment is asked about. */
+export const REVIEW_CHECKLISTS = ['text-audio', 'audio', 'text'] as const
+export type ReviewChecklist = (typeof REVIEW_CHECKLISTS)[number]
+
+/** `overdue`: not done, and its due day (UTC) has ended. */
+export const REVIEW_ASSIGNMENT_STATES = ['open', 'overdue', 'done', 'cancelled'] as const
+export type ReviewAssignmentState = (typeof REVIEW_ASSIGNMENT_STATES)[number]
+
+/** Yes, Problem and "I can't check this". */
+export const REVIEW_VERDICTS = ['ok', 'problem', 'skipped'] as const
+export type ReviewVerdict = (typeof REVIEW_VERDICTS)[number]
+
+/** The most items one assignment holds. */
+export const REVIEW_ASSIGNMENT_MAX_ITEMS = 500
+
+/** Someone who can be assigned a review. */
+export interface AssignableReviewer {
+  readonly id: string
+  readonly email: string
+}
+
+export interface ReviewAssignment {
+  readonly id: string
+  readonly language: string
+  readonly title: string
+  readonly checklist: ReviewChecklist
+  /** `null` for a contributor. `canReview` is false once the person was removed or is no longer an editor. */
+  readonly reviewer: (AssignableReviewer & { readonly canReview: boolean }) | null
+  /** `YYYY-MM-DD`. */
+  readonly dueOn: string
+  readonly state: ReviewAssignmentState
+  /** Counted in items: all, those with every check answered, those with a problem. */
+  readonly progress: { readonly items: number; readonly done: number; readonly problems: number }
+  readonly createdAt: string
+  /** `null` for a contributor. */
+  readonly createdBy: string | null
+}
+
+export interface ReviewCheck {
+  readonly id: string
+  readonly subject: 'text' | 'recording'
+  /** The letter's sound whose recording it is about. */
+  readonly soundId: string | null
+  /** `null` while the check is open. */
+  readonly verdict: ReviewVerdict | null
+  readonly comment: string | null
+  readonly answeredAt: string | null
+  /** Email, for editors only: who gave the answer, who need not be the reviewer any more. */
+  readonly answeredBy: string | null
+}
+
+export interface ReviewAssignmentItem {
+  readonly assetId: string
+  readonly type: RecordedType
+  /** The text now; a deleted item's last one. */
+  readonly text: string
+  readonly deleted: boolean
+  readonly checks: readonly ReviewCheck[]
+}
+
+export interface ReviewAssignmentWithItems extends ReviewAssignment {
+  readonly items: readonly ReviewAssignmentItem[]
+}
+
+/** An item as it is now, with what it serves. */
+export interface ReviewAssignmentItemDetail extends ReviewAssignmentItem {
+  readonly gloss: string | null
+  readonly imageUrl: string | null
+  /** Names the content an answer is about; `null` for a deleted item. */
+  readonly contentMarker: string | null
+  /** `label`: the phoneme of a letter's sound. `fileUrl`: `null` when the file is not on the API, so it isn't played. */
+  readonly recordings: readonly { readonly soundId: string | null; readonly label: string | null; readonly audioVersionId: string; readonly fileUrl: string | null }[]
+}
+
+export interface ReviewAssignmentQuery {
+  readonly language?: string
+  /** A person's user id, or `me`. */
+  readonly reviewer?: string
+  readonly state?: ReviewAssignmentState
+  readonly limit: number
+  readonly offset: number
+}
+
+export interface ReviewAssignmentInput {
+  readonly language: string
+  /** A range of the library's order, by text, both ends included, of the items in `review` when it is given. */
+  readonly selection: { readonly type: RecordedType; readonly review?: ReviewState; readonly from: number; readonly to: number }
+  readonly checklist: ReviewChecklist
+  readonly reviewerId: string
+  readonly dueOn: string
+  /** The API makes one when there is none. */
+  readonly title?: string
+}
+
+export interface CreatedReviewAssignment {
+  readonly assignment: ReviewAssignment
+  /** Items of the selection without a recording, which an audio-only checklist leaves out. */
+  readonly leftOut: number
+}
+
+export interface ReviewAssignmentChange {
+  readonly title?: string
+  readonly dueOn?: string
+  readonly reviewerId?: string
+  /** There is no way back. */
+  readonly cancelled?: true
+}
+
+export interface ReviewAnswer {
+  readonly verdict: ReviewVerdict
+  /** At most 500 characters; required for `problem` and `skipped`. */
+  readonly comment?: string
+  /** The item as it was read; not needed to skip. */
+  readonly contentMarker?: string
+  /** The recording that was heard, for a check of one. */
+  readonly audioVersionId?: string
+}
+
 // ── Git Issue 171: the audit log (the API's Git Issues 63 and 118) ──
 
 /** How a change was made: signed in to the CMS, a token on REST, or an AI client's tool. */
@@ -2427,7 +2547,7 @@ export interface AuditEntry {
 }
 
 /** The kinds of record the API's `recordType` filter takes; it answers 400 for any other. */
-export const AUDIT_RECORD_TYPES = ['language', 'library', 'app', 'engine', 'content-item', 'manifest', 'group', 'requirements', 'publish', 'user', 'token'] as const
+export const AUDIT_RECORD_TYPES = ['language', 'library', 'app', 'engine', 'content-item', 'manifest', 'group', 'review-assignment', 'requirements', 'publish', 'user', 'token'] as const
 export type AuditRecordType = (typeof AUDIT_RECORD_TYPES)[number]
 
 export interface AuditLogQuery {

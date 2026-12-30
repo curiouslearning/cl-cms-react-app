@@ -88,6 +88,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Library', path: '/library', group: 'language-library' },
   // Git Issue #43: the parent app's UI text.
   { label: 'UI text', path: '/ui-text', group: 'language-library' },
+  // Git Issue 62 (R-65): who checks which letters, words and sentences, and by when.
+  { label: 'Review assignments', path: '/review-assignments', group: 'language-library' },
   // Git Issue #46 (F6): every game in three tiers, read only.
   { label: 'Activity library', path: '/activity-library', group: 'games' },
   { label: 'Game library', path: '/apps', group: 'games' },

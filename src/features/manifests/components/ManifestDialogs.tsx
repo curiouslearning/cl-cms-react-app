@@ -5,7 +5,8 @@ import { errorMessage, useApi, type GameManifest, type GameManifestChange, type 
 import { useAsync } from '@/shared/hooks/useAsync'
 import { purposeLabel } from '@/shared/lib/manifestLabels'
 import { Button } from '@/shared/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { FormDialog } from '@/shared/ui/form-dialog'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ErrorText, Field } from '@/shared/ui/layout'
@@ -23,11 +24,7 @@ const DESCRIPTION_MAX = 2000
  * one), name and description. A refusal stays in the dialog with the API's reason.
  */
 export function NewManifestDialog({ open, onClose, onCreated }: { readonly open: boolean; readonly onClose: () => void; readonly onCreated: (manifest: GameManifest) => void }) {
-  return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      {open ? <NewManifestForm onClose={onClose} onCreated={onCreated} /> : null}
-    </Dialog>
-  )
+  return open ? <NewManifestForm onClose={onClose} onCreated={onCreated} /> : null
 }
 
 function NewManifestForm({ onClose, onCreated }: { readonly onClose: () => void; readonly onCreated: (manifest: GameManifest) => void }) {
@@ -65,7 +62,7 @@ function NewManifestForm({ onClose, onCreated }: { readonly onClose: () => void;
   }
 
   return (
-    <DialogContent>
+    <FormDialog saving={saving} onClose={onClose}>
       <Stack component="form" noValidate onSubmit={(e) => void submit(e)} sx={{ gap: 2 }}>
         <DialogHeader>
           <DialogTitle>New manifest</DialogTitle>
@@ -105,7 +102,7 @@ function NewManifestForm({ onClose, onCreated }: { readonly onClose: () => void;
         </Field>
         {error ? <ErrorText>{error}</ErrorText> : null}
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" disabled={saving}>
@@ -113,7 +110,7 @@ function NewManifestForm({ onClose, onCreated }: { readonly onClose: () => void;
           </Button>
         </DialogFooter>
       </Stack>
-    </DialogContent>
+    </FormDialog>
   )
 }
 
@@ -133,11 +130,7 @@ export function DetailsDialog({
   readonly onClose: () => void
   readonly onSave: (change: GameManifestChange) => Promise<string | null>
 }) {
-  return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      {open ? <DetailsForm manifest={manifest} onClose={onClose} onSave={onSave} /> : null}
-    </Dialog>
-  )
+  return open ? <DetailsForm manifest={manifest} onClose={onClose} onSave={onSave} /> : null
 }
 
 function DetailsForm({
@@ -176,7 +169,7 @@ function DetailsForm({
   }
 
   return (
-    <DialogContent>
+    <FormDialog saving={saving} onClose={onClose}>
       <Stack component="form" noValidate onSubmit={(e) => void submit(e)} sx={{ gap: 2 }}>
         <DialogHeader>
           <DialogTitle>Name and description</DialogTitle>
@@ -192,7 +185,7 @@ function DetailsForm({
         </Field>
         {error ? <ErrorText>{error}</ErrorText> : null}
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" disabled={saving}>
@@ -200,7 +193,7 @@ function DetailsForm({
           </Button>
         </DialogFooter>
       </Stack>
-    </DialogContent>
+    </FormDialog>
   )
 }
 
@@ -218,11 +211,7 @@ export function GameTitleDialog({
   readonly onClose: () => void
   readonly onSave: (entry: GameManifestEntry, title: string | null) => Promise<string | null>
 }) {
-  return (
-    <Dialog open={entry !== null} onOpenChange={(next) => !next && onClose()}>
-      {entry ? <GameTitleForm key={entry.appKey} entry={entry} onClose={onClose} onSave={onSave} /> : null}
-    </Dialog>
-  )
+  return entry ? <GameTitleForm key={entry.appKey} entry={entry} onClose={onClose} onSave={onSave} /> : null
 }
 
 function GameTitleForm({
@@ -256,7 +245,7 @@ function GameTitleForm({
   }
 
   return (
-    <DialogContent>
+    <FormDialog saving={saving} onClose={onClose}>
       <Stack component="form" noValidate onSubmit={(e) => void submit(e)} sx={{ gap: 2 }}>
         <DialogHeader>
           <DialogTitle>{`Title of ${entry.title}`}</DialogTitle>
@@ -268,7 +257,7 @@ function GameTitleForm({
         </Field>
         {error ? <ErrorText>{error}</ErrorText> : null}
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" disabled={saving}>
@@ -276,6 +265,6 @@ function GameTitleForm({
           </Button>
         </DialogFooter>
       </Stack>
-    </DialogContent>
+    </FormDialog>
   )
 }

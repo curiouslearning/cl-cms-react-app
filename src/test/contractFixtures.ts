@@ -772,6 +772,54 @@ export const groupJson = {
   updatedBy: 'editor@curiouslearning.org',
 }
 
+/** `POST /api/review-assignments` (Git Issue 62): a review of two Swahili letters. */
+export const createdReviewAssignmentJson = {
+  assignment: {
+    id: '6b1f4a52-0000-4000-8000-000000000062',
+    kind: 'asset',
+    language: 'sw',
+    title: 'Swahili letters 1–2',
+    checklist: 'text-audio',
+    reviewer: { id: 'u1', email: 'editor@curiouslearning.org', canReview: true },
+    dueOn: '2027-01-15',
+    state: 'open',
+    progress: { items: 2, done: 1, problems: 0 },
+    createdAt: T,
+    createdBy: 'admin@curiouslearning.org',
+  },
+  leftOut: 1,
+}
+
+/** `GET /api/review-assignments/{id}/items/{assetId}`: a letter whose recording is not answered yet. */
+export const reviewAssignmentItemJson = {
+  assetId: '6b1f4a52-0000-4000-8000-000000000063',
+  type: 'grapheme',
+  text: 'a',
+  deleted: false,
+  checks: [
+    { id: '6b1f4a52-0000-4000-8000-000000000064', subject: 'text', soundId: null, verdict: 'ok', comment: 'Clear', answeredAt: T, answeredBy: 'editor@curiouslearning.org' },
+    { id: '6b1f4a52-0000-4000-8000-000000000065', subject: 'recording', soundId: 's1', verdict: null, comment: null, answeredAt: null, answeredBy: null },
+  ],
+  gloss: null,
+  imageUrl: '/api/graphemes/6b1f4a52-0000-4000-8000-000000000063/image',
+  contentMarker: 'm1',
+  recordings: [{ soundId: 's1', label: '/a/', audioVersionId: '6b1f4a52-0000-4000-8000-000000000066', fileUrl: '/api/library/audio-versions/6b1f4a52-0000-4000-8000-000000000066/file' }],
+}
+
+/** `GET /api/review-assignments/{id}`: the review with its items. */
+export const reviewAssignmentWithItemsJson = {
+  ...createdReviewAssignmentJson.assignment,
+  items: [
+    {
+      assetId: reviewAssignmentItemJson.assetId,
+      type: reviewAssignmentItemJson.type,
+      text: reviewAssignmentItemJson.text,
+      deleted: reviewAssignmentItemJson.deleted,
+      checks: reviewAssignmentItemJson.checks,
+    },
+  ],
+}
+
 /** `GET /api/audit-log` (Git Issue 171): a person's access changed (Git Issue 178), a change with a token, a rollback, and a failed publish. */
 export const auditEntryListJson = {
   items: [

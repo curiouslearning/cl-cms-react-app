@@ -9,3 +9,6 @@ expect.extend(toHaveNoViolations)
 // `npm run verify`; the default 1 s wait made those specs flaky. A longer ceiling only matters when a test would
 // otherwise fail.
 configure({ asyncUtilTimeout: 5000 })
+
+// jsdom lays nothing out and has no `scrollIntoView`; every browser the app supports has it.
+if (typeof Element !== 'undefined') Element.prototype.scrollIntoView = () => undefined

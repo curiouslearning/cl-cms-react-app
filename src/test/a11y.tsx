@@ -41,6 +41,9 @@ const SECTIONS: readonly (readonly [url: string, title: string])[] = [
   ['/library/worklist', 'Recording worklist'],
   // Git Issue 43: the parent app's UI text (empty in the seed; the page's own spec checks it with strings).
   ['/ui-text', 'UI text'],
+  // Git Issue 62: the review assignments, and the seed's overdue one.
+  ['/review-assignments', 'Review assignments'],
+  [`/review-assignments/${seedIds.reviewAssignment}`, 'Review assignments'],
   ['/inventory', 'Content versions'],
   // Git Issue 46: the activity library, with a book's language tier picked.
   ['/activity-library?engine=word-garden&book=the-fox&language=sw', 'Activity library'],

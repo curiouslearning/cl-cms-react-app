@@ -10,6 +10,7 @@ import { createDb, type MockDb, type MockProvider, type MockRevisionFailure } fr
 import { createFakeGoogle, type FakeGoogleOutcome } from './fakeGoogle'
 import { mockGameManifests } from './gameManifests'
 import { mockGroups } from './groups'
+import { mockReviewAssignments } from './reviewAssignments'
 import { mockHome } from './home'
 import { mockLibrary } from './library'
 import { mockGraphemes, mockPhonemes, mockWords } from './lexicon'
@@ -114,6 +115,7 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     home: mockHome(rt, requirements.lists),
     gameManifests: mockGameManifests(rt, requirements.lists),
     groups: mockGroups(rt),
+    reviewAssignments: mockReviewAssignments(rt),
     auditLog: mockAuditLog(rt),
     review: mockReview(rt),
   }

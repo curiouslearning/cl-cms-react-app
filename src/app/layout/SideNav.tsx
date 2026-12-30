@@ -1,3 +1,4 @@
+import AssignmentTurnedInOutlined from '@mui/icons-material/AssignmentTurnedInOutlined'
 import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined'
 import ExtensionOutlined from '@mui/icons-material/ExtensionOutlined'
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined'
@@ -37,6 +38,7 @@ const ICONS: Record<string, SvgIconComponent> = {
   '/languages': TranslateOutlined,
   '/library': SortByAlphaOutlined,
   '/ui-text': TextFieldsOutlined,
+  '/review-assignments': AssignmentTurnedInOutlined,
   '/activity-library': ExtensionOutlined,
   '/apps': SportsEsportsOutlined,
   '/inventory': Inventory2Outlined,

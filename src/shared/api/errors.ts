@@ -92,6 +92,18 @@ export function errorMessage(error: unknown): string {
   return 'Something went wrong'
 }
 
+/**
+ * Git Issue 62: the field a 400 is about and why, the first of its `details` (`[{ path, message }]`); `null` when it names
+ * none.
+ */
+export function invalidFieldOf(error: unknown): { readonly field: string; readonly message: string } | null {
+  if (!(error instanceof ApiError) || error.status !== 400 || !Array.isArray(error.details)) return null
+  const [first]: readonly unknown[] = error.details
+  if (typeof first !== 'object' || first === null || !('path' in first) || !('message' in first)) return null
+  const { path, message } = first
+  return Array.isArray(path) && path.length > 0 && typeof message === 'string' ? { field: path.join('.'), message } : null
+}
+
 export function isNotFound(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404
 }

@@ -1,6 +1,5 @@
 import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
@@ -15,9 +14,9 @@ import { LoadFailure } from '@/shared/ui/load-failure'
 import { LocalTime } from '@/shared/ui/local-time'
 import { Notice } from '@/shared/ui/notice'
 import { LoadState } from '@/shared/ui/page'
-import { panelSx } from '@/shared/ui/panel'
 import { StatusChip } from '@/shared/ui/status-chip'
 import { useConfirm } from '@/shared/ui/confirm-context'
+import { TitledPanel, type TitledPanelProps } from '@/shared/ui/titled-panel'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { moveBackConfirm, promoteConfirm, publishNote, QA_LOCKED, stateRefusal, type StateRefusal } from '../model/manifestStates'
@@ -53,44 +52,18 @@ const BACK = (
   </Button>
 )
 
-/**
- * The right panel: a region named by its `h2`, the manifest's name ("Manifest" while there is none), with the purpose
- * chip and (Git Issue 122) the state chip, a details line and the editor's actions beside it.
- */
-function Panel({
-  title,
-  chip,
-  details,
-  actions,
-  children,
-}: {
-  readonly title: string
-  readonly chip?: ReactNode
-  readonly details?: ReactNode
-  readonly actions?: ReactNode
-  readonly children: ReactNode
-}) {
-  const headingId = useId()
-  // One column no wider than the panel: a wide child (the games table) scrolls in its own container, not the page.
+/** The right panel: the manifest's ("Manifest" while there is none), with the way back beside its actions. */
+function Panel({ actions, ...panel }: TitledPanelProps) {
   return (
-    <Box component="section" aria-labelledby={headingId} sx={{ ...panelSx, p: 2.5, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 1.5 }}>
-        <Box sx={{ flex: '1 1 260px', minWidth: 0, display: 'grid', gap: 0.5 }}>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-            <Typography component="h2" variant="h2" id={headingId}>
-              {title}
-            </Typography>
-            {chip}
-          </Box>
-          {details ? <Box sx={{ typography: 'body2', color: 'text.secondary' }}>{details}</Box> : null}
-        </Box>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+    <TitledPanel
+      {...panel}
+      actions={
+        <>
           {actions}
           {BACK}
-        </Box>
-      </Box>
-      {children}
-    </Box>
+        </>
+      }
+    />
   )
 }
 

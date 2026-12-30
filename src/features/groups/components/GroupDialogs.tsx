@@ -1,13 +1,14 @@
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 
 import { ApiError, errorMessage, useApi, type Group, type GroupChange } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { languageNameOf } from '@/shared/hooks/useLanguageNames'
 import { purposeLabel, stateLabel } from '@/shared/lib/manifestLabels'
 import { Button } from '@/shared/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { FormDialog } from '@/shared/ui/form-dialog'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ErrorText, Field, Muted } from '@/shared/ui/layout'
@@ -56,15 +57,6 @@ function NameFields({
         <Muted id={`${prefix}-people`}>Don&apos;t enter names, phone numbers or device ids of the people in the group.</Muted>
       </Field>
     </>
-  )
-}
-
-/** A dialog around a form. While it saves nothing closes it, so its answer is always seen. */
-function FormDialog({ saving, onClose, children }: { readonly saving: boolean; readonly onClose: () => void; readonly children: ReactNode }) {
-  return (
-    <Dialog open onOpenChange={(next) => !next && !saving && onClose()}>
-      <DialogContent showCloseButton={!saving}>{children}</DialogContent>
-    </Dialog>
   )
 }
 

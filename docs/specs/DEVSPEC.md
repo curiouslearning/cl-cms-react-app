@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.51 (Git Issue #41) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.36 (R-01…R-51) · UISPEC v0.43 · TESTSPEC v0.52
+**Status:** v0.52 (Git Issue #62) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.37 (R-01…R-51) · UISPEC v0.44 · TESTSPEC v0.53
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -66,7 +66,7 @@ src/
 ```
 
 Feature folders: `activity-library`, `apps`, `auth`, `current-language`, `graphemes`, `groups`, `home`, `inventory`, `languages`,
-`library`, `manifests`, `preview`, `publish`, `requirements`, `review`, `tokens`, `ui-text`, `upload`, `users`, `words`.
+`library`, `manifests`, `preview`, `publish`, `requirements`, `review`, `review-assignments`, `tokens`, `ui-text`, `upload`, `users`, `words`.
 `manifests` is the manifests of R-52 and R-53 (Git Issue #123); spec 044 had deleted the old model's folder of that
 name.
 
@@ -262,6 +262,8 @@ own start (`/review` or `/`). "All" means any staff role.
 | `/library` | `LibraryPage` (library) | All |
 | `/library/worklist` | `WorklistPage` (worklist; `?type=&neededBy=&page=`), linked from the library, not in the menu | All |
 | `/ui-text` | `UiTextPage` (ui-text; `?tab=audit`, `?show=`) | All |
+| `/review-assignments` | `AssignmentsPage` (review-assignments; `?assigned=everyone&state=&language=&page=`), section 13.3 | All |
+| `/review-assignments/:id` | `AssignmentPage` (review-assignments), section 13.3 | All (changes for editors, answers for the reviewer) |
 | `/inventory` | `InventoryPage` (inventory) | All |
 | `/activity-library` | `ActivityLibraryPage` (activity-library; `?engine=`, `&book=`, `&language=`) | All |
 | `/inventory/requirements` | `RequirementsRedirect` (replace): the Asset requirements page is retired (Git Issue #75). With `engine`, → `/activity-library` keeping `engine`, `book`, `language` (so a language lands on its check); with `language` and no `engine`, → `/inventory/requirements/language-assets?language=` | session |
@@ -297,7 +299,7 @@ own start (`/review` or `/`). "All" means any staff role.
 | Group | Items (path) | Visible to |
 |---|---|---|
 | Home (no label shown: `labelled: false`) | Home (`/`) | All |
-| Language library | Languages (`/languages`), Library (`/library`), UI text (`/ui-text`) | All |
+| Language library | Languages (`/languages`), Library (`/library`), UI text (`/ui-text`), Review assignments (`/review-assignments`) | All |
 | Games | Activity library (`/activity-library`), Game library (`/apps`), Content versions (`/inventory`), Upload content (`/upload`) | All |
 | Release | Manifests (`/manifests`), Groups (`/groups`), Publish (`/publish`) | All |
 | Advanced (collapsible; opens when the current page is inside it) | MCP & developer tools (`/tokens`), Users (`/users`), Audit log (`/audit-log`) | Users and Audit log: admin only |
@@ -454,10 +456,10 @@ DEVSPEC section 43.
 
 ### 8.1 The `CmsApi` contract
 
-`src/shared/api/CmsApi.ts` defines one interface with 27 namespaces: `session`, `languages`, `stateMachines`,
+`src/shared/api/CmsApi.ts` defines one interface with 28 namespaces: `session`, `languages`, `stateMachines`,
 `content`, `slugs`, `uploads`, `tokens`, `users`, `graphemes`, `phonemes`, `words`, `syllables`, `sentences`,
 `uiTexts`, `library`, `apps`, `schemas`, `appContents`, `requirements`, `revisions`, `languageApps`,
-`activityLibrary`, `home`, `gameManifests`, `groups`, `auditLog`, `review`. The old model's `manifests` and `publish` namespaces were removed by spec 044.
+`activityLibrary`, `home`, `gameManifests`, `groups`, `auditLog`, `review`, `reviewAssignments`. The old model's `manifests` and `publish` namespaces were removed by spec 044.
 Two implementations exist: `src/shared/api/http/createHttpApi.ts` (the real API) and
 `src/shared/api/mock/createMockApi.ts` (in-browser). The HTTP client follows the API's `docs/openapi.yaml` as mapped
 in `specs/003-http-client/contracts/http-mapping.md` and later specs' contracts; it names contract v0.4.0. The
@@ -475,7 +477,8 @@ for Git Issue #178 from the API's `develop` at `2c41ff5a` (contract last changed
 `UserAccess` and `AuditChange.access`; and for Git Issue #41 from the API's
 branch `41-recording-worklist` with `develop` merged in, at `71ddfb97`, which adds the worklist's schemas;
 and for Git Issue #65 from the API's branch `65-group-access-slice1` at `183fe800`, which adds the group schemas and the
-audit log's kind `group`). Its
+audit log's kind `group`; and for Git Issue #62 from the API's branch `62-review-assignments` at `2f781370`, which adds the
+review assignments' schemas and the kind `review-assignment`). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
@@ -509,7 +512,8 @@ fails on an export the map does not name, and refuses properties a schema does n
 
 `ApiError.code` and `ApiError.details` carry the envelope's machine-readable parts. Typed readers turn them into
 page-level outcomes: `src/shared/api/schemaErrors.ts` (`REFERENCED`, `ACTIVATION_BLOCKED`, schema version codes),
-`src/shared/api/revisionErrors.ts` (publish and rollback codes). `errorMessage()` gives a display string for any
+`src/shared/api/revisionErrors.ts` (publish and rollback codes); `invalidFieldOf()` in `errors.ts` gives the field a 400's
+first detail names, for a form to show it there (Git Issue #62). `errorMessage()` gives a display string for any
 thrown value ("Something went wrong" as a last resort).
 
 ### 8.4 Session guard (`src/shared/api/sessionGuard.ts`, `ApiProvider.tsx`)
@@ -562,6 +566,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `groups` | `GET /api/groups`; `GET /api/groups/:id`; `POST /api/groups` with `{ code, name, description? }`; `PATCH /api/groups/:id` with `{ name?, description?, status?, expectedVersion }`; `PUT /api/groups/:id/manifests/:manifestId` with `{ expectedVersion }`; `DELETE …/manifests/:manifestId?expectedVersion=` (each change answers the group) |
 | `auditLog` | `GET /api/audit-log?limit=&offset=[&actor=][&recordType=][&from=][&to=]` (one read; an unknown kind of entry or record is kept as sent) |
 | `review` | `GET /api/review/languages`; `GET /api/review/assets?language=&type=&limit=&offset=`; `GET /api/review/games?language=` (reviewers only, reads only) |
+| `reviewAssignments` | `GET /api/review-assignments?reviewer=&state=&language=&limit=&offset=`; `GET …/reviewers`; `POST /api/review-assignments` (answers `{ assignment, leftOut }`); `GET …/:id`; `PATCH …/:id` with `{ title?, dueOn?, reviewerId?, cancelled? }`; `GET …/:id/items/:assetId`; `PUT …/:id/checks/:checkId/answer` with `{ verdict, comment?, contentMarker?, audioVersionId? }` |
 
 Bodies for languages are sent with exactly the keys the API accepts (its schemas are strict); `PATCH` bodies for apps,
 contents and users include only the fields being changed.
@@ -585,6 +590,10 @@ contents and users include only the fields being changed.
 - **Confirmations** (`src/shared/ui/confirm.tsx`): promise-based `confirm({ title, description, confirmLabel,
   destructive })` replacing `window.confirm`. The dialog code is lazy; if it fails to download, a message asking for a
   page reload is shown until dismissed.
+- **Form dialogs** (`src/shared/ui/form-dialog.tsx`): a dialog around a form that nothing closes while it saves; Groups,
+  Manifests and Review assignments use it.
+- **Titled panels** (`src/shared/ui/titled-panel.tsx`): the panel of one record on those pages, a region named by its `h2`,
+  which a page can focus (`headingRef`), with its chips, details and actions.
 - **One action at a time.** Buttons that start a write keep focus while busy (`aria-disabled`, not `disabled`; the "Can be played offline" switch uses `disabled` while busy) and a
   `useRef` flag ignores further presses. This pattern is used for sign-in, sign-out, uploads, publish, rollback, status
   moves, seeding, snapshots, deletes and language app changes.
@@ -725,7 +734,7 @@ contents and users include only the fields being changed.
   is `kept` (a letter's sounds; its removal then says the recording is kept). `inSoundOrder` and `versionWhats` in
   `model/mediaDrafts.ts` order a letter's recordings as its sounds and number the names that read the same. A media draft's `note` is null from an API without it. Needs the API's part of Git Issue
   #39, which is released first: an older API answers the list with a 404, shown as a failed load.
-- **Review status** (Git Issue #40, R-61; `AssetReviews.tsx`, the words and tones in `model/reviews.ts`): the current state
+- **Review status** (Git Issue #40, R-61; `AssetReviews.tsx`, the words and tones in `shared/lib/reviewLabels.ts`, shared with section 13.3): the current state
   comes with the asset, on the list and the detail, and with each audio version (`review`: `state`, `reviewedAt`, and for an
   asset `changedSince`), so no extra read shows it. The history, `GET /api/library/assets/:id/reviews`, holds the item's
   entries and its recordings' together; it loads when a section is opened and each shows its own by `audioVersionId`. It is read as one page of the newest 200. A
@@ -816,6 +825,41 @@ works in the current language (section 11) and carries the picker in its header,
   game's need comes from the rules in force there (`MockRequirementLists.rules`): an unrecorded item that fails the blocking
   `audioRequired` validation of a rule that is short of items, unless its text is too long for the rule. It does not count a word's stones
   (`maxStones`). `toCreate` comes from the same rules, as the API works it out: a text over a rule's blocking longest text does not count, unless every item must pass. It sorts with the API's collation and refuses a bad `type`, `limit` or `offset` with 400.
+
+### 13.3 Review assignments (R-65)
+
+`src/features/review-assignments` (Git Issue #62, `specs/062-review-assignments`, slice 1), one lazy chunk with two pages
+(`loadReviewAssignments`, prefetch key `/review-assignments`), every staff role. The rules are the API's (its DEVSPEC
+section 44); this app decides none of them again except to say early what a form lacks.
+
+- **The list** (`AssignmentsPage`): the view is in the URL (`model/assignmentParams.ts`); an editor's opens on
+  `reviewer=me`, and a contributor, who can't be assigned, has no such filter. An unknown value is read as unset, and a
+  page past the end goes back to the last one.
+- **Forms** (`NewAssignmentDialog`, `AssignmentActions`): `model/formProblem.ts` puts a refusal at its field
+  (`invalidFieldOf`) or over the whole form. The number of items comes from `library.assets(…, limit: 1).total`. The change dialog sends only the fields that differ, and keeps
+  what was typed on a refusal; after a 409 the assignment is read again when the dialog closes, since a cancelled one has no change
+  dialog to keep the typing in.
+- **Answering** (`AssignmentPage`, `ItemPanel`, `CheckForm`): who may answer is worked out from the reviewer's email, the
+  session's and `canReview`; the API checks it again. Answers being written are kept by check id for the whole assignment
+  (`model/answers.ts`), so changing the item loses none, and `useUnsavedChanges` guards the page. The item is read when it
+  is shown, with its content marker and its recordings' versions, which go with each answer; the answers of one item are
+  sent one by one, each stored in the page as it lands, so a refusal halfway leaves only the rest to send. While they are sent
+  the page (`saving` in `AssignmentPage`) keeps the item and the fields as they are, so nothing is typed that the answer
+  would drop and no second panel can send again. On 409 `REVIEW_CONTENT_CHANGED` the item is read again, in the list too, the
+  comments stay and the unsent answers are cleared; `again` on those drafts has whatever is answered then sent, also when it
+  equals the stored answer. A check `verdictsFor` leaves no answer for is shown read only, and is
+  neither asked for nor sent. Any other refusal
+  reads the assignment again without `useAsync`'s `reload`, whose error would take the page's place.
+- **The item list** (`ItemList`) can hold 500 rows: they are memoised with plain values, so a keystroke renders one row at
+  most, and only one is a tab stop (roving `tabIndex`).
+- **Focus**: the list hands `{ justMade: true }` over in the router's state, so only an assignment just made focuses its title
+  (`model/justMade.ts`); the title also takes the focus when a change of the assignment takes the focused control away.
+- **Recordings** play through the browser's own `<audio controls preload="none">`, as on the outside reviewer's page
+  (section 7.5). A file address that is not on the API is dropped, as the library's are, but the recording stays, with
+  `fileUrl` null: it is there, only not playable here.
+- `answeredBy` (who gave an answer, for editors) is read when the API sends it, else null; no page shows it yet.
+- The mock (`mock/reviewAssignments.ts`) keeps the API's rules in memory and writes the same review entries as the
+  library's own form. Its seed has an editor's overdue assignment and an admin's done one.
 
 ## 14. Graphemes (R-10, R-11, R-12)
 
@@ -1419,7 +1463,7 @@ editor; the sidebar leaves the same way.
 
 ## 29. Accessibility rules enforced in code (R-46)
 
-- `src/app/a11y.<role>.spec.tsx` (one file each for `contributor`, `user` and `admin`, sharing `src/test/a11y.tsx`, so Jest runs them side by side) run axe (`jest-axe`) on 29 URLs for each role (Language assets, Requirement versions and a language's check with no versions among them); the other checks are in three files that run side by side too (Git Issue #172): `src/app/a11y.forms.spec.tsx` on the editor forms (the requirements editor among them), a content and the language selects' names, `src/app/a11y.library.spec.tsx` on the language library's panel and dialogs, and `src/app/a11y.spec.tsx` on Users for one role, the start-up, sign-in (each Google
+- `src/app/a11y.<role>.spec.tsx` (one file each for `contributor`, `user` and `admin`, sharing `src/test/a11y.tsx`, so Jest runs them side by side) run axe (`jest-axe`) on 31 URLs for each role (Language assets, Requirement versions and a language's check with no versions among them); the other checks are in three files that run side by side too (Git Issue #172): `src/app/a11y.forms.spec.tsx` on the editor forms (the requirements editor among them), a content and the language selects' names, `src/app/a11y.library.spec.tsx` on the language library's panel and dialogs, and `src/app/a11y.spec.tsx` on Users for one role, the start-up, sign-in (each Google
   state), server-unavailable, not-found and error screens, the navigation drawer, and dialogs while open (version
   notes, confirmations, token reveal, game preview). Zero violations required. jsdom cannot paint, so
   axe's color rules are skipped and `src/app/theme.spec.tsx` checks contrast instead (WCAG AA, light and dark).
@@ -1616,3 +1660,5 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-30 — George Dzavashvili — Section 2 gives `react-router` as `^7.18.8` and Vite as `^8.3.8`, raised to take the fixes for the open advisories (Git Issue curiouslearning/cl-cms-express-api#184).
 - 2026-12-30 — George Dzavashvili — Section 2 records that `overrides` holds `parse5` at `8.1.1` for the test DOM, because no `7.x` release fixes its advisory (Git Issue curiouslearning/cl-cms-express-api#184).
 - 2026-12-30 — George Dzavashvili — Section 13.2: what is still to be created on the recording worklist, and the library's "Add" dialog opened there, whose closing moves focus to the list's heading (Git Issue #41, slice 3, `specs/191-worklist-placeholders`).
+- 2026-12-30 — George Dzavashvili — Review assignments (Git Issue #62, slice 1): new section 13.3 for the `review-assignments` feature, its two routes, menu item and `reviewAssignments` namespace, `invalidFieldOf`, and the review status words moved to `shared/lib/reviewLabels.ts`.
+- 2026-12-30 — George Dzavashvili — Section 13.3 after the review of Git Issue #62: saving keeps the item and its fields, checks that take no answer, the item list's memoised rows and tab stop, where the focus goes, recordings that can't be played and `answeredBy`; section 9 names the shared form dialog and titled panel.

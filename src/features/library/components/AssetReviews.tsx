@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 
 import { errorMessage, isNotFound, isReviewedContentChanged, REVIEW_STATES, useApi, type AssetReview, type LibraryAssetDetail, type ReviewState } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
+import { REVIEW_LABELS, REVIEW_TONES } from '@/shared/lib/reviewLabels'
 import { Button } from '@/shared/ui/button'
 import { Label } from '@/shared/ui/label'
 import { ErrorText, Field, Muted, Row } from '@/shared/ui/layout'
@@ -15,7 +16,6 @@ import { StatusChip } from '@/shared/ui/status-chip'
 import { Textarea } from '@/shared/ui/textarea'
 import { useToast } from '@/shared/ui/toast-context'
 
-import { REVIEW_LABELS, REVIEW_TONES } from '../model/reviews'
 import { PanelSection } from './PanelSection'
 import { useFormAction } from './useFormAction'
 

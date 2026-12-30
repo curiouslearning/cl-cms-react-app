@@ -124,6 +124,15 @@ import type {
   ReviewState,
   ReviewGame,
   ReviewLanguage,
+  AssignableReviewer,
+  CreatedReviewAssignment,
+  ReviewAnswer,
+  ReviewAssignment,
+  ReviewAssignmentChange,
+  ReviewAssignmentInput,
+  ReviewAssignmentItemDetail,
+  ReviewAssignmentQuery,
+  ReviewAssignmentWithItems,
 } from './types'
 
 /**
@@ -169,6 +178,8 @@ export interface CmsApi {
   readonly gameManifests: GameManifestsApi
   /** Git Issue 65 (R-64): groups and the manifests each gets. */
   readonly groups: GroupsApi
+  /** Git Issue 62 (R-65): who reviews which library items by when, and what they answered. */
+  readonly reviewAssignments: ReviewAssignmentsApi
   /** Git Issue 171 (R-54): the audit log, admins only. */
   readonly auditLog: AuditLogApi
   /** Git Issue 61 (R-59): what an outside reviewer reads; refused to staff. */
@@ -714,6 +725,27 @@ export interface GroupsApi {
   give(id: string, manifestId: string, expectedVersion: number): Promise<Group>
   /** Takes the manifest away: the language gets the normal content again. */
   take(id: string, manifestId: string, expectedVersion: number): Promise<Group>
+}
+
+/** Git Issue 62: any staff member reads (a contributor without names); editors assign and change, the reviewer answers. */
+export interface ReviewAssignmentsApi {
+  /** Overdue ones first, then open ones, both by due date; then done and cancelled ones, the newest first. */
+  list(query: ReviewAssignmentQuery): Promise<Page<ReviewAssignment>>
+  /** Who can be assigned: the active admins and editors. Editors only. */
+  reviewers(): Promise<AssignableReviewer[]>
+  /** 400 names the field in `details` (read with `invalidFieldOf`). */
+  create(input: ReviewAssignmentInput): Promise<CreatedReviewAssignment>
+  /** 404 unknown. */
+  get(id: string): Promise<ReviewAssignmentWithItems>
+  /** Title, due date, reviewer, or cancelling; 409 `CONFLICT` once it is cancelled. */
+  update(id: string, change: ReviewAssignmentChange): Promise<ReviewAssignment>
+  /** One item as it is now. */
+  item(id: string, assetId: string): Promise<ReviewAssignmentItemDetail>
+  /**
+   * The reviewer's answer to one check; Yes and Problem set the review state of the item or the recording. 403 for anyone
+   * else, 409 `REVIEW_CONTENT_CHANGED` when the item or the recording is another one now, `CONFLICT` when cancelled.
+   */
+  answer(id: string, checkId: string, answer: ReviewAnswer): Promise<ReviewAssignment>
 }
 
 export interface AuditLogApi {

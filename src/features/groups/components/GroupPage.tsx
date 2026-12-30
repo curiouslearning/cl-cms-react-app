@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
@@ -15,9 +15,9 @@ import { RouterLink } from '@/shared/ui/link'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LocalTime } from '@/shared/ui/local-time'
 import { LoadState } from '@/shared/ui/page'
-import { panelSx } from '@/shared/ui/panel'
 import { StatusChip } from '@/shared/ui/status-chip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
+import { TitledPanel, type TitledPanelProps } from '@/shared/ui/titled-panel'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { EditGroupDialog, GiveManifestDialog } from './GroupDialogs'
@@ -26,39 +26,20 @@ const CHANGED = 'Someone else changed this group. It was loaded again, so check 
 const CHANGED_NOT_LOADED = "Someone else changed this group, but it couldn't be loaded again. Try again in a moment."
 const BUSY = 'Another change is still being saved. Try again when it is done.'
 
-/** The right panel: a region named by its `h2`, the group's name ("Group" while there is none), and the way back. */
-function Panel({
-  title,
-  headingRef,
-  chip,
-  actions,
-  children,
-}: {
-  readonly title: string
-  readonly headingRef?: Ref<HTMLHeadingElement>
-  readonly chip?: ReactNode
-  readonly actions?: ReactNode
-  readonly children: ReactNode
-}) {
-  const headingId = useId()
+/** The right panel: the group's ("Group" while there is none), with the way back beside its actions. */
+function Panel({ actions, ...panel }: TitledPanelProps) {
   return (
-    <Box component="section" aria-labelledby={headingId} sx={{ ...panelSx, p: 2.5, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 1.5 }}>
-        <Box sx={{ flex: '1 1 260px', minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-          <Typography component="h2" variant="h2" id={headingId} ref={headingRef} tabIndex={-1} sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-            {title}
-          </Typography>
-          {chip}
-        </Box>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+    <TitledPanel
+      {...panel}
+      actions={
+        <>
           {actions}
           <Button asChild variant="outline" size="sm">
             <Link to="/groups">All groups</Link>
           </Button>
-        </Box>
-      </Box>
-      {children}
-    </Box>
+        </>
+      }
+    />
   )
 }
 

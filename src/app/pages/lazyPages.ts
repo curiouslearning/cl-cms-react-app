@@ -12,6 +12,7 @@ import {
   loadManifests,
   loadRequirements,
   loadReview,
+  loadReviewAssignments,
   loadTokens,
   loadUiText,
   loadUpload,
@@ -31,6 +32,9 @@ export const LanguagePage = lazy(() => loadLanguages().then((m) => ({ default: m
 export const LibraryPage = lazy(() => loadLibrary().then((m) => ({ default: m.LibraryPage })))
 export const WorklistPage = lazy(() => loadWorklist().then((m) => ({ default: m.WorklistPage })))
 export const UiTextPage = lazy(() => loadUiText().then((m) => ({ default: m.UiTextPage })))
+// Git Issue 62: the review assignments and one of them (`/review-assignments` and `/review-assignments/:id`).
+export const AssignmentsPage = lazy(() => loadReviewAssignments().then((m) => ({ default: m.AssignmentsPage })))
+export const AssignmentPage = lazy(() => loadReviewAssignments().then((m) => ({ default: m.AssignmentPage })))
 export const InventoryPage = lazy(() => loadInventory().then((m) => ({ default: m.InventoryPage })))
 export const UploadPage = lazy(() => loadUpload().then((m) => ({ default: m.UploadPage })))
 export const TokensPage = lazy(() => loadTokens().then((m) => ({ default: m.TokensPage })))
