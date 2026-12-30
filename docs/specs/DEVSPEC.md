@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.46 (Git Issue #41) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.33 (R-01…R-51) · UISPEC v0.40 · TESTSPEC v0.48
+**Status:** v0.47 (Git Issue #183) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.33 (R-01…R-51) · UISPEC v0.40 · TESTSPEC v0.49
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -1562,3 +1562,4 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-30 — George Dzavashvili — Recording worklist, the web half of Git Issue #41 (`specs/041-recording-worklist`): the `/library/worklist` route, `library.worklist`, new section 13.2 on the `worklist` feature with its mock, and the contract snapshot from the API's branch.
 - 2026-12-30 — George Dzavashvili — Section 13.2 after the reviews (Git Issue #41): the count's status region, the first page after an upload, a failed attempt, and what the mock checks; the contract snapshot is the API branch's at `71ddfb97`.
 - 2026-12-30 — George Dzavashvili — Section 13.2 after the second review (Git Issue #41): the mock needs a recording only for a blocking `audioRequired` validation.
+- 2026-12-30 — George Dzavashvili — A change of a user says which role the page showed (Git Issue #183, `specs/183-expected-role`): section 23 says that the client's type requires `expectedRole`.
