@@ -1,0 +1,1 @@
+- George Dzavashvili — Section 13.2: what is still to be created on the recording worklist, and the library's "Add" dialog opened there (Git Issue #41, slice 3, `specs/191-worklist-placeholders`).

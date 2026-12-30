@@ -798,6 +798,11 @@ works in the current language (section 11) and carries the picker in its header,
   note?)`. After it the page goes to page 1, or reads page 1 again, and moves focus to its heading: a page is of the list
   as it is when read. A recording saved onto the answer on screen has no upload until the next answer. A dialog closed
   after a failed attempt (`onClose(attempted)`) reads the same page again.
+- **To be created** (Git Issue #41, slice 3, `specs/191-worklist-placeholders`): `WorklistTable` shows the answer's `toCreate`
+  before the items, on page 1 only, as the lines are not paged; `model/toCreate.ts` words them. "Add" opens the library's
+  `AddAssetDialog`, which `features/library/index.ts` exports, through `lazy(() => import('@/features/library'))`: a static import
+  between two lazily loaded chunks fails `npm run size`. Its props `startTags`, `note` and `audioLater` are for this page; the
+  library leaves them out. `onAdded` reads the list again at once; closing the dialog then goes to page 1 and its heading.
 - **Recording in the browser** (Git Issue #41, slice 2, `specs/175-worklist-recording`): `components/useRecorder.ts` on the platform's
   `getUserMedia` and `MediaRecorder`, no library. `model/recorder.ts` picks the first format the browser records of WebM and
   Ogg (Opus), what the API accepts of what browsers record; there is no recording with none of them (Safari before 18.4 has
@@ -808,7 +813,7 @@ works in the current language (section 11) and carries the picker in its header,
 - The mock (`mock/worklist.ts`) works the list out from its own library. Its requirement checks match no library item, so a
   game's need comes from the rules in force there (`MockRequirementLists.rules`): an unrecorded item that fails the blocking
   `audioRequired` validation of a rule that is short of items, unless its text is too long for the rule. It does not count a word's stones
-  (`maxStones`). It sorts with the API's collation and refuses a bad `type`, `limit` or `offset` with 400.
+  (`maxStones`). `toCreate` comes from the same rules, as the API works it out. It sorts with the API's collation and refuses a bad `type`, `limit` or `offset` with 400.
 
 ## 14. Graphemes (R-10, R-11, R-12)
 
