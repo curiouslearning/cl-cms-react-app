@@ -1,1 +1,0 @@
-- George Dzavashvili — Section 13.3 (Git Issue #62, `specs/197-review-assignments-slice2`): an item answered in part, `changedSince` on an assigned item and its recordings, and no cancelling of a done assignment; section 8.1, the contract snapshot; and the shared `PagerButton`.

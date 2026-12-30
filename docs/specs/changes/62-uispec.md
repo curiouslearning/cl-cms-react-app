@@ -1,1 +1,0 @@
-- George Dzavashvili — S42 offers "Changed since its review"; S43 has no "Cancel assignment" on a done one, says when an item changed since its last review, and saves an item answered in part ("Part done") (Git Issue #62, `specs/197-review-assignments-slice2`).
