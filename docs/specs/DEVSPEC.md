@@ -803,7 +803,8 @@ works in the current language (section 11) and carries the picker in its header,
   before the items, on page 1 only, as the lines are not paged (an answer without `toCreate`, from an API rolled back, reads as none); `model/toCreate.ts` words them. "Add" opens the library's
   `AddAssetDialog`, which `features/library/index.ts` exports, through `lazy(() => import('@/features/library'))`: a static import
   between two lazily loaded chunks fails `npm run size`. Its props `startTags`, `note` and `audioLater` are for this page; the
-  library leaves them out. `onAdded` reads the list again at once; closing the dialog then goes to page 1 and its heading.
+  library leaves them out. `onAdded` reads the list again at once; closing the dialog then moves focus to the list's heading
+  (the page does not change: the lines are on page 1 only).
 - **Recording in the browser** (Git Issue #41, slice 2, `specs/175-worklist-recording`): `components/useRecorder.ts` on the platform's
   `getUserMedia` and `MediaRecorder`, no library. `model/recorder.ts` picks the first format the browser records of WebM and
   Ogg (Opus), what the API accepts of what browsers record; there is no recording with none of them (Safari before 18.4 has

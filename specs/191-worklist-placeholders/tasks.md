@@ -45,7 +45,7 @@ description: "Tasks for Git Issue 41, slice 3 (web): items still to be created"
 - [X] T013 L3: a tag with a comma in it is a known gap (`spec.md`, UISPEC S40).
 - [X] T014 L4: the comment on `RecordingWorklist` in `types.ts`.
 - [X] T015 L5: an answer without `toCreate` reads as none. Tests: `http/library.spec.ts`.
-- [ ] T016 L6: DEVSPEC 13.2 on closing the dialog.
+- [X] T016 L6: DEVSPEC 13.2 on closing the dialog.
 - [ ] T017 L7: why a game's "Items not in the library" can differ from the lines. Tests: `WorklistPage.spec.tsx`.
 - [ ] T018 The full `verify` again; the TESTSPEC section 7 entry.
 
