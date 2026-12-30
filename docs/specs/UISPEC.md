@@ -615,7 +615,8 @@ and last crumb stay "Library".
 two rules, or "Nothing more"),
 "Items to record" (0 when its rules are met, whatever is unrecorded) and "Items not in the library" ("Up to 12", as two
 rules may ask for the same item; 0 when none). A game whose check could not run says "The check couldn't run: <reason>"; one without a list says "No requirements
-list in use, so nothing is checked". Without a game: "No game is switched on in Swahili."
+list in use, so nothing is checked". Under the table: "Phonemes, and items an app must already use, count as not in the library but have
+no line “To be created”. A new item in place of a text that is too long has a line but is not counted." Without a game: "No game is switched on in Swahili."
 
 **Filters** (a `FilterBar`), kept in the address, each going back to page 1: "Kind of item" ("Any kind", then "Letters
 (4)", "Syllables", "Words", "Sentences", with how many of each the whole worklist has) and "Needed by" ("Needed or not",

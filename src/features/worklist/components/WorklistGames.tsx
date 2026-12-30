@@ -10,24 +10,30 @@ export function WorklistGames({ games, language }: { readonly games: readonly Wo
       {games.length === 0 ? (
         <Muted>No game is switched on in {language.displayName}.</Muted>
       ) : (
-        <Table label={`What each game needs in ${language.displayName}`}>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Game</TableHead>
-              <TableHead>Still needs</TableHead>
-              <TableHead>Items to record</TableHead>
-              <TableHead>Items not in the library</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {games.map((game) => (
-              <TableRow key={game.appId}>
-                <TableCell rowHeader>{game.title}</TableCell>
-                <GameNeeds game={game} />
+        <>
+          <Table label={`What each game needs in ${language.displayName}`}>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Game</TableHead>
+                <TableHead>Still needs</TableHead>
+                <TableHead>Items to record</TableHead>
+                <TableHead>Items not in the library</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {games.map((game) => (
+                <TableRow key={game.appId}>
+                  <TableCell rowHeader>{game.title}</TableCell>
+                  <GameNeeds game={game} />
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <Muted>
+            Phonemes, and items an app must already use, count as not in the library but have no line “To be created”. A new
+            item in place of a text that is too long has a line but is not counted.
+          </Muted>
+        </>
       )}
     </SectionCard>
   )
