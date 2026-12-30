@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   one is. Editors change the title, the due date and the reviewer, or cancel. No emails are sent. Needs the API's part,
   which is released first. **Off for everyone** ([spec](specs/196-review-assignments-gate/spec.md)) until the server's
   `REVIEWERS_ENABLED` is switched on: until then the menu has no such item and its addresses are not found.
+- **Review assignments: finish an item later, and check again what changed**
+  ([spec](specs/197-review-assignments-slice2/spec.md), Git Issue #62, F17): "Save and next" saves what is answered of an item
+  and leaves the rest for another day ("Part done"); "New assignment" can take only what changed since its review, and such
+  an item says so; an assignment that is done can no longer be cancelled. Needs the API's part, which is released first.
 - **Items still to be created on the recording worklist** ([spec](specs/191-worklist-placeholders/spec.md), Git Issue #41,
   F5): the list starts with what the games ask for and the library does not have, such as "Up to 7 words tagged “ftm”",
   marked "To be created", with the games. Editors press "Add" to create the item without leaving the page; it is then listed to

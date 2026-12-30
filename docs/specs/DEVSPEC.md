@@ -481,7 +481,8 @@ branch `41-recording-worklist` with `develop` merged in, at `71ddfb97`, which ad
 and for Git Issue #65 from the API's branch `65-group-access-slice1` at `183fe800`, which adds the group schemas and the
 audit log's kind `group`; and for Git Issue #62 from the API's branch `62-review-assignments` at `2f781370`, which adds the
 review assignments' schemas and the kind `review-assignment`; then from its branch `62-review-assignments-gate` at
-`b300bdbc`, which adds the session's `canUseReviewAssignments`). Its
+`b300bdbc`, which adds the session's `canUseReviewAssignments`, and from `62-review-assignments-slice2` at `24e1d19a`, which
+adds an assigned item's and its recordings' `changedSince`). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
@@ -595,6 +596,8 @@ contents and users include only the fields being changed.
   page reload is shown until dismissed.
 - **Form dialogs** (`src/shared/ui/form-dialog.tsx`): a dialog around a form that nothing closes while it saves; Groups,
   Manifests and Review assignments use it.
+- **Pages of a list** (`src/shared/ui/pager-button.tsx`): "Previous" and "Next" are one `PagerButton`, focusable at the ends
+  (`aria-disabled`), in the library, the audit log, the recording worklist, Review assignments and the outside reviewer's page.
 - **Titled panels** (`src/shared/ui/titled-panel.tsx`): the panel of one record on those pages, a region named by its `h2`,
   which a page can focus (`headingRef`), with its chips, details and actions.
 - **One action at a time.** Buttons that start a write keep focus while busy (`aria-disabled`, not `disabled`; the "Can be played offline" switch uses `disabled` while busy) and a
@@ -833,7 +836,7 @@ works in the current language (section 11) and carries the picker in its header,
 
 ### 13.3 Review assignments (R-65)
 
-`src/features/review-assignments` (Git Issue #62, `specs/062-review-assignments`, slice 1), one lazy chunk with two pages
+`src/features/review-assignments` (Git Issue #62, `specs/062-review-assignments` and `specs/197-review-assignments-slice2`), one lazy chunk with two pages
 (`loadReviewAssignments`, prefetch key `/review-assignments`), every staff role. The rules are the API's (its DEVSPEC
 section 44); this app decides none of them again except to say early what a form lacks.
 
@@ -861,6 +864,13 @@ permission counts as off. The audit log's type filter still offers "Review assig
   equals the stored answer. A check `verdictsFor` leaves no answer for is shown read only, and is
   neither asked for nor sent. Any other refusal
   reads the assignment again without `useAsync`'s `reload`, whose error would take the page's place.
+- **An item answered in part**: `ItemPanel` sends the checks `isChanged` says were written on and asks for what an answer
+  lacks only on those; with none written on it asks on the open ones. `isOpen` (`model/assignmentWords.ts`) is an item with an open
+  check, "To do" or "Part done": the first of them opens with the page, and `nextOpenItem` goes from one to the next.
+- **Changed since its review**: `changedSince`, on the item and on each recording, is false when an API from before it
+  leaves it out. `ItemPanel` clears the one a stored Yes or Problem was about. A check answered before the change shows no
+  choice, and what is chosen is a draft with `again`, so an equal answer is sent too.
+- **Cancelling** is offered until the assignment is done. The API decides: after its 409 the assignment is read again.
 - **The item list** (`ItemList`) can hold 500 rows: they are memoised with plain values, so a keystroke renders one row at
   most, and only one is a tab stop (roving `tabIndex`).
 - **Focus**: the list hands `{ justMade: true }` over in the router's state, so only an assignment just made focuses its title
