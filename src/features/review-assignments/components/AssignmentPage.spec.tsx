@@ -63,6 +63,8 @@ describe('AssignmentPage: answering (Git Issue 62, US2)', () => {
   it('asks about the text and the recording, saves both and opens the next item', async () => {
     const { container, mock, id } = await open()
     const recording = await checkOf(/Is the recording/)
+    expect(screen.getByRole('radiogroup', { name: /letter/ })).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: /Is the recording/ })).toBeInTheDocument()
     expect(container.querySelector('audio')).toHaveAttribute('aria-label', expect.stringMatching(/^Recording of a/))
     expect(await axe(container)).toHaveNoViolations()
     await userEvent.click((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' }))

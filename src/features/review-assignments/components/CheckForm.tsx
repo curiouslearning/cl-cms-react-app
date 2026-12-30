@@ -37,7 +37,7 @@ export function CheckForm({ question, answer, saving, verdicts, problem, onChang
   const settled = !verdicts.includes('skipped')
   return (
     <FormControl component="fieldset" sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 0.75, minWidth: 0 }}>
-      <FormLabel component="legend" sx={{ typography: 'body1', fontWeight: 600, color: 'text.primary', '&.Mui-focused': { color: 'text.primary' }, mb: 0.75 }}>
+      <FormLabel component="legend" id={`${id}-question`} sx={{ typography: 'body1', fontWeight: 600, color: 'text.primary', '&.Mui-focused': { color: 'text.primary' }, mb: 0.75 }}>
         {question}
       </FormLabel>
       {children}
@@ -45,6 +45,7 @@ export function CheckForm({ question, answer, saving, verdicts, problem, onChang
         row
         name={`${id}-verdict`}
         value={answer.verdict ?? ''}
+        aria-labelledby={`${id}-question`}
         aria-describedby={problem !== null && !aboutComment ? `${id}-problem` : undefined}
         data-invalid={problem !== null && !aboutComment ? 'true' : undefined}
         aria-readonly={saving || undefined}
