@@ -21,7 +21,7 @@ export interface CheckFormProps {
   readonly answer: AnswerDraft
   /** It is being sent, so it can't be changed: what is typed now would be lost. The fields stay, and with them the focus. */
   readonly saving: boolean
-  /** The answers that can be given; the others stay visible, disabled. */
+  /** The answers that can be given, at least one; the others stay visible, disabled. */
   readonly verdicts: readonly (typeof REVIEW_VERDICTS)[number][]
   readonly problem: string | null
   readonly onChange: (answer: AnswerDraft) => void
@@ -54,7 +54,7 @@ export function CheckForm({ question, answer, saving, verdicts, problem, onChang
           <FormControlLabel key={verdict} value={verdict} disabled={!verdicts.includes(verdict)} control={<Radio size="small" />} label={VERDICT_LABELS[verdict]} />
         ))}
       </RadioGroup>
-      {settled && verdicts.length > 0 ? <Muted>It set the review status, so it can be changed but no longer skipped.</Muted> : null}
+      {settled ? <Muted>It set the review status, so it can be changed but no longer skipped.</Muted> : null}
       {problem !== null && !aboutComment ? <ErrorText id={`${id}-problem`}>{problem}</ErrorText> : null}
       <Field>
         <Label htmlFor={`${id}-comment`}>{needsComment ? 'Comment' : 'Comment (optional)'}</Label>

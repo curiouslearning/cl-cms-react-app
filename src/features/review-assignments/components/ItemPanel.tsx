@@ -30,6 +30,11 @@ const CHANGED_NOT_LOADED = "This item changed after you opened it, but it couldn
 
 type Recording = ReviewAssignmentItemDetail['recordings'][number]
 
+const recordingIn = ({ recordings }: ReviewAssignmentItemDetail, { soundId }: ReviewCheck): Recording | null => recordings.find((r) => r.soundId === soundId) ?? null
+
+/** The answers a check takes on the item as it is; none for one that was answered and whose subject is gone. */
+const verdictsIn = (item: ReviewAssignmentItemDetail, check: ReviewCheck) => verdictsFor(check, !item.deleted && (check.subject === 'text' || recordingIn(item, check) !== null))
+
 export interface ItemPanelProps {
   readonly assignmentId: string
   readonly item: ReviewAssignmentItem
@@ -117,8 +122,8 @@ function Checks({
     if (Object.keys(problems).length > 0) form.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"] input:not(:disabled)')?.focus()
   }, [problems])
 
-  const recordingOf = ({ soundId }: ReviewCheck): Recording | null => detail.recordings.find((r) => r.soundId === soundId) ?? null
-  const isThere = (check: ReviewCheck) => !detail.deleted && (check.subject === 'text' || recordingOf(check) !== null)
+  const recordingOf = (check: ReviewCheck) => recordingIn(detail, check)
+  const verdictsOf = (check: ReviewCheck) => verdictsIn(detail, check)
 
   /** Sends one answer; it stays written until it is stored. */
   const send = async (check: ReviewCheck) => {
@@ -143,8 +148,10 @@ function Checks({
     event.preventDefault()
     if (running.current) return
     setRefused(null)
+    // One that takes no answer any more is neither asked for nor sent, so it doesn't hold up the others.
+    const open = detail.checks.filter((check) => verdictsOf(check).length > 0)
     const wrong = Object.fromEntries(
-      detail.checks.flatMap((check) => {
+      open.flatMap((check) => {
         const problem = answerProblem(answerOf(check, drafts))
         return problem === null ? [] : [[check.id, problem] as const]
       }),
@@ -153,7 +160,7 @@ function Checks({
     if (Object.keys(wrong).length > 0) return
     running.current = true
     onSaving(true)
-    const left = detail.checks.filter((check) => isChanged(check, drafts))
+    const left = open.filter((check) => isChanged(check, drafts))
     let sent = 0
     try {
       for (const check of left) {
@@ -167,7 +174,12 @@ function Checks({
         // What was chosen was about the old content; what was written may still hold.
         if (now) {
           onLoaded(now)
-          for (const check of left.slice(sent)) onDraft(check.id, { verdict: null, comment: answerOf(check, drafts).comment })
+          for (const check of left.slice(sent)) {
+            const { comment } = answerOf(check, drafts)
+            const written = comment.trim() !== (check.comment ?? '')
+            const closed = now.checks.some((c) => c.id === check.id && verdictsIn(now, c).length === 0)
+            onDraft(check.id, closed && !written ? null : { verdict: null, comment })
+          }
         }
         setRefused(now ? CHANGED : CHANGED_NOT_LOADED)
       } else {
@@ -210,35 +222,39 @@ function Checks({
     )
   }
 
+  const readOnly = (check: ReviewCheck) => (
+    <Box key={check.id} sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 0.75 }}>
+      <Typography component="h4" variant="h3">
+        {questionOf(check, detail)}
+      </Typography>
+      {player(check)}
+      <StoredAnswer check={check} />
+      {/* What the reader wrote before it could no longer be answered. */}
+      {drafts[check.id]?.comment.trim() ? <Muted>{`Not saved: ${drafts[check.id]?.comment.trim() ?? ''}`}</Muted> : null}
+    </Box>
+  )
+
   if (!answering) {
     return (
       <>
         {shown}
         {refused === null ? null : <ErrorText>{refused}</ErrorText>}
-        {detail.checks.map((check) => (
-          <Box key={check.id} sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 0.75 }}>
-            <Typography component="h4" variant="h3">
-              {questionOf(check, detail)}
-            </Typography>
-            {player(check)}
-            <StoredAnswer check={check} />
-            {/* What the reader wrote before they could no longer answer. */}
-            {drafts[check.id]?.comment.trim() ? <Muted>{`Not saved: ${drafts[check.id]?.comment.trim() ?? ''}`}</Muted> : null}
-          </Box>
-        ))}
+        {detail.checks.map((check) => readOnly(check))}
       </>
     )
   }
   return (
     <Box component="form" ref={form} noValidate aria-label={`Checks of ${detail.text}`} onSubmit={(e: FormEvent) => void submit(e)} sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2.5 }}>
       {shown}
-      {detail.checks.map((check) => (
+      {detail.checks.map((check) => (verdictsOf(check).length === 0 ? (
+        readOnly(check)
+      ) : (
         <CheckForm
           key={check.id}
           question={questionOf(check, detail)}
           answer={answerOf(check, drafts)}
           saving={saving}
-          verdicts={verdictsFor(check, isThere(check))}
+          verdicts={verdictsOf(check)}
           problem={problems[check.id] ?? null}
           onChange={(answer) => {
             const { [check.id]: _solved, ...others } = problems
@@ -248,7 +264,7 @@ function Checks({
         >
           {player(check)}
         </CheckForm>
-      ))}
+      )))}
       {refused === null ? null : <ErrorText>{refused}</ErrorText>}
       <Row>
         <Button type="submit" aria-disabled={saving || undefined}>

@@ -249,6 +249,34 @@ describe('AssignmentPage: while an answer is saved (Git Issue 62, US2)', () => {
   })
 })
 
+describe('AssignmentPage: a check that takes no answer any more (Git Issue 62, US2)', () => {
+  /** "a" with its text check open and its recording answered, by the reader. */
+  const recordingAnswered = async ({ api }: ReturnType<typeof createMockApi>, id: string) => {
+    await api.reviewAssignments.update(id, { reviewerId: ADMIN })
+    const { checks, contentMarker, recordings } = await api.reviewAssignments.item(id, seedIds.grapheme('a'))
+    await api.reviewAssignments.answer(id, checks[1]?.id ?? '', { verdict: 'ok', comment: 'Clear', contentMarker: contentMarker ?? '', audioVersionId: recordings[0]?.audioVersionId ?? '' })
+    await api.reviewAssignments.update(id, { reviewerId: EDITOR })
+  }
+
+  it('does not stop the other checks once its recording is removed, and shows the comment that was not saved', async () => {
+    const { mock } = await open({ before: recordingAnswered })
+    const recording = await checkOf(/Is the recording/)
+    await userEvent.type(recording.getByLabelText('Comment (optional)'), ' and loud')
+    await userEvent.click((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' }))
+    await mock.api.graphemes.removeSoundAudio(seedIds.grapheme('a'), seedIds.sound('a'))
+    await save()
+    expect(await screen.findByText(/This item changed after you opened it/)).toBeInTheDocument()
+    expect(screen.getByText('This recording was removed.')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: /Is the recording/ })).not.toBeInTheDocument()
+    expect(screen.getByText('Clear')).toBeInTheDocument()
+    expect(screen.getByText('Not saved: Clear and loud')).toBeInTheDocument()
+    const text = await checkOf(/letter/)
+    expect(text.getByRole('radio', { name: 'Yes' })).toBeChecked()
+    await save()
+    expect(await screen.findByRole('heading', { level: 3, name: 'b' })).toBeInTheDocument()
+  })
+})
+
 describe('AssignmentPage: reading and changing (Git Issue 62, US3 and US4)', () => {
   it.each(['admin', 'contributor'] as const)('is read only for %s, who is not the reviewer', async (role) => {
     const { container } = await open({ role })
