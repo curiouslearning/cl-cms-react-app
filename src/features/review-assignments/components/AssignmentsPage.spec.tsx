@@ -2,13 +2,18 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
+import { ApiError } from '@/shared/api'
 import { createMockApi } from '@/shared/api/mock/createMockApi'
 import { SEED_NOW, seedIds } from '@/shared/api/mock/seed'
+import { LocationProbe } from '@/test/providers'
 import { renderSection } from '@/test/renderSection'
 
 import { AssignmentsPage } from './AssignmentsPage'
 
-const ROUTES = [{ path: '/review-assignments', element: <AssignmentsPage /> }]
+const ROUTES = [
+  { path: '/review-assignments', element: <AssignmentsPage /> },
+  { path: '/review-assignments/:id', element: <LocationProbe /> },
+]
 const EDITOR = '00000000-0000-4000-8000-000000000003'
 
 function open({ role = 'user', query = '' }: { readonly role?: 'admin' | 'user' | 'contributor'; readonly query?: string } = {}) {
@@ -76,5 +81,77 @@ describe('AssignmentsPage: who reviews what (Git Issue 62, US3)', () => {
     expect(await screen.findByText(/Couldn't load the review assignments: Boom/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Try again: load the review assignments' }))
     expect(await screen.findByText('No assignment matches these filters.')).toBeInTheDocument()
+  })
+})
+
+describe('New assignment (Git Issue 62, US1)', () => {
+  async function openDialog() {
+    const view = open()
+    await userEvent.click(await screen.findByRole('button', { name: 'New assignment' }))
+    const dialog = await screen.findByRole('dialog', { name: 'New assignment' })
+    await within(dialog).findByLabelText('Language')
+    return { ...view, dialog, form: within(dialog) }
+  }
+  const fill = async (form: Awaited<ReturnType<typeof openDialog>>['form']) => {
+    await userEvent.selectOptions(form.getByLabelText('Language'), 'en')
+    await userEvent.selectOptions(form.getByLabelText('Kind of item'), 'grapheme')
+    await form.findByText(/There are \d+ letters to choose from/)
+    await userEvent.clear(form.getByLabelText('To number'))
+    await userEvent.type(form.getByLabelText('To number'), '2')
+    await userEvent.selectOptions(form.getByLabelText('Reviewer'), 'admin@curiouslearning.org')
+    await userEvent.type(form.getByLabelText('Due date'), '2026-10-15')
+  }
+
+  it('counts the items, assigns the range and opens the assignment', async () => {
+    const { form, dialog, api } = await openDialog()
+    expect(await axe(dialog)).toHaveNoViolations()
+    await fill(form)
+    const create = jest.spyOn(api.reviewAssignments, 'create')
+    await userEvent.click(form.getByRole('button', { name: 'Assign' }))
+    await waitFor(() => expect(screen.getByLabelText('Current location')).toHaveTextContent(/^\/review-assignments\/[0-9a-f-]{36}$/))
+    expect(create).toHaveBeenCalledWith({
+      language: 'en',
+      selection: { type: 'grapheme', from: 1, to: 2 },
+      checklist: 'text-audio',
+      reviewerId: '00000000-0000-4000-8000-000000000001',
+      dueOn: '2026-10-15',
+    })
+    expect(await screen.findByText('Review assigned')).toBeInTheDocument()
+  })
+
+  it('names what is missing at its field and puts the focus there', async () => {
+    const { form } = await openDialog()
+    await userEvent.click(form.getByRole('button', { name: 'Assign' }))
+    expect(form.getByLabelText('Language')).toHaveAccessibleDescription('Choose a language.')
+    expect(form.getByLabelText('Language')).toHaveFocus()
+    await fill(form)
+    await userEvent.clear(form.getByLabelText('From number'))
+    await userEvent.type(form.getByLabelText('From number'), '3')
+    await userEvent.click(form.getByRole('button', { name: 'Assign' }))
+    expect(form.getByLabelText('To number')).toHaveAccessibleDescription('The range ends before it starts.')
+  })
+
+  it('says at the range when there is nothing to assign', async () => {
+    const { form, api } = await openDialog()
+    jest.spyOn(api.library, 'assets').mockResolvedValue({ items: [], total: 0, limit: 1, offset: 0 })
+    await userEvent.selectOptions(form.getByLabelText('Language'), 'en')
+    expect(await form.findByText('There are no words to assign here.')).toBeInTheDocument()
+    await userEvent.click(form.getByRole('button', { name: 'Assign' }))
+    expect(form.getByLabelText('From number')).toHaveAccessibleDescription('There are no words to assign here.')
+  })
+
+  it("shows the API's refusal at its field and keeps what was typed", async () => {
+    const { form, api } = await openDialog()
+    await fill(form)
+    await userEvent.type(form.getByLabelText('Title (optional)'), 'Second round')
+    const create = jest.spyOn(api.reviewAssignments, 'create')
+    create.mockRejectedValueOnce(new ApiError('Invalid', 400, { details: [{ path: ['reviewerId'], message: 'This person can no longer review' }] }))
+    await userEvent.click(form.getByRole('button', { name: 'Assign' }))
+    await waitFor(() => expect(form.getByLabelText('Reviewer')).toHaveAccessibleDescription(/This person can no longer review/))
+    create.mockRejectedValueOnce(new ApiError('Something else changed', 409))
+    await userEvent.click(form.getByRole('button', { name: 'Assign' }))
+    expect(await form.findByText("Couldn't assign the review: Something else changed")).toBeInTheDocument()
+    expect(form.getByLabelText('Title (optional)')).toHaveValue('Second round')
+    expect(form.getByLabelText('Due date')).toHaveValue('2026-10-15')
   })
 })

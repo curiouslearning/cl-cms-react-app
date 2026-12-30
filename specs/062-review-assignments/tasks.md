@@ -26,7 +26,7 @@ They are T012 to T021 of the API repository's `specs/062-review-assignments/task
 - [X] T002 [US3] The list page S42: menu item, route, chunk, icon, prefetch; the filters in the address, the states and
   the progress in words. Tests: `AssignmentsPage.spec.tsx`, `assignmentParams.spec.ts`, `assignmentWords.spec.ts`, the
   shell's specs, `src/test/a11y.tsx`. (FR-001, FR-002, FR-004)
-- [ ] T003 [US1] "New assignment" on S42; the review statuses' words move to `src/shared/lib/reviewLabels.ts`. Tests:
+- [X] T003 [US1] "New assignment" on S42; the review statuses' words move to `src/shared/lib/reviewLabels.ts`. Tests:
   `AssignmentsPage.spec.tsx`. (FR-003, FR-007)
 - [ ] T004 [US2] [US3] The checklist page S43: the items, the current one with its recordings, the answers, "Save and
   next", a changed item loaded again, read only for everyone else. Tests: `AssignmentPage.spec.tsx`, `answers.spec.ts`.

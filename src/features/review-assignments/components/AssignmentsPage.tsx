@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
-import { useEffect } from 'react'
-import { useSearchParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { errorMessage, REVIEW_ASSIGNMENT_STATES, useApi, type ReviewAssignment } from '@/shared/api'
@@ -19,11 +19,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 import { PAGE_SIZE, parseView, writeView, type AssignmentsView } from '../model/assignmentParams'
 import { progressText, STATE_LABELS, STATE_TONES } from '../model/assignmentWords'
+import { NewAssignmentDialog } from './NewAssignmentDialog'
 
 /** `/review-assignments` (Git Issue 62, R-65): who reviews what by when, the reader's own first, what is late on top. */
 export function AssignmentsPage() {
   const api = useApi()
   const editable = canEdit(useCurrentUser().role)
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const view = parseView(params, editable)
   const { mine, state, language, page } = view
@@ -42,6 +44,7 @@ export function AssignmentsPage() {
       }),
     [api, mine, state, language, page],
   )
+  const [creating, setCreating] = useState(false)
 
   // The list may have become shorter: go to the page that is now the last.
   const lastPage = list.status === 'ready' ? Math.max(1, Math.ceil(list.data.total / PAGE_SIZE)) : null
@@ -56,8 +59,11 @@ export function AssignmentsPage() {
       <PageHeader
         title="Review assignments"
         description="Who checks which letters, syllables, words and sentences, and by when. An answer sets the review status in the library; the apps get the same files."
+        actions={editable ? <Button onClick={() => setCreating(true)}>New assignment</Button> : undefined}
       />
-      {editable ? null : (
+      {editable ? (
+        <NewAssignmentDialog open={creating} onClose={() => setCreating(false)} onCreated={({ id }) => void navigate(`/review-assignments/${encodeURIComponent(id)}`)} />
+      ) : (
         <Box sx={{ mb: 1.5 }}>
           <Muted>Contributors have read-only access to review assignments.</Muted>
         </Box>
