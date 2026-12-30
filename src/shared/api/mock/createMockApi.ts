@@ -9,6 +9,8 @@ import { mockTokens, mockUsers } from './curation'
 import { createDb, type MockDb, type MockProvider, type MockRevisionFailure } from './db'
 import { createFakeGoogle, type FakeGoogleOutcome } from './fakeGoogle'
 import { mockGameManifests } from './gameManifests'
+import { mockGroups } from './groups'
+import { mockReviewAssignments } from './reviewAssignments'
 import { mockHome } from './home'
 import { mockLibrary } from './library'
 import { mockGraphemes, mockPhonemes, mockWords } from './lexicon'
@@ -21,6 +23,7 @@ import { mockRevisions } from './revisions'
 import { mockLanguageApps } from './languageApps'
 import { mockSchemas } from './schemas'
 import { defaultSeed } from './seed'
+import { mockWorklist } from './worklist'
 
 export interface MockApiOptions extends Partial<MockRuntimeOptions> {
   /** Start from this data instead of the default seed (it is copied). */
@@ -101,7 +104,7 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     syllables: mockSyllables(rt),
     sentences: mockSentences(rt),
     uiTexts: mockUiTexts(rt),
-    library: mockLibrary(rt),
+    library: { ...mockLibrary(rt), worklist: mockWorklist(rt, requirements.lists) },
     apps: mockApps(rt),
     schemas: mockSchemas(rt),
     appContents: mockAppContents(rt),
@@ -111,6 +114,8 @@ export function createMockApi(options: MockApiOptions = {}): { api: CmsApi; cont
     activityLibrary: mockActivityLibrary(rt, requirements.lists),
     home: mockHome(rt, requirements.lists),
     gameManifests: mockGameManifests(rt, requirements.lists),
+    groups: mockGroups(rt),
+    reviewAssignments: mockReviewAssignments(rt),
     auditLog: mockAuditLog(rt),
     review: mockReview(rt),
   }

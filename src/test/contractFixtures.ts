@@ -16,7 +16,7 @@ export const sessionUserJson = {
   name: 'Ed Itor',
   picture: null,
   role: 'user',
-  permissions: { canUpload: true, canEdit: true, canManageUsers: false, canAddReviewers: false },
+  permissions: { canUpload: true, canEdit: true, canManageUsers: false, canAddReviewers: false, canUseReviewAssignments: false },
 }
 
 export const signedOutJson = { authenticated: false, provider: 'mock', user: null }
@@ -746,9 +746,105 @@ export const gameManifestSummaryJson = {
   updatedBy: gameManifestJson.updatedBy,
 }
 
-/** `GET /api/audit-log` (Git Issue 171): a change with a token, a rollback, and a failed publish. */
+/** `GET /api/groups/{id}` (Git Issue 65): a group with its own Swahili manifest. */
+export const groupJson = {
+  id: '6b1f4a52-0000-4000-8000-000000000065',
+  code: 'pilot-north',
+  name: 'Pilot schools, north',
+  description: 'Ten schools, first term',
+  status: 'open',
+  version: 2,
+  manifests: [
+    {
+      langCode: 'sw',
+      manifestId: '6b1f4a52-0000-4000-8000-000000000066',
+      name: 'Swahili pilot',
+      purpose: 'pilot',
+      state: 'qa',
+      version: 7,
+      givenAt: T,
+      givenBy: 'editor@curiouslearning.org',
+    },
+  ],
+  createdAt: T,
+  createdBy: 'editor@curiouslearning.org',
+  updatedAt: T,
+  updatedBy: 'editor@curiouslearning.org',
+}
+
+/** `POST /api/review-assignments` (Git Issue 62): a review of two Swahili letters. */
+export const createdReviewAssignmentJson = {
+  assignment: {
+    id: '6b1f4a52-0000-4000-8000-000000000062',
+    kind: 'asset',
+    language: 'sw',
+    title: 'Swahili letters 1–2',
+    checklist: 'text-audio',
+    reviewer: { id: 'u1', email: 'editor@curiouslearning.org', canReview: true },
+    dueOn: '2027-01-15',
+    state: 'open',
+    progress: { items: 2, done: 1, problems: 0 },
+    createdAt: T,
+    createdBy: 'admin@curiouslearning.org',
+  },
+  leftOut: 1,
+}
+
+/** `GET /api/review-assignments/{id}/items/{assetId}`: a letter whose recording is not answered yet. */
+export const reviewAssignmentItemJson = {
+  assetId: '6b1f4a52-0000-4000-8000-000000000063',
+  type: 'grapheme',
+  text: 'a',
+  deleted: false,
+  checks: [
+    { id: '6b1f4a52-0000-4000-8000-000000000064', subject: 'text', soundId: null, verdict: 'ok', comment: 'Clear', answeredAt: T, answeredBy: 'editor@curiouslearning.org' },
+    { id: '6b1f4a52-0000-4000-8000-000000000065', subject: 'recording', soundId: 's1', verdict: null, comment: null, answeredAt: null, answeredBy: null },
+  ],
+  gloss: null,
+  imageUrl: '/api/graphemes/6b1f4a52-0000-4000-8000-000000000063/image',
+  contentMarker: 'm1',
+  recordings: [{ soundId: 's1', label: '/a/', audioVersionId: '6b1f4a52-0000-4000-8000-000000000066', fileUrl: '/api/library/audio-versions/6b1f4a52-0000-4000-8000-000000000066/file' }],
+}
+
+/** `GET /api/review-assignments/{id}`: the review with its items. */
+export const reviewAssignmentWithItemsJson = {
+  ...createdReviewAssignmentJson.assignment,
+  items: [
+    {
+      assetId: reviewAssignmentItemJson.assetId,
+      type: reviewAssignmentItemJson.type,
+      text: reviewAssignmentItemJson.text,
+      deleted: reviewAssignmentItemJson.deleted,
+      checks: reviewAssignmentItemJson.checks,
+    },
+  ],
+}
+
+/** `GET /api/audit-log` (Git Issue 171): a person's access changed (Git Issue 178), a change with a token, a rollback, and a failed publish. */
 export const auditEntryListJson = {
   items: [
+    {
+      id: 'a4',
+      kind: 'change',
+      outcome: 'succeeded',
+      at: T,
+      actor: { userId: 'u2', email: 'admin@curiouslearning.org' },
+      revision: null,
+      rollbackOf: null,
+      languages: [],
+      manifests: [],
+      reason: null,
+      change: {
+        via: 'session',
+        operation: 'PATCH /api/users/{email}',
+        path: '/api/users/{email}',
+        records: ['u3'],
+        status: 200,
+        tokenId: null,
+        access: { before: { role: 'user', reviewLanguages: [] }, after: { role: 'asset-reviewer', reviewLanguages: ['es', 'fr'] } },
+      },
+      recordType: 'user',
+    },
     {
       id: 'a3',
       kind: 'change',
@@ -760,7 +856,7 @@ export const auditEntryListJson = {
       languages: [],
       manifests: [],
       reason: null,
-      change: { via: 'bearer', operation: 'PATCH /api/words/{id}', path: '/api/words/w1', records: ['w1'], status: 200, tokenId: 't1' },
+      change: { via: 'bearer', operation: 'PATCH /api/words/{id}', path: '/api/words/w1', records: ['w1'], status: 200, tokenId: 't1', access: null },
       recordType: 'library',
     },
     {
@@ -792,7 +888,42 @@ export const auditEntryListJson = {
       recordType: null,
     },
   ],
-  total: 3,
+  total: 4,
+  limit: 50,
+  offset: 0,
+}
+
+/** `GET /api/languages/{code}/worklist` (Git Issue 41): a letter a game needs, and a word none does. */
+export const recordingWorklistJson = {
+  languageCode: 'sw',
+  counts: { grapheme: 1, syllable: 0, word: 1, sentence: 0 },
+  games: [{ appId: 'word-garden:the-fox::sw', title: 'The Fox', status: 'blocking', message: null, short: 13, toRecord: 1, notInLibrary: 12 }],
+  toCreate: [{ type: 'word', upTo: 12, tag: 'ftm', maxTextLength: 8, neededBy: [{ appId: 'word-garden:the-fox::sw', title: 'The Fox' }] }],
+  items: [
+    {
+      id: graphemeJson.id,
+      key: 'sw.grapheme.c',
+      type: 'grapheme',
+      text: 'c',
+      gloss: null,
+      pronunciation: null,
+      neededBy: [{ appId: 'word-garden:the-fox::sw', title: 'The Fox' }],
+      pendingDraft: null,
+      sounds: [{ id: soundJson.id, phoneme: soundJson.phoneme, pendingDraft: true }],
+    },
+    {
+      id: wordJson.id,
+      key: 'sw.word.kitabu',
+      type: 'word',
+      text: 'kitabu',
+      gloss: 'book',
+      pronunciation: 'k i t a b u',
+      neededBy: [],
+      pendingDraft: true,
+      sounds: null,
+    },
+  ],
+  total: 2,
   limit: 50,
   offset: 0,
 }

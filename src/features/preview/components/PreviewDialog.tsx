@@ -177,7 +177,9 @@ function PreviewBody({ itemId, onClose }: { readonly itemId: string; readonly on
                   title={`Preview: ${load.title}`}
                   src={load.entryUrl}
                   // Defense in depth: the same sandbox the API's CSP applies to preview entries (an opaque origin, no
-                  // cookies). The `allow` list matches the POC's preview frame.
+                  // cookies). The `allow` list matches the POC's preview frame. Its `microphone` gives a game nothing today:
+                  // the site's Permissions-Policy is `microphone=(self)` (Git Issue 41), and without `allow-same-origin`
+                  // the frame is not `self`. Adding that token would give every previewed game the microphone.
                   sandbox="allow-scripts allow-pointer-lock allow-popups"
                   allow="autoplay; fullscreen; microphone"
                   allowFullScreen

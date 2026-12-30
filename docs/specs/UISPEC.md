@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.35 (Git Issue #39) · **Last updated:** 2026-12-29
-**Trace targets:** PRD v0.30 (R-01 to R-51) · DEVSPEC v0.41 · TESTSPEC v0.43
+**Status:** v0.45 (Git Issue #62) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.38 (R-01 to R-51) · DEVSPEC v0.53 · TESTSPEC v0.54
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -111,11 +111,13 @@ navigation landmark named "Sections" with the groups below, in this order. Label
 | Language library | Languages | `/languages` | Translate | all roles |
 | Language library | Library | `/library` | Sort-by-alpha | all roles |
 | Language library | UI text | `/ui-text` | Text fields | all roles |
+| Language library | Review assignments | `/review-assignments` | Assignment (a clipboard with a tick) | all roles, only where the server's review flow is on (S42) |
 | Games | Activity library | `/activity-library` | Extension (a puzzle piece) | all roles |
 | Games | Game library | `/apps` | Gamepad | all roles |
 | Games | Content versions | `/inventory` | Inventory box | all roles |
 | Games | Upload content | `/upload` | Upload file | all roles |
 | Release | Manifests | `/manifests` | List | all roles |
+| Release | Groups | `/groups` | Groups (three people) | all roles |
 | Release | Publish | `/publish` | Publish | all roles |
 | Advanced (collapsible) | MCP & developer tools | `/tokens` | Key | all roles |
 | Advanced (collapsible) | Users | `/users` | People | admin only |
@@ -142,7 +144,7 @@ navigation landmark named "Sections" with the groups below, in this order. Label
   last crumb is bold and has `aria-current="page"`. Crumbs are plain text, not links. Nested routes show their
   section's crumbs (for example `/apps/<id>/schema` shows "Games › Game library"; `/inventory/requirements/<engine>/versions`
   shows "Games › Content versions"; `/activity-library` shows "Games › Activity library"). `/` shows the single crumb "Home", as its group has no label. A path that matches no item shows the single crumb "Not found".
-- **Language picker** (S30) on the right, on every page except `/library` and `/ui-text`, whose page headers carry
+- **Language picker** (S30) on the right, on every page except `/library`, `/library/worklist` and `/ui-text`, whose page headers carry
   their own.
 - **Appearance** (spec 112), after it, on every signed-in page: a labelled select with "Match the system" (the
   default), "Light" and "Dark". A choice applies at once, to the whole app, and is kept on this device (the browser's
@@ -351,8 +353,9 @@ activity."
   "Cannot delete: this language has <n> game(s). Remove its content first." when its game counts are not zero.
 - **Confirmations:** a status move whose transition carries a confirm text asks "<Label> language "<code>"
   (<name>)?" with that text and a destructive "<Label>" button. Delete asks "Delete language "<code>" (<name>)?" with
-  "It has no content. It will disappear from the upload dropdowns, and new content can no longer target this code until
-  it is re-added." and a destructive "Delete".
+  "It will disappear from the upload dropdowns, and new content can no longer target this code until it is re-added." and
+  a destructive "Delete" (the button's tooltip is "Delete this language"). Neither says the language is empty: the page
+  knows its games only, and the API refuses one with letters, words or kept recordings (Git Issue #181).
 - **Toasts:** "Language "<code>" is now <status>", "Language "<code>": Seeded <n> words and <m> sentences from the
   English template", "Language "<code>" deleted", or the API's message as an error toast ("This language has recordings that
   are kept; it cannot be deleted; retire it instead" for one that was recorded, even after its items are deleted, Git
@@ -471,7 +474,7 @@ of <n>."
 
 Header: eyebrow is the language picker (S30), h1 "Language library", description "Everything specific to one language,
 independent of any game: letters, sounds, phonemes, syllables, words and sentences, each with its audio and where it
-is used." Editors get "Take snapshot" and "Add or upload". Contributors see "Contributors have read-only access to the
+is used." Every role gets the link "Recording worklist" (S40); editors get "Take snapshot" and "Add or upload". Contributors see "Contributors have read-only access to the
 library." The sidebar item and last crumb say "Library"; this is the one page whose h1 differs from its link (tested
 in `src/app/navLabels.spec.tsx`).
 
@@ -489,14 +492,15 @@ left, panel named "Asset detail" right).
 | Empty type | "No <plural> in <language> yet"; editors also see "Add or upload to create one." |
 | No match | "No items match these filters" with a way to clear filters |
 | Filter refused (unknown "Used by") | The API's message in the filter bar; no list |
-| Populated | Table "<Noun>" (with a "Draft waiting" badge under the item when an AI client's picture or recording waits for review, Git Issue #83, which also describes the row's button), "Audio" ("Audio linked" or "Audio missing", play button), "Used by" ("Not used yet" or "<n> app(s)"); pager "Previous", "Page <p> of <n>", next; 50 per page |
+| Populated | Table "<Noun>" (with a "Draft waiting" badge under the item when an AI client's picture or recording waits for review, Git Issue #83, which also describes the row's button), "Audio" ("Audio linked" or "Audio missing", play button), "Review" (the item's state in words: "Not reviewed", "AI checked", "Native reviewed" or "Problem found", with "Changed since its review" under it when it is out of date; Git Issue #40), "Used by" ("Not used yet" or "<n> app(s)"); pager "Previous", "Page <p> of <n>", next; 50 per page |
 | Nothing selected | Panel: "Select an item to see its details." |
-| Item selected | Panel: "<Noun> · …", key (mono), tags, sections "Audio", "Sounds" (letters), "Sounds that use it" (phonemes), "Segments" (words), "Recordings" (all but phonemes, Git Issue #39), "Waiting for review" (when an AI client sent a picture or recording, Git Issue #83), "Used by", and "Actions" for editors |
+| Item selected | Panel: "<Noun> · …", key (mono), tags, sections "Audio", "Sounds" (letters), "Sounds that use it" (phonemes), "Segments" (words), "Review status" (Git Issue #40), "Recordings" (all but phonemes, Git Issue #39), "Waiting for review" (when an AI client sent a picture or recording, Git Issue #83), "Used by", and "Actions" for editors |
 | Item gone | "This item no longer exists" |
-| Item failed | "Couldn't load the item: <message>" with "Try again" |
+| Item failed | "Couldn't load the item: <message>" with "Try again"; above the item as it was last read when reading it again failed, so what was typed stays |
 
 **Filter bar** (`AssetFilterBar.tsx`): Audio select ("Any audio", "Audio missing", "Audio linked"), "Drafts" select
-("Any drafts", "Draft waiting", "No draft waiting"; Git Issue #83), "Used by"
+("Any drafts", "Draft waiting", "No draft waiting"; Git Issue #83), "Review" select ("Any review", the four states, each out of date or not, and
+"Changed since its review", in any state; Git Issue #40), "Used by"
 select ("Used by any app", one per app, "Not used yet"), search field "Search by text" (placeholder "Search",
 debounced), and a polite summary "Showing <x> of <n> · Page <p> of <n> · snapshot <id>" (or "· no snapshot yet").
 
@@ -511,15 +515,33 @@ audio of "<text>"?", "The apps stop getting it. The recording is kept.", destruc
 "No audio yet" when none, and "Couldn't play the audio" on a playback failure.
 
 **Recordings** (Git Issue #39, R-60, `AssetRecordings.tsx`, every role): "Show recordings" ("Hide recordings", with its
-expanded state), which loads the list only then. Every recording the item was ever served, newest first (a letter's by
+expanded state), which loads the list only then, and again each time it is shown. Hiding it stops a player and keeps what was typed in a review form. Every recording the item was ever served, newest first (a letter's by
 sound, in the order the panel lists its sounds, removed sounds last): "Version 2" ("Sound /k/, version 2" for a letter, "A
 removed sound, version 2" once the sound is gone; those that read the same are numbered, "A removed sound, version 1 (1 of
 2)"), the green
 label "Served to the apps" on the one the apps get, its note, a native player named as the recording, and "Uploaded by
 <email>, <time>" ("Uploaded <time>" for contributors; "From before versions were kept" when nobody knows). "No recordings
-yet" when there is none; "Couldn't load the recordings: <message>" with "Try again". The list follows an upload, a removal
+yet" when there is none; "Couldn't load the recordings: <message>" with "Try again", above the list as it was last read when there is one. The list follows an upload, a removal
 or an accepted draft. After a removal no recording is marked. There is no control to serve an old one again: it is
-uploaded again.
+uploaded again. Each recording says its own review state in words, with "Its item changed since this review" when it did, and has its own review button ("Review status" below).
+
+**Review status** (Git Issue #40, R-61, `AssetReviews.tsx`, every role): the item's state in words, "Set <time>" once it was
+reviewed, and "Changed since its review" when what a learner sees or hears described changed after it: text, gloss, picture, sounds, segments or pronunciation, not
+tags, notes or recordings (the state stays). Information only: what the
+apps get and what Publish ships do not depend on it. One button, with its expanded state, opens the history, read only then:
+"Review" ("Close review") for editors, "Show history" ("Hide history") for contributors, named for what it is about ("Review:
+cat", "Review: Version 2"). The history is newest first: the state, or "Comment" for a comment alone, the comment, and "By
+<email>, <time>" ("By <email> with a token, <time>"; contributors read the time, and "With a token", without the name). "No
+reviews yet" when there is none; "Couldn't load the review history: <message>" with "Try again". A recording's entries are
+under that recording, the item's under the item. Of a history longer than 200 entries: "Only the newest 200 of <n> entries, this item’s and its recordings’, are read.", and "None among the newest 200" in place of "No reviews yet" when none of them is about it. Above the history, editors get a form, named for what it is about ("Review of cat", "Review of Version 2"): "State" (starts on "Comment only",
+then the four states; what was typed is kept when the button closes the form and opens it again), "Comment" (at most 500 characters; while Problem found is chosen it is required and says "Problem found needs a comment") and "Save review" ("Saving…"). Neither a state nor a comment:
+"Choose a state or write a comment"; Problem found without a comment: "Say what the problem is"; both at the comment, which
+takes the focus, and nothing is sent. A refusal or an error goes when a field changes. A failed save shows the API's message and keeps what was typed; when the item is gone (a 404) it says
+"This item no longer exists." ("This recording or its item no longer exists.") with "Reload", which reads the panel and the list again. A review is about the content on the panel: when that changed meanwhile
+(a 409), nothing is saved and it says "This item changed after you opened it. Reload it and check it again." with the same "Reload", which moves the focus to
+"Comment" and keeps what was typed. However the item is read again with other content, that message goes, and a form that holds a
+state or a comment says beside its button "The item changed since you started this review. Check it again before you save.", until it is saved or emptied. After a save: toast
+"Review saved", an empty form (what was typed while it saved stays), focus still on the button, and the section, the history and the list's row show the new state.
 
 **Waiting for review** (Git Issue #83, R-58, `AssetMediaDrafts.tsx`): one bordered item per pending media draft, newest
 first: what it is ("Picture", "Recording", or "Recording of the sound /k/"), the words "Not served to the apps until
@@ -551,6 +573,8 @@ then they are read through MCP or the REST API (decided 2026-12-28, #78).
 - AC5. Given "Audio missing" is chosen, when the list reloads, then the URL carries it and the page returns to 1.
 - AC6. Given a word whose recording was replaced, when "Show recordings" is pressed, then both recordings are listed and
   play, the newer one marked "Served to the apps" (Git Issue #39).
+- AC7. Given an editor on an item, when they pick "Problem found" without a comment and save, then nothing is sent and the
+  form asks what the problem is; with a comment, the panel, the history and the row say "Problem found" (Git Issue #40).
 
 ### S11. Add or upload dialog (`src/features/library/components/AddAssetDialog.tsx`)
 
@@ -560,8 +584,8 @@ A modal titled "Add a <noun>" (hidden description "Create a <noun> in <language>
 letter (`GraphemeForm`: "Text", "Notes", "Create grapheme"), phoneme ("Label", "Create phoneme"), syllable ("Text",
 "Create syllable"), word (`WordForm`: "Text", "Gloss", "Tags" with "Separate tags with commas.", segments builder,
 "Create word") or sentence ("Text", "Gloss", "Create sentence"); words, syllables and sentences can carry an audio
-file. A line "Language: <name> (<code>)" names the target. While a request runs the dialog cannot be closed (no close
-button, Escape and backdrop ignored). If the item was created but its audio failed: "The <noun> was created, but its
+file. A line "Language: <name> (<code>)" names the target. From the create to the end of the audio's upload the form says "Saving…" and the dialog cannot be closed (no close
+button; "Cancel" dimmed; Escape and backdrop ignored). If the item was created but its audio failed: "The <noun> was created, but its
 audio was not saved: <message>", "It is selected in the list: add the audio from its panel." and "Done". On success
 the new item is selected in the list.
 
@@ -576,6 +600,212 @@ and "IPA (optional)"; each sound takes a note with its recording, "Note about th
 the recording says "The apps stop getting it. The recording is kept.", Git Issue #39;
 removing a sound asks for confirmation with "Its recordings are kept. The phoneme stays in the language."); the letter dialog stays open after saving. Other types close once saved. A word's segment builder
 says "Type the word first, then auto-fill its segments." when empty and "No segments yet." with no segments.
+
+### S40. Recording worklist (`src/features/worklist/components/WorklistPage.tsx` and siblings)
+
+**Route:** `/library/worklist?type=&neededBy=&page=`, from the link in S10's header. **Who:** all roles; uploads for
+editors. **Serves:** R-63 (Git Issue #41), R-11, R-60.
+
+Header: eyebrow is the language picker (S30), h1 "Recording worklist", description "The letters, syllables, words and
+sentences that still need a recording, those a game needs first. A letter stays until each of its sounds is recorded."
+and the link "Back to the library". Contributors see "Contributors have read-only access to the library." The menu item
+and last crumb stay "Library".
+
+**What each game needs** (a card): a table with one row for each game switched on in the language, publishable or not:
+"Game", "Still needs" (how many more items its rules ask for that pass their checks: "Up to 15 more", as one item can count for
+two rules, or "Nothing more"),
+"Items to record" (0 when its rules are met, whatever is unrecorded) and "Items not in the library" ("Up to 12", as two
+rules may ask for the same item; 0 when none). A game whose check could not run says "The check couldn't run: <reason>"; one without a list says "No requirements
+list in use, so nothing is checked". Under the table: "These numbers can differ from the lines “To be created”. Phonemes, and items an app must already use, are counted here but have no line. When a text is too long for a game, a line may ask for a new item to replace it, which is not counted here." Without a game: "No game is switched on in Swahili."
+
+**Filters** (a `FilterBar`), kept in the address, each going back to page 1: "Kind of item" ("Any kind", then "Letters
+(4)", "Syllables", "Words", "Sentences", with how many of each the whole worklist has) and "Needed by" ("Needed or not",
+"Needed by a game", then each game switched on). Picking another language clears them: a game belongs to one language.
+At the end a polite status "Showing 50 of 214 · Page 1 of 5" (without the page when there is one), empty while a view loads; page 1 adds "· Up to 12 to be created" when a line below asks for items.
+
+**To record** (a card with the table "Items to record in Swahili"), 50 a page: "Item" (its text in its own language, a
+link to its panel in S10, with its meaning and pronunciation, and "Draft waiting" when a recording sent for it waits for
+review there; a picture does not count), "Kind", "To record" (for a letter each sound without a recording, by its label in the language's
+script and its IPA in brackets, with its own "Draft waiting"; "No sound yet: add one in
+the library" for a letter without a sound) and "Needed by" (the games' names, or "No game"). What a game needs comes
+first, then letters, syllables, words and sentences, each by text. "Previous", "Next" and "1 to 50 of 214" as in S39,
+which leave while another filter loads.
+
+**To be created:** page 1 starts with what the games ask for and the library does not have, one row for each kind, tag and
+longest text, within the filters: "Up to 7 words tagged “ftm” of at most 8 characters" with the badge "To be created" (words, not
+colour alone), its kind and the games. It is no library item: no link, no upload. Editors have "Add", named "Add a word
+tagged “ftm” of at most 8 characters"; contributors read "Not in the library yet". "Add" opens S11's dialog on this page, the
+tag filled in, with "Up to 7 words tagged “ftm” of at most 8 characters, for The Fox." above the form. A refusal (the word exists, not
+allowed) stays in the dialog with what was typed. Once created, the dialog closes, the list is read from its first page and focus
+goes to the heading "To record": the line asks for one fewer, and the item is a row to record. When its audio was not saved, the
+dialog says "It is in the list now: upload its recording there." "Cancel" gives focus back to "Add".
+Known gap: a tag with a comma in it is filled in as two tags, as S11's "Tags" separates tags with commas, so the word does not count
+for that line.
+
+Editors have "Upload" beside each missing recording, named "Upload the recording of the word kitabu" or "Upload the
+recording of the letter c, sound /k/"; contributors have none.
+
+**Upload a recording** (a dialog): the item (and the sound) in words, "Audio file" ("MP3, WAV, OGG or WebM, up to 5 MB."),
+"Or record it with the microphone" (below), "Note about the recording (optional)", "Cancel" and "Upload recording". No file, a file of another type or one over 5 MB
+is explained at the field and nothing is sent. While it uploads a polite status, there from the start, says "Uploading…",
+the file field is disabled, "Record again" does nothing, the note is read-only and the dialog cannot be closed. A failed upload keeps the dialog open with the reason above its
+buttons (the file field is not marked), the file or the recording, and the note; closing it then reads the page again, as the item may be
+gone or already recorded. A saved one closes it, says "Audio saved" and reads the list from its first page, as the rows
+move up; until then its row says "Saved" instead of "Upload". Both move focus to the heading "To record".
+
+| State | Visible |
+|---|---|
+| Loading | "Loading…" in the card; the filters and the games stay while another view of the same language loads |
+| Failed | "Couldn't load the worklist: <message>" with "Try again" |
+| A game that is not switched on, or one of another language in a link | The API's message with "Clear filters", which shows the whole list |
+| Nothing left, and nothing to be created | "Nothing in Swahili is waiting for a recording." |
+| Nothing matches the filters | "No item matches these filters." with "Clear filters" |
+| A page past the end | Goes back to the page that is now the last |
+
+**Or record it with the microphone** (a group in the dialog, `RecordField.tsx`): one button that reads "Record", "Stop",
+then "Record again", so focus stays on it. A polite status beside it says "Waiting for the microphone. Allow it if the
+browser asks.", "Recording…", then "Recorded. Listen to it, then upload it.", and is empty while a reason below shows; while it records the running time shows
+("0:07", not announced) and the file field is disabled. The recording plays with the browser's own controls, named "Your recording". A new
+recording replaces the last one only when it is stopped. The last of a chosen file and a recording is what is sent: a
+recording empties the file field, a chosen file drops the recording. "Upload recording" with neither says "Choose an audio
+file or record one." at the file field, while it records "Stop the recording first.", and while the browser waits for an answer "Answer the browser
+about the microphone first, or choose a file."; a file chosen then ends the attempt. Sending a recording empties the file field, a refused file's reason included. Near 5 MB it stops by itself:
+"Stopped at the 5 MB limit. Listen to it, then upload it." Closing the dialog ends the recording, keeps nothing and lets the microphone
+go.
+
+| Recording is not possible | Visible |
+|---|---|
+| The browser cannot record, or the page is not on HTTPS | "This browser cannot record here. Choose a file.", no button |
+| It records only a format the CMS refuses (Safari before 18.4: MP4) | "This browser records only in a format the CMS does not accept. Choose a file, or record in Chrome, Edge or Firefox.", no button |
+| The microphone is refused | "The browser is not allowed to use the microphone. Allow it for this site in the browser's settings and try again, or choose a file." |
+| No microphone | "No microphone was found. Connect one and try again, or choose a file." |
+| The microphone does not answer | "The microphone does not answer: it may be in use by another program. Close that and try again, or choose a file." |
+| Another failure | "The microphone could not be used. Try again, or choose a file." |
+| Nothing was heard from it | "Nothing was recorded. Try again, or choose a file." |
+
+- AC1. Given unrecorded items, when the page opens, then each shows what is missing and who needs it, a game's first.
+- AC2. Given an editor, when they upload a word's file from its row, then the word leaves the list and focus is on "To
+  record".
+- AC3. Given a letter with two unrecorded sounds, when one is uploaded, then the letter stays for the other.
+- AC4. Given a contributor, then the page has no "Upload".
+- AC5. Given more than 50 items, when "Next" is pressed, then the next ones show and the page is in the address.
+- AC6. Given an editor, when they record, stop and upload, then what they heard is saved like a chosen file.
+- AC7. Given a refused or missing microphone, then the dialog says why and a file can still be uploaded.
+
+### S42. Review assignments (`src/features/review-assignments/components/AssignmentsPage.tsx`, `NewAssignmentDialog.tsx`)
+
+**Route:** `/review-assignments?assigned=&state=&language=&page=`. **Who:** all roles; assigning for editors.
+**Serves:** R-65 (Git Issue #62, roadmap F17).
+
+**Only where the review flow is on** (the server's `REVIEWERS_ENABLED`, off by default; the session's
+`canUseReviewAssignments`). Elsewhere S42 and S43 do not exist for any role: the menu has no "Review assignments", and
+their addresses show the page of any unknown address ("Not found", "There is no CMS page at this address."), with the
+breadcrumb "Not found".
+
+Header: h1 "Review assignments", "Who checks which letters, syllables, words and sentences, and by when. An answer sets
+the review status in the library; the apps get the same files." and, for editors, "New assignment". Contributors see
+"Contributors have read-only access to review assignments."
+
+**Filters** (a `FilterBar`), kept in the address, each going back to page 1: "Assigned to" ("Assigned to me", where the
+page opens, or "Assigned to anyone"; editors only, as nobody else can be assigned), "State" ("Any state", "Open",
+"Overdue", "Done", "Cancelled") and "Language". At the end a polite status "Showing 2 of 2" (and "· Page 1 of 3").
+
+**List** (card "Assigned to me" or "All assignments"), 50 a page, in the API's order: overdue first, then open, each by
+due date, then done and cancelled, the newest first. A row has the title (a link to S43), the state as a chip in words
+(Open blue, Overdue red, Done green, Cancelled grey), the due date, the progress ("12 of 200 done, 3 with a problem"),
+the language and, for editors, the reviewer's email, with "Can no longer review" when they lost their role or access.
+"Previous" and "Next" when there is more than one page. The table scrolls sideways inside its own region.
+
+| State | What shows |
+|---|---|
+| Loading | "Loading…" |
+| Error | "Couldn't load the review assignments: <message>" with "Try again" (named "Try again: load the review assignments") |
+| Nothing for the reader | "Nothing is assigned to you." with "Show everyone's" |
+| Nothing matches | "No assignment matches these filters." with "Clear filters" |
+| Empty | "There are no review assignments yet." |
+
+**New assignment** (a dialog): "The items are fixed when you assign them: one added to the library later does not
+join." Fields: "Language" (the languages that can be picked), "Kind of item" (Letters, Syllables, Words, Sentences),
+"Review status" ("Any status" or one of S10's four), "What to check" ("Text and audio", "Audio only", "Text only"),
+"From number" (1) and "To number" (the number of items there are, at most 500, until it is typed in), then a polite line "There
+are 214 words to choose from, in the library's order, by text. One assignment holds at most 500." (or that there are
+none, or that they couldn't be counted, which stops nothing), "Reviewer" (active admins and editors, with "The CMS sends
+no message, so tell them."), "Due date" (from today, UTC) and "Title (optional)" ("Left empty, it is made from the
+language, the kind and the numbers.").
+
+- "Assign" waits for the count while "To number" follows it. It checks what is missing or out of order first, and says it under the field, which takes the focus. What the
+  API refuses is said the same way when it names a field of the form, else "Couldn't assign the review: <message>" above
+  the buttons. The dialog stays open with everything typed.
+- While it saves nothing closes it. Then S43 opens for the new assignment, its title taking the focus, with the toast "Review assigned", and "3
+  without a recording were left out." when "Audio only" left items out.
+
+- AC1. Given an editor, when they open the page, then their own assignments show, the overdue ones first.
+- AC2. Given a language, a kind, a range, a reviewer and a due date, when the editor assigns, then the new assignment
+  opens with those items.
+- AC3. Given a refusal, then the dialog keeps what was typed and says what is wrong at its field.
+- AC4. Given a contributor, then every assignment shows without anyone's name, and nothing can be assigned.
+
+### S43. Review assignment (`src/features/review-assignments/components/AssignmentPage.tsx`, `ItemList.tsx`, `ItemPanel.tsx`, `CheckForm.tsx`, `AssignmentActions.tsx`)
+
+**Route:** `/review-assignments/:id`, only where S42 is. **Who:** all roles read; the assigned person answers; editors change and cancel.
+**Serves:** R-65 (Git Issue #62), R-61.
+
+Header: h1 "Review assignments" with the link "All review assignments", which asks first when answers are not saved
+(§7.3). An address of no assignment says "This review
+assignment doesn't exist. Check the address, or choose one from the list."; a failed load says "Couldn't load the review
+assignment: <message>" with "Try again".
+
+**The assignment** (a panel, h2 its title, its state as a chip): the language, what to check, the due date, "Assigned to
+you" or, for editors, "Assigned to <email>"; the progress, a polite status; when it was made and, for editors, by whom.
+"<email> can no longer review. Give the rest to someone else." when the reviewer lost their role or access. Anyone who
+can't answer reads "Only the person it is assigned to can answer.", and on a cancelled one "It was cancelled, so it takes
+no more answers. The review statuses already set stay."
+
+**Items** (a navigation "Items", scrolling by itself): each item a button with its text and "To do", "Problem", "Done",
+or "Not saved" while it has answers not sent; the shown one has `aria-current`, and the list scrolls to it. The list is one
+tab stop, the shown item, however long it is: the up and down arrows, Home and End move in it, and Enter opens the item.
+The page opens on the first item with work left. No other item opens while answers are being saved. Below `md` the list stands above the item.
+
+**The item** (a panel, h3 its text, "Item 3 of 200"), read fresh each time: its meaning, its picture, and a question for
+each check: "Is the word right?" ("Are the word, its meaning and its picture right?" when they show) and, for each
+recording there was when it was assigned, "Is the recording right?" with a player (a letter's names its sound). Under each
+question the reviewer chooses "Yes", "Problem" or "I can't check this" and may write a comment (at most 500 characters).
+
+- "Save and next" needs an answer to every question ("Choose an answer") and a comment for "Problem" ("Say what the
+  problem is") and "I can't check this" ("Say why you can't check it"); the first field with a problem takes the focus.
+  It sends the answers that changed, one after the other, then opens the next item with work left, round to the start,
+  and its heading takes the focus; with none left the toast says "Saved. No item is left to check." While it saves
+  ("Saving…") the answers and comments can't be changed; the fields stay, so the focus does too.
+- "Yes" sets Native reviewed and "Problem" sets Problem found with the comment, on the item or on the recording (S10).
+  "I can't check this" sets nothing. An answer can be changed, but after "Yes" or "Problem" the check is no longer
+  skipped: that choice is disabled, and a line says why.
+- A deleted item says "This item was deleted from the library." and a removed recording "This recording was removed.";
+  either can only be answered with "I can't check this". One that was already answered "Yes" or "Problem" takes no answer any
+  more: it shows as for everyone else, a comment not saved as "Not saved: <comment>" with "Discard" (its name says of which question), and the item's other
+  questions can still be answered. After "Discard" the item is no longer "Not saved", leaving asks nothing for it, and the
+  question takes the focus.
+- A recording whose file is not on the API says "This recording can't be played here." and can be answered.
+- An item that changed after it was opened is not answered: it is loaded again, the comments stay, the answers not sent
+  are cleared, the list shows it as it is now, and "This item changed after you opened it. It was loaded again: look at it
+  and answer again." shows, with "Your comment is kept." when there was one. What is answered then is sent, also when it is
+  the answer given before. Any other refusal loads the assignment again and says "Couldn't save the answer: <message>". When
+  it was cancelled or given to someone else meanwhile, the page becomes read only, the assignment's title takes the
+  focus, and what was written shows as "Not saved: <answer>. <comment>".
+- What is written stays while another item is opened; leaving the page asks first (§7.3).
+- For everyone else the answers show in words with their comment and time, or "Not answered yet".
+
+**Change** (editors, not on a cancelled one): a dialog with "Title", "Due date" and "Reviewer"; the answers so far stay.
+It sends only what changed, keeps what was typed when refused, and closes on success with the toast "Assignment
+changed". A reviewer who can no longer review is listed as "<email> (can no longer review)" until another is chosen.
+**Cancel assignment** asks "Cancel <title>?" (§7.3, red, "Cancel the assignment" or "Keep it"); then "Assignment
+cancelled", and the assignment's title takes the focus, as the button is gone.
+
+- AC1. Given the reviewer, when they answer every question of an item, then the review status shows in the library and
+  the next item with work left opens.
+- AC2. Given "Problem" or "I can't check this" without a comment, then nothing is sent and the comment field says so.
+- AC3. Given a recording replaced while the item was open, then nothing is saved for it and the comment stays.
+- AC4. Given anyone but the reviewer, then no answer can be given.
+- AC5. Given an editor, when they cancel, then the answers so far stay and no more are taken.
 
 ### S31. UI text (`src/features/ui-text/components/UiTextPage.tsx`, `UiTextAuditPanel.tsx`)
 
@@ -1136,7 +1366,8 @@ up the page never scrolls sideways: the manifest's header actions wrap, and its 
 - "New manifest" (editors) opens the dialog "New manifest": "Purpose" (Study, Pilot, Other; a language's own manifest
   is made with the language), "Language" (draft and active languages, "<name> (<code>)"), "Name" and "Description
   (optional)", "Create manifest" and "Cancel". An empty name says "Give the manifest a name." and sends nothing. The
-  new manifest opens and the list shows it. A refusal stays in the dialog: "Couldn't create the manifest: <reason>".
+  new manifest opens and the list shows it. A refusal stays in the dialog: "Couldn't create the manifest: <reason>". While it
+  saves nothing closes the dialog, as with S37's two (Git Issue #62).
 
 **Acceptance criteria**
 
@@ -1232,7 +1463,11 @@ the games staying on screen.
   and "Couldn't save the name and description: <reason>" in it.
 - "Delete manifest" asks "Delete <manifest>?" ("Its games list goes with it. Language manifests aren't affected.",
   destructive "Delete"); toast "Manifest deleted"; the list drops it, and the page goes to `/manifests` with focus on
-  the manifests list (unless the person chose another manifest while the delete ran: then the address stays). A
+  the manifests list (unless the person chose another manifest while the delete ran: then the address stays). A manifest
+  groups list stays (Git Issue #65), with an alert in the panel until the next change: "This manifest wasn't deleted:
+  groups get it. Take it away from each one first. If a group is closed, reopen it, take the manifest away and close it
+  again." and a list named "Groups
+  that get this manifest", each a link to S41. A
   language manifest offers no delete (the API refuses it).
 - Every change sends the version shown. When someone else changed the manifest first, the error toast says "Someone
   else changed this manifest. It was loaded again, so check it and try again." and the page reads it again (and the
@@ -1301,13 +1536,30 @@ never "in production".
 **"History"** (`RevisionHistory.tsx`): a list "Revisions" with status chips "Published" (green), "Failed" (red),
 "Running" (blue) and "Live" (purple), paged; editors see "Roll back to this" on older published revisions.
 
+The live revision has it too once a later publish or rollback was attempted and did not succeed (Git Issue #182), under
+the note "Revision <n> was attempted after this one and may have left other files live. Roll back to put this
+revision's files back.", which also describes the button. While the live status names that attempt as running, the note is
+"Revision <n> is still running." and the button is disabled. An attempt that stopped without an outcome is no longer
+named after the API's 10-minute limit: its row keeps the "Running" chip, and the live revision has the button with the
+first note. When the live revision is further down the history than is loaded, the "Live
+revision" card tells editors: "Revision <n> was attempted after this one and may have left other files live. To roll
+back to revision <m>, use "Show more revisions" in the history until it shows."
+
+"Roll back to this" reads the live revision and the newest attempt again before it asks, with "Publish" and every "Roll
+back to this" disabled meanwhile and the last outcome's message gone. When either changed, no confirmation opens and the
+page shows the current data (the outcomes below); if that reload fails too and the button goes, the focus moves to the
+"Live revision" heading. Nothing opens once the editor has left the page. After an action, "Roll back to this" stays
+disabled until the history shows it.
+
 | Outcome | Visible |
 |---|---|
 | Publish confirm | "Publish to app users?" with "<n> languages and <m> apps will be live. It takes a few seconds." and "Publish" |
 | Published | "Published revision <n>: <n> languages, <m> apps." plus "Devices may take a few minutes to see the change." when relevant |
 | Publish failed | A headline and a next step from `src/features/publish/model/publishOutcome.ts` (for example "A publish by <who> is already running." / "Wait for it to finish."; "The content storage couldn't be reached." / "Try again in a minute."), with missing files and warnings listed |
-| Rollback confirm | "Roll back to revision <n>?" with "App users get revision <n> again (<counts>), as a new revision. The CMS content does not change." and "Roll back" |
+| Rollback confirm | "Roll back to revision <n>?" with "App users get revision <n> again (<counts>), as a new revision. The CMS content does not change." and "Roll back". For the live revision it starts with "Revision <m> was attempted after revision <n> and may have left other files live." |
 | Rolled back | "Rolled back to revision <n> as revision <m>: <counts>." |
+| Changed meanwhile | "The live content changed meanwhile: revision <n> is live now. Nothing was rolled back." or "Revision <n> was started meanwhile. Nothing was rolled back.", then "Check the live revision and the history, then choose again." |
+| What is live couldn't be read | "What is live now couldn't be read, so nothing was rolled back." and the error's message |
 | Rollback failed | Headline and next step from `src/features/publish/model/rollbackOutcome.ts`, with missing apps |
 | Live is a rollback | Amber note "App users have revision <n> again. The next Publish publishes the current CMS data, including whatever the rollback undid." |
 
@@ -1320,6 +1572,11 @@ never "in production".
 - AC4. Given a running publish, when the page shows, then it names who started it, Publish is disabled, and "Check
   again" reads the status again.
 - AC5. Given the page, when it renders, then no delivery banner and no CMS/PUBLIC labels are shown.
+- AC6. Given an editor and a history whose newest revision is a failed attempt after the live revision, when the page
+  shows, then the live revision has "Roll back to this" with the reason; when the live revision is the newest, it has
+  neither.
+- AC7. Given a colleague's publish lands after the page was read, when an editor presses "Roll back to this", then no
+  confirmation opens, nothing is rolled back, and the page says that the live content changed and shows it.
 
 ### S28. MCP & developer tools (`src/features/tokens/components/TokensPage.tsx`, `TokenRevealDialog.tsx`)
 
@@ -1390,11 +1647,24 @@ the change may have been saved although its answer was lost. The change says whi
 row that is out of date is refused: "The role of <email> was changed by someone else; reload and try again" (Git Issue #61). The page never says "Remove", and never shows user ids.
 
 "Change languages" (Git Issue #61) opens the dialog "Languages of <email>" with the same checkboxes, "Cancel" and "Save
-languages" ("Saving…" while it runs); a success shows "Languages updated", a failure shows its reason in the dialog, and one
-that says the user changed meanwhile also loads the list again behind it. The save says which languages the dialog opened
-with, so one that another admin took away meanwhile is not given back: "The languages of <email> were changed by someone
-else; reload and try again", and the dialog is opened again to choose from the real list. That also happens when one of
-the reviewer's languages was deleted meanwhile; a deleted language they did not have is left out of what is saved. This
+languages" ("Saving…" while it runs); a success shows "Languages updated", a failure shows its reason in the dialog. The save
+says which languages the dialog opened with, so one that another admin took away meanwhile is not given back: nothing is
+saved, the list loads again, and the dialog stays open with the languages the reviewer has now ticked and "This reviewer
+was changed meanwhile. The languages shown are the ones they have now; choose again and save." (Git Issue #181). Ticks
+made since the dialog opened are dropped. The change can be the admin's own: an earlier save that went on after "Cancel",
+or one whose answer was lost. That also happens when one of the reviewer's languages was deleted meanwhile, which is then
+no longer offered; a deleted language they did not have is left out of what is saved. When the row on the page already
+shows other languages or another role than the dialog opened with, the change is not even sent. When they are no longer an active reviewer, or the list
+cannot be loaded again, the dialog closes and a message says "Languages of <email> not saved: <reason>"; focus goes to the
+row's action button, or stays on "Change languages" when the row still has it. A save goes on
+after "Cancel", but closes no dialog opened since and leaves its ticks alone; if it fails, the same message says so,
+and when the person is no longer an active reviewer, focus left on "Change languages" goes to the row's action button.
+Known limit: while a dialog is open, a screen reader does not reach the page behind it, the messages included.
+Known limit: when the dialog closes itself, the message is the only explanation; it shows for 2.6 seconds and may not be
+announced.
+Known limit: a list of users asked for before another change to a row can arrive after it, and shows the older row until
+the next load.
+This
 page is the one place an outside reviewer is let in: nobody is one until an admin adds them, and none is to be added
 before the owner says so (decision of 28 Dec 2026). Where the server has reviewers switched off and the page still
 offers a level (it was switched off after the page loaded), its answer shows: "Reviewer accounts are not switched on in
@@ -1461,16 +1731,91 @@ is chosen, and the choice is not remembered).
 - AC3. Given an asset reviewer, then no games show; given a game reviewer, then no assets show.
 - AC4. Given more than 50 assets, when "Next" is pressed, then the next 50 show and "Next" keeps focus.
 
+### S41. Groups (`src/features/groups/components/GroupsPage.tsx`, `GroupList.tsx`, `GroupPage.tsx`, `GroupDialogs.tsx`)
+
+**Route:** `/groups` and `/groups/:id` (one page, two panels). **Who:** all roles; changes for editors. **Serves:**
+R-64 (Git Issue #65, F15, slice 1).
+
+Header: h1 "Groups", "Which content a pilot or a study gets, language by language. Everyone else gets the normal
+content.", and for editors "New group". In every state a note under it: "Groups don't reach phones yet. You can prepare
+them here, but nothing on this page changes what any phone gets." Contributors also see "Contributors have read-only
+access to groups."
+
+Two panels as on S36: the list, and the group of `/groups/:id` or "Choose a group from the list." (not shown when there
+are none). Below `lg` one shows at a time, and the group has "All groups" back. The page never scrolls sideways; the
+table of a group scrolls in its own region.
+
+**List:** "Search groups by name or code", then a navigation "Groups list": each group a link with its name, a grey chip
+"Closed" when closed, and "<code> · Normal content in every language" or "<code> · Own content in <n> language(s)". Open
+ones first, then by name (the API's order). `aria-current` marks the selected one.
+
+| State | Visible |
+|---|---|
+| Loading | "Loading…" in the panel that loads |
+| Error | "Couldn't load the groups: <message>" or "Couldn't load the group: <message>", each with "Try again" (named "Try again: load the groups" / "load the group") |
+| Empty | "There are no groups yet." |
+| No match | "No group matches "<text>".", in a status region, so it is read out |
+| Unknown id, or no id (the API's 400) | "This group doesn't exist. Check the address, or choose a group from the list."; the list stays |
+
+**Group** (a region named by its h2, the group's name, with the chip "Closed" when closed): "Code" and the code with
+"Copy code" (toast "Code copied", or "Couldn't copy the code. Select it and copy it yourself."), "Version <n> · changed
+<local time> by <who>", the description, then "What this group gets": a table in the region "Languages with their own
+content" with "Language", "Manifest" (a link to S37), "Purpose", "State" and, for editors on an open group, "Actions";
+under it "Every other language gets the normal content." With none: "This group has no manifests, so it gets the normal
+content in every language."
+
+- "New group": "Name", "Description (optional)", "Code", "Create group" and "Cancel". The first two have the hint "Don't
+  enter names, phone numbers or device ids of the people in the group."; the code has "Lower-case letters, digits and
+  hyphens, such as pilot-north. Phones will hold it, so it can never be changed or used again, even after the group is
+  closed." Checked before sending: "Give the group a name.", "A code is 3 to 32 lower-case letters, digits and single
+  hyphens, such as pilot-north." (a long code is refused, never cut). A refusal stays in the dialog: "Another group, open or closed, has the code "<code>".
+  Choose another one." or "Couldn't create the group: <reason>". The new group opens, with the toast "Group created" and focus on its heading.
+- "Give a manifest": the select "Manifest" with every study, pilot and other manifest the group does not list, "<language>
+  (<code>): <name> (<purpose>, <state>)"; when the group has one for that language, "It takes the place of "<name>",
+  which the group has for <language> now."; "Give manifest". Nothing chosen: "Choose a manifest." None left: "There is no
+  study, pilot or other manifest left to give. Make one first." with "Go to Manifests". Toast "Manifest given".
+- "Take away" (named "Take away <manifest>") asks "Take <manifest> away?" ("The group gets the normal content in
+  <language> again. The manifest itself stays.", destructive "Take away"); toast "Manifest taken away"; focus goes to
+  "Give a manifest".
+- "Edit name and description": "The code <code> stays as it is.", the two fields with the hint, "Save"; both are saved
+  without the spaces around them, as in "New group"; nothing changed sends nothing; toast "Name and description saved".
+- "Close group" asks "Close <group>?" ("Its manifests stay listed. It takes no other change until it is reopened, and its
+  code stays taken.", "Close group"); toast "Group closed". A closed group offers only "Reopen group", which asks nothing;
+  toast "Group reopened". Focus goes to the other of the two.
+- A closed group keeps the manifests it lists from being deleted, as an open one does (decided by george, 30 Dec 2026):
+  reopen the group, take the manifest away and close it again. S37's refusal says so.
+- Every change sends the version on screen. When someone else changed the group, the group and the list are read again
+  and "Someone else changed this group. It was loaded again, so check it and try again." shows. Any other refusal is
+  "Couldn't <action>: <reason>"; when the group or the manifest was not found (404), they are read again too, and after
+  any refusal "Give a manifest" reads the manifests on offer again. Either shows in the dialog when one is open, else in
+  an error toast. A dialog stays open with what was typed or chosen; a field nobody typed in follows the group, and the
+  next save uses the new version. When the group is now closed, the dialog says "Someone else closed this group, so it takes no changes. Reopen it first." and
+  sends nothing. When the group can't be loaded again, the one on screen and an open dialog stay as they are, and the
+  message is "Someone else changed this group, but it couldn't be loaded again. Try again in a moment." or, after a 404,
+  "Couldn't <action>: <reason> (the group couldn't be loaded again)". When the group loaded again no longer has the button used, focus goes to "Give a manifest", or to
+  "Reopen group" when the group is closed.
+- While one of the three dialogs saves, "Cancel" is disabled, the Close button is hidden, and Escape and the backdrop do
+  nothing.
+
+- AC1. Given anyone signed in, when they open "Groups", then every group shows, open ones first, and the note says that
+  groups don't reach phones yet.
+- AC2. Given an editor, when they make a group and give it a manifest, then the group lists the language with it.
+- AC3. Given a group with a manifest for a language, when another of that language is chosen, then the dialog says which
+  one it takes the place of before it is given.
+- AC4. Given a closed group, then its code and manifests stay and only "Reopen group" is offered.
+- AC5. Given a contributor, then everything shows and only "Copy code" is offered.
+
 ### S38. Audit log (`src/features/audit-log/components/AuditLogPage.tsx` and siblings)
 
-**Route:** `/audit-log` (under "Advanced"). **Who:** admin (others get S6). **Serves:** R-54 (Git Issue #171).
+**Route:** `/audit-log` (under "Advanced"). **Who:** admin (others get S6). **Serves:** R-54 (Git Issues #171 and
+#178).
 
 h1 "Audit log", with "Every change made in the CMS: who made it, when and to which records. Entries are never edited or
 removed." The page only reads: it has no action on an entry.
 
 **Filters** (a `FilterBar`), each keeping the others and going back to page 1: "Person" ("Anyone", then every user by
 email, a deactivated one followed by "(deactivated)"); "Kind of record" ("Any kind of record", "Languages", "Library and
-UI text", "Game library", "Engines and slugs", "Content versions", "Asset requirements", "Manifests", "Publish", "MCP
+UI text", "Game library", "Engines and slugs", "Content versions", "Asset requirements", "Manifests", "Groups", "Review assignments", "Publish", "MCP
 tokens", "Users"); "From" and "To", two days in the reader's time zone, both included, in the years 2000 to 2100. A day
 still being typed changes nothing, and left unfinished the field shows the day in use again. At the end of the row, a
 status text "Showing X of N · Page p of q", of the entries on screen: the page before while the next one loads. When the
@@ -1480,7 +1825,9 @@ people can't load, "Couldn't load the people: <message>" with "Try again" shows 
 to Development" or "Change", and under it the operation, "Revision N", "Revision N, back to revision M" or the
 languages), "Kind of record" ("Not known" when the API can't tell), "Who" (the email they had then), "When" (local time)
 and "Outcome" (a chip in words: "Succeeded", green; "Failed", red; "Refused", amber). "Previous" and "Next" stay
-focusable at the ends (`aria-disabled`). A kind of entry or record this version does not know shows by the API's name.
+focusable at the ends (`aria-disabled`). While another page or a filter's entries load, the rows still on screen open
+nothing: they are dimmed, with no hand pointer and no hover colour, and their buttons are `aria-disabled`, still
+focusable (Git Issue #181). A kind of entry or record this version does not know shows by the API's name.
 The five columns fit beside the panel from 1280px. On narrower screens they keep their width and the table scrolls
 sideways in its region, "Audit log entries", which the keyboard reaches; an email and an operation wrap between their
 words and the time stays on one line.
@@ -1490,8 +1837,21 @@ until one is opened; then what was done as its heading and the facts "Who", "Whe
 "Reason" (the message and its code), "Revision", "Put back revision", "Languages" (their codes) and "Manifests" (each
 "<language> · version N · <manifest id>"); for a change "How" ("Signed in to the CMS", "With a token, through the API",
 "With a token, by an AI client (MCP)"), "Token" (its id), "Operation", "Address", "Records" and "Status". A fact the
-entry does not have is left out. A change ends with "The log says which records a change touched. It does not keep the
-values from before or after it." "Close" beside the heading, or Escape in the list or the panel, closes the entry and
+entry does not have is left out. A change ends with "The log says which records this change touched. It does not keep the
+values from before or after it."
+
+A change that gave a person access, changed it or took it (Git Issue #178) has three more facts, before "How". "Access"
+says what it was: "Added, or added back" (the log does not say which), "Removed", "Role changed", "Languages changed" or
+"Role and languages changed"; the same languages in another order are not a change. "Access before" and "Access after" say
+what the person had and has: "No access", the role by the name the Users page gives it (S29), or the role and a reviewer's
+languages, "Asset reviewer: English (en), Swahili (sw)", in the order of their codes; "Asset reviewer, no languages" when
+there is none. A language that is gone from the CMS shows by its code, as all do until their names have loaded or when
+they can't be; a role this version does not know shows by the API's name. Such an entry ends with "The log keeps the role
+and languages shown here, and no other values from before or after this change." The person is named by their user id under
+"Records". An entry about a user without these facts altered neither, or is from before the log kept them. A language's
+delete has none either: its "Records" name the reviewers it was taken from.
+
+"Close" beside the heading, or Escape in the list or the panel, closes the entry and
 puts focus back on its row's button.
 
 An entry opened with the keyboard moves focus to the panel's heading. On narrow screens an entry a person opens, by
@@ -1519,10 +1879,15 @@ page of the log." with "Clear selection".
 - AC4. Given an entry, when it is opened, then the panel shows everything the log holds about it; opened with the
   keyboard, focus moves to the panel's heading; closed, focus goes back to its row.
 - AC5. Given a user or a contributor, then the menu has no "Audit log", and the address shows S6 and reads nothing.
+- AC6. Given a page or a filter's entries still loading, when a row on screen is picked, then nothing opens and the
+  address stays as it is (Git Issue #181).
+- AC7. Given a change to a person's role or review languages, or their being added or removed, when its entry is opened,
+  then the panel says in words what changed and the access before and after, and that no other value is kept (Git Issue
+  #178).
 
 ### S30. Current-language picker (`src/features/current-language/components/LanguageSelector.tsx`)
 
-**Where:** the top bar on every page except `/library`, and the library's page header. **Serves:** R-13, R-07.
+**Where:** the top bar on every page except `/library`, and the headers of the library and the recording worklist (S40). **Serves:** R-13, R-07.
 
 | State | Visible |
 |---|---|
@@ -1549,6 +1914,7 @@ back to the browser tab, so changes made elsewhere appear or drop then; moving b
 |---|---|---|
 | S9 Language page | `/languages/:code` | Language name link on S7 |
 | S8 Language form | `/languages/new`, `/languages/:code/edit` | "Add language", "Edit", "Edit language" |
+| S40 Recording worklist | `/library/worklist` (`?type=&neededBy=&page=`) | "Recording worklist" on S10 (the menu item "Library" stays current) |
 | S14 to S19 | `/apps/...` | From S13 (the menu item "Game library" stays current) |
 | S34 Activity library (detail) | `/activity-library?engine=&book=&language=` | A node of the S34 tree (the menu item "Activity library" stays current) |
 | S23 Requirement versions | `/inventory/requirements/:engine/versions` | "Requirement versions" on an S34 engine or book, S24, upload result link |
@@ -1587,10 +1953,10 @@ banner (R-37) are deleted. `/manifests` is now S36, the manifests of R-52 and R-
 ### 7.2 Read-only for contributors
 
 Contributors can open every page except the guarded ones and see the same data. Pages say so in muted text:
-"Contributors have read-only access to languages." (S7), "…to the library." (S10), "…to contents." (S14, S19),
-"…to manifests." (S36, once for the page and the S37 panel beside it). On
+"Contributors have read-only access to languages." (S7), "…to the library." (S10, S40), "…to contents." (S14, S19),
+"…to manifests." (S36, once for the page and the S37 panel beside it), "…to review assignments." (S42). On
 S20 contributors see read-only engine settings and no version actions; on S27 no Publish or rollback; on S28 only
-upload-only tokens. They can reserve slugs and upload on S26.
+upload-only tokens. On S26 they reserve slugs and have no upload cards.
 
 ### 7.3 Confirmations
 
@@ -1603,6 +1969,8 @@ upload-only tokens. They can reserve slugs and upload on S26.
   manifest are red. Switching a game on or off, retitling and moving it ask nothing: each is undone the same way.
 - Moving or removing an app's engine link (S14) asks through the same dialog, not red: nothing is deleted, but the
   old engine is left without a gameplay data schema.
+- Cancelling a review assignment (S43) is red, as it can't be opened again; its answers not sent ask "Discard your
+  changes?" before the page is left, as an edited schema's do.
 - If the dialog's code cannot be downloaded, nothing changes and a persistent notice says "Part of the CMS couldn't be
   downloaded, so nothing was changed. A newer version may have been released, or your connection dropped. Reload the
   page to continue." with "Reload page" and "Dismiss".
@@ -1636,7 +2004,7 @@ upload-only tokens. They can reserve slugs and upload on S26.
 
 ### 7.5 Focus and accessibility (R-46)
 
-- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx`, `a11y.library.spec.tsx`, `a11y.forms.spec.tsx` and the three per-role files `src/app/a11y.<role>.spec.tsx` check: 25 URLs for each role (S23, S25, S36 and an S34 language with no versions among them), S37 opened from S36
+- Zero axe violations is the bar for the URLs and dialogs `src/app/a11y.spec.tsx`, `a11y.library.spec.tsx`, `a11y.forms.spec.tsx` and the three per-role files `src/app/a11y.<role>.spec.tsx` check: 31 URLs for each role (S23, S25, S36, S40, S41 with an open and a closed group, S42, S43, and an S34 language with no versions among them), S37 opened from S36
   for each role (the dialogs "New manifest", "Name and description" and "Title of <game>" and the delete confirmation
   are checked in the manifests feature's own specs), the
   editor forms, Users and Audit log for one role, dialogs, the drawer and "Advanced" open. S24 is checked as an editor
@@ -1653,7 +2021,7 @@ upload-only tokens. They can reserve slugs and upload on S26.
   table that scrolls sideways (Git Issue #150).
 - After a change removes the focused control, focus moves to the nearest sensible element (S7 filter, "Add language"
   when no language is left, or Edit link, S9
-  the moved or new control, S10 the table heading after a delete, S20 the nearest list or summary, S29 the row's
+  the moved or new control, S10 the table heading after a delete, S40 the heading "To record" after an upload, S20 the nearest list or summary, S29 the row's
   action button after a deactivation or a reactivation, as the row stays, once and only if focus has not moved elsewhere). Picking a node in S34 moves focus to its detail heading.
 - Status is never by colour alone: chips carry text; the current menu item also has a bar and bold text.
 - Live regions: toasts and most results are polite; errors and session notices are alerts.
@@ -1663,7 +2031,7 @@ upload-only tokens. They can reserve slugs and upload on S26.
 ### 7.6 Current language
 
 The picker (S30) sets the language the library works in. Changing it takes the library back to page 1 with nothing
-selected and stops any playing audio. Other pages carry their own language selects (content language on S19, filter on
+selected and stops any playing audio, and clears the recording worklist's filters (S40). Other pages carry their own language selects (content language on S19, filter on
 S14, "Language to check" on S25 and on S34, the dry-run select on S24, the language-pack select on S26); these
 do not change the current language.
 
@@ -1680,6 +2048,9 @@ named in each section. Strings that several places share, or that map codes to s
 | `src/features/languages/model/problemText.ts` | S9 app problems |
 | `src/features/languages/model/languageRules.ts` | S7 and S8 validation, seed and delete-block text |
 | `src/features/library/model/assetTypes.ts` | S10 tab labels and nouns |
+| `src/features/worklist/model/worklistParams.ts` | S40 kinds of item; the rest inline in its components |
+| `src/shared/lib/reviewLabels.ts` | S10 and S42 review statuses |
+| `src/features/review-assignments/model/assignmentWords.ts`, `answers.ts` | S42 and S43 states, checklists, kinds, progress, questions, answers and what one lacks; the rest inline in its components |
 | `src/features/ui-text/model/uiText.ts` | S31 state labels ("Missing", "Draft", "Out of date", "Approved") |
 | `src/features/activity-library/model/activityLibrary.ts` | S34 kinds, version counts, list wording, app problems, check statuses and failed checks |
 | `src/features/apps/model/contentFlags.ts` | S14 content flags and launch reasons |
@@ -1687,8 +2058,10 @@ named in each section. Strings that several places share, or that map codes to s
 | `src/features/apps/model/languageVersion.ts` | S19 "Another language’s version": the result line, the missing groups and item lines |
 | `src/features/upload/model/uploadRules.ts` | S26 requirements notices |
 | `src/features/publish/model/previewWords.ts` | S27 preview wording |
-| `src/features/manifests/model/manifestWords.ts` | S36 and S37 purposes, parts, game problems, shipping and check chips, the cross-check notice; `manifestList.ts` S36's groups; `deliveredAssets.ts` S37's asset card |
+| `src/features/manifests/model/manifestWords.ts` | S36 and S37 parts, game problems, shipping and check chips, the cross-check notice; `manifestList.ts` S36's groups; `deliveredAssets.ts` S37's asset card |
 | `src/features/inventory/components/useDeleteVersion.ts` | S20's delete confirmations and the pinned-version message |
+| `src/shared/lib/manifestLabels.ts` | S36, S37 and S41 purposes, states and "the CMS" |
+| `src/features/groups/components/*.tsx`, `model/groupWords.ts`, `model/groupCode.ts` | S41 |
 | `src/features/audit-log/model/entryText.ts` | S38 actions, kinds of record, outcomes and how a change was made |
 | `src/features/review/components/*.tsx` | S39, inline |
 | `src/features/home/model/homeWords.ts` | S35 counts, attention items, app problems, Publish card lines, readiness cells and status words |
@@ -1713,6 +2086,9 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 | S8 Language form | Yes | Yes | S6 | No |
 | S9 Language page | Yes | Yes | View | No |
 | S10 Library (+ S11, S12) | Yes | Yes | View (no dialogs) | No |
+| S40 Recording worklist | Yes | Yes | View (no upload) | No |
+| S42 Review assignments (where the review flow is on) | Yes | Yes | View (no names) | No |
+| S43 Review assignment (where the review flow is on) | Yes (answers when assigned) | Yes (answers when assigned) | View (no names) | No |
 | S31 UI text (+ S32, S33) | Yes | Yes | View (no dialogs; download Yes) | No |
 | S34 Activity library | View | View | View | No |
 | S13 Game library | Yes | View (no "New app") | View | No |
@@ -1731,6 +2107,7 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 | S26 Upload content | Yes | Yes | Yes (engine settings locked once set) | No |
 | S36 Manifests | Yes | Yes | View | No |
 | S37 Manifest | Yes | Yes | View | No |
+| S41 Groups | Yes | Yes | View | No |
 | S27 Publish | Yes | Yes | View | No |
 | S28 MCP & developer tools | Yes (+ All tokens) | Yes | Yes (upload-only) | No |
 | S29 Users | Yes | S6 | S6 | No |
@@ -1745,6 +2122,9 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 | Change language status, seed, delete | S7 | Yes | Yes | No |
 | Show, hide, reorder, retitle, reset, remove, re-add an app | S9 | Yes | Yes | No |
 | Add, edit, delete a library item; audio; image; sounds | S10 to S12 | Yes | Yes | No |
+| Upload a missing recording from the worklist | S40 | Yes | Yes | No |
+| Assign a review; change or cancel an assignment | S42, S43 | Yes | Yes | No |
+| Answer a review | S43 | The person it is assigned to | The person it is assigned to | No |
 | Take snapshot | S10 | Yes | Yes | No |
 | Import the English UI text file, add an English string | S31, S32 | Yes | Yes | No |
 | Translate, edit or delete UI text; its recordings | S31, S33 | Yes | Yes | No |
@@ -1766,6 +2146,7 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 | Switch a game on or off, retitle or reorder it in a manifest | S37 | Yes | Yes | No |
 | Create a study, pilot or other manifest | S36 | Yes | Yes | No |
 | Rename or describe a manifest; delete a study, pilot or other one | S37 | Yes | Yes | No |
+| Create, rename, describe, close or reopen a group; give it a manifest or take it away | S41 | Yes | Yes | No |
 | Publish, roll back | S27 | Yes | Yes | No |
 | Refresh preview, check again | S27 | Yes | Yes | Yes |
 | Create upload-only token | S28 | Yes | Yes | Yes |
@@ -1838,3 +2219,19 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the browser check (Git Issue #61): S29's Role column has a least width, so the chosen role and a reviewer's languages can be read on narrow screens.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the third review (Git Issue #61): S29's "Change languages" does not give back a language another admin took away meanwhile, and shows the real list.
 - 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): S10 adds the "Recordings" section and the note beside "Upload audio" and "Replace audio", shows a draft's note, and its delete confirmations say recordings are kept; S12's sounds take a note and its sound and recording removals say the same; the Languages page shows why a language with recordings is not deleted.
+- 2026-12-29 — George Dzavashvili — Four fixes from the 29 Dec release review (Git Issue #181): S38's rows open nothing while another page or a filter's entries load (AC6), S29's languages dialog goes on from the reviewer as they are now after a conflict and a cancelled save touches no other dialog and says when it failed, and S7's delete question and tooltip no longer say the language has no content.
+- 2026-12-30 — George Dzavashvili — Audit log, a person's access (Git Issue #178): S38's panel says what a change to a person's access was, with the role and languages before and after, and its closing sentence now speaks of the entry's own change, with another wording where these values are kept (AC7).
+- 2026-12-30 — George Dzavashvili — Review status of library items and recordings, the web part (Git Issue #40, `specs/040-asset-review-status`): S10 adds the "Review" column and filter, the "Review status" section with its history and the editors' form, each recording's own state, and AC7; a review is about the content on the panel, so an item that changed or went meanwhile is said in a sentence with "Reload".
+- 2026-12-30 — George Dzavashvili — Rolling back to the live revision after a later attempt (Git Issue #182): S27 offers "Roll back to this" on the live revision with the reason, the confirmation says it too, and the page reads what is live again before it asks; AC6 and AC7 are new.
+- 2026-12-30 — George Dzavashvili — Recording worklist, the web half of Git Issue #41 (`specs/041-recording-worklist`): new screen S40 with its games, filters, list, upload dialog, states and what is not built, its link in S10's header, its route outside the menu, the picker in its header, focus after an upload, its wording and its rows in the visibility matrix.
+- 2026-12-30 — George Dzavashvili — S40 after the reviews (Git Issue #41): "Still needs" for each game, the announced count, a waiting recording per sound, a sound's label with its IPA, the upload's status and what follows a saved or a failed one, a game of another language in a link; 7.2 says contributors have no upload cards on S26.
+- 2026-12-30 — George Dzavashvili — S40 after the second review (Git Issue #41): "Up to 15 more", the upload's status is there from the start, and the note is read-only while a recording uploads.
+- 2026-12-30 — George Dzavashvili — Groups (Git Issue #65, slice 1): new screen S41 with its note that groups do not reach phones yet, Groups in the Release group of the menu, the groups S37 names when it refuses a delete, the kind of record "Groups" on S38, and the visibility tables.
+- 2026-12-30 — George Dzavashvili — The table of where the words are has `shared/lib/manifestLabels.ts` for S36, S37 and S41 (Git Issue #65).
+- 2026-12-30 — George Dzavashvili — S41 after the review: what was typed stays when someone else changed the group, also when it can't be loaded again, nothing closes a dialog that saves, where focus goes, and how a manifest leaves a closed group before it is deleted, which S37 says too (Git Issue #65).
+- 2026-12-30 — George Dzavashvili — S40's upload dialog records with the microphone (Git Issue #41, slice 2, `specs/175-worklist-recording`): "Record", "Stop" and "Record again", the recording to listen to, the 5 MB stop, why recording is not possible, and AC6 and AC7.
+- 2026-12-30 — George Dzavashvili — S40's recording after the review (Git Issue #41, slice 2): one message at a time, a file can be chosen while the browser waits for an answer about the microphone, and a recording is sent beside an empty file field.
+- 2026-12-30 — George Dzavashvili — S40: the lines "To be created" with "Add" for editors, their words, the count, the empty state, why a game's "Items not in the library" can differ from the lines, and the known gap of a tag with a comma in it (Git Issue #41, slice 3, `specs/191-worklist-placeholders`).
+- 2026-12-30 — George Dzavashvili — Review assignments (Git Issue #62, slice 1): new screens S42, the list with "New assignment", and S43, one assignment with its checklist, its change and its cancelling; the menu item in "Language library", the audit log's kind of record, the confirmation, the wording table and the visibility matrix follow.
+- 2026-12-30 — George Dzavashvili — S42 and S43 after the review (Git Issue #62): the way back asks before it discards answers, nothing changes and no other item opens while answers are saved, a check that takes no answer any more doesn't stop the others and what is not saved of it can be discarded, an answer given again after a change is always sent, the item list is one tab stop that follows the item shown, where the focus goes, and what "Not saved" shows; nothing closes a manifest's dialog while it saves (S36, S37).
+- 2026-12-30 — George Dzavashvili — S42, S43 and their menu item exist only where the server's review flow is on; elsewhere their addresses are not found (Git Issue #62, `specs/196-review-assignments-gate`).

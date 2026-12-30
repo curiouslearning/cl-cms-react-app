@@ -1,4 +1,4 @@
-import { isReviewer, ROLES, type Role } from '@/shared/api'
+import { isReviewer, ROLES, type Role, type SessionUser } from '@/shared/api'
 
 /** Unknown or missing roles are treated as the least-privileged role (FR-003). */
 export function normalizeRole(role: string | null | undefined): Role {
@@ -54,7 +54,12 @@ export interface NavItem {
   readonly group: NavGroupId
   /** Minimum requirement to see the item; absent means every staff role. */
   readonly requires?: Requirement
+  /** The server's permission without which the section does not exist for the person (Git Issue 62). */
+  readonly permission?: 'canUseReviewAssignments'
 }
+
+/** The permissions that decide which sections there are, as the session gives them. */
+export type SectionPermissions = Pick<SessionUser, 'canUseReviewAssignments'>
 
 export interface NavGroupDef {
   readonly id: NavGroupId
@@ -88,6 +93,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Library', path: '/library', group: 'language-library' },
   // Git Issue #43: the parent app's UI text.
   { label: 'UI text', path: '/ui-text', group: 'language-library' },
+  // Git Issue 62 (R-65): who checks which letters, words and sentences, and by when. Only where the review flow is on.
+  { label: 'Review assignments', path: '/review-assignments', group: 'language-library', permission: 'canUseReviewAssignments' },
   // Git Issue #46 (F6): every game in three tiers, read only.
   { label: 'Activity library', path: '/activity-library', group: 'games' },
   { label: 'Game library', path: '/apps', group: 'games' },
@@ -95,6 +102,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Upload content', path: '/upload', group: 'games' },
   // Git Issue 123 (R-52, R-53): the manifests of the API's Git Issue 121 (the old curated pages went with spec 044).
   { label: 'Manifests', path: '/manifests', group: 'release' },
+  // Git Issue 65 (R-64): which pilot or study gets which manifest.
+  { label: 'Groups', path: '/groups', group: 'release' },
   { label: 'Publish', path: '/publish', group: 'release' },
   { label: 'MCP & developer tools', path: '/tokens', group: 'advanced' },
   { label: 'Users', path: '/users', group: 'advanced', requires: 'admin' },
@@ -102,15 +111,20 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Audit log', path: '/audit-log', group: 'advanced', requires: 'admin' },
 ]
 
-/** The sidebar's items for `role`: none for a reviewer, who has one page and no sidebar (Git Issue 61). */
-export function navItemsFor(role: Role): NavItem[] {
-  if (isReviewer(role)) return []
-  return NAV_ITEMS.filter((item) => !item.requires || meets(role, item.requires))
+/** Whether the section exists for someone with these permissions, whatever their role. */
+export function hasSection(item: NavItem, permissions: SectionPermissions): boolean {
+  return item.permission === undefined || permissions[item.permission] === true
 }
 
-/** The links `role` may see, grouped for the sidebar; groups without a link are dropped. */
-export function navGroupsFor(role: Role): NavGroup[] {
-  const items = navItemsFor(role)
+/** The sidebar's items for a person: none for a reviewer, who has one page and no sidebar (Git Issue 61). */
+export function navItemsFor(user: Pick<SessionUser, 'role'> & SectionPermissions): NavItem[] {
+  if (isReviewer(user.role)) return []
+  return NAV_ITEMS.filter((item) => hasSection(item, user) && (!item.requires || meets(user.role, item.requires)))
+}
+
+/** The links a person may see, grouped for the sidebar; groups without a link are dropped. */
+export function navGroupsFor(user: Pick<SessionUser, 'role'> & SectionPermissions): NavGroup[] {
+  const items = navItemsFor(user)
   return NAV_GROUPS.map((group) => ({ ...group, items: items.filter((item) => item.group === group.id) })).filter(
     (group) => group.items.length > 0,
   )

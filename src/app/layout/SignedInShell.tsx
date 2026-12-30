@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 import { useCurrentUser } from '@/features/auth'
 import { CurrentLanguageProvider } from '@/features/current-language'
-import { isReviewer, type Role } from '@/shared/api'
+import { isReviewer, type SessionUser } from '@/shared/api'
 import { ConfirmProvider } from '@/shared/ui/confirm'
 import { ToastProvider } from '@/shared/ui/toaster'
 import { UnsavedChangesProvider } from '@/shared/ui/unsaved-changes'
@@ -18,8 +18,8 @@ import { ReviewerLayout } from './ReviewerLayout'
  * renders, it prefetches the confirmation dialog and the person's sections while the browser is idle.
  */
 export default function SignedInShell() {
-  const { role } = useCurrentUser()
-  if (!isReviewer(role)) return <StaffShell role={role} />
+  const user = useCurrentUser()
+  if (!isReviewer(user.role)) return <StaffShell user={user} />
   // Git Issue 61: a reviewer's page only reads, so it needs no confirmation, no unsaved-changes guard and no chosen
   // language (the API refuses them the languages list), and there is no other section to prefetch.
   return (
@@ -29,13 +29,13 @@ export default function SignedInShell() {
   )
 }
 
-function StaffShell({ role }: { readonly role: Role }) {
+function StaffShell({ user }: { readonly user: SessionUser }) {
   // Once the shell is up, fetch the likely-next code while the browser is idle (T041). `prefetch` is loaded with
   // `import()`, as the sign-in page's Google hint loads it (spec 010): a static import here would make this chunk
   // import a lazily loaded one.
   useEffect(() => {
-    void import('../prefetch').then((m) => m.prefetch(m.likelyNext(role))).catch(() => undefined)
-  }, [role])
+    void import('../prefetch').then((m) => m.prefetch(m.likelyNext(user))).catch(() => undefined)
+  }, [user])
   return (
     <ToastProvider>
       <ConfirmProvider onReload={reloadPage}>

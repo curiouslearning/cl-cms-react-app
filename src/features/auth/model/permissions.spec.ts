@@ -1,6 +1,9 @@
-import { REVIEWER_ROLES, ROLES } from '@/shared/api'
+import { REVIEWER_ROLES, ROLES, type Role } from '@/shared/api'
 
 import { canEdit, isAdmin, meets, NAV_GROUPS, navGroupsFor, navItemsFor, normalizeRole, roleLabel } from './permissions'
+
+/** A person with `role` on a server whose review flow is on (Git Issue 62). */
+const person = (role: Role) => ({ role, canUseReviewAssignments: true as const })
 
 describe('permissions', () => {
   it('names each role in words, not its stored value (spec 077, US4)', () => {
@@ -23,7 +26,7 @@ describe('permissions', () => {
     expect(normalizeRole(role)).toBe(role)
     expect(meets(role, 'editor')).toBe(false)
     expect(meets(role, 'admin')).toBe(false)
-    expect(navItemsFor(role)).toEqual([])
+    expect(navItemsFor(person(role))).toEqual([])
   })
 
   it('reserves admin rights for admins', () => {
@@ -34,17 +37,19 @@ describe('permissions', () => {
   })
 
   it('shows Users and Audit log only to admins, under the labels a content editor knows (spec 015, R9)', () => {
-    const labels = (role: Parameters<typeof navItemsFor>[0]) => navItemsFor(role).map((i) => i.label)
+    const labels = (role: Role) => navItemsFor(person(role)).map((i) => i.label)
     expect(labels('admin')).toEqual([
       'Home',
       'Languages',
       'Library',
       'UI text',
+      'Review assignments',
       'Activity library',
       'Game library',
       'Content versions',
       'Upload content',
       'Manifests',
+      'Groups',
       'Publish',
       'MCP & developer tools',
       'Users',
@@ -52,19 +57,25 @@ describe('permissions', () => {
     ])
     expect(labels('user')).not.toContain('Users')
     expect(labels('user')).not.toContain('Audit log')
-    expect(labels('contributor')).toHaveLength(11)
+    expect(labels('contributor')).toHaveLength(13)
+  })
+
+  it.each(['admin', 'user', 'contributor'] as const)('leaves Review assignments, and only that, out for a %s without the permission (Git Issue 62)', (role) => {
+    const paths = navItemsFor(person(role)).map((i) => i.path)
+    expect(paths).toContain('/review-assignments')
+    expect(navItemsFor({ role }).map((i) => i.path)).toEqual(paths.filter((path) => path !== '/review-assignments'))
   })
 })
 
 describe('the Release group (spec 023, US1, FR-001; Git Issue 123)', () => {
-  it.each(['admin', 'user', 'contributor'] as const)('holds Manifests then Publish for %s', (role) => {
-    expect(navGroupsFor(role).find((g) => g.id === 'release')?.items.map((i) => i.label)).toEqual(['Manifests', 'Publish'])
+  it.each(['admin', 'user', 'contributor'] as const)('holds Manifests, Groups, then Publish for %s', (role) => {
+    expect(navGroupsFor(person(role)).find((g) => g.id === 'release')?.items.map((i) => i.label)).toEqual(['Manifests', 'Groups', 'Publish'])
   })
 })
 
 describe('navigation groups (spec 015, US2 scenario 1, 2, 5)', () => {
-  const view = (role: Parameters<typeof navGroupsFor>[0]) =>
-    navGroupsFor(role).map((g) => [g.label, g.items.map((i) => i.label)] as const)
+  const view = (role: Role) =>
+    navGroupsFor(person(role)).map((g) => [g.label, g.items.map((i) => i.label)] as const)
 
   it('declares the groups in a fixed order', () => {
     expect(NAV_GROUPS.map((g) => g.id)).toEqual(['home', 'language-library', 'games', 'release', 'advanced'])
@@ -77,9 +88,9 @@ describe('navigation groups (spec 015, US2 scenario 1, 2, 5)', () => {
   it('groups an admin\'s links', () => {
     expect(view('admin')).toEqual([
       ['Home', ['Home']],
-      ['Language library', ['Languages', 'Library', 'UI text']],
+      ['Language library', ['Languages', 'Library', 'UI text', 'Review assignments']],
       ['Games', ['Activity library', 'Game library', 'Content versions', 'Upload content']],
-      ['Release', ['Manifests', 'Publish']],
+      ['Release', ['Manifests', 'Groups', 'Publish']],
       ['Advanced', ['MCP & developer tools', 'Users', 'Audit log']],
     ])
   })
@@ -90,9 +101,9 @@ describe('navigation groups (spec 015, US2 scenario 1, 2, 5)', () => {
   })
 
   it.each(ROLES)('lists every link navItemsFor gives %s, once, and no group without links', (role) => {
-    const grouped = navGroupsFor(role).flatMap((g) => g.items.map((i) => i.path))
-    expect([...grouped].sort()).toEqual(navItemsFor(role).map((i) => i.path).sort())
-    expect(navGroupsFor(role).every((g) => g.items.length > 0)).toBe(true)
+    const grouped = navGroupsFor(person(role)).flatMap((g) => g.items.map((i) => i.path))
+    expect([...grouped].sort()).toEqual(navItemsFor(person(role)).map((i) => i.path).sort())
+    expect(navGroupsFor(person(role)).every((g) => g.items.length > 0)).toBe(true)
   })
 
   it('has no Review group, as no Review route exists', () => {

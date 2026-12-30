@@ -1,6 +1,6 @@
 import { decode } from '../http/decode'
 import { definition as definitionDecoder } from '../http/schemaDto'
-import type { Definition, ItemKind, JsonObject, Problem } from '../types'
+import type { Definition, ItemKind, JsonObject, Problem, ReviewState } from '../types'
 import { tokenExpiry, type Channel } from './db'
 import type {
   AppContentRecord,
@@ -12,6 +12,8 @@ import type {
   MediaDraftRecord,
   MockDb,
   PhonemeRecord,
+  ReviewAssignmentRecord,
+  ReviewRecord,
   SchemaVersionRecord,
   SoundRecord,
   SentenceRecord,
@@ -125,7 +127,8 @@ const PHONEMES: Readonly<Record<string, { readonly label: string; readonly ipa: 
 const phonemeOf = (letter: string) => PHONEMES[letter] ?? { label: `/${letter}/`, ipa: letter }
 
 /** A seed UUID: a kind digit and a number (`10000000-0000-4000-8000-000000000003`), stable for tests and manual QA. */
-export const seedUuid = (kind: number, n: number) => `${String(kind)}0000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+/** `kind` is one hexadecimal digit, so the id stays a UUID. */
+export const seedUuid = (kind: number | 'b' | 'c', n: number) => `${String(kind)}0000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 
 const letterNumber = (letter: string) => LETTERS.indexOf(letter) + 1
 
@@ -146,6 +149,8 @@ export const seedIds = {
   word: (text: string) => seedUuid(6, WORDS.indexOf(text) + 1),
   /** Git Issue 83: the seeded media draft, a recording of "map" an AI client sent. */
   mediaDraft: seedUuid(9, 1),
+  /** Git Issue 62: the seeded review that is late, an editor's. */
+  reviewAssignment: seedUuid('b', 1),
 } as const
 
 /** A short silent WAV (8 kHz, 8-bit, mono, 0.05 s) as a `data:` URL: the seeded draft's recording. */
@@ -190,6 +195,70 @@ function mediaDrafts(): MediaDraftRecord[] {
       reviewedBy: null,
       reviewedAt: null,
       note: 'First try, read slowly',
+    },
+  ]
+}
+
+/**
+ * Git Issue 40: the letters a, b, c and d in the states a person can meet: reviewed, checked by an AI client, a problem,
+ * and reviewed before its text last changed. Every other item is not reviewed.
+ */
+function reviews(): ReviewRecord[] {
+  const entry = (n: number, letter: string, state: ReviewState, rest: Partial<ReviewRecord> = {}): ReviewRecord => ({
+    id: seedUuid(10, n),
+    assetId: seedIds.grapheme(letter),
+    audioVersionId: null,
+    state,
+    comment: null,
+    via: 'session',
+    createdAt: at(20 + n),
+    createdBy: MOCK_EMAILS.user,
+    content: null,
+    ...rest,
+  })
+  return [
+    entry(1, 'a', 'aiChecked', { via: 'bearer' }),
+    entry(2, 'a', 'nativeReviewed', { comment: 'Checked with a teacher' }),
+    entry(3, 'b', 'aiChecked', { via: 'bearer' }),
+    entry(4, 'c', 'problemFound', { comment: 'The picture shows a K' }),
+    entry(5, 'd', 'nativeReviewed', { content: '' }),
+  ]
+}
+
+/** Git Issue 62: an editor's late review of three letters, one of them checked, and an admin's finished one of a word. */
+function reviewAssignments(): ReviewAssignmentRecord[] {
+  const letter = (n: number, text: string, answer: Partial<ReviewAssignmentRecord['checks'][number]> = {}): ReviewAssignmentRecord['checks'][number] => ({
+    id: seedUuid('c', n),
+    assetId: seedIds.grapheme(text),
+    type: 'grapheme',
+    text,
+    subject: 'text',
+    soundId: null,
+    verdict: null,
+    comment: null,
+    answeredAt: null,
+    answeredBy: null,
+    ...answer,
+  })
+  const made = { language: 'en', checklist: 'text', cancelled: false, createdBy: MOCK_EMAILS.admin } as const
+  return [
+    {
+      ...made,
+      id: seedIds.reviewAssignment,
+      title: 'English letters 1–3',
+      reviewerId: '00000000-0000-4000-8000-000000000003',
+      dueOn: '2026-09-28',
+      createdAt: at(20),
+      checks: [letter(1, 'a', { verdict: 'ok', answeredAt: at(22), answeredBy: MOCK_EMAILS.user }), letter(2, 'b'), letter(3, 'c')],
+    },
+    {
+      ...made,
+      id: seedUuid('b', 2),
+      title: 'English words 1–1',
+      reviewerId: '00000000-0000-4000-8000-000000000001',
+      dueOn: '2026-09-25',
+      createdAt: at(18),
+      checks: [{ ...letter(4, 'cat', { verdict: 'problem', comment: 'The meaning is of another cat', answeredAt: at(19), answeredBy: MOCK_EMAILS.admin }), assetId: seedIds.word('cat'), type: 'word' }],
     },
   ]
 }
@@ -491,6 +560,7 @@ export function defaultSeed(): MockDb {
     ...phrases(),
     mediaDrafts: mediaDrafts(),
     audioVersions: [],
+    reviews: reviews(),
     // Git Issue #43: no UI text until the app's English file is imported.
     uiTexts: [],
     assetKeys: {},
@@ -501,6 +571,37 @@ export function defaultSeed(): MockDb {
     auditEntries: auditEntries(),
     // Git Issue 123: none stored; the first manifests read makes each language's, as the API's start-up step does.
     gameManifests: [],
+    // Git Issue 65: one open group and one closed; neither lists a manifest, as the seed has language manifests only.
+    groups: [
+      {
+        id: '91000000-0000-4000-8000-000000000001',
+        code: 'pilot-north',
+        name: 'Pilot schools, north',
+        description: 'Ten schools, first term.',
+        status: 'open',
+        version: 1,
+        manifests: [],
+        createdAt: at(22),
+        createdBy: MOCK_EMAILS.user,
+        updatedAt: at(22),
+        updatedBy: MOCK_EMAILS.user,
+      },
+      {
+        id: '91000000-0000-4000-8000-000000000002',
+        code: 'reading-2025',
+        name: 'Reading trial 2025',
+        description: '',
+        status: 'closed',
+        version: 2,
+        manifests: [],
+        createdAt: at(1),
+        createdBy: MOCK_EMAILS.admin,
+        updatedAt: at(24),
+        updatedBy: MOCK_EMAILS.admin,
+      },
+    ],
+    // Git Issue 62: one late and one done.
+    reviewAssignments: reviewAssignments(),
     // Git Issue 122: sample data in the three states. Haitian Creole was promoted to QA (the next Publish adds it);
     // Hindi and Zulu came after states, so they are in Development; the others shipped before and are Production.
     manifestChangeOver: { 'haitian-creole': 'qa', hi: 'development', zu: 'development' },

@@ -41,9 +41,9 @@ describe('SideNav (spec 015, US2 scenarios 1 to 4)', () => {
 
   it('groups a user\'s links under the group labels and collapses "Advanced"', async () => {
     await shell('user')
-    expect(nav().getByRole('list', { name: 'Language library' })).toHaveTextContent('LanguagesLibraryUI text')
+    expect(nav().getByRole('list', { name: 'Language library' })).toHaveTextContent('LanguagesLibraryUI textReview assignments')
     expect(nav().getByRole('list', { name: 'Games' })).toHaveTextContent('Activity libraryGame libraryContent versionsUpload content')
-    expect(nav().getByRole('list', { name: 'Release' })).toHaveTextContent('ManifestsPublish')
+    expect(nav().getByRole('list', { name: 'Release' })).toHaveTextContent('ManifestsGroupsPublish')
     const advanced = nav().getByRole('button', { name: 'Advanced' })
     expect(advanced).toHaveAttribute('aria-expanded', 'false')
     expect(nav().queryByRole('link', { name: 'MCP & developer tools' })).not.toBeInTheDocument()
@@ -54,14 +54,14 @@ describe('SideNav (spec 015, US2 scenarios 1 to 4)', () => {
     expect(nav().getByText('Language library')).toBeVisible()
     expect(nav().queryByText('Review')).not.toBeInTheDocument()
     const hrefs = nav().queryAllByRole('link').map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual(['/', '/languages', '/library', '/ui-text', '/activity-library', '/apps', '/inventory', '/upload', '/manifests', '/publish'])
+    expect(hrefs).toEqual(['/', '/languages', '/library', '/ui-text', '/review-assignments', '/activity-library', '/apps', '/inventory', '/upload', '/manifests', '/groups', '/publish'])
   })
 
   it.each(['admin', 'user', 'contributor'] as const)('shows exactly the links navItemsFor gives a %s (Advanced opened)', async (role) => {
     await shell(role)
     await userEvent.click(nav().getByRole('button', { name: 'Advanced' }))
     const shown = nav().getAllByRole('link').map((a) => a.textContent)
-    expect(shown.sort()).toEqual(navItemsFor(role).map((item) => item.label).sort())
+    expect(shown.sort()).toEqual(navItemsFor({ role, canUseReviewAssignments: true }).map((item) => item.label).sort())
   })
 
   it.each(['admin', 'user', 'contributor'] as const)('gives every link a decorative icon, none a blank space, signed in as %s (Git Issue 150, US5)', async (role) => {

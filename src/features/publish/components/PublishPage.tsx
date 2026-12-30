@@ -15,8 +15,17 @@ import { Muted } from '@/shared/ui/layout'
 import { SectionCard } from '@/shared/ui/section-card'
 
 import { liveCountsText } from '../model/previewWords'
-import { countsOf, describeFailure } from '../model/publishOutcome'
-import { describeRollbackFailure } from '../model/rollbackOutcome'
+import { describeFailure } from '../model/publishOutcome'
+import {
+  changedMeanwhile,
+  describeRollbackFailure,
+  laterAttempt,
+  laterAttemptHint,
+  laterAttemptReason,
+  notChecked,
+  rollbackDescription,
+  type RollbackFailureView,
+} from '../model/rollbackOutcome'
 import { LiveRevision } from './LiveRevision'
 import { PublishFailure, PublishSuccess, type PublishOutcome } from './PublishResult'
 import { RevisionHistory } from './RevisionHistory'
@@ -39,21 +48,38 @@ export function PublishPage() {
   const preview = useAsync(() => api.revisions.preview(), [api])
   const history = useRevisionHistory(api)
   const nothingId = useId()
+  const laterAttemptId = useId()
   const [publishing, setPublishing] = useState(false)
   const [rollingBack, setRollingBack] = useState(false)
+  // Git Issue 182: reading what is live before a rollback asks.
+  const [checking, setChecking] = useState(false)
+  // Until the page's own last action shows in the history, a rollback would take it for someone else's.
+  const [settling, setSettling] = useState(false)
   const [outcome, setOutcome] = useState<PublishOutcome | RollbackOutcome | null>(null)
   // Buttons are `aria-disabled` while busy (they keep focus, T013), so this guard is what stops a second action.
   const inFlight = useRef(false)
+  // The confirmation belongs to the app, not to this page: it must not open once the editor left (Git Issue 182).
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
   const titleRef = useRef<HTMLHeadingElement>(null)
   const focusTitleAfterCheck = useRef(false)
 
   const ready = status.status === 'ready' ? status.data : null
+  const liveNumber = ready?.live?.number ?? null
+  const runningNumber = ready?.running?.number ?? null
+  const attemptedSince = laterAttempt(history.items, liveNumber)
   const previewed = preview.status === 'ready' ? preview.data : null
   // Spec 025 AC2: with nothing to publish the button stays focusable but does nothing (I2).
   const nothingToPublish = previewed !== null && !previewed.anythingToPublish
   // Spec 025: one action at a time, and none while a publish runs.
-  const acting = publishing || rollingBack || ready === null || ready.running !== null
+  const acting = publishing || checking || rollingBack || ready === null || ready.running !== null
   const busy = acting || nothingToPublish
+  const rollbackWaits = acting || settling
 
   // "Check again" unmounts itself when the running publish is over: move focus to the card's heading (T013).
   useEffect(() => {
@@ -62,9 +88,19 @@ export function PublishPage() {
     if (ready.running === null) titleRef.current?.focus()
   }, [ready])
 
+  // Git Issue 182: a refusal's reload can fail and take the pressed button away: the focus then goes to the heading too.
+  const refusedButton = useRef<Element | null>(null)
+  useEffect(() => {
+    if (refusedButton.current === null || refusedButton.current.isConnected) return
+    refusedButton.current = null
+    if (document.activeElement === document.body) titleRef.current?.focus()
+  })
+
   const checkAgain = () => {
     focusTitleAfterCheck.current = true
     status.reload()
+    // Git Issue 182: the attempt's row says whether it is still running, and decides the live revision's button.
+    history.reload()
   }
 
   const publish = async () => {
@@ -78,13 +114,15 @@ export function PublishPage() {
   }
 
   /** Reads everything an action changes (spec 021 D4, spec 025 I11). */
-  const readAgain = () => {
+  const readAgain = async () => {
+    setSettling(true)
     preview.reload()
-    history.reload()
+    await Promise.all([status.reload(), history.reload()])
+    setSettling(false)
   }
 
   const rollback = async (target: RevisionListItem) => {
-    if (acting || inFlight.current) return
+    if (rollbackWaits || inFlight.current) return
     inFlight.current = true
     try {
       await confirmAndRollBack(target)
@@ -93,17 +131,40 @@ export function PublishPage() {
     }
   }
 
+  /** Git Issue 182: reads again what the rollback is decided on; says why not to ask, or null when nothing changed. */
+  const checkBeforeRollback = async (): Promise<RollbackFailureView | null> => {
+    try {
+      const [now, newest] = await Promise.all([api.revisions.live(), api.revisions.list({ limit: 1, offset: 0 })])
+      return changedMeanwhile(
+        { live: liveNumber, newest: history.items[0]?.number ?? null },
+        { live: now.live?.number ?? null, newest: newest.items[0]?.number ?? null },
+      )
+    } catch (error) {
+      return notChecked(errorMessage(error))
+    }
+  }
+
   const confirmAndRollBack = async (target: RevisionListItem) => {
-    const n = String(target.number)
-    const counts = countsOf(target)
+    // Before the read: the same refusal twice is a new message, and none stays behind the confirmation.
+    setOutcome(null)
+    refusedButton.current = null
+    setChecking(true)
+    const refusal = await checkBeforeRollback()
+    setChecking(false)
+    if (!mounted.current) return
+    if (refusal !== null) {
+      refusedButton.current = document.activeElement
+      setOutcome({ kind: 'rollback-failed', view: refusal })
+      void readAgain()
+      return
+    }
     const confirmed = await confirm({
-      title: `Roll back to revision ${n}?`,
-      description: `App users get revision ${n} again${counts ? ` (${counts})` : ''}, as a new revision. The CMS content does not change.`,
+      title: `Roll back to revision ${String(target.number)}?`,
+      description: rollbackDescription(target, target.number === liveNumber ? attemptedSince : null),
       confirmLabel: 'Roll back',
     })
     if (!confirmed) return
     setRollingBack(true)
-    setOutcome(null)
     try {
       const revision = await api.revisions.rollback(target.number)
       setOutcome({ kind: 'rolled-back', revision })
@@ -111,8 +172,7 @@ export function PublishPage() {
     } catch (error) {
       setOutcome({ kind: 'rollback-failed', view: describeRollbackFailure(readRollbackError(error), target.number) })
     } finally {
-      status.reload()
-      readAgain()
+      void readAgain()
       setRollingBack(false)
     }
   }
@@ -130,36 +190,42 @@ export function PublishPage() {
     try {
       const revision = await api.revisions.publish()
       setOutcome({ kind: 'published', revision })
-      // D4: the answer is the new live revision; nothing runs any more. Reading the status again also drops a read
-      // still out from before this publish (a refused one's), which would otherwise bring the old revision back (T014).
+      // D4: the answer is the new live revision; nothing runs any more. Reading the status again (below) also drops a
+      // read still out from before this publish (a refused one's), which would bring the old revision back (T014).
       status.setData(() => ({ live: revision, running: null }))
-      status.reload()
     } catch (error) {
       setOutcome({ kind: 'failed', view: describeFailure(readPublishError(error)) })
-      // D4: show what is live and running now.
-      status.reload()
     } finally {
-      // Spec 025 I11: what a publish would change, and the history, are different now, whatever happened.
-      readAgain()
+      // D4, spec 025 I11: what is live and running, what a publish would change, and the history are different now,
+      // whatever happened.
+      void readAgain()
       setPublishing(false)
     }
   }
 
   const editor = canEdit(user.role)
-  const liveNumber = ready?.live?.number ?? null
-  // Spec 025 AC5, I5: older published revisions, for editors.
-  const rollbackAction = (revision: RevisionListItem) =>
-    editor && revision.state === 'published' && liveNumber !== null && revision.number !== liveNumber ? (
-      <Button
-        variant="outline"
-        size="sm"
-        aria-label={`Roll back to this: revision ${String(revision.number)}`}
-        aria-disabled={acting || undefined}
-        onClick={() => void rollback(revision)}
-      >
-        Roll back to this
-      </Button>
-    ) : null
+  // Spec 025 AC5, I5: older published revisions, for editors. Git Issue 182: the live one too, with the reason, once
+  // something was attempted after it. The button keeps its place when the reason goes, so it keeps the focus.
+  const rollbackAction = (revision: RevisionListItem) => {
+    if (!editor || revision.state !== 'published' || liveNumber === null) return null
+    const reasonFor = revision.number === liveNumber ? attemptedSince : null
+    if (revision.number === liveNumber && reasonFor === null) return null
+    return (
+      <Stack sx={{ alignItems: 'flex-start', gap: 0.5, maxWidth: '45ch' }}>
+        {reasonFor !== null ? <Muted id={laterAttemptId}>{laterAttemptReason(reasonFor, runningNumber)}</Muted> : null}
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={`Roll back to this: revision ${String(revision.number)}`}
+          aria-describedby={reasonFor !== null ? laterAttemptId : undefined}
+          aria-disabled={rollbackWaits || undefined}
+          onClick={() => void rollback(revision)}
+        >
+          Roll back to this
+        </Button>
+      </Stack>
+    )
+  }
   const action =
     editor && ready ? (
       <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
@@ -185,6 +251,9 @@ export function PublishPage() {
         {status.status === 'loading' ? <LoadState /> : null}
         {status.status === 'error' ? <LoadFailure message={errorMessage(status.error)} onRetry={status.reload} /> : null}
         {ready ? <LiveRevision status={ready} onCheckAgain={checkAgain} /> : null}
+        {editor && liveNumber !== null && attemptedSince !== null && !history.items.some((r) => r.number === liveNumber) ? (
+          <Muted>{laterAttemptHint(attemptedSince, liveNumber, runningNumber)}</Muted>
+        ) : null}
       </SectionCard>
       <SectionCard
         title="Preview"

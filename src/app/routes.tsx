@@ -19,6 +19,9 @@ import {
   LanguagePage,
   LanguagesPage,
   LibraryPage,
+  GroupsPage,
+  AssignmentPage,
+  AssignmentsPage,
   ManifestsPage,
   NotFoundPage,
   RequirementsBuilderPage,
@@ -33,8 +36,10 @@ import {
   UploadPage,
   AuditLogPage,
   UsersPage,
+  WorklistPage,
 } from './pages/lazyPages'
 import { LibraryRedirect } from './pages/LibraryRedirect'
+import { RequireReviewAssignments } from './pages/RequireReviewAssignments'
 import { RequirementsRedirect } from './pages/RequirementsRedirect'
 import { RouteErrorBoundary } from './pages/RouteErrorBoundary'
 
@@ -73,8 +78,19 @@ function sectionRoutes(): RouteObject[] {
       ],
     },
     { path: 'library', element: <LibraryPage /> },
+    // Git Issue 41: what still needs a recording, reached from the library.
+    { path: 'library/worklist', element: <WorklistPage /> },
     // Git Issue #43: the parent app's UI text, in the language library group.
     { path: 'ui-text', element: <UiTextPage /> },
+    // Git Issue 62 (R-65): review assignments, every role; editors assign, and the reviewer answers. Not found until the
+    // server's review flow is on.
+    {
+      element: <RequireReviewAssignments />,
+      children: [
+        { path: 'review-assignments', element: <AssignmentsPage /> },
+        { path: 'review-assignments/:id', element: <AssignmentPage /> },
+      ],
+    },
     { path: 'inventory', element: <InventoryPage /> },
     // Game asset requirements. The Asset requirements page is retired (Git Issue #75): its address opens the activity
     // library; the versions, the editor and language assets stay here until #75's open question is answered.
@@ -94,6 +110,15 @@ function sectionRoutes(): RouteObject[] {
     {
       path: 'manifests',
       element: <ManifestsPage />,
+      children: [
+        { index: true, element: null },
+        { path: ':id', element: null },
+      ],
+    },
+    // Git Issue 65 (R-64): groups, every role; changes for editors. Two panels, as Manifests.
+    {
+      path: 'groups',
+      element: <GroupsPage />,
       children: [
         { index: true, element: null },
         { path: ':id', element: null },

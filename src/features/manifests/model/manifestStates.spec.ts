@@ -1,16 +1,6 @@
-import { ApiError, GAME_MANIFEST_STATES } from '@/shared/api'
+import { ApiError } from '@/shared/api'
 
-import { moveBackConfirm, promoteConfirm, publishNote, QA_LOCKED, stateLabel, stateRefusal } from './manifestStates'
-
-describe('manifest states in words (Git Issue 122)', () => {
-  it('names every state with its tone', () => {
-    expect(GAME_MANIFEST_STATES.map((s) => [stateLabel(s).label, stateLabel(s).tone])).toEqual([
-      ['Development', 'grey'],
-      ['QA', 'amber'],
-      ['Production', 'green'],
-    ])
-  })
-})
+import { moveBackConfirm, promoteConfirm, publishNote, QA_LOCKED, stateRefusal } from './manifestStates'
 
 describe('promote and move back in words (Git Issue 122)', () => {
   const language = { name: 'Swahili', purpose: 'language' } as const

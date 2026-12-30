@@ -1,12 +1,12 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.30 (Git Issue #39) · **Last updated:** 2026-12-29
-**Trace targets:** DEVSPEC v0.41 · UISPEC v0.35 · TESTSPEC v0.43
+**Status:** v0.38 (Git Issue #62) · **Last updated:** 2026-12-30
+**Trace targets:** DEVSPEC v0.53 · UISPEC v0.45 · TESTSPEC v0.54
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
 and what it must do. This document does not repeat that text. It says what the web app's part of the product is and
-which requirement ids (R-01 to R-62) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
+which requirement ids (R-01 to R-63) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
 
 Written from the API repo's PRD v0.1 and from reading the code at `4614e2f`; not checked by running the app.
 
@@ -92,7 +92,11 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-57 | An editor creates another language's version of a gameplay document from that language's library: what is missing is listed by type, else it is stored as a draft | `apps` |
 | R-58 | An AI client's letter pictures and recordings land as drafts, never served; a signed-in editor finds them from the list ("Draft waiting") and accepts or discards each | `library` |
 | R-59 | Outside reviewers sign in with limited access: an asset reviewer reads text, pictures and recordings, a game reviewer the published games (what is live, not what staff changed since), in their languages only; an admin adds them and picks the languages, only where the server's `REVIEWERS_ENABLED` is on (off by default) | `review`, `users`, `auth` |
+| R-61 | An item and each of its recordings has a review state (Not reviewed, AI checked, Native reviewed, Problem found): staff see it, its history and a filter; editors set it or comment. Information only | `library` |
 | R-62 | Anyone signed in (contributors included) tries a gameplay document in its game from the app page ("Launch"), disabled with a reason when the app would get nothing | `apps` |
+| R-63 | Recording worklist: what still needs a recording in a language, what a game needs first, with what each game still needs and what is still to be created for it, which editors add there; editors upload a recording, or record it in the browser, straight onto the item | `worklist` (reached from `library`) |
+| R-64 | Groups: a pilot, a study or one arm of it gets its own manifest in a language, everything else is the normal content; editors create, describe, give, take away, close and reopen; nothing reaches phones yet | `groups`; `manifests` (a manifest a group lists is not deleted) |
+| R-65 | Review assignments: an editor asks one admin or editor to check a range of a language's letters, syllables, words or sentences by a date, with one of three checklists; that person answers item by item, which sets the review states of R-61; staff see who has what and how far it is. **Off for everyone until the server's `REVIEWERS_ENABLED` is on** (off by default): no menu item and no page | `review-assignments` |
 
 Notes on what is partly built in the web app, as found while writing these specs:
 
@@ -110,6 +114,15 @@ Notes on what is partly built in the web app, as found while writing these specs
 - R-52: the Manifests page (Git Issues #123 and #116) lists the manifests, grouped, beside the selected one, for every
   role; editors create study, pilot and other manifests, rename and describe any, and delete all but a language
   manifest. A manifest in QA can't be changed: the page offers no change and says why (Git Issue #122).
+- R-64: the Groups page (Git Issue #65, roadmap Stage 4, F15) is slice 1: groups and the manifest each gets are
+  prepared, and every state of the page says that groups don't reach phones yet. Not built: published files for a group,
+  the lock on a study's manifest, links or QR codes for joining (slice 2, which Stephanie and Creesen confirm first) and
+  random splits (#66). A group holds nobody's name, phone number or device id (R-43): the dialogs ask not to write them,
+  and nothing checks the text. The API's part releases first.
+- R-65: the Review assignments pages (Git Issue #62, roadmap F17) are slice 1: letters, syllables, words and sentences,
+  assigned to admins and editors. No email is sent: overdue work is marked and listed first. Not built: games (slice 2),
+  asking for a new recording (slice 3), outside reviewers (slice 4), UI text, and a first pass by AI (#42). The API's part
+  releases first.
 - R-55: the Manifests page (Git Issue #122) shows each manifest's state, and editors promote a manifest from
   Development to QA and move it back, behind confirmations, with the API's refusals in words (the cross-check lists the
   games that fail). Publish's preview names a language dropped because its language manifest is in Development. Not
@@ -117,22 +130,38 @@ Notes on what is partly built in the web app, as found while writing these specs
   Languages Apps tab (its change refused in QA shows the API's reason). This web part and the API's part (its pull
   request #156) are released together.
 - R-54: the Audit log page (Git Issue #171) reads the API's log, for admins only and read only. An entry names the records
-  a change touched, not their values before and after, as the API keeps none. Not built: a record's history on its own
+  a change touched, not their values before and after, as the API keeps none, except one: an entry of a change to a
+  person's role or review languages, or of their being added or removed, shows the role and languages they had and have
+  (Git Issue #178; it works with an API without that part, whose entries hold none). Not built: a record's history on its own
   page (the API's `record` filter), and export; how long entries are kept is open. Also not built: an address of one
   entry. No route reads one entry, so a link to an entry names its page of the log too, and stops finding the entry once
   new entries have moved it to a later page; the page then says so. The API's part releases first.
 - R-59: the review page (Git Issue #61) only reads. Not built: assignments, checklists, verdicts and comments (#62). A
   reviewer sees every asset or published game of their languages until then. The API's part releases first, and its
-  setting `REVIEWERS_ENABLED` stays off until the owner says so and a release with these roles is the one before.
+  setting `REVIEWERS_ENABLED` stays off until the owner says so and a release with these roles is the one before. The same
+  setting switches the review assignments of R-65 (Git Issue #62), for staff too.
 - R-58: the library's asset panel (Git Issue #83) shows each pending picture or recording an AI client sent as
   "Waiting for review", in words, with its file; editors accept or discard it. The sample data holds one, on the word
   "map". Not built: a list of every media draft across the library, and a mark on the list's rows. The API's part
   releases first.
+- R-61: the library (Git Issue #40) shows each item's state on its row and panel and each recording's in "Recordings", filters
+  by state and by what changed since its review, with
+  the history of who set what and when (names for editors only). Not built: anything that depends on the state (the asset
+  requirements and Publish do not read it), a state for UI text, and reviewers setting it for their languages (#62; their
+  roles are off). The API's part releases first.
 - R-60: the library's asset panel (Git Issue #39) lists every recording a letter's sounds, a word, a syllable or a
   sentence was served, each with its number, note, uploader (editors only), time and player, the one served marked in
   words; an upload takes a note, here and on a letter's sounds.
   Removing a recording says it is kept, and deleting a language that has recordings shows the API's refusal (R-09). Not built: an old snapshot's recordings and a deleted
   item's (the API answers both; the web has no screen that shows either). The API's part releases first.
+- R-63: the Recording worklist page (Git Issue #41) lists a language's letters, syllables, words and sentences without a
+  recording, by kind and by game, and what each game switched on there still needs: a game whose
+  requirements are met needs no recording. An editor's upload takes a note and
+  becomes the item's served recording (R-60); it is a chosen file, or one recorded with the microphone in the browser, in
+  WebM or Ogg, as the browser makes it. What a game asks for
+  and the library does not have shows as lines "to be created", from which an editor creates the real item in the library. A line
+  is worked out from the games' rules, never stored or published (the product owner's choice). Not built: recording
+  elsewhere than on this page. The API's part releases first.
 - R-56: the content form (Git Issue #120) shows a document's pending drafts as a note and a shown draft as a
   read-only "Draft, not live" region where editors accept or discard it; the contents table marks a document with a
   draft, and the version history names each draft's status. Not built: one list of every draft across the apps, and
@@ -141,7 +170,7 @@ Notes on what is partly built in the web app, as found while writing these specs
   the target language's library lists what is missing by type and gives each item that several target items could
   match a picker, and when nothing is missing and each has a choice, "Create draft" stores the draft, always for the
   language checked, and opens it for review (R-56; Git Issue #170). Not built: choosing another target item for one
-  the library matched by itself (the API takes it), a partial version, a worklist of missing items (#41) and starting from an empty
+  the library matched by itself (the API takes it), a partial version, a link to the worklist of missing recordings (R-63) and starting from an empty
   journey. The API's part releases first.
 - R-53: editors add and remove games, move a pin, switch a game on or off, retitle and reorder it there; the page also
   shows the language library assets the language's visible apps need and what the manifest's games are short of (from
@@ -227,3 +256,12 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the reviews (Git Issue #61): R-59 says a game reviewer reads published games only, and that an admin adds reviewers only where the server's `REVIEWERS_ENABLED` is on.
 - 2026-12-28 — George Dzavashvili — Reviewer roles, after the second security review (Git Issue #61): R-59 says a game reviewer reads what is live, not what staff changed since.
 - 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): R-60 says what the web shows of an item's recordings, that a language with recordings is not deleted, and what is not built.
+- 2026-12-30 — George Dzavashvili — Audit log, a person's access (Git Issue #178): the note on R-54 says that an entry of a change to a person's access shows the role and languages before and after.
+- 2026-12-30 — George Dzavashvili — Review status of library items and recordings, the web part (Git Issue #40, `specs/040-asset-review-status`): new row R-61 with what the web shows of review states and what is not built.
+- 2026-12-30 — George Dzavashvili — Recording worklist, the web half of Git Issue #41 (`specs/041-recording-worklist`): R-63 delivered by the new `worklist` feature, with what is left to slice 2.
+- 2026-12-30 — George Dzavashvili — R-63 after the reviews (Git Issue #41): a game whose requirements are met needs no recording.
+- 2026-12-30 — George Dzavashvili — R-64 (groups, Git Issue #65, slice 1) delivered by the new `groups` feature, with `manifests` naming the groups that keep a manifest from being deleted, and what is not built (nothing reaches phones until slice 2).
+- 2026-12-30 — George Dzavashvili — R-63: editors record in the browser on the worklist's upload dialog (Git Issue #41, slice 2, `specs/175-worklist-recording`); placeholders for the items a new game needs wait for a product decision.
+- 2026-12-30 — George Dzavashvili — R-63: the recording worklist shows what is still to be created for the games, and an editor adds it from there (Git Issue #41, slice 3, `specs/191-worklist-placeholders`).
+- 2026-12-30 — George Dzavashvili — R-65 (review assignments and checklists, Git Issue #62, slice 1) delivered by the new `review-assignments` feature, with what is not built yet named.
+- 2026-12-30 — George Dzavashvili — R-65 is off for everyone until the server's `REVIEWERS_ENABLED` is on (Git Issue #62, `specs/196-review-assignments-gate`): no menu item and no page.

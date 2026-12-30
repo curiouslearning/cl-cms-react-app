@@ -1,5 +1,7 @@
+import AssignmentTurnedInOutlined from '@mui/icons-material/AssignmentTurnedInOutlined'
 import ExpandMoreOutlined from '@mui/icons-material/ExpandMoreOutlined'
 import ExtensionOutlined from '@mui/icons-material/ExtensionOutlined'
+import GroupsOutlined from '@mui/icons-material/GroupsOutlined'
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined'
 import HomeOutlined from '@mui/icons-material/HomeOutlined'
 import Inventory2Outlined from '@mui/icons-material/Inventory2Outlined'
@@ -36,11 +38,13 @@ const ICONS: Record<string, SvgIconComponent> = {
   '/languages': TranslateOutlined,
   '/library': SortByAlphaOutlined,
   '/ui-text': TextFieldsOutlined,
+  '/review-assignments': AssignmentTurnedInOutlined,
   '/activity-library': ExtensionOutlined,
   '/apps': SportsEsportsOutlined,
   '/inventory': Inventory2Outlined,
   '/upload': UploadFileOutlined,
   '/manifests': ListAltOutlined,
+  '/groups': GroupsOutlined,
   '/publish': PublishOutlined,
   '/tokens': KeyOutlined,
   '/users': PeopleOutlined,
@@ -203,7 +207,7 @@ export function SideNavContent({ footer, onNavigate }: { readonly footer?: React
             Content Management
           </Box>
         </Box>
-        {navGroupsFor(user.role).map((group) =>
+        {navGroupsFor(user).map((group) =>
           group.labelled === false ? (
             <ItemList key={group.id} items={group.items} label={group.label} onNavigate={onNavigate} />
           ) : group.collapsible ? (

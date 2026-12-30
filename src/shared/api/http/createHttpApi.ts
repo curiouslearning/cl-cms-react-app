@@ -6,6 +6,8 @@ import { httpAuditLog } from './auditLog'
 import { httpAppContents, httpApps } from './apps'
 import { httpContent } from './content'
 import { httpGameManifests } from './gameManifests'
+import { httpGroups } from './groups'
+import { httpReviewAssignments } from './reviewAssignments'
 import { httpGraphemes } from './graphemes'
 import { httpHome } from './home'
 import { httpLanguages } from './languages'
@@ -42,7 +44,7 @@ const browserFetch: FetchLike = (input, init) => window.fetch(input, init)
 /**
  * The client for cl-cms-express-api contract v0.4.0 (specs/003-http-client/contracts/http-mapping.md) and the graphemes
  * and words contract v1 (specs/007-graphemes-words/contracts/graphemes-words-contract.md) and the app management contract
- * (specs/008-app-management/contracts/app-management-contract.md): all 125 `CmsApi` members (spec 013 adds the schema versions, activation, content versions and usages of contract v5 §8.1–§8.5; the language library adds syllables, sentences and the library and snapshots of spec 016).
+ * (specs/008-app-management/contracts/app-management-contract.md): all 175 `CmsApi` members (spec 013 adds the schema versions, activation, content versions and usages of contract v5 §8.1–§8.5; the language library adds syllables, sentences and the library and snapshots of spec 016).
  */
 export function createHttpApi({ baseUrl, fetch = browserFetch, googleSignIn = firebaseGoogleSignIn() }: HttpApiOptions): CmsApi {
   const transport = createTransport({ baseUrl, fetch })
@@ -71,6 +73,8 @@ export function createHttpApi({ baseUrl, fetch = browserFetch, googleSignIn = fi
     activityLibrary: httpActivityLibrary(transport),
     home: httpHome(transport),
     gameManifests: httpGameManifests(transport),
+    groups: httpGroups(transport),
+    reviewAssignments: httpReviewAssignments(transport, baseUrl),
     auditLog: httpAuditLog(transport),
     review: httpReview(transport),
   }

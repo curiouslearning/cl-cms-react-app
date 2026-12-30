@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { axe } from 'jest-axe'
 
 import { renderApp } from '@/app/test/renderApp'
-import type { RevisionPreview } from '@/shared/api'
+import type { CmsApi, RevisionPreview } from '@/shared/api'
 import type { MockDb } from '@/shared/api/mock/db'
 import { defaultSeed } from '@/shared/api/mock/seed'
 
@@ -317,6 +317,43 @@ describe('PublishPage: history (spec 025, US2)', () => {
   })
 })
 
+/** The seed with 21 publishes that failed after the live revision 3, so it is on the history's second page. */
+function withManyFailedAttempts(seed: MockDb): MockDb {
+  withManyRevisions(seed, 21)
+  seed.revisions.list = seed.revisions.list.map((r) => (r.number > 3 ? { ...r, state: 'failed', summary: null } : r))
+  return seed
+}
+
+/** The seed with revision 4, a publish that failed after the live revision 3 (Git Issue 182). */
+function withFailedAttempt(seed: MockDb): MockDb {
+  seed.revisions.list.push({
+    number: 4,
+    state: 'failed',
+    startedBy: 'editor@curiouslearning.org',
+    startedAt: '2026-10-01T10:00:00.000Z',
+    finishedAt: '2026-10-01T10:00:02.000Z',
+    summary: null,
+    warnings: [],
+    rollbackOf: null,
+    error: { code: 'PUBLISH_NOT_RECORDED', message: 'The files were published, but the revision could not be recorded.' },
+  })
+  return seed
+}
+
+const LATER_ATTEMPT = "Revision 4 was attempted after this one and may have left other files live. Roll back to put this revision's files back."
+
+/** Holds the next read of the live revision until the returned function is called. */
+function holdNextLiveRead(api: CmsApi): () => Promise<void> {
+  const real = api.revisions.live.bind(api.revisions)
+  let release: () => void = () => undefined
+  jest.spyOn(api.revisions, 'live').mockImplementationOnce(
+    () => new Promise((resolve, reject) => {
+      release = () => void real().then(resolve, reject)
+    }),
+  )
+  return () => act(async () => release())
+}
+
 const rollbackButton = (n: number) => screen.findByRole('button', { name: `Roll back to this: revision ${String(n)}` })
 
 describe('PublishPage: rollback (spec 025, US3)', () => {
@@ -467,6 +504,197 @@ describe('PublishPage: rollback (spec 025, US3)', () => {
     await waitFor(async () => expect((await historyItems())[0]).toHaveTextContent('Revision 26'))
     expect(await historyItems()).toHaveLength(26)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Roll back to this: revision 1' })).toHaveFocus())
+  })
+
+  it('offers the live revision after a failed attempt, says why, and puts it back (Git Issue 182)', async () => {
+    renderApp({ url: '/publish', signedInAs: 'user', seed: withFailedAttempt(defaultSeed()) })
+    const button = await rollbackButton(3)
+    expect((await historyItems())[1]).toContainElement(button)
+    expect(button).toHaveAccessibleDescription(LATER_ATTEMPT)
+    // Older revisions keep their button, without a reason.
+    expect(await rollbackButton(1)).not.toHaveAccessibleDescription()
+    await userEvent.click(button)
+    const dialog = await confirmDialog('Roll back to revision 3?')
+    expect(dialog.getByText(/^Revision 4 was attempted after revision 3 and may have left other files live\. App users get revision 3 again/)).toBeInTheDocument()
+    await userEvent.click(dialog.getByRole('button', { name: 'Roll back' }))
+    expect(await screen.findByText('Rolled back to revision 3 as revision 5: 2 languages, 3 apps.')).toBeInTheDocument()
+    await waitFor(async () => expect((await historyItems())[0]).toHaveTextContent('Live'))
+    // Revision 5 is live and the newest: no reason, and no button on it. Revision 3 is an older one, still focused.
+    expect(screen.queryByText(LATER_ATTEMPT)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Roll back to this: revision 5' })).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Roll back to this: revision 3' })).toHaveFocus())
+  })
+
+  it('offers the live revision as soon as a publish fails on this page (Git Issue 182)', async () => {
+    const { controls } = renderApp({ url: '/publish', signedInAs: 'user' })
+    await historyItems()
+    expect(screen.queryByRole('button', { name: 'Roll back to this: revision 3' })).not.toBeInTheDocument()
+    controls.failNextRevision({ status: 503, code: 'PUBLISH_NOT_RECORDED', message: 'Not recorded.', details: {} })
+    await userEvent.click(publishButton())
+    await userEvent.click((await confirmDialog('Publish to app users?')).getByRole('button', { name: 'Publish' }))
+    expect(await rollbackButton(3)).toHaveAccessibleDescription(LATER_ATTEMPT)
+  })
+
+  it('says where to find the live revision when many attempts failed after it, until it is loaded (Git Issue 182)', async () => {
+    const hint =
+      'Revision 24 was attempted after this one and may have left other files live. To roll back to revision 3, use "Show more revisions" in the history until it shows.'
+    renderApp({ url: '/publish', signedInAs: 'user', seed: withManyFailedAttempts(defaultSeed()) })
+    expect(await historyItems()).toHaveLength(20)
+    expect((await region('Live revision')).getByText(hint)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Show more revisions' }))
+    expect(await rollbackButton(3)).toHaveAccessibleDescription(/^Revision 24 was attempted after this one/)
+    expect(screen.queryByText(hint)).not.toBeInTheDocument()
+  })
+
+  it('does not say it to a contributor, who cannot roll back (Git Issue 182)', async () => {
+    renderApp({ url: '/publish', signedInAs: 'contributor', seed: withManyFailedAttempts(defaultSeed()) })
+    expect(await historyItems()).toHaveLength(20)
+    expect(screen.queryByText(/may have left other files live/)).not.toBeInTheDocument()
+  })
+
+  it("asks nothing and shows the current data when a colleague's publish landed meanwhile (Git Issue 182)", async () => {
+    const { controls } = renderApp({ url: '/publish', signedInAs: 'user', seed: withFailedAttempt(defaultSeed()) })
+    const button = await rollbackButton(3)
+    const revisions = controls.db.revisions
+    const three = revisions.list.find((r) => r.number === 3)
+    if (!three) throw new Error('revision 3')
+    revisions.list.push({ ...three, number: 5, startedBy: 'other@curiouslearning.org' })
+    revisions.files['5'] = revisions.files['3'] ?? []
+    await userEvent.click(button)
+    const alert = within(await screen.findByRole('alert'))
+    expect(alert.getByText('The live content changed meanwhile: revision 5 is live now. Nothing was rolled back.')).toBeInTheDocument()
+    expect(alert.getByText('Check the live revision and the history, then choose again.')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(revisions.list).toHaveLength(5)
+    await waitFor(async () => expect((await historyItems())[0]).toHaveTextContent('Revision 5PublishedLive'))
+    expect((await region('Live revision')).getByText('Revision 5')).toBeInTheDocument()
+    expect(screen.queryByText(LATER_ATTEMPT)).not.toBeInTheDocument()
+  })
+
+  it('asks nothing when what is live could not be read again, and says so (Git Issue 182)', async () => {
+    const { controls } = renderApp({ url: '/publish', signedInAs: 'user' })
+    const button = await rollbackButton(1)
+    controls.failNextRevisionsRead('Live is down', 'live')
+    await userEvent.click(button)
+    const alert = within(await screen.findByRole('alert'))
+    expect(alert.getByText("What is live now couldn't be read, so nothing was rolled back.")).toBeInTheDocument()
+    expect(alert.getByText('Live is down')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(controls.db.revisions.list).toHaveLength(3)
+  })
+
+  it('says that the later attempt is still running, and why the live revision is offered once it failed (Git Issue 182)', async () => {
+    const seed = defaultSeed()
+    seed.revisions.running = { number: 4, startedBy: 'other@curiouslearning.org', startedAt: '2026-11-25T11:58:00.000Z', releasesAt: '2026-11-25T12:08:00.000Z' }
+    const { controls } = renderApp({ url: '/publish', signedInAs: 'user', seed })
+    const button = await rollbackButton(3)
+    expect(button).toHaveAccessibleDescription('Revision 4 is still running.')
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect((await historyItems())[0]).toHaveTextContent('Revision 4Running')
+    withFailedAttempt(controls.db)
+    controls.db.revisions.running = null
+    await userEvent.click(screen.getByRole('button', { name: 'Check again' }))
+    await waitFor(() => expect(button).toHaveAccessibleDescription(LATER_ATTEMPT))
+    expect(button).not.toHaveAttribute('aria-disabled')
+  })
+
+  it('shows a contributor neither the button nor the reason after a failed attempt (Git Issue 182)', async () => {
+    renderApp({ url: '/publish', signedInAs: 'contributor', seed: withFailedAttempt(defaultSeed()) })
+    expect((await historyItems())[0]).toHaveTextContent('Failed')
+    expect(screen.queryByRole('button', { name: /Roll back/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(LATER_ATTEMPT)).not.toBeInTheDocument()
+  })
+
+  it('does not ask once the editor left the page while it read what is live (Git Issue 182)', async () => {
+    const { api } = renderApp({ url: '/publish', signedInAs: 'user' })
+    const button = await rollbackButton(1)
+    const release = holdNextLiveRead(api)
+    await userEvent.click(button)
+    await userEvent.click(screen.getByRole('link', { name: 'Languages' }))
+    await screen.findByRole('heading', { level: 1, name: 'Languages' })
+    await release()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('offers the live revision after an attempt that stopped without an outcome, not calling it running (Git Issue 182)', async () => {
+    const seed = withFailedAttempt(defaultSeed())
+    // Past the API's 10-minute limit: the history still has the row as running, the live status no longer names it.
+    seed.revisions.list = seed.revisions.list.map((r) => (r.number === 4 ? { ...r, state: 'running', finishedAt: null, error: null } : r))
+    renderApp({ url: '/publish', signedInAs: 'user', seed })
+    const button = await rollbackButton(3)
+    expect(button).toHaveAccessibleDescription(LATER_ATTEMPT)
+    await userEvent.click(button)
+    expect((await confirmDialog('Roll back to revision 3?')).getByText(/^Revision 4 was attempted after revision 3/)).toBeInTheDocument()
+  })
+
+  it('announces a repeated refusal again, and keeps no old message behind the confirmation (Git Issue 182)', async () => {
+    const { controls } = renderApp({ url: '/publish', signedInAs: 'user' })
+    const button = await rollbackButton(1)
+    controls.failNextRevisionsRead('Live is down', 'live')
+    await userEvent.click(button)
+    const first = await screen.findByRole('alert')
+    await waitFor(() => expect(button).not.toHaveAttribute('aria-disabled'))
+    controls.failNextRevisionsRead('Live is down', 'live')
+    await userEvent.click(button)
+    // A new alert, not the old one left in place: that is what a screen reader announces.
+    await waitFor(() => expect(first).not.toBeInTheDocument())
+    expect(await screen.findByText('Live is down')).toBeInTheDocument()
+    await waitFor(() => expect(button).not.toHaveAttribute('aria-disabled'))
+    await userEvent.click(button)
+    await confirmDialog('Roll back to revision 1?')
+    expect(screen.queryByText('Live is down')).not.toBeInTheDocument()
+  })
+
+  it('disables the buttons while it reads what is live, then asks (Git Issue 182)', async () => {
+    const { api } = renderApp({ url: '/publish', signedInAs: 'user' })
+    const button = await rollbackButton(1)
+    const release = holdNextLiveRead(api)
+    await userEvent.click(button)
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect(publishButton()).toHaveAttribute('aria-disabled', 'true')
+    expect(button).toHaveFocus()
+    await release()
+    await userEvent.click((await confirmDialog('Roll back to revision 1?')).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(button).not.toHaveAttribute('aria-disabled'))
+    await waitFor(() => expect(button).toHaveFocus())
+  })
+
+  it('moves the focus to "Live revision" when the refusal\'s reload fails too and takes the button away (Git Issue 182)', async () => {
+    const { controls } = renderApp({ url: '/publish', signedInAs: 'user' })
+    const button = await rollbackButton(1)
+    controls.setOffline(true)
+    await userEvent.click(button)
+    expect(await screen.findByText("What is live now couldn't be read, so nothing was rolled back.")).toBeInTheDocument()
+    await waitFor(() => expect(button).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Live revision' })).toHaveFocus())
+  })
+
+  it('waits with "Roll back to this" until the action just made shows in the history (Git Issue 182)', async () => {
+    const { api, controls } = renderApp({ url: '/publish', signedInAs: 'user' })
+    const button = await rollbackButton(1)
+    const real = api.revisions.list.bind(api.revisions)
+    let release: () => void = () => undefined
+    jest.spyOn(api.revisions, 'list').mockImplementationOnce(
+      (page) => new Promise((resolve, reject) => {
+        release = () => void real(page).then(resolve, reject)
+      }),
+    )
+    controls.failNextRevision({ status: 503, code: 'PUBLISH_NOT_RECORDED', message: 'Not recorded.', details: {} })
+    await userEvent.click(publishButton())
+    await userEvent.click((await confirmDialog('Publish to app users?')).getByRole('button', { name: 'Publish' }))
+    await screen.findByRole('alert')
+    await waitFor(() => expect(publishButton()).not.toHaveAttribute('aria-disabled'))
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    await act(async () => release())
+    await waitFor(() => expect(button).not.toHaveAttribute('aria-disabled'))
+    await userEvent.click(button)
+    expect(await confirmDialog('Roll back to revision 1?')).toBeDefined()
+  })
+
+  it('has no accessibility violations with the live revision offered (Git Issue 182)', async () => {
+    const { container } = renderApp({ url: '/publish', signedInAs: 'user', seed: withFailedAttempt(defaultSeed()) })
+    await rollbackButton(3)
+    expect(await axe(container)).toHaveNoViolations()
   })
 
   it('has no accessibility violations with the confirmation open and after a refused rollback', async () => {

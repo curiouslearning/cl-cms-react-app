@@ -19,20 +19,22 @@ export interface SyllableFormProps {
   readonly editable: boolean
   readonly onSaved: (syllable: Syllable) => void
   /** `stillChosen` is false when another language was picked while the request ran. */
-  readonly onCreated?: (syllable: Syllable, stillChosen: boolean) => void
+  readonly onCreated?: (syllable: Syllable, stillChosen: boolean) => void | Promise<void>
+  /** A request started or ended; it lasts until what `onCreated` returns is settled. */
+  readonly onBusy?: (busy: boolean) => void
   readonly onClose?: () => void
   readonly extra?: ReactNode
 }
 
 /** A syllable's text (1 to 100 characters), for the library's dialogs (spec 016, FR-021). */
-export function SyllableForm({ syllable, language, editable, onSaved, onCreated, onClose, extra }: SyllableFormProps) {
+export function SyllableForm({ syllable, language, editable, onSaved, onCreated, onBusy, onClose, extra }: SyllableFormProps) {
   const api = useApi()
   const toast = useToast()
   const stillChosen = useStillChosen()
   const id = useId()
   const [text, setText] = useState(syllable?.text ?? '')
   const [textError, setTextError] = useState<string | null>(null)
-  const { busy, error, run } = useFormAction()
+  const { busy, error, run } = useFormAction(onBusy)
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -46,7 +48,7 @@ export function SyllableForm({ syllable, language, editable, onSaved, onCreated,
       } else {
         const created = await api.syllables.create({ languageCode: language.code, text: clean(text) })
         toast.show(`Syllable "${created.text}" created`)
-        onCreated?.(created, stillChosen(language.code))
+        await onCreated?.(created, stillChosen(language.code))
       }
     })
   }

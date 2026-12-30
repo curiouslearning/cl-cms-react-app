@@ -1,6 +1,7 @@
 import type {
   AllowedUser,
   AppState,
+  AssetReview,
   AuditEntry,
   LibrarySnapshotDetail,
   ContentVersionSource,
@@ -9,6 +10,7 @@ import type {
   Engine,
   GameManifestPurpose,
   GameManifestState,
+  GroupStatus,
   InventoryItem,
   ItemKind,
   JsonObject,
@@ -21,6 +23,9 @@ import type {
   PinningManifest,
   Problem,
   RevisionListItem,
+  ReviewAssignmentItem,
+  ReviewCheck,
+  ReviewChecklist,
   RevisionPreview,
   RevisionWarning,
   RunningRevision,
@@ -113,6 +118,12 @@ export interface AudioVersionRecord {
   readonly note: string | null
   readonly uploadedAt: string | null
   readonly uploadedBy: string | null
+}
+
+/** Git Issue 40: one entry of a review history; rows are only added, oldest first. */
+export interface ReviewRecord extends AssetReview {
+  /** The item's content when it was reviewed; `null` for a seeded entry whose item never counts as changed. */
+  readonly content: string | null
 }
 
 export interface GraphemeRecord {
@@ -366,6 +377,36 @@ export interface GameManifestRecord {
   updatedBy: string
 }
 
+/** Git Issue 65: a group; its manifests by id, their languages being the manifests' own. */
+export interface GroupRecord {
+  readonly id: string
+  readonly code: string
+  name: string
+  description: string
+  status: GroupStatus
+  version: number
+  manifests: { readonly manifestId: string; readonly givenAt: string; readonly givenBy: string }[]
+  readonly createdAt: string
+  readonly createdBy: string
+  updatedAt: string
+  updatedBy: string
+}
+
+/** Git Issue 62: a review assignment; its checks in the order of its items, a text before its recordings. */
+export interface ReviewAssignmentRecord {
+  readonly id: string
+  readonly language: string
+  title: string
+  readonly checklist: ReviewChecklist
+  reviewerId: string
+  dueOn: string
+  cancelled: boolean
+  readonly createdAt: string
+  readonly createdBy: string
+  /** `text`: the item's when it was assigned, shown once it is deleted (the API reads a deleted item's last one). */
+  readonly checks: (Pick<ReviewAssignmentItem, 'assetId' | 'type' | 'text'> & { -readonly [K in keyof ReviewCheck]: ReviewCheck[K] })[]
+}
+
 /** Which sign-in the mock "server" reports (spec 010): the role picker, or Google through a fake. */
 export type MockProvider = 'mock' | 'firebase'
 
@@ -378,7 +419,7 @@ export interface MockDb {
   items: ItemRecord[]
   /** The allowlist: active users only (sign-in reads it). */
   users: AllowedUser[]
-  /** The API's `REVIEWERS_ENABLED` (Git Issue 61). On here, so the levels can be seen; the server's default is off. */
+  /** The API's `REVIEWERS_ENABLED` (Git Issues 61 and 62). On here, so the levels and the review assignments can be seen; the server's default is off. */
   reviewersEnabled: boolean
   /**
    * Deactivated users (spec 047): kept so adding the email again brings back the same id, and listed with their
@@ -411,6 +452,8 @@ export interface MockDb {
   mediaDrafts: MediaDraftRecord[]
   /** Git Issue 39: every recording that was served, oldest first. */
   audioVersions: AudioVersionRecord[]
+  /** Git Issue 40. */
+  reviews: ReviewRecord[]
   /** Spec 021: the v2 publish's revisions. */
   revisions: RevisionsRecord
   /** Spec 024: the language-app overrides (a row only while it differs from the default: state on, no title, no order). */
@@ -422,6 +465,10 @@ export interface MockDb {
    * named is Production); `null` once it has run, after which a language manifest made later starts in Development.
    */
   manifestChangeOver: Readonly<Record<string, GameManifestState>> | null
+  /** Git Issue 65: groups; two samples, one closed. */
+  groups: GroupRecord[]
+  /** Git Issue 62: review assignments, the oldest first. */
+  reviewAssignments: ReviewAssignmentRecord[]
   /** Git Issue 171: the audit log's sample entries. */
   auditEntries: AuditEntry[]
   nextId: number
@@ -520,6 +567,11 @@ export function manifestsPinning(db: MockDb, itemId: string): PinningManifest[] 
     .filter((m) => m.entries.some((e) => e.pins.engine === itemId || e.pins.core === itemId || e.pins.lang === itemId))
     .sort(byManifestListOrder)
     .map((m) => ({ id: m.id, name: m.name, langCode: m.langCode }))
+}
+
+/** The groups that list a manifest, open and closed: what blocks deleting it (Git Issue 65). */
+export function groupsListing(db: MockDb, manifestId: string): Pick<GroupRecord, 'id' | 'code' | 'name'>[] {
+  return db.groups.filter((g) => g.manifests.some((m) => m.manifestId === manifestId)).map(({ id, code, name }) => ({ id, code, name }))
 }
 
 /** The language as the API returns it: derived transitions and live library counts, plus the games counts. */

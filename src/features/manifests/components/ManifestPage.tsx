@@ -1,12 +1,12 @@
 import Box from '@mui/material/Box'
-import Typography from '@mui/material/Typography'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
 import { ApiError, errorMessage, isNotFound, useApi, type AvailableGame, type GameManifest, type GameManifestChange, type GameManifestEntry, type InventoryItem, type ManifestPart } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { languageNameOf, useLanguageNames } from '@/shared/hooks/useLanguageNames'
+import { personText, purposeLabel, stateLabel } from '@/shared/lib/manifestLabels'
 import { Button } from '@/shared/ui/button'
 import { Muted } from '@/shared/ui/layout'
 import { RouterLink } from '@/shared/ui/link'
@@ -16,16 +16,17 @@ import { Notice } from '@/shared/ui/notice'
 import { LoadState } from '@/shared/ui/page'
 import { StatusChip } from '@/shared/ui/status-chip'
 import { useConfirm } from '@/shared/ui/confirm-context'
+import { TitledPanel, type TitledPanelProps } from '@/shared/ui/titled-panel'
 import { useToast } from '@/shared/ui/toast-context'
 
-import { moveBackConfirm, promoteConfirm, publishNote, QA_LOCKED, stateLabel, stateRefusal, type StateRefusal } from '../model/manifestStates'
-import { crossCheckCount, crossCheckText, partLabel, personText, purposeLabel } from '../model/manifestWords'
+import { moveBackConfirm, promoteConfirm, publishNote, QA_LOCKED, stateRefusal, type StateRefusal } from '../model/manifestStates'
+import { listingGroups, type ListingGroup } from '../model/listingGroups'
+import { crossCheckCount, crossCheckText, partLabel } from '../model/manifestWords'
 import { versionsOfPart } from '../model/pinVersions'
 import { AddGame } from './AddGame'
 import { LanguageAssetsCard } from './LanguageAssetsCard'
 import { DetailsDialog, GameTitleDialog } from './ManifestDialogs'
 import { ManifestGames, type GameRowControls } from './ManifestGames'
-import { panelSx } from './panel'
 import { PinSelect } from './PinSelect'
 
 const CHANGED = 'Someone else changed this manifest. It was loaded again, so check it and try again.'
@@ -51,44 +52,18 @@ const BACK = (
   </Button>
 )
 
-/**
- * The right panel: a region named by its `h2`, the manifest's name ("Manifest" while there is none), with the purpose
- * chip and (Git Issue 122) the state chip, a details line and the editor's actions beside it.
- */
-function Panel({
-  title,
-  chip,
-  details,
-  actions,
-  children,
-}: {
-  readonly title: string
-  readonly chip?: ReactNode
-  readonly details?: ReactNode
-  readonly actions?: ReactNode
-  readonly children: ReactNode
-}) {
-  const headingId = useId()
-  // One column no wider than the panel: a wide child (the games table) scrolls in its own container, not the page.
+/** The right panel: the manifest's ("Manifest" while there is none), with the way back beside its actions. */
+function Panel({ actions, ...panel }: TitledPanelProps) {
   return (
-    <Box component="section" aria-labelledby={headingId} sx={{ ...panelSx, p: 2.5, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 1.5 }}>
-        <Box sx={{ flex: '1 1 260px', minWidth: 0, display: 'grid', gap: 0.5 }}>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-            <Typography component="h2" variant="h2" id={headingId}>
-              {title}
-            </Typography>
-            {chip}
-          </Box>
-          {details ? <Box sx={{ typography: 'body2', color: 'text.secondary' }}>{details}</Box> : null}
-        </Box>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+    <TitledPanel
+      {...panel}
+      actions={
+        <>
           {actions}
           {BACK}
-        </Box>
-      </Box>
-      {children}
-    </Box>
+        </>
+      }
+    />
   )
 }
 
@@ -180,6 +155,8 @@ function ManifestView({
 
   // Git Issue 122: a refused promote or move back, shown in the panel until the next change.
   const [refusal, setRefusal] = useState<StateRefusal | null>(null)
+  // Git Issue 65: the groups that kept the manifest from being deleted, shown the same way.
+  const [keptBy, setKeptBy] = useState<readonly ListingGroup[] | null>(null)
 
   /**
    * Runs one write with the shown version (`expectedVersion`) and shows the manifest it answers. A stale version or a
@@ -204,6 +181,7 @@ function ManifestView({
     setBusy(true)
     // A refusal in the panel is the last change's: it goes when the next change starts (Git Issue 122).
     setRefusal(null)
+    setKeptBy(null)
     try {
       const answer = await run(manifest.version)
       // A delete answers nothing: the page leaves the manifest instead (`deleteManifest`).
@@ -306,7 +284,12 @@ function ManifestView({
       destructive: true,
     })
     if (!ok) return
-    if ((await write('delete the manifest', 'Manifest deleted', (expectedVersion) => api.gameManifests.remove(manifest.id, expectedVersion))).ok) {
+    const refused = (error: unknown) => {
+      const groups = listingGroups(error)
+      if (groups) setKeptBy(groups)
+      else toast.show(`Couldn't delete the manifest: ${errorMessage(error)}`, 'error')
+    }
+    if ((await write('delete the manifest', 'Manifest deleted', (expectedVersion) => api.gameManifests.remove(manifest.id, expectedVersion), { refused })).ok) {
       onDeleted()
     }
   }
@@ -507,6 +490,18 @@ function ManifestView({
                 <RouterLink to={`/inventory/requirements/language-assets?language=${encodeURIComponent(manifest.langCode)}`}>See the language assets</RouterLink>
               </>
             ) : null}
+          </Notice>
+        ) : null}
+        {keptBy ? (
+          <Notice tone="error" role="alert">
+            This manifest wasn&apos;t deleted: groups get it. Take it away from each one first. If a group is closed, reopen it, take the manifest away and close it again.
+            <Box component="ul" aria-label="Groups that get this manifest" sx={{ my: 0.5, pl: 2.5 }}>
+              {keptBy.map((group) => (
+                <li key={group.id}>
+                  <RouterLink to={`/groups/${encodeURIComponent(group.id)}`}>{group.name}</RouterLink>
+                </li>
+              ))}
+            </Box>
           </Notice>
         ) : null}
         {manifest.description ? <Muted>{manifest.description}</Muted> : null}

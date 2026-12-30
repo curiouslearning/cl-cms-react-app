@@ -28,6 +28,13 @@ describe('contract DTO decoders', () => {
     for (const none of [undefined, {}, { canAddReviewers: false }]) expect(user(none)).not.toHaveProperty('canAddReviewers')
   })
 
+  it('reads whether the person may use review assignments, and takes a missing answer as no (Git Issue 62)', () => {
+    const user = (permissions?: unknown) => decode(dto.sessionAnswer, { ...fx.signedInJson, user: { ...fx.sessionUserJson, permissions } }).info.user
+    expect(user({ canUseReviewAssignments: true })).toHaveProperty('canUseReviewAssignments', true)
+    expect(user({ canUseReviewAssignments: true })).not.toHaveProperty('canAddReviewers')
+    for (const none of [undefined, {}, { canAddReviewers: true }, { canUseReviewAssignments: false }]) expect(user(none)).not.toHaveProperty('canUseReviewAssignments')
+  })
+
   it('reads the Firebase settings of a common project, with its tenant (spec 010)', () => {
     const answer = decode(dto.sessionAnswer, { ...fx.firebaseSignedInJson, firebase: { ...fx.firebaseConfigJson, tenantId: 'cms-x1' } })
     expect(answer.firebase).toEqual({ ...fx.firebaseConfigJson, tenantId: 'cms-x1' })

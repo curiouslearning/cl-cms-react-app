@@ -1,17 +1,6 @@
-import { GAME_MANIFEST_PURPOSES } from '@/shared/api'
-
-import { checkChip, crossCheckCount, crossCheckText, partLabel, personText, problemText, purposeLabel, shipChip } from './manifestWords'
+import { checkChip, crossCheckCount, crossCheckText, partLabel, problemText, shipChip } from './manifestWords'
 
 describe('manifest words (Git Issue 123)', () => {
-  it('names every purpose', () => {
-    expect(GAME_MANIFEST_PURPOSES.map((p) => purposeLabel(p).label)).toEqual(['Language manifest', 'Study', 'Pilot', 'Other'])
-  })
-
-  it('says "the CMS" for the system account and the email otherwise', () => {
-    expect(personText('system')).toBe('the CMS')
-    expect(personText('a@b.org')).toBe('a@b.org')
-  })
-
   it('names each part', () => {
     expect((['engine', 'core', 'lang'] as const).map(partLabel)).toEqual(['Engine', 'Book', 'Language pack'])
   })

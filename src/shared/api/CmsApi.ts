@@ -18,6 +18,8 @@ import type {
   LibrarySummary,
   MediaDraft,
   AudioVersion,
+  RecordedType,
+  RecordingWorklist,
   PackageUploadResult,
   Page,
   ContentInput,
@@ -112,10 +114,25 @@ import type {
   GameManifestEntryChange,
   GameManifestInput,
   GameManifestSummary,
+  AssetReview,
+  Group,
+  GroupChange,
+  GroupInput,
   ReviewAssetPage,
   ReviewAssetQuery,
+  ReviewInput,
+  ReviewState,
   ReviewGame,
   ReviewLanguage,
+  AssignableReviewer,
+  CreatedReviewAssignment,
+  ReviewAnswer,
+  ReviewAssignment,
+  ReviewAssignmentChange,
+  ReviewAssignmentInput,
+  ReviewAssignmentItemDetail,
+  ReviewAssignmentQuery,
+  ReviewAssignmentWithItems,
 } from './types'
 
 /**
@@ -159,6 +176,10 @@ export interface CmsApi {
   readonly home: HomeApi
   /** Git Issue 123 (R-52, R-53): manifests, their games and pinned versions. */
   readonly gameManifests: GameManifestsApi
+  /** Git Issue 65 (R-64): groups and the manifests each gets. */
+  readonly groups: GroupsApi
+  /** Git Issue 62 (R-65): who reviews which library items by when, and what they answered. */
+  readonly reviewAssignments: ReviewAssignmentsApi
   /** Git Issue 171 (R-54): the audit log, admins only. */
   readonly auditLog: AuditLogApi
   /** Git Issue 61 (R-59): what an outside reviewer reads; refused to staff. */
@@ -371,6 +392,17 @@ export interface UiTextsApi {
   exportFile(languageCode: string): Promise<UiTextExport>
 }
 
+/** Git Issue 41: which part of the worklist to read. */
+export interface WorklistQuery {
+  readonly type?: RecordedType
+  /** `'any'`: what some game needs; or the id of a game switched on in the language. */
+  readonly neededBy?: 'any' | string
+  /** 1 to 200; default 50. */
+  readonly limit?: number
+  /** At least 0; default 0. */
+  readonly offset?: number
+}
+
 /** What the library list asks for (contract §2, `GET /api/library/assets`). Unset fields are not sent. */
 export interface LibraryQuery {
   readonly language: string
@@ -382,6 +414,8 @@ export interface LibraryQuery {
   readonly audio?: 'missing' | 'linked'
   /** Git Issue 83: the items with a picture or recording waiting for review, or those without. */
   readonly mediaDrafts?: 'pending' | 'none'
+  /** Git Issue 40: the items in this review state, or (`changed`) those that changed since their review. */
+  readonly review?: ReviewState | 'changed'
   /** `'any'`, `'none'` or an app id; 400 for an id that is not an existing app. */
   readonly usedBy?: 'any' | 'none' | string
   /** Default `text`; the page does not offer it (research R9). */
@@ -425,6 +459,17 @@ export interface LibraryApi {
    * 404 for an unknown asset.
    */
   audioVersions(id: string): Promise<AudioVersion[]>
+  /**
+   * Git Issue 41: what still needs a recording in a language, and what each game switched on there still needs. 404 for an
+   * unknown language, 400 for a `neededBy` that is not such a game.
+   */
+  worklist(language: string, query?: WorklistQuery): Promise<RecordingWorklist>
+  /** Git Issue 40: the review history of the asset and its recordings, newest first, at most the newest 200. 404 for an unknown asset. */
+  reviews(id: string): Promise<Page<AssetReview>>
+  /** Git Issue 40, editors: adds an entry to the asset's history. 400 without a state or a comment, or a problem without a comment. */
+  addReview(id: string, input: ReviewInput): Promise<AssetReview>
+  /** Git Issue 40, editors: the same for one recording, by its version id. */
+  addRecordingReview(versionId: string, input: ReviewInput): Promise<AssetReview>
 }
 
 /** Apps (spec 008; docs/app-management/contract.md §2). Reads: any signed-in role; writes: admins. */
@@ -650,7 +695,8 @@ export interface GameManifestsApi {
   create(input: GameManifestInput): Promise<GameManifest>
   /** Git Issue 116: renames and/or describes; a change that changes nothing keeps the version. */
   update(id: string, change: GameManifestChange, expectedVersion: number): Promise<GameManifest>
-  /** Git Issue 116: deletes a study, pilot or other manifest; a language manifest is 409 `LANGUAGE_MANIFEST`. */
+  /** Git Issue 116: deletes a study, pilot or other manifest; a language manifest is 409 `LANGUAGE_MANIFEST`, one a group
+   *  lists 409 `MANIFEST_IN_GROUPS` (`details.groups`, Git Issue 65). */
   remove(id: string, expectedVersion: number): Promise<void>
   /** Git Issue 116: switches a game on or off and/or sets its title. */
   changeEntry(id: string, appKey: string, change: GameManifestEntryChange, expectedVersion: number): Promise<GameManifest>
@@ -663,6 +709,43 @@ export interface GameManifestsApi {
   promote(id: string, expectedVersion: number): Promise<GameManifest>
   /** Git Issue 122: QA back to Development, session only, editors; 409 `MANIFEST_NOT_IN_QA` (`details.state`). */
   demote(id: string, expectedVersion: number): Promise<GameManifest>
+}
+
+/** Git Issue 65: any staff member reads; editors change. Every change sends the version shown (409 `GROUP_CHANGED`). */
+export interface GroupsApi {
+  /** Every group: open ones first, then by name. */
+  list(): Promise<Group[]>
+  /** One group; 404 unknown. */
+  get(id: string): Promise<Group>
+  /** A new open group with no manifests; 409 `GROUP_CODE_TAKEN`. */
+  create(input: GroupInput): Promise<Group>
+  /** Renames, describes, closes or reopens; a closed group takes only a reopen (409 `GROUP_CLOSED`). */
+  update(id: string, change: GroupChange, expectedVersion: number): Promise<Group>
+  /** Gives the manifest for its language, in place of the one the group had; 422 `LANGUAGE_PURPOSE`. */
+  give(id: string, manifestId: string, expectedVersion: number): Promise<Group>
+  /** Takes the manifest away: the language gets the normal content again. */
+  take(id: string, manifestId: string, expectedVersion: number): Promise<Group>
+}
+
+/** Git Issue 62: any staff member reads (a contributor without names); editors assign and change, the reviewer answers. */
+export interface ReviewAssignmentsApi {
+  /** Overdue ones first, then open ones, both by due date; then done and cancelled ones, the newest first. */
+  list(query: ReviewAssignmentQuery): Promise<Page<ReviewAssignment>>
+  /** Who can be assigned: the active admins and editors. Editors only. */
+  reviewers(): Promise<AssignableReviewer[]>
+  /** 400 names the field in `details` (read with `invalidFieldOf`). */
+  create(input: ReviewAssignmentInput): Promise<CreatedReviewAssignment>
+  /** 404 unknown. */
+  get(id: string): Promise<ReviewAssignmentWithItems>
+  /** Title, due date, reviewer, or cancelling; 409 `CONFLICT` once it is cancelled. */
+  update(id: string, change: ReviewAssignmentChange): Promise<ReviewAssignment>
+  /** One item as it is now. */
+  item(id: string, assetId: string): Promise<ReviewAssignmentItemDetail>
+  /**
+   * The reviewer's answer to one check; Yes and Problem set the review state of the item or the recording. 403 for anyone
+   * else, 409 `REVIEW_CONTENT_CHANGED` when the item or the recording is another one now, `CONFLICT` when cancelled.
+   */
+  answer(id: string, checkId: string, answer: ReviewAnswer): Promise<ReviewAssignment>
 }
 
 export interface AuditLogApi {

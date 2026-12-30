@@ -1,8 +1,9 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { axe } from 'jest-axe'
 
 import { renderApp, type RenderAppOptions } from '@/app/test/renderApp'
-import type { AuditEntry } from '@/shared/api'
+import type { AccessChange, AuditEntry } from '@/shared/api'
 
 const open = (url = '/audit-log', options: RenderAppOptions = {}) => renderApp({ url, signedInAs: 'admin', ...options })
 const filterGroup = () => screen.getByRole('group', { name: 'Filter' })
@@ -23,7 +24,7 @@ const many = (count: number): AuditEntry[] =>
     languages: [],
     manifests: [],
     reason: null,
-    change: { via: 'session', operation: `PATCH /api/n/${String(i + 1)}`, path: null, records: [], status: 200, tokenId: null },
+    change: { via: 'session', operation: `PATCH /api/n/${String(i + 1)}`, path: null, records: [], status: 200, tokenId: null, access: null },
     recordType: 'language',
   }))
 
@@ -80,6 +81,36 @@ describe('AuditLogPage: the list (Git Issue 171, US1)', () => {
     answer()
     expect(await screen.findByText('Showing 1 of 51 · Page 2 of 2')).toBeInTheDocument()
     expect(await rows()).toHaveLength(1)
+  })
+
+  it.each([
+    ["the next page's entries", '?page=2', 51, () => userEvent.click(screen.getByRole('button', { name: 'Next' }))],
+    ["a filter's entries", '?record=language', 1, () => userEvent.selectOptions(screen.getByRole('combobox', { name: 'Kind of record' }), 'Languages')],
+  ] as const)('opens nothing from the rows on screen while %s load, and opens one once loaded (Git Issue 181)', async (_what, address, first, ask) => {
+    const { api, router } = open('/audit-log', { beforeRender: (c) => (c.db.auditEntries = many(51)) })
+    await rows()
+    const next = await api.auditLog.list({ limit: 50, offset: first - 1 })
+    let answer: () => void = () => undefined
+    jest.spyOn(api.auditLog, 'list').mockReturnValueOnce(new Promise((resolve) => (answer = () => resolve(next))))
+    await ask()
+    const button = screen.getByRole('button', { name: 'Change PATCH /api/n/1' })
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    const body = button.closest('tbody') as HTMLElement
+    expect(body).toHaveStyle({ opacity: '0.5' })
+    await userEvent.click(button)
+    await userEvent.click(screen.getAllByText('someone@example.org')[0] as HTMLElement)
+    button.focus()
+    expect(button).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    expect(router.state.location.search).toBe(address)
+    expect(screen.getByText('Select an entry to see what changed.')).toBeInTheDocument()
+    expect(await axe(await table())).toHaveNoViolations()
+    answer()
+    const name = `Change PATCH /api/n/${String(first)}`
+    await waitFor(() => expect(screen.getByRole('button', { name })).not.toHaveAttribute('aria-disabled'))
+    expect(body).not.toHaveStyle({ opacity: '0.5' })
+    await userEvent.click(screen.getByRole('button', { name }))
+    expect(await screen.findByRole('heading', { name: 'Change' })).toBeInTheDocument()
   })
 
   it('says when the page in the address is past the last, with a way back', async () => {
@@ -181,7 +212,7 @@ describe('AuditLogPage: the filters (Git Issue 171, US2)', () => {
   })
 
   it('says when nothing matches, and Clear filters shows everything again', async () => {
-    const { router } = open('/audit-log?person=gone&record=group')
+    const { router } = open('/audit-log?person=gone&record=cohort')
     expect(await screen.findByText('No entries match these filters')).toBeInTheDocument()
     // A person no longer listed stays chosen, by the id in the address; a kind the API does not take is no filter.
     expect(screen.getByRole('combobox', { name: 'Person' })).toHaveDisplayValue('gone')
@@ -242,9 +273,54 @@ describe('AuditLogPage: an open entry (Git Issue 171, US3)', () => {
       ]),
     )
     expect(shown.some((f) => f.startsWith('Token'))).toBe(false)
-    expect((await panel()).getByText(/does not keep the values/)).toBeInTheDocument()
+    expect((await panel()).getByText('The log says which records this change touched. It does not keep the values from before or after it.')).toBeInTheDocument()
+    expect(shown.some((f) => f.startsWith('Access'))).toBe(false)
     expect(router.state.location.search).toBe('?entry=audit-5')
     expect(screen.getByRole('button', { name: /POST \/api\/languages/ })).toHaveAttribute('aria-current', 'true')
+  })
+
+  describe("a change of a person's access (Git Issue 178)", () => {
+    const withAccess = (access: AccessChange): RenderAppOptions => ({
+      beforeRender: (c) =>
+        (c.db.auditEntries = many(1).map((e) => ({ ...e, recordType: 'user', change: e.change && { ...e.change, operation: 'PATCH /api/users/{email}', access } }))),
+    })
+    const change = { before: { role: 'user', reviewLanguages: [] }, after: { role: 'asset-reviewer', reviewLanguages: ['sw', 'gone', 'en'] } }
+    const access = async () => (await facts()).filter((f) => f.startsWith('Access'))
+
+    it('shows it in words, a language gone from the CMS by its code, and says that only these values are kept', async () => {
+      open('/audit-log?entry=n1', withAccess(change))
+      await rows()
+      await waitFor(async () =>
+        expect(await access()).toEqual(['Access: Role and languages changed', 'Access before: User', 'Access after: Asset reviewer: English (en), gone, Swahili (sw)']),
+      )
+      expect((await panel()).getByText('The log keeps the role and languages shown here, and no other values from before or after this change.')).toBeInTheDocument()
+      expect((await panel()).queryByText(/does not keep/)).not.toBeInTheDocument()
+      expect(await axe(await screen.findByRole('complementary', { name: 'Entry detail' }))).toHaveNoViolations()
+    })
+
+    it("shows a role it does not know by the API's name, and asks for no languages when the entry holds none", async () => {
+      const { api } = open('/audit-log', withAccess({ before: { role: 'auditor', reviewLanguages: [] }, after: null }))
+      await rows()
+      const list = jest.spyOn(api.languages, 'list')
+      await userEvent.click(screen.getByRole('button', { name: /PATCH \/api\/users/ }))
+      await (await panel()).findByRole('heading', { name: 'Change' })
+      expect(await access()).toEqual(['Access: Removed', 'Access before: auditor', 'Access after: No access'])
+      expect(list).not.toHaveBeenCalled()
+    })
+
+    it('shows the languages by their codes when their names cannot be loaded', async () => {
+      const { api } = open('/audit-log', withAccess(change))
+      await rows()
+      const list = jest.spyOn(api.languages, 'list').mockRejectedValue(new Error('No languages'))
+      await userEvent.click(screen.getByRole('button', { name: /PATCH \/api\/users/ }))
+      await waitFor(() => expect(list).toHaveBeenCalledTimes(1))
+      // Once the failure has arrived: while the names load the codes show too.
+      await act(async () => {
+        await expect(list.mock.results[0]?.value).rejects.toThrow('No languages')
+      })
+      expect(await access()).toContain('Access after: Asset reviewer: en, gone, sw')
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
   })
 
   it('shows the token of a change made with one, and no address or status for MCP', async () => {

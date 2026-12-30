@@ -38,7 +38,7 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['tokens.removeAny', 'DELETE /api/mcp-tokens/t1', (a) => a.tokens.removeAny('t1')],
   ['users.list', 'GET /api/users', (a) => a.users.list()],
   ['users.add', 'POST /api/users', (a) => a.users.add({ email: 'n@x.org', note: '', role: 'user' })],
-  ['users.update', 'PATCH /api/users/n%40x.org', (a) => a.users.update('n@x.org', { role: 'admin' })],
+  ['users.update', 'PATCH /api/users/n%40x.org', (a) => a.users.update('n@x.org', { role: 'admin', expectedRole: 'user' })],
   ['users.remove', 'DELETE /api/users/n%40x.org', (a) => a.users.remove('n@x.org')],
   ['graphemes.list', 'GET /api/graphemes', (a) => a.graphemes.list('en')],
   ['graphemes.get', 'GET /api/graphemes/g1', (a) => a.graphemes.get('g1')],
@@ -104,6 +104,10 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   ['library.snapshots', 'GET /api/library/snapshots', (a) => a.library.snapshots('sw')],
   ['library.acceptMediaDraft', 'POST /api/library/media-drafts/d1/accept', (a) => a.library.acceptMediaDraft('d1')],
   ['library.discardMediaDraft', 'POST /api/library/media-drafts/d1/discard', (a) => a.library.discardMediaDraft('d1')],
+  ['library.worklist', 'GET /api/languages/sw/worklist', (a) => a.library.worklist('sw')],
+  ['library.reviews', 'GET /api/library/assets/x1/reviews', (a) => a.library.reviews('x1')],
+  ['library.addReview', 'POST /api/library/assets/x1/reviews', (a) => a.library.addReview('x1', { state: 'aiChecked' })],
+  ['library.addRecordingReview', 'POST /api/library/audio-versions/v1/reviews', (a) => a.library.addRecordingReview('v1', { state: 'aiChecked' })],
   ['library.audioVersions', 'GET /api/library/assets/x1/audio-versions', (a) => a.library.audioVersions('x1')],
   ['apps.list', 'GET /api/apps', (a) => a.apps.list()],
   ['apps.get', 'GET /api/apps/a1', (a) => a.apps.get('a1')],
@@ -223,6 +227,25 @@ const REQUESTS: readonly (readonly [string, string, (api: CmsApi) => Promise<unk
   // Git Issue 122: promote and move back.
   ['gameManifests.promote', 'POST /api/game-manifests/m1/promotion', (a) => a.gameManifests.promote('m1', 1)],
   ['gameManifests.demote', 'POST /api/game-manifests/m1/demotion', (a) => a.gameManifests.demote('m1', 1)],
+  // Git Issue 65: groups.
+  ['groups.list', 'GET /api/groups', (a) => a.groups.list()],
+  ['groups.get', 'GET /api/groups/g1', (a) => a.groups.get('g1')],
+  ['groups.create', 'POST /api/groups', (a) => a.groups.create({ code: 'arm-a', name: 'A' })],
+  ['groups.update', 'PATCH /api/groups/g1', (a) => a.groups.update('g1', { name: 'B' }, 1)],
+  ['groups.give', 'PUT /api/groups/g1/manifests/m1', (a) => a.groups.give('g1', 'm1', 1)],
+  ['groups.take', 'DELETE /api/groups/g1/manifests/m1', (a) => a.groups.take('g1', 'm1', 1)],
+  // Git Issue 62: review assignments.
+  ['reviewAssignments.list', 'GET /api/review-assignments', (a) => a.reviewAssignments.list({ limit: 50, offset: 0 })],
+  ['reviewAssignments.reviewers', 'GET /api/review-assignments/reviewers', (a) => a.reviewAssignments.reviewers()],
+  [
+    'reviewAssignments.create',
+    'POST /api/review-assignments',
+    (a) => a.reviewAssignments.create({ language: 'sw', selection: { type: 'word', from: 1, to: 2 }, checklist: 'text', reviewerId: 'u1', dueOn: '2027-01-15' }),
+  ],
+  ['reviewAssignments.get', 'GET /api/review-assignments/r1', (a) => a.reviewAssignments.get('r1')],
+  ['reviewAssignments.update', 'PATCH /api/review-assignments/r1', (a) => a.reviewAssignments.update('r1', { cancelled: true })],
+  ['reviewAssignments.item', 'GET /api/review-assignments/r1/items/w1', (a) => a.reviewAssignments.item('r1', 'w1')],
+  ['reviewAssignments.answer', 'PUT /api/review-assignments/r1/checks/c1/answer', (a) => a.reviewAssignments.answer('r1', 'c1', { verdict: 'ok', contentMarker: 'm1' })],
   ['auditLog.list', 'GET /api/audit-log', (a) => a.auditLog.list({ limit: 50, offset: 0 })],
   // Git Issue 61: what a reviewer reads.
   ['review.languages', 'GET /api/review/languages', (a) => a.review.languages()],
@@ -250,12 +273,12 @@ function memberNames(api: CmsApi): string[] {
 }
 
 describe('createHttpApi (FR-001, SC-001)', () => {
-  it('covers all 174 CmsApi members: 166 requests and 8 synchronous ones, with no stubs', () => {
+  it('covers all 191 CmsApi members: 183 requests and 8 synchronous ones, with no stubs', () => {
     const names = memberNames(createHttpApi({ baseUrl: '', fetch: fakeFetch().fetch }))
-    expect(names).toHaveLength(174)
+    expect(names).toHaveLength(191)
     const listed = [...new Set([...REQUESTS.map(([name]) => name), ...SYNCHRONOUS])]
     expect([...listed].sort()).toEqual([...names].sort())
-    expect(REQUESTS).toHaveLength(166)
+    expect(REQUESTS).toHaveLength(183)
   })
 
   it.each(REQUESTS)('%s sends %s with credentials', async (_, route, call) => {

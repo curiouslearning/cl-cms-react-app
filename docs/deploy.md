@@ -65,7 +65,7 @@ How it serves (the same behaviour the retired Firebase Hosting setup had):
 | Other site files (`/favicon.svg`, `/prefetch.json`) | `200`, `no-cache` |
 | `/api`, `/api/*` | `404 Not found`, `no-store`. The edge must send these to the API; this container never serves them |
 | `/healthz` | `200 ok`, `no-store` |
-| Every answer, errors included | `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()`; no `Server` header; gzip or zstd when asked |
+| Every answer, errors included | `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`, `Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=(), usb=()`; no `Server` header; gzip or zstd when asked |
 
 No trailing-slash redirect: the app accepts both forms.
 

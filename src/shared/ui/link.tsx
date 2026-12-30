@@ -1,5 +1,5 @@
 import Typography, { type TypographyProps } from '@mui/material/Typography'
-import type { ReactNode } from 'react'
+import type { MouseEventHandler, ReactNode } from 'react'
 import { Link } from 'react-router'
 
 interface RouterLinkProps {
@@ -9,6 +9,8 @@ interface RouterLinkProps {
   /** `hover` for links inside tables and lists, where an underline on every row would be noisy. */
   readonly underline?: 'always' | 'hover'
   readonly 'aria-label'?: string | undefined
+  /** Runs before the navigation, which `event.preventDefault()` stops. */
+  readonly onClick?: MouseEventHandler
 }
 
 /**

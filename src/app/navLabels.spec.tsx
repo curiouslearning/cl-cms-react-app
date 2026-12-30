@@ -14,6 +14,8 @@ const APP = '40000000-0000-4000-8000-000000000001'
 const PAGES: readonly (readonly [label: string, url: string])[] = [
   ['Languages', '/languages'],
   ['UI text', '/ui-text'],
+  ['Review assignments', '/review-assignments'],
+  ['Review assignments', `/review-assignments/${seedIds.reviewAssignment}`],
   ['Activity library', '/activity-library'],
   ['Game library', '/apps'],
   ['Game library', `/apps/${APP}`],
@@ -26,6 +28,8 @@ const PAGES: readonly (readonly [label: string, url: string])[] = [
   ['Game library', `/apps/${APP}/contents/new`],
   ['Content versions', '/inventory'],
   ['Upload content', '/upload'],
+  ['Groups', '/groups'],
+  ['Groups', '/groups/91000000-0000-4000-8000-000000000001'],
   ['Publish', '/publish'],
   ['MCP & developer tools', '/tokens'],
   ['Users', '/users'],

@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at f995aa89",
+  "source": "cl-cms-express-api docs/openapi.yaml at b300bdbc",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -2412,6 +2412,7 @@
         "soundsTotal",
         "usedByApps",
         "pendingMediaDrafts",
+        "review",
         "createdAt",
         "updatedAt"
       ],
@@ -2507,6 +2508,17 @@
           "type": "integer",
           "minimum": 0,
           "description": "#83: how many pictures or recordings a token sent wait for a person to accept or discard them (a letter counts its sounds' recordings)."
+        },
+        "review": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/CurrentReview"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "#40: the asset's own review state; null for a UI text, which has its own approval."
         },
         "createdAt": {
           "type": "string",
@@ -2798,11 +2810,19 @@
         {
           "type": "object",
           "required": [
+            "contentMarker",
             "detail",
             "usedBy",
             "mediaDrafts"
           ],
           "properties": {
+            "contentMarker": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "#40: opaque; names the content as it is now, to send back with a review of it. Null for a UI text."
+            },
             "detail": {
               "$ref": "#/components/schemas/LibraryAssetDetailPart"
             },
@@ -2941,7 +2961,9 @@
         "note",
         "uploadedAt",
         "uploadedBy",
-        "fileUrl"
+        "fileUrl",
+        "contentMarker",
+        "review"
       ],
       "properties": {
         "id": {
@@ -3013,6 +3035,172 @@
         "fileUrl": {
           "type": "string",
           "description": "The signed-in route of the file (`/api/library/audio-versions/{id}/file`); never public."
+        },
+        "contentMarker": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "#40: the marker of its asset's content now (as on the asset), to send back with a review of this recording. Null when the asset is deleted."
+        },
+        "review": {
+          "$ref": "#/components/schemas/CurrentReview"
+        }
+      }
+    },
+    "ReviewState": {
+      "type": "string",
+      "enum": [
+        "notReviewed",
+        "aiChecked",
+        "nativeReviewed",
+        "problemFound"
+      ],
+      "description": "#40: `notReviewed` until one is set. Only a person sets `nativeReviewed` and `problemFound`."
+    },
+    "CurrentReview": {
+      "type": "object",
+      "description": "#40: the review state of an asset or of one of its recordings.",
+      "required": [
+        "state",
+        "reviewedAt",
+        "changedSince"
+      ],
+      "properties": {
+        "state": {
+          "$ref": "#/components/schemas/ReviewState"
+        },
+        "reviewedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "Null when none was ever set."
+        },
+        "changedSince": {
+          "type": "boolean",
+          "description": "Whether what a learner sees or hears described in the asset changed after the state was set: the text, gloss, picture, a letter's sounds, a word's segments, or the pronunciation derived from the phonemes. Tags, internal notes and recordings (which have their own states) do not count. The state stays until someone sets another. False once the asset is deleted."
+        }
+      }
+    },
+    "ReviewInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A state, a comment or both.",
+      "properties": {
+        "state": {
+          "$ref": "#/components/schemas/ReviewState"
+        },
+        "comment": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500,
+          "description": "Trimmed; a blank one is none. Required for `problemFound`."
+        },
+        "contentMarker": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The marker read with the content (or the recording) under review; 409 when the content is another one now. Not checked when absent."
+        }
+      }
+    },
+    "AssetReview": {
+      "type": "object",
+      "description": "#40: one entry in the review history of an asset or of one of its recordings.",
+      "required": [
+        "id",
+        "assetId",
+        "audioVersionId",
+        "state",
+        "comment",
+        "via",
+        "createdAt",
+        "createdBy"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "assetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "audioVersionId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "The recording version the entry is about; null for the asset itself."
+        },
+        "state": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/ReviewState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null for a comment that changed no state."
+        },
+        "comment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "via": {
+          "type": "string",
+          "enum": [
+            "session",
+            "bearer"
+          ],
+          "description": "A signed-in person, or a token in its owner's name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Email; null for a caller who is not an editor."
+        }
+      }
+    },
+    "AssetReviewPage": {
+      "type": "object",
+      "required": [
+        "items",
+        "total",
+        "limit",
+        "offset"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/AssetReview"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "All entries of the asset and its recordings."
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
         }
       }
     },
@@ -3391,6 +3579,7 @@
                 "SCHEMA_VERSION_TAKEN",
                 "SCHEMA_VERSION_NOT_GREATER",
                 "SCHEMA_PROPOSAL_REPLACED",
+                "REVIEW_CONTENT_CHANGED",
                 "ACTIVATION_BLOCKED",
                 "REQUIREMENTS_REVISION_CONFLICT",
                 "LANGUAGE_RETIRED",
@@ -3399,6 +3588,10 @@
                 "MANIFEST_CHANGED",
                 "ENTRY_EXISTS",
                 "MANIFEST_FULL",
+                "GROUP_CHANGED",
+                "GROUP_CLOSED",
+                "GROUP_CODE_TAKEN",
+                "MANIFEST_IN_GROUPS",
                 "NO_LANGUAGE_PACK",
                 "NO_ENGINE_PACK",
                 "NO_BOOK_PACK",
@@ -3744,12 +3937,14 @@
         "engine",
         "content-item",
         "manifest",
+        "group",
+        "review-assignment",
         "requirements",
         "publish",
         "user",
         "token"
       ],
-      "description": "A part of the CMS (#171). `library`: letters, sounds, words, syllables, sentences and UI text (one MCP tool writes them all); `language`: languages with their app lists; `app`: gameplay apps, their schemas and documents; `engine`: engines and the reserved slugs; `content-item`: uploaded versions; `manifest`: manifests, with promote and move back; `publish`: Publish and rollback; `token`: MCP tokens."
+      "description": "A part of the CMS (#171). `library`: letters, sounds, words, syllables, sentences and UI text (one MCP tool writes them all); `language`: languages with their app lists; `app`: gameplay apps, their schemas and documents; `engine`: engines and the reserved slugs; `content-item`: uploaded versions; `manifest`: manifests, with promote and move back; `group`: groups (#65); `review-assignment`: review assignments (#62); `publish`: Publish and rollback; `token`: MCP tokens."
     },
     "AuditChange": {
       "type": "object",
@@ -3760,7 +3955,8 @@
         "path",
         "records",
         "status",
-        "tokenId"
+        "tokenId",
+        "access"
       ],
       "properties": {
         "via": {
@@ -3788,7 +3984,7 @@
           "items": {
             "type": "string"
           },
-          "description": "The ids it touched; the path's parameters and a created record's id (REST), or what the tool reported (MCP). A person changed through `/api/users` is named by their user id, never their email."
+          "description": "The ids it touched; the path's parameters and a created record's id (REST), or what the tool reported (MCP). A language's delete names the reviewers it was taken from, by user id (#178), and the groups that listed a manifest of it (#65). A person changed through `/api/users` is named by their user id, never their email."
         },
         "status": {
           "type": [
@@ -3803,6 +3999,68 @@
             "null"
           ],
           "description": "The id of the token that made it (a bearer change on REST, or MCP; never its value); null for a session."
+        },
+        "access": {
+          "description": "#178: the role and review languages a person had and has, when the change altered either, gave them access or removed them; null otherwise, and for entries from before #178.",
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/AccessChange"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "AccessChange": {
+      "type": "object",
+      "description": "A change of a person's access (#178), from the stored values. Never their note or email.",
+      "required": [
+        "before",
+        "after"
+      ],
+      "properties": {
+        "before": {
+          "description": "Null when they had no access, as a person just added or added back after a removal.",
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/UserAccess"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after": {
+          "description": "Null when they were removed.",
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/UserAccess"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "UserAccess": {
+      "type": "object",
+      "required": [
+        "role",
+        "reviewLanguages"
+      ],
+      "properties": {
+        "role": {
+          "$ref": "#/components/schemas/Role"
+        },
+        "reviewLanguages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The codes of the languages a reviewer covers; empty for staff."
         }
       }
     },
@@ -5330,6 +5588,498 @@
         }
       }
     },
+    "GroupCode": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 32,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "#65: a group's permanent code: lower-case letters, digits and single hyphens between them."
+    },
+    "Group": {
+      "type": "object",
+      "description": "#65: a named audience and the manifest it gets per language; for a language it does not list it gets normal content. It never says who is in it.",
+      "required": [
+        "id",
+        "code",
+        "name",
+        "description",
+        "status",
+        "version",
+        "manifests",
+        "createdAt",
+        "createdBy",
+        "updatedAt",
+        "updatedBy"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "code": {
+          "$ref": "#/components/schemas/GroupCode"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "status": {
+          "$ref": "#/components/schemas/GroupStatus"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Raised by one by every change that changes something."
+        },
+        "manifests": {
+          "type": "array",
+          "description": "At most one per language, by language code.",
+          "items": {
+            "$ref": "#/components/schemas/GroupManifest"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "An email."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string"
+        }
+      }
+    },
+    "ReviewAssignmentState": {
+      "type": "string",
+      "enum": [
+        "open",
+        "overdue",
+        "done",
+        "cancelled"
+      ],
+      "description": "#62: `done` once every check is answered; `overdue` when it is not and the due day (UTC) has ended."
+    },
+    "ReviewChecklist": {
+      "type": "string",
+      "enum": [
+        "text-audio",
+        "audio",
+        "text"
+      ],
+      "description": "#62: what is asked about each asset: is the text right, is each recording right, or both."
+    },
+    "ReviewAssignment": {
+      "type": "object",
+      "description": "#62: a list of assets one person reviews by a date.",
+      "required": [
+        "id",
+        "kind",
+        "language",
+        "title",
+        "checklist",
+        "reviewer",
+        "dueOn",
+        "state",
+        "progress",
+        "createdAt",
+        "createdBy"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "asset"
+          ]
+        },
+        "language": {
+          "$ref": "#/components/schemas/LanguageCode"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "checklist": {
+          "$ref": "#/components/schemas/ReviewChecklist"
+        },
+        "reviewer": {
+          "description": "Null for a caller who is not an editor.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "id",
+                "email",
+                "canReview"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "canReview": {
+                  "type": "boolean",
+                  "description": "False once the person was removed or is no longer an editor."
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dueOn": {
+          "type": "string",
+          "format": "date"
+        },
+        "state": {
+          "$ref": "#/components/schemas/ReviewAssignmentState"
+        },
+        "progress": {
+          "type": "object",
+          "description": "Counted in assets.",
+          "required": [
+            "items",
+            "done",
+            "problems"
+          ],
+          "properties": {
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "done": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Assets with every check answered."
+            },
+            "problems": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Assets with a check answered `problem`."
+            }
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "An email; null for a caller who is not an editor."
+        }
+      }
+    },
+    "ReviewAssignmentPage": {
+      "type": "object",
+      "required": [
+        "items",
+        "total",
+        "limit",
+        "offset"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ReviewAssignment"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
+        }
+      }
+    },
+    "ReviewAssignmentItem": {
+      "type": "object",
+      "description": "#62: one asset of an assignment with its checks.",
+      "required": [
+        "assetId",
+        "type",
+        "text",
+        "deleted",
+        "checks"
+      ],
+      "properties": {
+        "assetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "grapheme",
+            "syllable",
+            "word",
+            "sentence"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "description": "The text now; a deleted asset's last one."
+        },
+        "deleted": {
+          "type": "boolean"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "subject",
+              "soundId",
+              "verdict",
+              "comment",
+              "answeredAt",
+              "answeredBy"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "subject": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "recording"
+                ]
+              },
+              "soundId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The sound of a letter whose recording it is about."
+              },
+              "verdict": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "ok",
+                  "problem",
+                  "skipped",
+                  null
+                ],
+                "description": "Null while the check is open."
+              },
+              "comment": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "answeredAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "answeredBy": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Email of who gave the answer; null for a caller who is not an editor."
+              }
+            }
+          }
+        }
+      }
+    },
+    "ReviewAssignmentWithItems": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/ReviewAssignment"
+        },
+        {
+          "type": "object",
+          "required": [
+            "items"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "description": "In order; at most 500, not paged.",
+              "items": {
+                "$ref": "#/components/schemas/ReviewAssignmentItem"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "CreatedReviewAssignment": {
+      "type": "object",
+      "required": [
+        "assignment",
+        "leftOut"
+      ],
+      "properties": {
+        "assignment": {
+          "$ref": "#/components/schemas/ReviewAssignment"
+        },
+        "leftOut": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Assets of the selection with nothing to ask about: `audio` only, no recording."
+        }
+      }
+    },
+    "ReviewAssignmentItemDetail": {
+      "description": "#62: one asset of an assignment as it is now, with its checks.",
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/ReviewAssignmentItem"
+        },
+        {
+          "type": "object",
+          "required": [
+            "gloss",
+            "imageUrl",
+            "contentMarker",
+            "recordings"
+          ],
+          "properties": {
+            "gloss": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "imageUrl": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "contentMarker": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Opaque: names the content an answer is about; null for a deleted asset."
+            },
+            "recordings": {
+              "type": "array",
+              "description": "What it serves now, a letter's in the order of its sounds.",
+              "items": {
+                "type": "object",
+                "required": [
+                  "soundId",
+                  "label",
+                  "audioVersionId",
+                  "fileUrl"
+                ],
+                "properties": {
+                  "soundId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The phoneme of a letter's sound."
+                  },
+                  "audioVersionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "fileUrl": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "GroupStatus": {
+      "type": "string",
+      "enum": [
+        "open",
+        "closed"
+      ],
+      "description": "#65: a closed group keeps its manifests for the record and takes no change but reopening."
+    },
+    "GroupManifest": {
+      "type": "object",
+      "description": "#65: a manifest a group lists; `name`, `purpose`, `state` and `version` are the manifest's now.",
+      "required": [
+        "langCode",
+        "manifestId",
+        "name",
+        "purpose",
+        "state",
+        "version",
+        "givenAt",
+        "givenBy"
+      ],
+      "properties": {
+        "langCode": {
+          "$ref": "#/components/schemas/LanguageCode"
+        },
+        "manifestId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string"
+        },
+        "purpose": {
+          "$ref": "#/components/schemas/GameManifestPurpose"
+        },
+        "state": {
+          "$ref": "#/components/schemas/GameManifestState"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "givenAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "givenBy": {
+          "type": "string",
+          "description": "An email."
+        }
+      }
+    },
     "GameManifestPurpose": {
       "type": "string",
       "enum": [
@@ -5805,6 +6555,318 @@
           "description": "The visible apps, in display order.",
           "items": {
             "$ref": "#/components/schemas/AppAssetCheck"
+          }
+        }
+      }
+    },
+    "RecordedAssetType": {
+      "type": "string",
+      "description": "#41: the library types a recording is uploaded onto.",
+      "enum": [
+        "grapheme",
+        "syllable",
+        "word",
+        "sentence"
+      ]
+    },
+    "RecordingWorklist": {
+      "type": "object",
+      "description": "#41: what still needs a recording in one language.",
+      "required": [
+        "languageCode",
+        "counts",
+        "games",
+        "toCreate",
+        "items",
+        "total",
+        "limit",
+        "offset"
+      ],
+      "properties": {
+        "languageCode": {
+          "$ref": "#/components/schemas/LanguageCode"
+        },
+        "counts": {
+          "type": "object",
+          "description": "Items per type in the whole worklist, whatever the filter.",
+          "required": [
+            "grapheme",
+            "syllable",
+            "word",
+            "sentence"
+          ],
+          "properties": {
+            "grapheme": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "syllable": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "word": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sentence": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "games": {
+          "type": "array",
+          "description": "The games switched on in the language (publishable or not), in the app list's order.",
+          "items": {
+            "$ref": "#/components/schemas/WorklistGame"
+          }
+        },
+        "toCreate": {
+          "type": "array",
+          "description": "What the games ask for that the library does not have, by type, tag and longest text; narrowed by `type` and `neededBy`, whatever the page, and not counted in `counts` or `total`.",
+          "items": {
+            "$ref": "#/components/schemas/WorklistToCreate"
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WorklistItem"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
+        }
+      }
+    },
+    "WorklistGame": {
+      "type": "object",
+      "description": "#41: one game switched on in the language, and what it still needs.",
+      "required": [
+        "appId",
+        "title",
+        "status",
+        "message",
+        "short",
+        "toRecord",
+        "notInLibrary"
+      ],
+      "properties": {
+        "appId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "warnings",
+            "blocking",
+            "no-requirements",
+            "check-failed"
+          ]
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why the check could not run; null otherwise."
+        },
+        "short": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many more items its rules ask for that pass their checks, recorded ones included; 0 when every rule is met. An upper bound when rules overlap."
+        },
+        "toRecord": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many items of the whole worklist this game needs recorded. An upper bound when letters share an unrecorded sound: each counts, though one recording can be enough for a rule about phonemes."
+        },
+        "notInLibrary": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many items its rules ask for beyond the library items that match them (type and filter), summed over the rules. An upper bound: one new item can count for several rules. The worklist's `toCreate` says what to create: fewer without phonemes and items an app must already use, or more where a text is too long for a rule."
+        }
+      }
+    },
+    "WorklistToCreate": {
+      "type": "object",
+      "description": "#41: so many new items of one kind that games switched on in the language ask for beyond the library items that match. Worked out at each read: it is no library item, nothing is stored, and it is never published. A rule about phonemes, or one that counts only items an app uses (`usedBy`), has none, as creating an item would not meet it; `notInLibrary` still counts it. An item whose text is over the rule's blocking longest text does not count as in the library here, as a new one can replace it, unless every matching item must pass: then it has to be shortened.",
+      "required": [
+        "type",
+        "upTo",
+        "tag",
+        "maxTextLength",
+        "neededBy"
+      ],
+      "properties": {
+        "type": {
+          "$ref": "#/components/schemas/RecordedAssetType"
+        },
+        "upTo": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "How many at most; one new item can count for several lines."
+        },
+        "tag": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The tag a word needs to count; null when any item of the type does."
+        },
+        "maxTextLength": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "The longest text, in characters as a reader sees them; null without a limit."
+        },
+        "neededBy": {
+          "type": "array",
+          "description": "The games that ask for them; the same need of several games is one line with the largest number.",
+          "items": {
+            "type": "object",
+            "required": [
+              "appId",
+              "title"
+            ],
+            "properties": {
+              "appId": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "WorklistItem": {
+      "type": "object",
+      "description": "#41: a library item that is not fully recorded.",
+      "required": [
+        "id",
+        "key",
+        "type",
+        "text",
+        "gloss",
+        "pronunciation",
+        "neededBy",
+        "pendingDraft",
+        "sounds"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "key": {
+          "type": "string",
+          "description": "The library key, `<language>.<type>.<slug>`."
+        },
+        "type": {
+          "$ref": "#/components/schemas/RecordedAssetType"
+        },
+        "text": {
+          "type": "string"
+        },
+        "gloss": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pronunciation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "neededBy": {
+          "type": "array",
+          "description": "The games with a requirement rule that is short of items and fails this one for its recording; for a letter, also for a phoneme its unrecorded sounds use. A rule that is already met needs no more recordings, and one that only warns about a missing recording needs none. An item whose text is also too long for the rule is left out, as a recording cannot make it pass; a word not split into stones, or into too many, is kept, as that can still be fixed.",
+          "items": {
+            "type": "object",
+            "required": [
+              "appId",
+              "title"
+            ],
+            "properties": {
+              "appId": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "pendingDraft": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether a recording a token sent for it waits for a person's review (a picture does not count); null for a letter, whose sounds each say so."
+        },
+        "sounds": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "A letter's unrecorded sounds, each one recording to upload (empty for a letter with no sound yet); null for every other type.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "phoneme",
+              "pendingDraft"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "pendingDraft": {
+                "type": "boolean",
+                "description": "Whether a recording a token sent for this sound waits for a person's review."
+              },
+              "phoneme": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "label",
+                  "ipa"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "ipa": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -6645,7 +7707,8 @@
             "canUpload",
             "canEdit",
             "canManageUsers",
-            "canAddReviewers"
+            "canAddReviewers",
+            "canUseReviewAssignments"
           ],
           "properties": {
             "canUpload": {
@@ -6660,6 +7723,10 @@
             "canAddReviewers": {
               "type": "boolean",
               "description": "Whether the caller may give someone a reviewer role (Git Issue #61): an admin, where the server's `REVIEWERS_ENABLED` is on (it is off by default)."
+            },
+            "canUseReviewAssignments": {
+              "type": "boolean",
+              "description": "Whether the caller may use review assignments (Git Issue #62): staff, where the server's `REVIEWERS_ENABLED` is on (it is off by default). False means `/api/review-assignments` answers 404."
             }
           }
         }
