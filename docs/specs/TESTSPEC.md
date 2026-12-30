@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.47 (Git Issue #182) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.32 · DEVSPEC v0.45 · UISPEC v0.39
+**Status:** v0.48 (Git Issue #41) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.33 · DEVSPEC v0.46 · UISPEC v0.40
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -102,19 +102,19 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 139 | 1589 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 142 | 1621 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 26 | 224 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 101 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 31 | 355 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 31 | 356 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
-| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 31 | 417 |
+| Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 32 | 427 |
 | Shared UI building blocks | `src/shared/ui/` | 23 | 132 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 9 | 41 |
 | Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **289** | **3024** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 191 |
+| **Total** | | **293** | **3067** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 196 |
 
 Checks outside Jest:
 
@@ -218,6 +218,18 @@ and concurrency above (section 12).
   (constitution). These are written by hand and not checked by any test.
 
 ## 7. Current pass count
+
+**Gates on the recording worklist page (Git Issue #41, `specs/041-recording-worklist`), in the gate container, 2026-12-30.** `node:22-bookworm-slim`, `git` installed, a fresh `node_modules`: `npm run specs:check -- --base origin/develop` and `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size), on `4585126` (both reviews' findings fixed, `develop` at `0cf494e0` merged in), all passing:
+
+| Measure | Result |
+|---|---|
+| Lint | 0 warnings, 0 errors |
+| Test suites | 293 passed, 293 total |
+| Tests | 6892 passed, 6892 total |
+| Coverage (floor 80%) | statements 94.76%, branches 88.01%, functions 97%, lines 96.41% |
+| Initial JS | 139.26 kB gzip (budget 150 kB) |
+
+The branch adds 43 blocks, with four new spec files, and removes none.
 
 **Gates on rolling back to the live revision after a later attempt (Git Issue #182, `specs/182-rollback-after-failed-publish`), in the gate container, 2026-12-30.** `node:22-bookworm-slim`, `git` installed, a fresh `node_modules`: `CI=true npm run verify` on `697493e`, after both reviews' fixes and the merge of `develop` (Git Issue #181), passes: lint 0 warnings and 0 errors; 288 of 288 suites, 6701 of 6701 tests; coverage 94.62% statements, 87.66% branches, 96.93% functions, 96.32% lines; initial JS 139.04 kB gzip (budget 150 kB). The commit after it changes documents only. The branch adds 26 blocks and removes none: 288 spec files and 2980 blocks by grep (`develop`: 288, 2954).
 
@@ -964,3 +976,7 @@ of these checks has a matching R-id.
 - 2026-12-30 — George Dzavashvili — Review status of library items and recordings, the web part (Git Issue #40, `specs/040-asset-review-status`): section 19 adds `AssetReviews.spec.tsx`, sections 13, 14 and 19 count the new cases of the client, the mock, the page and the recordings, and section 32 adds R-61.
 - 2026-12-30 — George Dzavashvili — Rolling back to the live revision after a later attempt (Git Issue #182): sections 14 and 27 count the 26 cases added (mock `revisions.spec.ts` 3, `PublishHistory.spec.tsx` 15, `rollbackOutcome.spec.ts` 8); none removed.
 - 2026-12-30 — George Dzavashvili — Section 7 has the gates' results for rolling back to the live revision after a later attempt (Git Issue #182).
+- 2026-12-30 — George Dzavashvili — Recording worklist, the web half of Git Issue #41 (`specs/041-recording-worklist`): new section 31.5, the mock's `worklist.spec.ts`, the page in the per-role accessibility sweep, the link in `LibraryPage.spec.tsx`, the contract fixture and R-63's coverage; 43 test blocks added, none removed.
+- 2026-12-30 — George Dzavashvili — The recording worklist's full gates (Git Issue #41): new entry in section 7.
+- 2026-12-30 — George Dzavashvili — Recording worklist after the reviews (Git Issue #41): sections 9, 14 and 31.5 count and describe the added blocks.
+- 2026-12-30 — George Dzavashvili — Recording worklist after the second review (Git Issue #41): section 14 counts and names the mock's added block.

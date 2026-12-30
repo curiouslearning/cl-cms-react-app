@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.32 (Git Issue #40) · **Last updated:** 2026-12-30
-**Trace targets:** DEVSPEC v0.44 · UISPEC v0.38 · TESTSPEC v0.46
+**Status:** v0.33 (Git Issue #41) · **Last updated:** 2026-12-30
+**Trace targets:** DEVSPEC v0.46 · UISPEC v0.40 · TESTSPEC v0.48
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -243,3 +243,5 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-29 — George Dzavashvili — Audio as a managed asset, the web half of Git Issue #39 (`specs/039-audio-managed-asset`): R-60 says what the web shows of an item's recordings, that a language with recordings is not deleted, and what is not built.
 - 2026-12-30 — George Dzavashvili — Audit log, a person's access (Git Issue #178): the note on R-54 says that an entry of a change to a person's access shows the role and languages before and after.
 - 2026-12-30 — George Dzavashvili — Review status of library items and recordings, the web part (Git Issue #40, `specs/040-asset-review-status`): new row R-61 with what the web shows of review states and what is not built.
+- 2026-12-30 — George Dzavashvili — Recording worklist, the web half of Git Issue #41 (`specs/041-recording-worklist`): R-63 delivered by the new `worklist` feature, with what is left to slice 2.
+- 2026-12-30 — George Dzavashvili — R-63 after the reviews (Git Issue #41): a game whose requirements are met needs no recording.

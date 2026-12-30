@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.39 (Git Issue #182) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.32 (R-01 to R-51) · DEVSPEC v0.45 · TESTSPEC v0.47
+**Status:** v0.40 (Git Issue #41) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.33 (R-01 to R-51) · DEVSPEC v0.46 · TESTSPEC v0.48
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -1982,3 +1982,6 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-30 — George Dzavashvili — Audit log, a person's access (Git Issue #178): S38's panel says what a change to a person's access was, with the role and languages before and after, and its closing sentence now speaks of the entry's own change, with another wording where these values are kept (AC7).
 - 2026-12-30 — George Dzavashvili — Review status of library items and recordings, the web part (Git Issue #40, `specs/040-asset-review-status`): S10 adds the "Review" column and filter, the "Review status" section with its history and the editors' form, each recording's own state, and AC7; a review is about the content on the panel, so an item that changed or went meanwhile is said in a sentence with "Reload".
 - 2026-12-30 — George Dzavashvili — Rolling back to the live revision after a later attempt (Git Issue #182): S27 offers "Roll back to this" on the live revision with the reason, the confirmation says it too, and the page reads what is live again before it asks; AC6 and AC7 are new.
+- 2026-12-30 — George Dzavashvili — Recording worklist, the web half of Git Issue #41 (`specs/041-recording-worklist`): new screen S40 with its games, filters, list, upload dialog, states and what is not built, its link in S10's header, its route outside the menu, the picker in its header, focus after an upload, its wording and its rows in the visibility matrix.
+- 2026-12-30 — George Dzavashvili — S40 after the reviews (Git Issue #41): "Still needs" for each game, the announced count, a waiting recording per sound, a sound's label with its IPA, the upload's status and what follows a saved or a failed one, a game of another language in a link; 7.2 says contributors have no upload cards on S26.
+- 2026-12-30 — George Dzavashvili — S40 after the second review (Git Issue #41): "Up to 15 more", the upload's status is there from the start, and the note is read-only while a recording uploads.
