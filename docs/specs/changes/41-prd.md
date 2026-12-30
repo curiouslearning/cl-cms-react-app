@@ -1,1 +1,0 @@
-- George Dzavashvili — R-63: editors record in the browser on the worklist's upload dialog (Git Issue #41, slice 2, `specs/175-worklist-recording`); placeholders for the items a new game needs wait for a product decision.

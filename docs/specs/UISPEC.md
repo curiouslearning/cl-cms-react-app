@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.41 (Git Issue #65) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.34 (R-01 to R-51) · DEVSPEC v0.48 · TESTSPEC v0.50
+**Status:** v0.42 (Git Issue #41) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.35 (R-01 to R-51) · DEVSPEC v0.49 · TESTSPEC v0.51
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -2094,3 +2094,5 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-30 — George Dzavashvili — Groups (Git Issue #65, slice 1): new screen S41 with its note that groups do not reach phones yet, Groups in the Release group of the menu, the groups S37 names when it refuses a delete, the kind of record "Groups" on S38, and the visibility tables.
 - 2026-12-30 — George Dzavashvili — The table of where the words are has `shared/lib/manifestLabels.ts` for S36, S37 and S41 (Git Issue #65).
 - 2026-12-30 — George Dzavashvili — S41 after the review: what was typed stays when someone else changed the group, also when it can't be loaded again, nothing closes a dialog that saves, where focus goes, and how a manifest leaves a closed group before it is deleted, which S37 says too (Git Issue #65).
+- 2026-12-30 — George Dzavashvili — S40's upload dialog records with the microphone (Git Issue #41, slice 2, `specs/175-worklist-recording`): "Record", "Stop" and "Record again", the recording to listen to, the 5 MB stop, why recording is not possible, and AC6 and AC7.
+- 2026-12-30 — George Dzavashvili — S40's recording after the review (Git Issue #41, slice 2): one message at a time, a file can be chosen while the browser waits for an answer about the microphone, and a recording is sent beside an empty file field.
