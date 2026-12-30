@@ -1,6 +1,6 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.49 (Git Issue #41) · **Last updated:** 2026-12-30
+**Status:** v0.50 (Git Issue #184) · **Last updated:** 2026-12-30
 **Trace targets:** PRD v0.35 (R-01…R-51) · UISPEC v0.42 · TESTSPEC v0.51
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
@@ -1606,3 +1606,5 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-30 — George Dzavashvili — Section 8.1 lists the 27 namespaces, and section 7.6 says when a group is loaded again and how the mock answers a closed group and a wrong id, after the review (Git Issue #65).
 - 2026-12-30 — George Dzavashvili — Section 13.2 has recording in the browser and the shared audio file field, and section 30.3 the web image's `microphone=(self)` (Git Issue #41, slice 2, `specs/175-worklist-recording`).
 - 2026-12-30 — George Dzavashvili — Section 13.2 after the review (Git Issue #41, slice 2): when the microphone is let go.
+- 2026-12-30 — George Dzavashvili — Section 2 gives `react-router` as `^7.18.8` and Vite as `^8.3.8`, raised to take the fixes for the open advisories (Git Issue curiouslearning/cl-cms-express-api#184).
+- 2026-12-30 — George Dzavashvili — Section 2 records that `overrides` holds `parse5` at `8.1.1` for the test DOM, because no `7.x` release fixes its advisory (Git Issue curiouslearning/cl-cms-express-api#184).
