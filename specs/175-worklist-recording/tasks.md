@@ -52,8 +52,9 @@ One task = one commit with its code, its tests and its `[X]`: `<type>(175-workli
 - [X] T016 L3: why a previewed game's `microphone` changes nothing, in a comment and in `PreviewDialog.spec.tsx`.
 - [X] T017 L4: the test plan listens for sounds softened by the browser's noise suppression.
 - [X] T018 The living documents and `test-plan.md` after the review.
+- [X] T020 Finish T018: the TESTSPEC, its fragment and the test plan's cases, which T018's commit left out.
 - [ ] T019 The full `verify` again; the entry in `41-testspec-7.md`.
 
 ## Dependencies and strategy
 
-T001 → T002 → T003 → T004 → T005 → T006 to T011 → T012 to T019. No two tasks run in parallel.
+T001 → T002 → T003 → T004 → T005 → T006 to T011 → T012 to T018 → T020 → T019. No two tasks run in parallel.

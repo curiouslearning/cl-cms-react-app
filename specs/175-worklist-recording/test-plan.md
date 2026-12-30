@@ -45,6 +45,10 @@
 | --- | --- | --- |
 | The microphone given after the dialog closed | `RecordField.spec.tsx` "lets go of a microphone that is given after…" | Pass |
 | The microphone unplugged | `RecordField.spec.tsx` "keeps what was recorded…" | Pass |
+| Recording again fails beside an earlier recording | `RecordField.spec.tsx` "says only what went wrong…" | Pass |
+| The recorder cannot be made or started | `RecordField.spec.tsx` "lets the microphone go when the recorder cannot be…" | Pass |
+| A file chosen while the browser waits for an answer | `UploadRecordingDialog.spec.tsx` "takes a file while…" | Pass |
+| A bad file refused beside a recording | `UploadRecordingDialog.spec.tsx` "sends the recording beside a clean file field…" | Pass |
 | Nothing recorded | `RecordField.spec.tsx` "says when nothing was recorded" | Pass |
 | A failed upload | `UploadRecordingDialog.spec.tsx` "uploads the recording with its note, and keeps both…" | Pass |
 | Recording again while it uploads | `UploadRecordingDialog.spec.tsx` "does not record again…" | Pass |
