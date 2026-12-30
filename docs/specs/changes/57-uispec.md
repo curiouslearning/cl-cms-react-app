@@ -1,1 +1,0 @@
-- George Dzavashvili — "Play draft" on S9 for every role and the draft preview on S21, with its note and its choice of gameplay data (Git Issue #57).
