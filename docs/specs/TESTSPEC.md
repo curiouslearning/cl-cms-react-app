@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.50 (Git Issue #65) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.34 · DEVSPEC v0.48 · UISPEC v0.41
+**Status:** v0.51 (Git Issue #41) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.35 · DEVSPEC v0.49 · UISPEC v0.42
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -54,6 +54,7 @@ running Jest; section 3's table is written by `npm run specs:stamp` from the fil
 | `tabTo()` (`src/test/keyboard.ts`) | Press Tab until an element has focus; fails naming the focused element |
 | `fakeFetch` (`src/test/fakeFetch.ts`) | Records requests (method, path, query, JSON or multipart body, headers, credentials) and answers per route; unknown routes answer 404 |
 | `contractFixtures.ts`, `ftmSchemaWithSources.ts`, `languages.ts`, `names.ts` (`src/test/`) | Contract-shaped JSON and shared test data |
+| `installMicrophone()` (`src/test/microphone.ts`) | A microphone and a `MediaRecorder`, which jsdom lacks: allowed or refused, what it hears (data while recording only with a timeslice), a recorder that cannot be made or started, unplugged; the format it was asked for, how many are still in use and which addresses were not given back |
 | `testGoogleSignIn` (`src/test/googleSignIn.ts`) | Stands in for Firebase's Google sign-in in HTTP-level tests |
 | `parseWorkflowYaml()` (`src/test/workflowYaml.ts`) | A strict reader for the block-YAML subset the workflows use; throws on anything else |
 | `createMockApi()` with `MockControls` (`src/shared/api/mock/createMockApi.ts`) | The mock CMS API, seeded, with failure controls (fail next call, offline, expire session, provider) |
@@ -102,7 +103,7 @@ are still written by hand.
 
 | Layer | Where | Spec files | Blocks (grep) |
 |---|---|---|---|
-| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 147 | 1667 |
+| Feature component, page and model specs | `src/features/<feature>/{components,model,builder,editor,versions}` | 149 | 1690 |
 | App-level specs (accessibility, focus, routing, shell, navigation labels, architecture and source rules, theme, start-up, workflows, web image) | `src/app/*.spec.ts(x)` | 26 | 224 |
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 101 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
@@ -110,11 +111,11 @@ are still written by hand.
 | API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 32 | 360 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
 | Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 33 | 436 |
-| Shared UI building blocks | `src/shared/ui/` | 23 | 132 |
+| Shared UI building blocks | `src/shared/ui/` | 24 | 135 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 10 | 44 |
 | Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **301** | **3129** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 200 |
+| **Total** | | **304** | **3155** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 203 |
 
 Checks outside Jest:
 
@@ -218,6 +219,8 @@ and concurrency above (section 12).
   (constitution). These are written by hand and not checked by any test.
 
 ## 7. Current pass count
+
+**Gates on recording in the browser (Git Issue #41, slice 2, `specs/175-worklist-recording`), in the gate container, 2026-12-30.** `node:22-bookworm-slim`, `git` installed, a fresh `node_modules`: `npm run specs:check -- --base origin/develop` and `CI=true npm run verify` (lint, typecheck, the tests with coverage at two workers, build and size), on `92d5f6d`, after the independent review's findings, all passing: 296 suites and 6948 tests; coverage (floor 80%) statements 94.78%, branches 88.06%, functions 97.02%, lines 96.44%; initial JS 139.28 kB gzip (budget 150 kB). The commit after it changes documents only. The branch adds 26 blocks, with three new spec files, and removes none.
 
 **Gates on the Groups page, slice 1 (Git Issue #65, `specs/065-group-access`), in the gate container, 2026-12-30.** `node:22-bookworm-slim`, `git` installed, a fresh `node_modules`. `CI=true npm run verify` on `5c48e40` (with `develop` merged up to #41, after the fixes of both reviews) passed from end to end: lint, typecheck, 301 of 301 suites, 7053 of 7053 tests, coverage 94.87% statements, 88.2% branches, 97.06% functions, 96.5% lines, the build, and the size step (89 chunks, no cycles; initial JS 139.38 kB gzip, budget 150 kB). The commit after it changes documents only.
 
@@ -562,7 +565,7 @@ references, versions). They test the mock, not the API.
 
 ## 15. Shared UI, hooks and helpers (R-46 and supporting) [auto]
 
-- `src/shared/ui/` (23 files, 132 blocks): `badge` 5, `button` 8, `card` 2, `confirm` 9 (a confirmation without a description says its title once; Git Issue #150), `content-text` 3, `dialog` 6 (a hidden description 1 px),
+- `src/shared/ui/` (24 files, 135 blocks): `audio-file-field` 3 (Git Issue #41: a refused file, the form's own problem, the name of the file it holds), `badge` 5, `button` 8, `card` 2, `confirm` 9 (a confirmation without a description says its title once; Git Issue #150), `content-text` 3, `dialog` 6 (a hidden description 1 px),
   `filter-bar` 7, `input` 4, `layout` 4 (hidden text 1 px by 1 px; Git Issue #150), `list-detail` 7, `load-failure` 6 ("Trying again…" while pending, focus kept on the page without scrolling, not inside a dialog or alert dialog), `local-time` 4, `media-file` 15 (Git Issue #39: a kept recording),
   `native-select` 2, `notice` 1, `page` 8, `section-card` 8, `status-chip` 6, `table` 6 (a cell as the row header; with a label, the scroll container a region in the tab order; the scroll container positioned, so hidden text stays in it, Git Issue #150), `textarea` 1, `toaster` 4,
   `unsaved-changes` 12 (leave guard, marked Back entry, spec 077; leaving after a save replaces the marked entry, a second Back while asking (jsdom only), Discard on the first entry, no browser prompt after Discard, Discard after a reload on the guard's entry and after Forward onto a leftover one), `usage-list` 4.
@@ -663,7 +666,7 @@ The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`, `na
 
 | File | Blocks | Checks |
 |---|---|---|
-| `src/features/preview/components/PreviewDialog.spec.tsx` | 17 | Title without a channel (spec 044), sandboxed game frame, console (its waiting line upright), Running and Error states, 25-second hung watchdog, unavailable preview |
+| `src/features/preview/components/PreviewDialog.spec.tsx` | 17 | Title without a channel (spec 044), sandboxed game frame (without the site's origin, so without its microphone; Git Issue #41), console (its waiting line upright), Running and Error states, 25-second hung watchdog, unavailable preview |
 | `src/features/preview/model/previewLog.spec.ts` | 12 | Console log model |
 
 ## 24. Feature `upload` (R-16, R-18, R-26) [auto]
@@ -785,8 +788,10 @@ The page is also in `a11y.spec.tsx`, `focus.spec.tsx`, `navLabels.spec.tsx`, `pe
 | File (`src/features/worklist/`) | Blocks | Checks |
 |---|---|---|
 | `components/WorklistPage.spec.tsx` | 21 | The unrecorded items with their links; what is missing, who needs it and the sound whose draft waits, in the answer's order; a sound's label in the language's script with its IPA; the announced count, never that of the view before; the filters in the address; pages of 50 and a page past the end; nothing left, no match, a failed read, a game no longer switched on; another language clears the filters without a request for the old game; an upload takes the word off the list and focus goes to the heading, a letter stays for its other sound, a cancelled one changes nothing; after an upload the first page, also from the last row of the last page, and no second upload meanwhile; a list that cannot be read again; a failed attempt reads the list again; no upload for a contributor; what each game needs, a check that could not run, a game without a list, no game (R-63, R-11) |
-| `components/UploadRecordingDialog.spec.tsx` | 7 | The file and its note go to the item or the letter's sound; no file, another type or over 5 MB sends nothing; a failed upload keeps the file, the note and the focus and does not mark the file; no change and no closing while it uploads (R-63, R-60) |
+| `components/UploadRecordingDialog.spec.tsx` | 13 | The file and its note go to the item or the letter's sound; no file, another type or over 5 MB sends nothing; a failed upload keeps the file, the note and the focus and does not mark the file; no change and no closing while it uploads; a recording made there is sent with its note and kept after a failed upload, the last of a file and a recording is what is sent, nothing is while it records, a file chosen while the browser waits for an answer ends the attempt, a recording is sent beside a clean file field, and no new recording while it uploads (Git Issue #41, slice 2) (R-63, R-60) |
+| `components/RecordField.spec.tsx` | 13 | On the fake microphone: record, stop, listen, with focus on the one button and each change announced, the running time not; a new recording replaces the last when it is stopped; the stop near 5 MB; the microphone going away; nothing recorded; a refusal and another try, also with an earlier recording, when only the refusal is said; the recorder's format and timeslice; the recording's address given back; the microphone let go on stop, when the recorder cannot be made or started, on leaving and when given after it; disabled; a browser that cannot record, or only MP4 (R-63) |
 | `model/worklistParams.spec.ts` | 3 | The view in the address, unknown values read as unset; the link to an item's panel (R-63) |
+| `model/recorder.spec.ts` | 4 | The format to record in, WebM or Ogg, none for MP4 only; a file the upload accepts; why the microphone was refused, in words (R-63) |
 
 The page is also in the per-role accessibility files `a11y.<role>.spec.tsx`.
 
@@ -869,7 +874,7 @@ and `SideNav.spec.tsx`. What it looked like in a browser is in `specs/065-group-
 | R-60 | `AssetRecordings.spec.tsx`, `AssetAudio.spec.tsx`, `SoundsSection.spec.tsx` (§19, §20), `model/mediaDrafts.spec.ts`, `shared/ui/media-file.spec.tsx`, `LanguagesPage.spec.tsx` (a language with recordings is not deleted), `http/libraryDto.spec.ts`, `http/words.spec.ts` (the note), mock `library.spec.ts` |
 | R-61 | `AssetReviews.spec.tsx`, `AssetRecordings.spec.tsx`, `AssetFilterBar.spec.tsx`, `LibraryPage.spec.tsx`, `model/libraryParams.spec.ts` (§19), `http/library.spec.ts`, `http/libraryDto.spec.ts`, mock `library.spec.ts` |
 | R-62 | `ContentsTable.spec.tsx` (Launch for each role, a disabled Launch with its reason), `model/contentFlags.spec.ts` (both reasons) (§25), `launchUrl.spec.ts` (§13) |
-| R-63 | `WorklistPage.spec.tsx`, `UploadRecordingDialog.spec.tsx`, `model/worklistParams.spec.ts` (§31.5), `LibraryPage.spec.tsx` (the link), `http/library.spec.ts`, mock `worklist.spec.ts`, `contractFixtures.spec.ts` (`recordingWorklistJson`), `a11y.<role>.spec.tsx` |
+| R-63 | `WorklistPage.spec.tsx`, `UploadRecordingDialog.spec.tsx`, `RecordField.spec.tsx`, `model/worklistParams.spec.ts`, `model/recorder.spec.ts` (§31.5), `webImage.spec.ts` (the site may use the microphone), `LibraryPage.spec.tsx` (the link), `http/library.spec.ts`, mock `worklist.spec.ts`, `contractFixtures.spec.ts` (`recordingWorklistJson`), `a11y.<role>.spec.tsx` |
 | R-51 | `HomePage.spec.tsx`, `model/homeWords.spec.ts` (§31.1), `http/home.spec.ts`, mock `home.spec.ts`, `a11y.<role>.spec.tsx`, `SideNav.spec.tsx`, `breadcrumbs.spec.ts`, `signInLanding.spec.tsx` |
 
 ## 33. Engineering checks with no R-id [auto]
@@ -1007,3 +1012,5 @@ of these checks has a matching R-id.
 - 2026-12-30 — George Dzavashvili — The three tests of a manifest's purpose, state and author in words move from the manifests feature to `shared/lib/manifestLabels.spec.ts` (Git Issue #65).
 - 2026-12-30 — George Dzavashvili — Section 7 has the gates' results for the Groups page, slice 1 (Git Issue #65).
 - 2026-12-30 — George Dzavashvili — The tests added after the review of the Groups page: sections 14 and 31.6 (Git Issue #65).
+- 2026-12-30 — George Dzavashvili — Recording in the browser (Git Issue #41, slice 2, `specs/175-worklist-recording`): section 31.5 adds `RecordField.spec.tsx` and `model/recorder.spec.ts` and the dialog's recording, section 15 the shared `audio-file-field.spec.tsx`, section 2.1 the fake microphone; 26 test blocks added, none removed, those of the review's findings included.
+- 2026-12-30 — George Dzavashvili — The full gates of recording in the browser (Git Issue #41, slice 2): new entry in section 7.

@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.41 (Git Issue #65) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.34 (R-01 to R-51) · DEVSPEC v0.48 · TESTSPEC v0.50
+**Status:** v0.42 (Git Issue #41) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.35 (R-01 to R-51) · DEVSPEC v0.49 · TESTSPEC v0.51
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -633,10 +633,10 @@ Editors have "Upload" beside each missing recording, named "Upload the recording
 recording of the letter c, sound /k/"; contributors have none.
 
 **Upload a recording** (a dialog): the item (and the sound) in words, "Audio file" ("MP3, WAV, OGG or WebM, up to 5 MB."),
-"Note about the recording (optional)", "Cancel" and "Upload recording". No file, a file of another type or one over 5 MB
+"Or record it with the microphone" (below), "Note about the recording (optional)", "Cancel" and "Upload recording". No file, a file of another type or one over 5 MB
 is explained at the field and nothing is sent. While it uploads a polite status, there from the start, says "Uploading…",
-the file field is disabled, the note is read-only and the dialog cannot be closed. A failed upload keeps the dialog open with the reason above its
-buttons (the file field is not marked), the file and the note; closing it then reads the page again, as the item may be
+the file field is disabled, "Record again" does nothing, the note is read-only and the dialog cannot be closed. A failed upload keeps the dialog open with the reason above its
+buttons (the file field is not marked), the file or the recording, and the note; closing it then reads the page again, as the item may be
 gone or already recorded. A saved one closes it, says "Audio saved" and reads the list from its first page, as the rows
 move up; until then its row says "Saved" instead of "Upload". Both move focus to the heading "To record".
 
@@ -649,7 +649,28 @@ move up; until then its row says "Saved" instead of "Upload". Both move focus to
 | Nothing matches the filters | "No item matches these filters." with "Clear filters" |
 | A page past the end | Goes back to the page that is now the last |
 
-Not built (slice 2 of Git Issue #41): placeholders for the items a new game needs, and recording in the browser.
+**Or record it with the microphone** (a group in the dialog, `RecordField.tsx`): one button that reads "Record", "Stop",
+then "Record again", so focus stays on it. A polite status beside it says "Waiting for the microphone. Allow it if the
+browser asks.", "Recording…", then "Recorded. Listen to it, then upload it.", and is empty while a reason below shows; while it records the running time shows
+("0:07", not announced) and the file field is disabled. The recording plays with the browser's own controls, named "Your recording". A new
+recording replaces the last one only when it is stopped. The last of a chosen file and a recording is what is sent: a
+recording empties the file field, a chosen file drops the recording. "Upload recording" with neither says "Choose an audio
+file or record one." at the file field, while it records "Stop the recording first.", and while the browser waits for an answer "Answer the browser
+about the microphone first, or choose a file."; a file chosen then ends the attempt. Sending a recording empties the file field, a refused file's reason included. Near 5 MB it stops by itself:
+"Stopped at the 5 MB limit. Listen to it, then upload it." Closing the dialog ends the recording, keeps nothing and lets the microphone
+go.
+
+| Recording is not possible | Visible |
+|---|---|
+| The browser cannot record, or the page is not on HTTPS | "This browser cannot record here. Choose a file.", no button |
+| It records only a format the CMS refuses (Safari before 18.4: MP4) | "This browser records only in a format the CMS does not accept. Choose a file, or record in Chrome, Edge or Firefox.", no button |
+| The microphone is refused | "The browser is not allowed to use the microphone. Allow it for this site in the browser's settings and try again, or choose a file." |
+| No microphone | "No microphone was found. Connect one and try again, or choose a file." |
+| The microphone does not answer | "The microphone does not answer: it may be in use by another program. Close that and try again, or choose a file." |
+| Another failure | "The microphone could not be used. Try again, or choose a file." |
+| Nothing was heard from it | "Nothing was recorded. Try again, or choose a file." |
+
+Not built (Git Issue #41): placeholders for the items a new game needs, which wait for a product decision.
 
 - AC1. Given unrecorded items, when the page opens, then each shows what is missing and who needs it, a game's first.
 - AC2. Given an editor, when they upload a word's file from its row, then the word leaves the list and focus is on "To
@@ -657,6 +678,8 @@ Not built (slice 2 of Git Issue #41): placeholders for the items a new game need
 - AC3. Given a letter with two unrecorded sounds, when one is uploaded, then the letter stays for the other.
 - AC4. Given a contributor, then the page has no "Upload".
 - AC5. Given more than 50 items, when "Next" is pressed, then the next ones show and the page is in the address.
+- AC6. Given an editor, when they record, stop and upload, then what they heard is saved like a chosen file.
+- AC7. Given a refused or missing microphone, then the dialog says why and a file can still be uploaded.
 
 ### S31. UI text (`src/features/ui-text/components/UiTextPage.tsx`, `UiTextAuditPanel.tsx`)
 
@@ -2071,3 +2094,5 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-30 — George Dzavashvili — Groups (Git Issue #65, slice 1): new screen S41 with its note that groups do not reach phones yet, Groups in the Release group of the menu, the groups S37 names when it refuses a delete, the kind of record "Groups" on S38, and the visibility tables.
 - 2026-12-30 — George Dzavashvili — The table of where the words are has `shared/lib/manifestLabels.ts` for S36, S37 and S41 (Git Issue #65).
 - 2026-12-30 — George Dzavashvili — S41 after the review: what was typed stays when someone else changed the group, also when it can't be loaded again, nothing closes a dialog that saves, where focus goes, and how a manifest leaves a closed group before it is deleted, which S37 says too (Git Issue #65).
+- 2026-12-30 — George Dzavashvili — S40's upload dialog records with the microphone (Git Issue #41, slice 2, `specs/175-worklist-recording`): "Record", "Stop" and "Record again", the recording to listen to, the 5 MB stop, why recording is not possible, and AC6 and AC7.
+- 2026-12-30 — George Dzavashvili — S40's recording after the review (Git Issue #41, slice 2): one message at a time, a file can be chosen while the browser waits for an answer about the microphone, and a recording is sent beside an empty file field.

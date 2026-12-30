@@ -14,13 +14,14 @@
 }
 
 # The security headers, on every answer, errors included (src/app/webImage.spec.ts pins the exact set).
+# The microphone is for the site's own pages (recording on the worklist, Git Issue 41) and no other origin's.
 # A snippet, because handle_errors starts from fresh response headers.
 (security_headers) {
 	header {
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		X-Frame-Options SAMEORIGIN
-		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Permissions-Policy "camera=(), microphone=(self), geolocation=(), payment=(), usb=()"
 		-Server
 	}
 }

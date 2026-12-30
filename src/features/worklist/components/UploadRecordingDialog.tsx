@@ -1,19 +1,19 @@
 import Stack from '@mui/material/Stack'
-import { useId, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 
 import { errorMessage, useApi, type CmsApi, type Language, type WorklistItem } from '@/shared/api'
-import { acceptFor, checkFile } from '@/shared/lib/media'
+import { AudioFileField } from '@/shared/ui/audio-file-field'
 import { Button } from '@/shared/ui/button'
 import { ContentText } from '@/shared/ui/content-text'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
-import { Input } from '@/shared/ui/input'
-import { Label } from '@/shared/ui/label'
-import { ErrorText, Field, Muted } from '@/shared/ui/layout'
+import { ErrorText, Muted } from '@/shared/ui/layout'
 import { NoteField } from '@/shared/ui/note-field'
 import { useToast } from '@/shared/ui/toast-context'
 
 import { KINDS } from '../model/worklistParams'
+import { RecordField } from './RecordField'
 import { SoundName } from './SoundName'
+import { useRecorder } from './useRecorder'
 
 /** One missing recording: an item's own, or that of one of a letter's sounds. */
 export interface MissingRecording {
@@ -40,8 +40,8 @@ function upload(api: CmsApi, { item, sound }: MissingRecording, file: File, note
 }
 
 /**
- * Uploads one recording from the worklist (Git Issue 41): the file, checked for type and 5 MB when it is chosen, and an
- * optional note. It stays open with the reason when the upload fails.
+ * Uploads one recording from the worklist (Git Issue 41): a file, checked for type and 5 MB when it is chosen, or what is
+ * recorded here, whichever came last, and an optional note. It stays open with the reason when the upload fails.
  */
 export function UploadRecordingDialog({
   recording,
@@ -57,37 +57,52 @@ export function UploadRecordingDialog({
 }) {
   const api = useApi()
   const toast = useToast()
-  const id = useId()
   const [file, setFile] = useState<File | null>(null)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
-  /** What is wrong with the file, said at its field; `failure` is why the request failed. */
+  /** What the form says at the file's field; `failure` is why the request failed. */
   const [problem, setProblem] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [attempted, setAttempted] = useState(false)
   const { item, sound } = recording
 
-  const pick = (event: ChangeEvent<HTMLInputElement>) => {
-    const picked = event.target.files?.[0] ?? null
-    const refused = picked ? checkFile(picked, 'audio') : null
-    setProblem(refused)
-    setFile(refused ? null : picked)
-    // A refused file is dropped, so the same one can be picked again later.
-    if (refused) event.target.value = ''
+  // The file field starts again, empty, when a new recording takes the place of a chosen file, and when a recording is
+  // sent: a file refused meanwhile is not what is sent, so its reason goes.
+  const [round, setRound] = useState(0)
+  const emptyField = () => setRound((n) => n + 1)
+  const recorder = useRecorder(() => {
+    emptyField()
+    setFile(null)
+    setProblem(null)
+  })
+  const chosen = recorder.take?.file ?? file
+  /** "Upload recording" was pressed before the recording was done; forgotten once it is. */
+  const [early, setEarly] = useState(false)
+  if (early && recorder.state === 'idle') setEarly(false)
+
+  const pick = (picked: File | null) => {
+    setProblem(null)
+    setFile(picked)
+    if (picked) recorder.discard()
   }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (busy) return
-    if (!file) {
-      setProblem('Choose an audio file.')
+    if (recorder.state !== 'idle') {
+      setEarly(true)
       return
     }
+    if (!chosen) {
+      setProblem(recorder.unavailable ? 'Choose an audio file.' : 'Choose an audio file or record one.')
+      return
+    }
+    if (recorder.take) emptyField()
     setProblem(null)
     setFailure(null)
     setBusy(true)
     try {
-      await upload(api, recording, file, note.trim() || undefined)
+      await upload(api, recording, chosen, note.trim() || undefined)
       toast.show('Audio saved')
       onSaved()
     } catch (error) {
@@ -120,20 +135,9 @@ export function UploadRecordingDialog({
           </DialogDescription>
         </DialogHeader>
         <Stack component="form" noValidate onSubmit={(event: FormEvent) => void submit(event)} sx={{ gap: 2 }}>
-          <Field>
-            <Label htmlFor={`${id}-file`}>Audio file</Label>
-            {/* What is being sent stays what the form shows; the note is read-only, which keeps its focus. */}
-            <Input
-              id={`${id}-file`}
-              type="file"
-              accept={acceptFor('audio')}
-              disabled={busy}
-              aria-describedby={problem ? `${id}-problem` : `${id}-hint`}
-              aria-invalid={problem ? true : undefined}
-              onChange={pick}
-            />
-            {problem ? <ErrorText id={`${id}-problem`}>{problem}</ErrorText> : <Muted id={`${id}-hint`}>MP3, WAV, OGG or WebM, up to 5 MB.</Muted>}
-          </Field>
+          {/* What is being sent stays what the form shows; the note is read-only, which keeps its focus. */}
+          <AudioFileField key={round} label="Audio file" problem={problem} disabled={busy || recorder.state === 'recording'} onChange={pick} />
+          <RecordField recorder={recorder} disabled={busy} />
           <div>
             <NoteField label="Note about the recording (optional)" value={note} readOnly={busy} onChange={setNote} />
             {/* Always there and only its text changes, so a screen reader announces it; empty, it takes no height. */}
@@ -141,6 +145,7 @@ export function UploadRecordingDialog({
               <span role="status">{busy ? 'Uploading…' : null}</span>
             </Muted>
           </div>
+          {early ? <ErrorText>{recorder.state === 'asking' ? 'Answer the browser about the microphone first, or choose a file.' : 'Stop the recording first.'}</ErrorText> : null}
           {failure ? <ErrorText>{failure}</ErrorText> : null}
           <DialogFooter>
             <Button type="button" variant="outline" aria-disabled={busy || undefined} onClick={() => (busy ? undefined : onClose(attempted))}>
