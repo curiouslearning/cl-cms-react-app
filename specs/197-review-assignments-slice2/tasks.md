@@ -6,7 +6,7 @@
 - [X] T002 [US2] Assign what changed, and say it on the item (FR-002, FR-003): the contract snapshot and fixture, `types.ts`,
   `http/reviewAssignments.ts`, the mock, `NewAssignmentDialog.tsx`, `ItemPanel.tsx`.
 - [X] T003 [US3] Save part of an item (FR-004, FR-005): `ItemPanel.tsx`, `AssignmentPage.tsx`, `assignmentWords.ts`.
-- [ ] T004 `PagerButton` in `src/shared/ui` for the library, the audit log, the worklist, the outside reviewer's page and
+- [X] T004 `PagerButton` in `src/shared/ui` for the library, the audit log, the worklist, the outside reviewer's page and
   S42 (FR-006).
 
 ## Living documents (fragments in `docs/specs/changes/`)

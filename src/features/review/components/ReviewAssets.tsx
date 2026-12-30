@@ -4,13 +4,13 @@ import { useState } from 'react'
 
 import { errorMessage, REVIEW_ASSET_TYPES, useApi, type ReviewAsset, type ReviewAssetType, type ReviewLanguage } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
-import { Button } from '@/shared/ui/button'
 import { ContentText } from '@/shared/ui/content-text'
 import { FilterBar } from '@/shared/ui/filter-bar'
 import { Muted, Row } from '@/shared/ui/layout'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { NativeSelect } from '@/shared/ui/native-select'
 import { LoadState } from '@/shared/ui/page'
+import { PagerButton } from '@/shared/ui/pager-button'
 import { SectionCard } from '@/shared/ui/section-card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
@@ -91,12 +91,8 @@ function AssetList({ language, type }: { readonly language: ReviewLanguage; read
       {total > PAGE_SIZE ? (
         <Box component="nav" aria-label="Pages" sx={{ py: 1 }}>
           <Row>
-            <Button variant="outline" size="sm" aria-disabled={first || undefined} onClick={() => (first ? undefined : setOffset(offset - PAGE_SIZE))}>
-              Previous
-            </Button>
-            <Button variant="outline" size="sm" aria-disabled={last || undefined} onClick={() => (last ? undefined : setOffset(offset + PAGE_SIZE))}>
-              Next
-            </Button>
+            <PagerButton label="Previous" disabled={first} onClick={() => setOffset(offset - PAGE_SIZE)} />
+            <PagerButton label="Next" disabled={last} onClick={() => setOffset(offset + PAGE_SIZE)} />
             {/* In the page from the start, so a screen reader hears the new range when the page changes. */}
             <Box component="span" aria-live="polite">
               <Muted>
