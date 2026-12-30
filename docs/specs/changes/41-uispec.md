@@ -1,0 +1,1 @@
+- George Dzavashvili — S40's upload dialog records with the microphone (Git Issue #41, slice 2, `specs/175-worklist-recording`): "Record", "Stop" and "Record again", the recording to listen to, the 5 MB stop, why recording is not possible, and AC6 and AC7.
