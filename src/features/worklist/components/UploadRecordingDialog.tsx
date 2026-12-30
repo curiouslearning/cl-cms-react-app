@@ -66,10 +66,12 @@ export function UploadRecordingDialog({
   const [attempted, setAttempted] = useState(false)
   const { item, sound } = recording
 
-  // A new recording takes the place of a chosen file: the file field starts again, empty.
-  const [takes, setTakes] = useState(0)
+  // The file field starts again, empty, when a new recording takes the place of a chosen file, and when a recording is
+  // sent: a file refused meanwhile is not what is sent, so its reason goes.
+  const [round, setRound] = useState(0)
+  const emptyField = () => setRound((n) => n + 1)
   const recorder = useRecorder(() => {
-    setTakes((n) => n + 1)
+    emptyField()
     setFile(null)
     setProblem(null)
   })
@@ -95,6 +97,7 @@ export function UploadRecordingDialog({
       setProblem(recorder.unavailable ? 'Choose an audio file.' : 'Choose an audio file or record one.')
       return
     }
+    if (recorder.take) emptyField()
     setProblem(null)
     setFailure(null)
     setBusy(true)
@@ -133,7 +136,7 @@ export function UploadRecordingDialog({
         </DialogHeader>
         <Stack component="form" noValidate onSubmit={(event: FormEvent) => void submit(event)} sx={{ gap: 2 }}>
           {/* What is being sent stays what the form shows; the note is read-only, which keeps its focus. */}
-          <AudioFileField key={takes} label="Audio file" problem={problem} disabled={busy || recorder.state === 'recording'} onChange={pick} />
+          <AudioFileField key={round} label="Audio file" problem={problem} disabled={busy || recorder.state === 'recording'} onChange={pick} />
           <RecordField recorder={recorder} disabled={busy} />
           <div>
             <NoteField label="Note about the recording (optional)" value={note} readOnly={busy} onChange={setNote} />

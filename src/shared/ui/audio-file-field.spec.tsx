@@ -26,12 +26,13 @@ describe('AudioFileField', () => {
     expect(field).not.toHaveAttribute('aria-invalid')
   })
 
-  it("shows the form's own problem at the field, and a refused file's before it", async () => {
-    render(<AudioFileField label="Audio file" problem="Choose an audio file." onChange={jest.fn()} />)
+  it("shows the form's own problem at the field, in place of a refused file's", async () => {
+    const { rerender } = render(<AudioFileField label="Audio file" onChange={jest.fn()} />)
     const field = screen.getByLabelText('Audio file')
-    expect(field).toHaveAccessibleDescription('Choose an audio file.')
     await user().upload(field, flac)
-    expect(field).toHaveAccessibleDescription('"a.flac" is not an MP3, WAV, OGG or WebM audio file.')
+    rerender(<AudioFileField label="Audio file" problem="Choose an audio file." onChange={jest.fn()} />)
+    expect(field).toHaveAccessibleDescription('Choose an audio file.')
+    expect(field).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('names the file the form holds, and can be disabled', () => {

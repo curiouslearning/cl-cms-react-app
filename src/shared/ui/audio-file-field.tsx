@@ -10,7 +10,7 @@ export interface AudioFileFieldProps {
   readonly label: string
   /** The file the form holds: its name is shown in place of the hint. */
   readonly file?: File | null
-  /** What the form has to say about it, for example that a file is needed. */
+  /** What the form has to say about it, for example that a file is needed; shown in place of a refused file's reason. */
   readonly problem?: string | null
   readonly disabled?: boolean
   /** The chosen file, or `null` when it was refused or taken back. */
@@ -21,7 +21,7 @@ export interface AudioFileFieldProps {
 export function AudioFileField({ label, file = null, problem = null, disabled = false, onChange }: AudioFileFieldProps) {
   const id = useId()
   const [refusal, setRefusal] = useState<string | null>(null)
-  const wrong = refusal ?? problem
+  const wrong = problem ?? refusal
 
   const pick = (event: ChangeEvent<HTMLInputElement>) => {
     const picked = event.target.files?.[0] ?? null

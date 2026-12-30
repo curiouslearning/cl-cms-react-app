@@ -193,6 +193,20 @@ describe('UploadRecordingDialog: recording in the browser (Git Issue 41, slice 2
     await waitFor(() => expect(upload).toHaveBeenLastCalledWith(seedIds.word('cat'), file, undefined))
   })
 
+  it('sends the recording beside a clean file field when a bad file was refused after it', async () => {
+    const { mock } = await open()
+    const upload = jest.spyOn(mock.api.words, 'uploadAudio').mockRejectedValue(new ApiError('Storage is full', 500))
+    await record()
+    await user().upload(fileField(), new File(['x'], 'a.flac', { type: 'audio/flac' }))
+    expect(fileField()).toHaveAccessibleDescription('"a.flac" is not an MP3, WAV, OGG or WebM audio file.')
+    expect(screen.getByLabelText('Your recording')).toBeInTheDocument()
+    await user().click(send())
+    await waitFor(() => expect(upload).toHaveBeenLastCalledWith(seedIds.word('cat'), take, undefined))
+    await screen.findByText('Storage is full')
+    expect(fileField()).not.toHaveAttribute('aria-invalid')
+    expect(fileField()).toHaveAccessibleDescription('MP3, WAV, OGG or WebM, up to 5 MB.')
+  })
+
   it('asks for a file or a recording, and to stop before it uploads', async () => {
     const { mock, onSaved } = await open()
     const upload = jest.spyOn(mock.api.words, 'uploadAudio')
