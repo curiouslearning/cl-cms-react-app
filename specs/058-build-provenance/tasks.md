@@ -8,5 +8,5 @@
 - [X] T004 PRD: R-66, R-14; fragment.
 - [X] T005 DEVSPEC: routes, client, inventory, library, mock; fragment.
 - [X] T006 UISPEC: the two screens, S20; fragment.
-- [ ] T007 TESTSPEC: the new specs and traceability; fragment.
+- [X] T007 TESTSPEC: the new specs and traceability; fragment.
 - [ ] T008 `CHANGELOG.md`, `README.md` routes and `test-plan.md`.
