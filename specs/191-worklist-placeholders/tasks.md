@@ -31,7 +31,7 @@ description: "Tasks for Git Issue 41, slice 3 (web): items still to be created"
 - [X] T006 UISPEC: S40; fragment `41-uispec.md`.
 - [X] T007 DEVSPEC: 13.2; fragment `41-devspec.md`.
 - [X] T008 TESTSPEC: the specs; fragment `41-testspec.md`.
-- [ ] T009 `CHANGELOG.md`.
+- [X] T009 `CHANGELOG.md`.
 
 ## Phase 4: The checks
 
