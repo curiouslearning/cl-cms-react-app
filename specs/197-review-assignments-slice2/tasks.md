@@ -14,7 +14,7 @@
 - [X] T005 PRD R-65; fragment `62-prd.md`.
 - [X] T006 DEVSPEC sections 8.1 and 13.3; fragment `62-devspec.md`; `CHANGELOG.md`.
 - [X] T007 UISPEC S42 and S43; fragment `62-uispec.md`.
-- [ ] T008 TESTSPEC; fragment `62-testspec.md`.
+- [X] T008 TESTSPEC; fragment `62-testspec.md`.
 
 ## Delivery
 
