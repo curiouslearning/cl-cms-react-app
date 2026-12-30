@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.45 (Git Issue #182) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.32 (R-01…R-51) · UISPEC v0.39 · TESTSPEC v0.47
+**Status:** v0.46 (Git Issue #41) · **Last updated:** 2026-12-30
+**Trace targets:** PRD v0.33 (R-01…R-51) · UISPEC v0.40 · TESTSPEC v0.48
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -260,6 +260,7 @@ own start (`/review` or `/`). "All" means any staff role.
 | `/words`, `/words/new` | redirect to `/library?tab=words` (replace) | session |
 | `/words/:id` | `LibraryRedirect` → `/library?tab=words&asset=:id` (replace) | session |
 | `/library` | `LibraryPage` (library) | All |
+| `/library/worklist` | `WorklistPage` (worklist; `?type=&neededBy=&page=`), linked from the library, not in the menu | All |
 | `/ui-text` | `UiTextPage` (ui-text; `?tab=audit`, `?show=`) | All |
 | `/inventory` | `InventoryPage` (inventory) | All |
 | `/activity-library` | `ActivityLibraryPage` (activity-library; `?engine=`, `&book=`, `&language=`) | All |
@@ -443,8 +444,9 @@ Git Issue #122 from the API's pull request #156 at `23677c4`, not yet on its `de
 Git Issue #172 from the API's branch `172-release-cleanup` at `72cbfde9`, with the audit log's change entries and the
 descriptions that YAML cut at a comma made whole; and for Git Issue #61 from the API's branch at `beb35397` (after #171), which adds
 the review schemas, the two roles, `reviewLanguages`, `expectedRole`, `expectedReviewLanguages` and the session's `canAddReviewers`;
-and for Git Issue #178 from the API's `develop` at `2c41ff5a` (contract last changed at `1731d814`), which adds `AccessChange`,
-`UserAccess` and `AuditChange.access`). Its
+for Git Issue #178 from the API's `develop` at `2c41ff5a` (contract last changed at `1731d814`), which adds `AccessChange`,
+`UserAccess` and `AuditChange.access`; and for Git Issue #41 from the API's
+branch `41-recording-worklist` with `develop` merged in, at `71ddfb97`, which adds the worklist's schemas). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
@@ -510,7 +512,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `languages` | `GET /api/languages[?status=a,b]`; `POST /api/languages`; `PATCH /api/languages/:code`; `POST /api/languages/:code/status`; `POST /api/languages/:code/seed-from-template`; `DELETE /api/languages/:code` |
 | `stateMachines` | `GET /api/languages/_states` |
 | `languageApps` | `GET /api/languages/:code/apps`; `PUT …/apps/:appKey/state`; `PUT …/apps/:appKey/title`; `PUT …/apps/order`; `DELETE …/apps/:appKey/override` |
-| `library` | `GET /api/library/summary`; `GET /api/library/assets`; `GET /api/library/assets/:id`; `GET …/:id/usages`; `POST /api/library/snapshots`; `GET /api/library/snapshots[/latest|/:id]`; `GET /api/library/assets/:id/audio-versions` (Git Issue #39); `GET` and `POST /api/library/assets/:id/reviews`, `POST /api/library/audio-versions/:versionId/reviews` (Git Issue #40) |
+| `library` | `GET /api/library/summary`; `GET /api/library/assets`; `GET /api/library/assets/:id`; `GET …/:id/usages`; `POST /api/library/snapshots`; `GET /api/library/snapshots[/latest|/:id]`; `GET /api/library/assets/:id/audio-versions` (Git Issue #39); `GET` and `POST /api/library/assets/:id/reviews`, `POST /api/library/audio-versions/:versionId/reviews` (Git Issue #40); `GET /api/languages/:code/worklist` (Git Issue #41) |
 | `graphemes` | `GET /api/graphemes?language=`; `GET/PATCH/DELETE /api/graphemes/:id`; `POST /api/graphemes`; `PUT/DELETE …/image`; `POST …/sounds`; `PATCH/DELETE …/sounds/:soundId`; `PUT/DELETE …/sounds/:soundId/audio`; `GET …/usages`; `GET …/sounds/:soundId/usages` |
 | `phonemes` | `GET /api/phonemes?language=`; `POST`; `PATCH/DELETE /api/phonemes/:id` |
 | `words`, `syllables`, `sentences` | `GET /api/<type>?language=`; `GET/PATCH/DELETE /api/<type>/:id`; `POST /api/<type>`; `PUT/DELETE …/:id/audio`; `GET …/:id/usages` |
@@ -746,6 +748,29 @@ works in the current language (section 11) and carries the picker in its header,
   `noEnglishUiText` in `model/uiText.ts`; Git Issue #150).
 - **Client checks**: only the file's JSON shape. Keys, lengths and placeholders are the API's to refuse, and its
   messages are shown as they come.
+
+### 13.2 Recording worklist (R-63)
+
+`src/features/worklist` (Git Issue #41, `specs/041-recording-worklist`). `/library/worklist`, every staff role, one read:
+`library.worklist(language, { type, neededBy, limit, offset })` (API DEVSPEC section 42). The library links to it from
+`LibraryHeader`; the page carries the picker in its header, so the top bar leaves its own out.
+
+- **View in the URL** (`model/worklistParams.ts`): `type` (`grapheme`, `syllable`, `word`, `sentence`), `neededBy` (`any`
+  or a game's id) and `page`, 50 rows each; an unknown value is read as unset, and every change replaces the history
+  entry. Picking another language clears them, and no request goes out for the new language with the old game.
+- The last answer of the language stays for the filters and the games while the next one loads, and for the page buttons
+  while another page of the same view does; a page past the end goes back to the last one. `FilterBar`'s `summary` is a
+  `role="status"` that is always there, empty while a view loads. A 400 with a game in the filter shows the API's message with "Clear filters".
+- `WorklistGames` shows the answer's `games`; `WorklistTable` the rows, with a button for each missing recording for
+  editors. `UploadRecordingDialog` checks the file (`checkFile`) and calls what the library's panel calls:
+  `uploadAudio(id, file, note?)` of words, syllables and sentences, or `graphemes.uploadSoundAudio(id, soundId, file,
+  note?)`. After it the page goes to page 1, or reads page 1 again, and moves focus to its heading: a page is of the list
+  as it is when read. A recording saved onto the answer on screen has no upload until the next answer. A dialog closed
+  after a failed attempt (`onClose(attempted)`) reads the same page again.
+- The mock (`mock/worklist.ts`) works the list out from its own library. Its requirement checks match no library item, so a
+  game's need comes from the rules in force there (`MockRequirementLists.rules`): an unrecorded item that fails the blocking
+  `audioRequired` validation of a rule that is short of items, unless its text is too long for the rule. It does not count a word's stones
+  (`maxStones`). It sorts with the API's collation and refuses a bad `type`, `limit` or `offset` with 400.
 
 ## 14. Graphemes (R-10, R-11, R-12)
 
@@ -1534,3 +1559,6 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-30 — George Dzavashvili — Audit log, a person's access (Git Issue #178): section 23.1 on `AuditChange.access`, how it is read and worded, what a person's history must ask for, and the mock's entries for changes of people, and section 8.1 on the contract snapshot.
 - 2026-12-30 — George Dzavashvili — Review status of library items and recordings, the web part (Git Issue #40, `specs/040-asset-review-status`): 13 adds the review state, its calls and its filter, the client's table names the three new calls, a review carries the content marker the panel read (409 `REVIEW_CONTENT_CHANGED`), the history is read as one page, and the mock keeps reviews with four seeded letters.
 - 2026-12-30 — George Dzavashvili — Rolling back to the live revision after a later attempt (Git Issue #182): section 21 says when the live revision has "Roll back to this" and when the rollback is refused as live, and what the page reads again before it asks.
+- 2026-12-30 — George Dzavashvili — Recording worklist, the web half of Git Issue #41 (`specs/041-recording-worklist`): the `/library/worklist` route, `library.worklist`, new section 13.2 on the `worklist` feature with its mock, and the contract snapshot from the API's branch.
+- 2026-12-30 — George Dzavashvili — Section 13.2 after the reviews (Git Issue #41): the count's status region, the first page after an upload, a failed attempt, and what the mock checks; the contract snapshot is the API branch's at `71ddfb97`.
+- 2026-12-30 — George Dzavashvili — Section 13.2 after the second review (Git Issue #41): the mock needs a recording only for a blocking `audioRequired` validation.

@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at 035a3623",
+  "source": "cl-cms-express-api docs/openapi.yaml at 71ddfb97",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -6057,6 +6057,255 @@
           "description": "The visible apps, in display order.",
           "items": {
             "$ref": "#/components/schemas/AppAssetCheck"
+          }
+        }
+      }
+    },
+    "RecordedAssetType": {
+      "type": "string",
+      "description": "#41: the library types a recording is uploaded onto.",
+      "enum": [
+        "grapheme",
+        "syllable",
+        "word",
+        "sentence"
+      ]
+    },
+    "RecordingWorklist": {
+      "type": "object",
+      "description": "#41: what still needs a recording in one language.",
+      "required": [
+        "languageCode",
+        "counts",
+        "games",
+        "items",
+        "total",
+        "limit",
+        "offset"
+      ],
+      "properties": {
+        "languageCode": {
+          "$ref": "#/components/schemas/LanguageCode"
+        },
+        "counts": {
+          "type": "object",
+          "description": "Items per type in the whole worklist, whatever the filter.",
+          "required": [
+            "grapheme",
+            "syllable",
+            "word",
+            "sentence"
+          ],
+          "properties": {
+            "grapheme": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "syllable": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "word": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sentence": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "games": {
+          "type": "array",
+          "description": "The games switched on in the language (publishable or not), in the app list's order.",
+          "items": {
+            "$ref": "#/components/schemas/WorklistGame"
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/WorklistItem"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
+        }
+      }
+    },
+    "WorklistGame": {
+      "type": "object",
+      "description": "#41: one game switched on in the language, and what it still needs.",
+      "required": [
+        "appId",
+        "title",
+        "status",
+        "message",
+        "short",
+        "toRecord",
+        "notInLibrary"
+      ],
+      "properties": {
+        "appId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "warnings",
+            "blocking",
+            "no-requirements",
+            "check-failed"
+          ]
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why the check could not run; null otherwise."
+        },
+        "short": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many more items its rules ask for that pass their checks, recorded ones included; 0 when every rule is met. An upper bound when rules overlap."
+        },
+        "toRecord": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many items of the whole worklist this game needs recorded. An upper bound when letters share an unrecorded sound: each counts, though one recording can be enough for a rule about phonemes."
+        },
+        "notInLibrary": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many items its rules ask for beyond the library items that match them (type and filter), summed over the rules. An upper bound: one new item can count for several rules. They are not listed."
+        }
+      }
+    },
+    "WorklistItem": {
+      "type": "object",
+      "description": "#41: a library item that is not fully recorded.",
+      "required": [
+        "id",
+        "key",
+        "type",
+        "text",
+        "gloss",
+        "pronunciation",
+        "neededBy",
+        "pendingDraft",
+        "sounds"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "key": {
+          "type": "string",
+          "description": "The library key, `<language>.<type>.<slug>`."
+        },
+        "type": {
+          "$ref": "#/components/schemas/RecordedAssetType"
+        },
+        "text": {
+          "type": "string"
+        },
+        "gloss": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pronunciation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "neededBy": {
+          "type": "array",
+          "description": "The games with a requirement rule that is short of items and fails this one for its recording; for a letter, also for a phoneme its unrecorded sounds use. A rule that is already met needs no more recordings, and one that only warns about a missing recording needs none. An item whose text is also too long for the rule is left out, as a recording cannot make it pass; a word not split into stones, or into too many, is kept, as that can still be fixed.",
+          "items": {
+            "type": "object",
+            "required": [
+              "appId",
+              "title"
+            ],
+            "properties": {
+              "appId": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "pendingDraft": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether a recording a token sent for it waits for a person's review (a picture does not count); null for a letter, whose sounds each say so."
+        },
+        "sounds": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "A letter's unrecorded sounds, each one recording to upload (empty for a letter with no sound yet); null for every other type.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "phoneme",
+              "pendingDraft"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "pendingDraft": {
+                "type": "boolean",
+                "description": "Whether a recording a token sent for this sound waits for a person's review."
+              },
+              "phoneme": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "label",
+                  "ipa"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "ipa": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
           }
         }
       }

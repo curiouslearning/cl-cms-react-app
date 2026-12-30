@@ -24,7 +24,7 @@ describe.each(REVIEWER_ROLES)('signed in as %s', (role) => {
     await expectNoViolations()
   })
 
-  it.each(['/users', '/library', '/languages/new', '/apps', '/publish', '/tokens', '/nowhere'])('goes to the review page from %s', async (url) => {
+  it.each(['/users', '/library', '/library/worklist', '/languages/new', '/apps', '/publish', '/tokens', '/nowhere'])('goes to the review page from %s', async (url) => {
     const { router } = renderApp({ url, signedInAs: role })
     expect(await screen.findByRole('heading', { level: 1, name: 'Review' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/review')

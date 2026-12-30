@@ -33,7 +33,7 @@ import { usagesOf, type Target } from './usages'
  */
 
 const DEFAULT_LIMIT = 50
-const MAX_LIMIT = 200
+export const MAX_LIMIT = 200
 const MAX_QUERY = 100
 
 interface Entry {
@@ -111,7 +111,7 @@ function refuseChanged(content: string, { contentMarker }: ReviewInput) {
 }
 
 /** Every live asset of a language, as the registry lists it. */
-function entries(db: MockDb, language: string, only?: AssetType): Entry[] {
+export function entries(db: MockDb, language: string, only?: AssetType): Entry[] {
   const out: Entry[] = []
   const want = (type: AssetType) => only === undefined || only === type
   const summaryOf = (base: Omit<LibraryAssetSummary, 'usedByApps' | 'pendingMediaDrafts' | 'review'>, targets: readonly Target[]) => ({
@@ -412,7 +412,7 @@ function requireCode(value: string | undefined, what: string): string {
   return value
 }
 
-function intIn(value: number | undefined, fallback: number, min: number, max: number, what: string): number {
+export function intIn(value: number | undefined, fallback: number, min: number, max: number, what: string): number {
   if (value === undefined) return fallback
   if (!Number.isInteger(value) || value < min || value > max) throw badRequest(`${what} must be a whole number from ${String(min)} to ${String(max)}`)
   return value
@@ -521,7 +521,8 @@ export function libraryCounts(db: MockDb, language: string): LibrarySummary['cou
   return { grapheme: count('grapheme'), phoneme: count('phoneme'), syllable: count('syllable'), word: count('word'), sentence: count('sentence') }
 }
 
-export function mockLibrary(rt: MockRuntime): LibraryApi {
+/** All but the worklist, which also reads the games (`worklist.ts`). */
+export function mockLibrary(rt: MockRuntime): Omit<LibraryApi, 'worklist'> {
   return {
     summary: (language) =>
       rt.call('signed-in', () => {
