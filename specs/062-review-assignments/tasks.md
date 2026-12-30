@@ -59,7 +59,7 @@ One High, six Medium and eight Low findings on the web half. Paths are under `sr
 - [X] T017 (Medium 3) A check that takes no answer any more doesn't stop the item's other checks: it is neither asked for nor
   sent, and a comment not saved is shown. Tests: `AssignmentPage.spec.tsx`. (US2 AC5)
 - [X] T018 (Medium 4) The item list is one tab stop with arrow keys, and scrolls to the item shown. Tests: `ItemList.spec.tsx`.
-- [ ] T019 (Medium 5) A keystroke renders only the row it changes. Tests: `ItemList.spec.tsx`.
+- [X] T019 (Medium 5) A keystroke renders only the row it changes. Tests: `ItemList.spec.tsx`.
 - [ ] T020 (Low 2) After a cancel or a new reviewer the answer not saved shows as well as its comment. Tests:
   `AssignmentPage.spec.tsx`. (US2 AC6)
 - [ ] T021 (Low 3) "Your comment is kept" only when there was one. Tests: `AssignmentPage.spec.tsx`.

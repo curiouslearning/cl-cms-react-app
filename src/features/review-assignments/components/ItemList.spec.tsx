@@ -7,6 +7,15 @@ import type { ReviewAssignmentItem } from '@/shared/api'
 
 import { ItemList } from './ItemList'
 
+/** How often each row was rendered: its text goes through `ContentText` once. */
+const mockRendered = jest.fn()
+jest.mock('@/shared/ui/content-text', () => ({
+  ContentText: ({ children }: { readonly children: string }) => {
+    mockRendered(children)
+    return children
+  },
+}))
+
 const items = ['one', 'two', 'three', 'four'].map((text): ReviewAssignmentItem => ({ assetId: text, type: 'word', text, deleted: false, checks: [] }))
 const row = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) })
 
@@ -48,6 +57,14 @@ describe('ItemList (Git Issue 62, US2)', () => {
     await userEvent.tab()
     expect(fireEvent.keyDown(row('two'), { key: 'ArrowDown', altKey: true })).toBe(true)
     expect(row('two')).toHaveFocus()
+  })
+
+  it('renders again only the row that changed, not the whole list', () => {
+    const { change } = show()
+    mockRendered.mockClear()
+    change({ isWritten: ({ assetId }) => assetId === 'two' })
+    expect(row('two')).toHaveTextContent('Not saved')
+    expect(mockRendered.mock.calls).toEqual([['two']])
   })
 
   it('scrolls to the item shown, and makes it the tab stop', () => {
