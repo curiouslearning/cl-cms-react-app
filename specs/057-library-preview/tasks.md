@@ -13,7 +13,7 @@
 
 - [X] T004 PRD R-20; fragment `57-prd.md`.
 - [X] T005 DEVSPEC sections 4, 11, 12.4 and 18; fragment `57-devspec.md`; `CHANGELOG.md`.
-- [ ] T006 UISPEC S9, S21 and the action table; fragment `57-uispec.md`.
+- [X] T006 UISPEC S9, S21 and the action table; fragment `57-uispec.md`.
 - [ ] T007 TESTSPEC; fragment `57-testspec.md`.
 
 ## Phase 3: Delivery

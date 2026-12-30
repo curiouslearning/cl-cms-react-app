@@ -428,9 +428,9 @@ Header: eyebrow "Language", h1 the display name, the code (mono) below, and the 
 | Apps, every app removed | "Every app of this language is removed." in "Apps" |
 | No app visible | Error notice "No app is visible: <name> will not be published until at least one app is visible." |
 | Draft or retired language | Info note "This language is a draft: it is not published while it is in that status. You can still set up its apps." (or "…is retired…") |
-| Language manifest in QA (Git Issue #124) | Info note "This language's manifest is in QA, so its apps can't be changed here. Move it back to Development on the Manifests page first."; the lists without any controls, for every role |
+| Language manifest in QA (Git Issue #124) | Info note "This language's manifest is in QA, so its apps can't be changed here. Move it back to Development on the Manifests page first."; the lists with "Play draft" and no other control, for every role |
 | Save failed | "Couldn't save the change, so it was undone: <message>" in red |
-| Contributor | The same lists without any controls |
+| Contributor | The same lists with "Play draft" and no other control |
 | Details tab | Card "Details": Name, Native name (or "—"), Code, Script, Direction ("Left to right" or "Right to left"), Status chip, then the description; editors get "Edit language" (goes to `/languages/<code>/edit`, S8, which returns here) |
 
 Always above the list: "Changes here go live for app users only after the next Publish." with "Go to Publish". Git
@@ -444,6 +444,9 @@ app that is on, published or not: an app that is off or removed doesn't go live;
 "Problems of <title>" (wording in `src/features/languages/model/problemText.ts`, for example "Missing game runtime:
 upload the <engine> engine ZIP", "Missing book: upload the "<book>" book ZIP", "Missing icon: upload language pack
 v<n> again with an icon").
+
+"Play draft" ("Play draft of <title>", tooltip "Play this game with the library as it is now, before it is published") is on
+every row that is not removed, for every role, and opens the draft preview (S21, Git Issue #57).
 
 Editor controls per row: a "Show" switch, move up and move down icon buttons ("Move <title> up/down"), "Edit title"
 (opens an inline field: Enter saves, Escape cancels, focus returns to "Edit title"), "Reset" when the app is off or
@@ -464,8 +467,8 @@ of <n>."
 - AC3. Given every app hidden, when the tab shows, then the "No app is visible" notice is shown.
 - AC4. Given a contributor on the Details tab, when it shows, then there is no "Edit language" link.
 - AC5. Given a language with no lang packs, when the Apps tab shows, then it links to the Upload page.
-- AC6. Given a language whose manifest is in QA, when an editor opens the Apps tab, then it has no controls and says
-  why (Git Issue #124).
+- AC6. Given a language whose manifest is in QA, when an editor opens the Apps tab, then it has no controls but "Play
+  draft" and says why (Git Issue #124).
 
 ### S10. Library (`src/features/library/components/LibraryPage.tsx` and siblings)
 
@@ -1233,6 +1236,13 @@ engine orientation) holding a sandboxed iframe named "Preview: <title>", and a r
 log. Errors show in red as an alert; if the game loads nothing within 25 seconds: "The game loaded no content within 25
 seconds. It may be hung (bad engine URL template, missing assets, or a blocked resource). See the console panel for
 details." The frame stays in case a slow game still boots.
+
+**Draft preview** (Git Issue #57), opened by "Play draft" on S9 for all roles: the same dialog under a note, "**Draft.** This
+plays the library as it is now, changes that are not published included. Nothing here reaches the apps, and the preview
+ends after 30 minutes. Before you publish, also check the game on a real phone." The check on a phone is done by hand.
+When the game has several gameplay documents, the note has a select "Gameplay data"; another choice starts the game again
+and keeps focus. A game that cannot be played shows the API's reason, for example "<title> has no gameplay data in the
+CMS for <language>, so nothing from the library would show in it".
 
 ### S22. Asset requirements (removed)
 
@@ -2125,6 +2135,7 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 | Add, edit language | S7, S8, S9 | Yes | Yes | No |
 | Change language status, seed, delete | S7 | Yes | Yes | No |
 | Show, hide, reorder, retitle, reset, remove, re-add an app | S9 | Yes | Yes | No |
+| Play a game with the library as it is now | S9 | Yes | Yes | Yes |
 | Add, edit, delete a library item; audio; image; sounds | S10 to S12 | Yes | Yes | No |
 | Upload a missing recording from the worklist | S40 | Yes | Yes | No |
 | Assign a review; change or cancel an assignment | S42, S43 | Yes | Yes | No |
