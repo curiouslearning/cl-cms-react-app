@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
 **Status:** v0.45 (Git Issue #62) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.38 (R-01 to R-51) · DEVSPEC v0.53 · TESTSPEC v0.54
+**Trace targets:** PRD v0.38 (R-01 to R-65) · DEVSPEC v0.53 · TESTSPEC v0.54
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -598,7 +598,8 @@ A modal titled "Edit <noun>", loaded fresh: "Loading…", "This <noun> no longer
 "Image removed") and its sounds (`SoundsSection.tsx`: add an existing phoneme, or create one with "New phoneme label"
 and "IPA (optional)"; each sound takes a note with its recording, "Note about the audio of c (/k/) (optional)", and removing
 the recording says "The apps stop getting it. The recording is kept.", Git Issue #39;
-removing a sound asks for confirmation with "Its recordings are kept. The phoneme stays in the language."); the letter dialog stays open after saving. Other types close once saved. A word's segment builder
+removing a sound asks for confirmation with "Its recordings are kept. The phoneme stays in the language."); the letter dialog stays open after saving. Other types close once saved. While the form saves, "Cancel" does nothing,
+Escape leaves the dialog open and the close button is not there (Git Issue #200). A word's segment builder
 says "Type the word first, then auto-fill its segments." when empty and "No segments yet." with no segments.
 
 ### S40. Recording worklist (`src/features/worklist/components/WorklistPage.tsx` and siblings)
@@ -645,7 +646,9 @@ for that line.
 Editors have "Upload" beside each missing recording, named "Upload the recording of the word kitabu" or "Upload the
 recording of the letter c, sound /k/"; contributors have none.
 
-**Upload a recording** (a dialog): the item (and the sound) in words, "Audio file" ("MP3, WAV, OGG or WebM, up to 5 MB."),
+**Upload a recording** (a dialog). "Cancel", the close button and Escape close it. While a recording made here is not
+uploaded, or one is being recorded, they first ask "Discard the recording?" ("It was not uploaded.", "Cancel", "Discard");
+with no such recording, a chosen file included, they ask nothing (Git Issue #200). The dialog shows: the item (and the sound) in words, "Audio file" ("MP3, WAV, OGG or WebM, up to 5 MB."),
 "Or record it with the microphone" (below), "Note about the recording (optional)", "Cancel" and "Upload recording". No file, a file of another type or one over 5 MB
 is explained at the field and nothing is sent. While it uploads a polite status, there from the start, says "Uploading…",
 the file field is disabled, "Record again" does nothing, the note is read-only and the dialog cannot be closed. A failed upload keeps the dialog open with the reason above its
@@ -1848,7 +1851,8 @@ languages, "Asset reviewer: English (en), Swahili (sw)", in the order of their c
 there is none. A language that is gone from the CMS shows by its code, as all do until their names have loaded or when
 they can't be; a role this version does not know shows by the API's name. Such an entry ends with "The log keeps the role
 and languages shown here, and no other values from before or after this change." The person is named by their user id under
-"Records". An entry about a user without these facts altered neither, or is from before the log kept them. A language's
+"Records", and by their email, as it is now, in a fact "Person" ("People" when there are several) that every entry whose
+records name a person has, a language's delete included (Git Issue #200; an API from before it sends none). An entry about a user without these facts altered neither, or is from before the log kept them. A language's
 delete has none either: its "Records" name the reviewers it was taken from.
 
 "Close" beside the heading, or Escape in the list or the panel, closes the entry and
