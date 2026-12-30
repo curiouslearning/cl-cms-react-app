@@ -24,6 +24,8 @@ export interface WordFormProps {
   /** `null` to create one. */
   readonly word: Word | null
   readonly language: Language
+  /** The tags a new word starts with. */
+  readonly startTags?: readonly string[]
   /** The word's language's graphemes, with their sounds. */
   readonly graphemes: readonly Grapheme[]
   readonly editable: boolean
@@ -54,6 +56,7 @@ export interface WordFormProps {
 export function WordForm({
   word,
   language,
+  startTags = [],
   graphemes,
   editable,
   graphemesFailure = null,
@@ -78,7 +81,7 @@ export function WordForm({
   const id = useId()
   const [text, setText] = useState(word?.text ?? '')
   const [gloss, setGloss] = useState(word?.gloss ?? '')
-  const [tags, setTags] = useState(tagsText(word?.tags ?? []))
+  const [tags, setTags] = useState(tagsText(word?.tags ?? startTags))
   const [segments, setSegments] = useState<readonly SegmentOption[]>(() => (word ? fromWord(word) : []))
   const [textError, setTextError] = useState<string | null>(null)
   const [glossError, setGlossError] = useState<string | null>(null)

@@ -14,7 +14,7 @@ description: "Tasks for Git Issue 41, slice 3 (web): items still to be created"
 
 - [X] T001 The API client and the mock answer `toCreate`: types, decoder, contract snapshot and fixture, `mock/worklist.ts`.
   Tests: `mock/worklist.spec.ts`, `http/library.spec.ts`, `contractFixtures.spec.ts`.
-- [ ] T002 [US2] `AddAssetDialog` takes the tags to start with, a note and what to do after an unsaved recording, and is
+- [X] T002 [US2] `AddAssetDialog` takes the tags to start with, a note and what to do after an unsaved recording, and is
   exported by the library. Tests: `AddAssetDialog.spec.tsx`.
 
 ## Phase 2: User Stories 1 and 2 (P1)

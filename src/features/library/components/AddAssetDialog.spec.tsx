@@ -89,6 +89,24 @@ describe('AddAssetDialog (spec 016, US4 scenarios 1 to 3, 8, 9)', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it("starts a word with the host's tags, says its note, and says where its audio is added later (Git Issue 41)", async () => {
+    const mock = createMockApi({ signedInAs: 'user' })
+    jest.spyOn(mock.api.words, 'uploadAudio').mockRejectedValueOnce(new Error('boom'))
+    renderForm(
+      (l) => <AddAssetDialog type="word" language={l} startTags={['ftm', 'animal']} note="For The Fox." audioLater="Record it from the list." onAdded={jest.fn()} onClose={jest.fn()} />,
+      { mock },
+    )
+    const d = within(await dialog('Add a word'))
+    expect(await d.findByLabelText('Tags')).toHaveValue('ftm, animal')
+    expect(d.getByText('For The Fox.')).toBeInTheDocument()
+    await userEvent.type(d.getByLabelText('Text'), 'zebra')
+    await user().upload(d.getByLabelText('Audio file (optional)'), mp3())
+    await userEvent.click(d.getByRole('button', { name: 'Create word' }))
+    expect(await d.findByText('Record it from the list.')).toBeInTheDocument()
+    expect(d.queryByText(/It is selected in the list/)).not.toBeInTheDocument()
+    expect(mock.controls.db.words.find((w) => w.text === 'zebra')?.tags).toEqual(['ftm', 'animal'])
+  })
+
   it('refuses a file of another type before creating, and keeps the form', async () => {
     const { onAdded } = open('sentence')
     const d = within(await dialog('Add a sentence'))
