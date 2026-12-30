@@ -501,6 +501,19 @@ describe('AssignmentPage: an item that changed since its last review (Git Issue 
     expect(send).toHaveBeenCalledTimes(3)
   })
 
+  it('has nothing to save once a comment typed on such a check is taken out again', async () => {
+    await open({ before: answered(1) })
+    const comment = (await checkOf(/letter/)).getByLabelText('Comment (optional)')
+    const row = items().getByRole('button', { name: /^ạ/ })
+    await userEvent.type(comment, ' x')
+    expect(row).toHaveTextContent('Not saved')
+    await userEvent.type(comment, '{Backspace}')
+    expect(comment).toHaveValue('Clear ')
+    await userEvent.type(comment, '{Backspace}')
+    expect(comment).toHaveValue('Clear')
+    expect(row).toHaveTextContent('Part done')
+  })
+
   it('asks again what was answered before it changed, and takes the same answer', async () => {
     const { mock } = await open({ before: answered(1) })
     const text = await checkOf(/letter/)

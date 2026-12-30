@@ -296,7 +296,9 @@ function Checks({
           onChange={(answer) => {
             const { [check.id]: _solved, ...others } = problems
             setProblems(others)
-            onDraft(check.id, isAskedAgain(check) ? { ...answer, again: true } : answer)
+            // With no choice and the comment it had, nothing is written on one that is asked again.
+            if (isAskedAgain(check)) onDraft(check.id, answer.verdict === null && answer.comment === (check.comment ?? '') ? null : { ...answer, again: true })
+            else onDraft(check.id, answer)
           }}
         >
           {player(check)}
