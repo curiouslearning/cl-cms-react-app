@@ -1,0 +1,1 @@
+- George Dzavashvili — Sections 7, 8, 13, 17 and 27: the version page with its provenance and the page of one library snapshot, their client calls and the mock's record (Git Issue #58, `specs/058-build-provenance`).
