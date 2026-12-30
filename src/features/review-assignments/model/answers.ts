@@ -8,6 +8,8 @@ export interface AnswerDraft {
   readonly comment: string
   /** The item changed under it: whatever is answered now is sent, also what was answered before, as that was about the old content. */
   readonly again?: boolean
+  /** Names the content the reviewer saw while writing it. */
+  readonly about?: string
 }
 
 /** The drafts of an assignment by check id, those of other items included, so changing the item loses nothing. */

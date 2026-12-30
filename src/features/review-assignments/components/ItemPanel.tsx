@@ -27,6 +27,7 @@ import { questionOf, VERDICT_LABELS } from '../model/assignmentWords'
 import { CheckForm } from './CheckForm'
 
 const CHANGED = 'This item changed after you opened it. It was loaded again: look at it and answer again.'
+const CHANGED_SINCE_ANSWERED = 'This item changed after you answered it, so your answer was cleared: look at it and answer again.'
 const CHANGED_NOT_LOADED = "This item changed after you opened it, but it couldn't be loaded again. Try again in a moment."
 
 type Recording = ReviewAssignmentItemDetail['recordings'][number]
@@ -35,6 +36,13 @@ const recordingIn = ({ recordings }: ReviewAssignmentItemDetail, { soundId }: Re
 
 /** What the check is about changed after its review status was set. */
 const changedIn = (item: ReviewAssignmentItemDetail, check: ReviewCheck) => (check.subject === 'text' ? item.changedSince : recordingIn(item, check)?.changedSince === true)
+
+/** Names what an answer to the check is about, as the API does: the content, and the recording's version. */
+const aboutOf = (item: ReviewAssignmentItemDetail, check: ReviewCheck) => `${item.contentMarker ?? ''}/${check.subject === 'text' ? '' : (recordingIn(item, check)?.audioVersionId ?? '')}`
+
+/** What stays of an answer once its item changed: the comment, to be answered again; nothing when nothing was written on a closed check. */
+const clearedFor = (now: ReviewAssignmentItemDetail, check: ReviewCheck, { comment }: AnswerDraft): AnswerDraft | null =>
+  verdictsIn(now, check).length === 0 && comment.trim() === (check.comment ?? '') ? null : { verdict: null, comment, again: true }
 
 /** The answers a check takes on the item as it is; none for one that was answered and whose subject is gone. */
 const verdictsIn = (item: ReviewAssignmentItemDetail, check: ReviewCheck) => verdictsFor(check, !item.deleted && (check.subject === 'text' || recordingIn(item, check) !== null))
@@ -149,6 +157,21 @@ function Checks({
   /** What the form shows for a check; one that is asked again starts without a choice. */
   const shownAnswer = (check: ReviewCheck): AnswerDraft => (isAskedAgain(check) && drafts[check.id] === undefined ? { ...answerOf(check, drafts), verdict: null } : answerOf(check, drafts))
 
+  // The item was read again and is not what an answer not saved yet was about: the answer goes, what was written stays.
+  useEffect(() => {
+    if (!answering || running.current) return
+    const stale = detail.checks.flatMap((check) => {
+      const draft = drafts[check.id]
+      return draft === undefined || draft.verdict === null || draft.about === aboutOf(detail, check) ? [] : [{ check, draft }]
+    })
+    if (stale.length === 0) return
+    for (const { check, draft } of stale) onDraft(check.id, clearedFor(detail, check, draft))
+    onReloaded(detail)
+    setRefused(`${CHANGED_SINCE_ANSWERED}${stale.some(({ check, draft }) => draft.comment.trim() !== '' && verdictsOf(check).length > 0) ? ' Your comment is kept.' : ''}`)
+    // Only when an item is read: what is typed later is about the item on the screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detail])
+
   /** Sends one answer; it stays written until it is stored. */
   const send = async (check: ReviewCheck) => {
     const { verdict, comment: typed } = answerOf(check, drafts)
@@ -203,11 +226,10 @@ function Checks({
           onReloaded(now)
           let kept = false
           for (const check of left.slice(sent)) {
-            const { comment } = answerOf(check, drafts)
-            const written = comment.trim() !== (check.comment ?? '')
-            const closed = now.checks.some((c) => c.id === check.id && verdictsIn(now, c).length === 0)
-            onDraft(check.id, closed && !written ? null : { verdict: null, comment, again: true })
-            kept ||= comment.trim() !== '' && !closed
+            const draft = answerOf(check, drafts)
+            const read = now.checks.find((c) => c.id === check.id) ?? check
+            onDraft(check.id, clearedFor(now, read, draft))
+            kept ||= draft.comment.trim() !== '' && verdictsIn(now, read).length > 0
           }
           setRefused(`${CHANGED}${kept ? ' Your comment is kept.' : ''}`)
         } else {
@@ -296,9 +318,10 @@ function Checks({
           onChange={(answer) => {
             const { [check.id]: _solved, ...others } = problems
             setProblems(others)
+            const about = aboutOf(detail, check)
             // With no choice and the comment it had, nothing is written on one that is asked again.
-            if (isAskedAgain(check)) onDraft(check.id, answer.verdict === null && answer.comment === (check.comment ?? '') ? null : { ...answer, again: true })
-            else onDraft(check.id, answer)
+            if (isAskedAgain(check)) onDraft(check.id, answer.verdict === null && answer.comment === (check.comment ?? '') ? null : { ...answer, about, again: true })
+            else onDraft(check.id, { ...answer, about })
           }}
         >
           {player(check)}

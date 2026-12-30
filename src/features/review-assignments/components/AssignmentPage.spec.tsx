@@ -385,6 +385,41 @@ describe('AssignmentPage: an item that changed (Git Issue 62, US2)', () => {
     expect(items().getByRole('button', { name: /^ḅ/ })).toHaveTextContent('To do')
   })
 
+  it('clears an answer not saved when the item changed while another one was open, and says so', async () => {
+    const { mock } = await open()
+    await userEvent.click((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' }))
+    const recording = await checkOf(/Is the recording/)
+    await userEvent.click(recording.getByRole('radio', { name: 'Yes' }))
+    await userEvent.type(recording.getByLabelText('Comment (optional)'), 'Loud')
+    await userEvent.click(items().getByRole('button', { name: /^b/ }))
+    await screen.findByRole('heading', { level: 3, name: 'b' })
+    await mock.api.graphemes.update(seedIds.grapheme('a'), { text: 'ạ' })
+    await userEvent.click(items().getByRole('button', { name: /^a/ }))
+    expect(await screen.findByText('This item changed after you answered it, so your answer was cleared: look at it and answer again. Your comment is kept.')).toBeInTheDocument()
+    expect((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' })).not.toBeChecked()
+    const again = await checkOf(/Is the recording/)
+    expect(again.getByRole('radio', { name: 'Yes' })).not.toBeChecked()
+    expect(again.getByLabelText('Comment (optional)')).toHaveValue('Loud')
+    expect(items().getByRole('button', { name: /^ạ/ })).toHaveTextContent('Not saved')
+    await userEvent.click(again.getByRole('radio', { name: 'Yes' }))
+    await userEvent.click(items().getByRole('button', { name: /^b/ }))
+    await userEvent.click(items().getByRole('button', { name: /^ạ/ }))
+    expect((await checkOf(/Is the recording/)).getByRole('radio', { name: 'Yes' })).toBeChecked()
+  })
+
+  it('clears only the answer about a recording that was replaced meanwhile', async () => {
+    const { mock } = await open()
+    await userEvent.click((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' }))
+    await userEvent.click((await checkOf(/Is the recording/)).getByRole('radio', { name: 'Yes' }))
+    await userEvent.click(items().getByRole('button', { name: /^b/ }))
+    await screen.findByRole('heading', { level: 3, name: 'b' })
+    await mock.api.graphemes.uploadSoundAudio(seedIds.grapheme('a'), seedIds.sound('a'), audio())
+    await userEvent.click(items().getByRole('button', { name: /^a/ }))
+    expect(await screen.findByText('This item changed after you answered it, so your answer was cleared: look at it and answer again.')).toBeInTheDocument()
+    expect((await checkOf(/letter/)).getByRole('radio', { name: 'Yes' })).toBeChecked()
+    expect((await checkOf(/Is the recording/)).getByRole('radio', { name: 'Yes' })).not.toBeChecked()
+  })
+
   it('sends a check that is answered again, also with the answer it had', async () => {
     const { mock, id } = await open({
       before: async ({ api, controls }, assignmentId) => {
