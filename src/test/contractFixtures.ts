@@ -57,6 +57,8 @@ export const languageJson = {
   direction: 'ltr',
   counts: { graphemes: 30, phonemes: 28, words: 512, sentences: 12 },
   createdAt: T,
+  games: 3,
+  // The old split of `games`, still answered until the API's part 2 of #45; the client reads it only without `games`.
   gamesInProduction: 2,
   gamesInDevelopment: 1,
 }
@@ -103,6 +105,43 @@ export const pinnedContentItemJson = {
   ],
 }
 
+/** Git Issue 58: a version uploaded and published since provenance is recorded, answered for its one language. */
+export const contentItemProvenanceJson = {
+  itemId: contentItemJson.id,
+  origin: {
+    kind: 'upload',
+    snapshotId: null,
+    uploadedAt: T,
+    uploadedBy: { userId: '6f1c2a3b-0000-4000-8000-000000000001', role: 'user' },
+    sha256: 'ab'.repeat(32),
+  },
+  published: {
+    revision: 4,
+    publishedAt: T,
+    rollbackOf: null,
+    live: true,
+    languages: [
+      {
+        langCode: 'sw',
+        apps: ['wordgarden::sw'],
+        record: {
+          snapshotId: 'sw-2026-10-01.1',
+          assetsTotal: 1,
+          reviewStates: { notReviewed: 0, aiChecked: 0, nativeReviewed: 1, problemFound: 0 },
+          assets: [
+            {
+              key: 'sw.word.paka',
+              audioFingerprint: 'cd'.repeat(32),
+              review: { state: 'nativeReviewed', changedSince: false },
+              recordings: [{ soundId: null, version: 2, state: 'notReviewed', changedSince: false }],
+            },
+          ],
+        },
+      },
+    ],
+  },
+}
+
 export const reservedEngineJson = {
   slug: 'wordgarden',
   initialized: true,
@@ -132,8 +171,6 @@ export const userJson = {
   role: 'contributor',
   note: null,
   addedBy: 'admin@curiouslearning.org',
-  // The API still sends the old auto-add manifest until #45; the client does not read it (spec 044).
-  autoAddManifest: '7a2b3c40-0000-4000-8000-000000000002',
   createdAt: T,
   status: 'active',
   deactivatedAt: null,
@@ -803,7 +840,8 @@ export const reviewAssignmentItemJson = {
   gloss: null,
   imageUrl: '/api/graphemes/6b1f4a52-0000-4000-8000-000000000063/image',
   contentMarker: 'm1',
-  recordings: [{ soundId: 's1', label: '/a/', audioVersionId: '6b1f4a52-0000-4000-8000-000000000066', fileUrl: '/api/library/audio-versions/6b1f4a52-0000-4000-8000-000000000066/file' }],
+  changedSince: true,
+  recordings: [{ soundId: 's1', label: '/a/', audioVersionId: '6b1f4a52-0000-4000-8000-000000000066', changedSince: true, fileUrl: '/api/library/audio-versions/6b1f4a52-0000-4000-8000-000000000066/file' }],
 }
 
 /** `GET /api/review-assignments/{id}`: the review with its items. */
@@ -844,6 +882,7 @@ export const auditEntryListJson = {
         access: { before: { role: 'user', reviewLanguages: [] }, after: { role: 'asset-reviewer', reviewLanguages: ['es', 'fr'] } },
       },
       recordType: 'user',
+      people: [{ userId: 'u3', email: 'reviewer@curiouslearning.org' }],
     },
     {
       id: 'a3',
@@ -858,6 +897,7 @@ export const auditEntryListJson = {
       reason: null,
       change: { via: 'bearer', operation: 'PATCH /api/words/{id}', path: '/api/words/w1', records: ['w1'], status: 200, tokenId: 't1', access: null },
       recordType: 'library',
+      people: [],
     },
     {
       id: 'a2',
@@ -872,6 +912,7 @@ export const auditEntryListJson = {
       reason: null,
       change: null,
       recordType: 'publish',
+      people: [],
     },
     {
       id: 'a1',
@@ -886,6 +927,7 @@ export const auditEntryListJson = {
       reason: { code: 'MISSING_FILES', message: 'Files are missing.' },
       change: null,
       recordType: null,
+      people: [],
     },
   ],
   total: 4,

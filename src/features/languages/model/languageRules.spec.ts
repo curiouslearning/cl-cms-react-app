@@ -1,9 +1,9 @@
 import { aLanguageWithCounts } from '@/test/languages'
 
-import { deleteBlockReason, normalizeCode, seedSummary, totalGames, validateLanguage } from './languageRules'
+import { deleteBlockReason, normalizeCode, seedSummary, validateLanguage } from './languageRules'
 
 const values = { code: 'yo', displayName: 'Yoruba', displayNameNative: '', description: '', script: 'Latin' as const, direction: 'ltr' as const }
-const lang = (production: number, development: number) => aLanguageWithCounts('x', { production, development })
+const lang = (games: number) => aLanguageWithCounts('x', games)
 
 describe('language rules', () => {
   it('normalizes codes to trimmed lowercase', () => {
@@ -18,12 +18,11 @@ describe('language rules', () => {
   })
 
   it('allows deleting only languages without games', () => {
-    expect(totalGames(lang(1, 2))).toBe(3)
-    expect(deleteBlockReason(lang(0, 0))).toBeNull()
-    expect(deleteBlockReason(lang(1, 0))).toBe(
-      'Cannot delete: this language has 1 game. Remove its content first.',
+    expect(deleteBlockReason(lang(0))).toBeNull()
+    expect(deleteBlockReason(lang(1))).toBe(
+      'Cannot delete: this language has 1 game. Remove its content first; once it has library snapshots (a Publish takes one), it can only be retired.',
     )
-    expect(deleteBlockReason(lang(2, 1))).toBe('Cannot delete: this language has 3 games. Remove its content first.')
+    expect(deleteBlockReason(lang(3))).toBe('Cannot delete: this language has 3 games. Remove its content first; once it has library snapshots (a Publish takes one), it can only be retired.')
   })
 
   it('words the seed result with the right plurals', () => {

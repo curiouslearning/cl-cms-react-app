@@ -1,5 +1,6 @@
 import { ApiError, NetworkError, SessionExpiredError } from '../errors'
 import { createMockApi } from './createMockApi'
+import { defaultSeed } from './seed'
 
 const zip = (size = 2048) => new File([new Uint8Array(size)], 'pack.zip', { type: 'application/zip' })
 
@@ -130,7 +131,7 @@ describe('mock API: languages', () => {
     const { api } = createMockApi({ signedInAs: 'user' })
     const langs = await api.languages.listWithCounts()
     expect(langs.map((l) => l.code)).toEqual(['bn', 'en', 'haitian-creole', 'hi', 'sw', 'zu'])
-    expect(langs.find((l) => l.code === 'zu')).toMatchObject({ gamesInProduction: 0, gamesInDevelopment: 0 })
+    expect(langs.find((l) => l.code === 'zu')).toMatchObject({ games: 0 })
   })
 
   it('filters by status, refuses an unknown one, and derives transitions and counts', async () => {
@@ -245,6 +246,16 @@ describe('mock API: languages', () => {
       message: 'Language "zu" is used by 1 app content and cannot be deleted; retire it instead',
     })
   })
+
+  it('refuses (409) to delete a language whose only trace is a library snapshot, and says so (Git Issue 58)', async () => {
+    const { api } = createMockApi({ signedInAs: 'admin' })
+    await api.library.createSnapshot('zu')
+    await expect(api.languages.remove('zu')).rejects.toMatchObject({
+      status: 409,
+      message:
+        'Language "zu" has library snapshots, which are never deleted (a Publish takes one), so it can only be retired, not deleted; retire it instead',
+    })
+  })
 })
 
 describe('mock API: content', () => {
@@ -269,6 +280,23 @@ describe('mock API: content', () => {
     expect(info).toMatchObject({ title: 'Feed The Monster — en', orientation: 'portrait' })
     expect(info.entryUrl.startsWith('/cms/mock-preview.html?')).toBe(true)
     await expect(api.content.previewInfo('item-001')).rejects.toThrow('only available for language packs')
+  })
+
+  it('plays a language\'s game with the document asked for, else the first by name, and refuses what the API refuses (Git Issue 57)', async () => {
+    const seed = defaultSeed()
+    const [app] = seed.apps
+    const [starter] = seed.appContents
+    if (!app || !starter) throw new Error('the seed has no schema app')
+    app.engineSlug = 'feed-the-monster'
+    seed.appContents.push({ ...starter, id: 'c-a', name: 'A first one' })
+    const { api } = createMockApi({ signedInAs: 'contributor', seed })
+    const info = await api.content.draftPreviewInfo('en', 'feed-the-monster')
+    expect(info).toMatchObject({ title: 'Feed The Monster — English', orientation: 'portrait', content: { id: 'c-a', name: 'A first one' } })
+    expect(info.contents.map((c) => c.id)).toEqual(['c-a', starter.id])
+    expect((await api.content.draftPreviewInfo('en', 'feed-the-monster', starter.id)).content.id).toBe(starter.id)
+    await expect(api.content.draftPreviewInfo('en', 'feed-the-monster', 'nope')).rejects.toMatchObject({ status: 404 })
+    await expect(api.content.draftPreviewInfo('en', 'nope')).rejects.toMatchObject({ status: 404 })
+    await expect(api.content.draftPreviewInfo('en', 'word-garden:the-fox')).rejects.toMatchObject({ status: 409, code: 'CONFLICT' })
   })
 
   it('returns an image URL for icons', () => {

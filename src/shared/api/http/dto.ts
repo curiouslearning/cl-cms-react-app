@@ -44,6 +44,7 @@ import {
   type TokenPermission,
   type Word,
   type WordSegment,
+  type VersionProvenance,
 } from '../types'
 import {
   array,
@@ -59,6 +60,7 @@ import {
   type Decoder,
   withDefault,
 } from './decode'
+import { reviewState } from './libraryDto'
 import { contentVersionSource, contentVersionSummary, draftContentVersion, integer, liveContentVersion, outdatedReference, problem } from './schemaDto'
 
 const ITEM_KINDS: readonly ItemKind[] = ['engine', 'core', 'lang']
@@ -146,7 +148,7 @@ const languageCounts: Decoder<LanguageCounts> = object({
   sentences: withDefault(number, 0),
 })
 
-export const languageWithCounts: Decoder<LanguageWithCounts> = object({
+const languageAnswer = object({
   code: string,
   displayName: string,
   displayNameNative: string,
@@ -156,11 +158,21 @@ export const languageWithCounts: Decoder<LanguageWithCounts> = object({
   script: oneOf(LANGUAGE_SCRIPTS),
   direction: oneOf(LANGUAGE_DIRECTIONS),
   counts: languageCounts,
+  games: withDefault(nullable(number), null),
   gamesInProduction: withDefault(number, 0),
   gamesInDevelopment: withDefault(number, 0),
 })
 
-export const language: Decoder<Language> = map(languageWithCounts, ({ gamesInProduction: _p, gamesInDevelopment: _d, ...l }) => l)
+/**
+ * An API from before part 1 of Git Issue #45 sends no `games`: the number is then the sum of its two old counts, so that a
+ * language with games never reads 0 and offers Delete. Part 2 of #45, which removes the two counts, removes this fallback.
+ */
+export const languageWithCounts: Decoder<LanguageWithCounts> = map(
+  languageAnswer,
+  ({ games, gamesInProduction, gamesInDevelopment, ...l }) => ({ ...l, games: games ?? gamesInProduction + gamesInDevelopment }),
+)
+
+export const language: Decoder<Language> = map(languageWithCounts, ({ games: _games, ...l }) => l)
 
 export const stateMachine: Decoder<StateMachineConfig> = object({
   initial: string,
@@ -204,8 +216,53 @@ export const inventoryItem: Decoder<InventoryItem> = object({
   pinnedBy: withDefault(array(object({ id: string, name: string, langCode: string })), []),
 })
 
+// ── Git Issue 58: a version's provenance ──
+
+const recordedReview = { state: reviewState, changedSince: boolean }
+
+const assetProvenance = object({
+  key: string,
+  audioFingerprint: nullable(string),
+  review: object(recordedReview),
+  recordings: array(object({ soundId: nullable(string), version: nullable(number), ...recordedReview })),
+})
+
+export const versionProvenance: Decoder<VersionProvenance> = object({
+  origin: object({
+    uploadedAt: string,
+    uploadedBy: nullable(object({ userId: nullable(string), role: nullable(string) })),
+    sha256: nullable(string),
+  }),
+  published: nullable(
+    object({
+      revision: number,
+      publishedAt: string,
+      rollbackOf: nullable(number),
+      live: boolean,
+      languages: array(
+        object({
+          langCode: string,
+          apps: array(string),
+          record: nullable(
+            object({
+              snapshotId: nullable(string),
+              assetsTotal: number,
+              reviewStates: object({ notReviewed: number, aiChecked: number, nativeReviewed: number, problemFound: number }),
+              assets: nullable(array(assetProvenance)),
+            }),
+          ),
+        }),
+      ),
+    }),
+  ),
+})
+
 /** `Preview` → what `PreviewInfo` needs; `entryUrl` is still relative to the API base URL. */
 export const preview = object({ title: string, orientation, entryUrl: string })
+
+const draftContent = object({ id: string, name: string })
+/** `DraftPreview` → what `DraftPreviewInfo` needs (Git Issue 57). */
+export const draftPreview = object({ title: string, orientation, entryUrl: string, content: draftContent, contents: array(draftContent) })
 
 export const reservedEngine: Decoder<ReservedEngine> = object({
   slug: string,

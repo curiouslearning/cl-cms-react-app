@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { GraphemeForm, GraphemeImage, SoundsSection } from '@/features/graphemes'
 import { WordForm } from '@/features/words'
@@ -26,13 +26,14 @@ export interface EditAssetDialogProps {
 /**
  * "Edit" (spec 016, FR-023): the type's form in a dialog, loaded fresh. A letter also shows its image and its sounds with
  * their audio, as the former Graphemes page did, and stays open after saving because those are saved on their own;
- * the other types close once saved.
+ * the other types close once saved. While the form saves, the dialog does not close (Git Issue 200).
  */
 export function EditAssetDialog({ type, id, language, onClose, onChanged }: EditAssetDialogProps) {
   const noun = nounOf(type).toLowerCase()
+  const [busy, setBusy] = useState(false)
   return (
-    <AssetDialog title={`Edit ${noun}`} description={`Change this ${noun} of ${language.displayName}.`} onClose={onClose}>
-      <Editor type={type} id={id} language={language} onClose={onClose} onChanged={onChanged} />
+    <AssetDialog title={`Edit ${noun}`} description={`Change this ${noun} of ${language.displayName}.`} onClose={onClose} busy={busy}>
+      <Editor type={type} id={id} language={language} onClose={onClose} onChanged={onChanged} onBusy={setBusy} />
     </AssetDialog>
   )
 }
@@ -46,22 +47,22 @@ function Loading<T>({ result, what, children }: { readonly result: AsyncResult<T
   return <>{children(result.data)}</>
 }
 
-function Editor({ type, id, language, onClose, onChanged }: EditAssetDialogProps) {
+function Editor({ type, id, language, onClose, onChanged, onBusy }: EditAssetDialogProps & Pick<Part, 'onBusy'>) {
   const saved = () => {
     onChanged()
     onClose()
   }
   switch (type) {
     case 'grapheme':
-      return <EditGrapheme id={id} language={language} onClose={onClose} onChanged={onChanged} />
+      return <EditGrapheme id={id} language={language} onClose={onClose} onBusy={onBusy} onChanged={onChanged} />
     case 'phoneme':
-      return <EditPhoneme id={id} language={language} onClose={onClose} onSaved={saved} />
+      return <EditPhoneme id={id} language={language} onClose={onClose} onBusy={onBusy} onSaved={saved} />
     case 'syllable':
-      return <EditSyllable id={id} language={language} onClose={onClose} onSaved={saved} />
+      return <EditSyllable id={id} language={language} onClose={onClose} onBusy={onBusy} onSaved={saved} />
     case 'word':
-      return <EditWord id={id} language={language} onClose={onClose} onSaved={saved} />
+      return <EditWord id={id} language={language} onClose={onClose} onBusy={onBusy} onSaved={saved} />
     case 'sentence':
-      return <EditSentence id={id} language={language} onClose={onClose} onSaved={saved} />
+      return <EditSentence id={id} language={language} onClose={onClose} onBusy={onBusy} onSaved={saved} />
     default: {
       const exhaustive: never = type
       return exhaustive
@@ -73,9 +74,11 @@ interface Part {
   readonly id: string
   readonly language: Language
   readonly onClose: () => void
+  /** A save started or ended. */
+  readonly onBusy: (busy: boolean) => void
 }
 
-function EditGrapheme({ id, language, onClose, onChanged }: Part & { readonly onChanged: () => void }) {
+function EditGrapheme({ id, language, onClose, onBusy, onChanged }: Part & { readonly onChanged: () => void }) {
   const api = useApi()
   const grapheme = useAsync(() => api.graphemes.get(id), [api, id])
   return (
@@ -89,6 +92,7 @@ function EditGrapheme({ id, language, onClose, onChanged }: Part & { readonly on
             editable
             allowDelete={false}
             onClose={onClose}
+            onBusy={onBusy}
             onSaved={(next) => {
               grapheme.setData((current) => ({ ...current, text: next.text, notes: next.notes, updatedAt: next.updatedAt }))
               onChanged()
@@ -116,7 +120,7 @@ function EditGrapheme({ id, language, onClose, onChanged }: Part & { readonly on
   )
 }
 
-function EditPhoneme({ id, language, onClose, onSaved }: Part & { readonly onSaved: () => void }) {
+function EditPhoneme({ id, language, onClose, onBusy, onSaved }: Part & { readonly onSaved: () => void }) {
   const api = useApi()
   const phoneme = useAsync(async () => {
     const found = (await api.phonemes.list(language.code)).find((p) => p.id === id)
@@ -125,32 +129,32 @@ function EditPhoneme({ id, language, onClose, onSaved }: Part & { readonly onSav
   }, [api, id, language.code])
   return (
     <Loading result={phoneme} what="phoneme">
-      {(p) => <PhonemeForm phoneme={p} language={language} editable onClose={onClose} onSaved={onSaved} />}
+      {(p) => <PhonemeForm phoneme={p} language={language} editable onClose={onClose} onBusy={onBusy} onSaved={onSaved} />}
     </Loading>
   )
 }
 
-function EditSyllable({ id, language, onClose, onSaved }: Part & { readonly onSaved: () => void }) {
+function EditSyllable({ id, language, onClose, onBusy, onSaved }: Part & { readonly onSaved: () => void }) {
   const api = useApi()
   const syllable = useAsync(() => api.syllables.get(id), [api, id])
   return (
     <Loading result={syllable} what="syllable">
-      {(s) => <SyllableForm syllable={s} language={language} editable onClose={onClose} onSaved={onSaved} />}
+      {(s) => <SyllableForm syllable={s} language={language} editable onClose={onClose} onBusy={onBusy} onSaved={onSaved} />}
     </Loading>
   )
 }
 
-function EditSentence({ id, language, onClose, onSaved }: Part & { readonly onSaved: () => void }) {
+function EditSentence({ id, language, onClose, onBusy, onSaved }: Part & { readonly onSaved: () => void }) {
   const api = useApi()
   const sentence = useAsync(() => api.sentences.get(id), [api, id])
   return (
     <Loading result={sentence} what="sentence">
-      {(s) => <SentenceForm sentence={s} language={language} editable onClose={onClose} onSaved={onSaved} />}
+      {(s) => <SentenceForm sentence={s} language={language} editable onClose={onClose} onBusy={onBusy} onSaved={onSaved} />}
     </Loading>
   )
 }
 
-function EditWord({ id, language, onClose, onSaved }: Part & { readonly onSaved: () => void }) {
+function EditWord({ id, language, onClose, onBusy, onSaved }: Part & { readonly onSaved: () => void }) {
   const api = useApi()
   const word = useAsync(() => api.words.get(id), [api, id])
   // Loaded apart, so a word whose language's graphemes fail to load can still be edited (T026).
@@ -170,6 +174,7 @@ function EditWord({ id, language, onClose, onSaved }: Part & { readonly onSaved:
             editable
             allowDelete={false}
             onClose={onClose}
+            onBusy={onBusy}
             onSaved={onSaved}
           />
         )

@@ -137,8 +137,8 @@ export interface StateMachineConfig {
 export const LANGUAGE_STATES_PATH = '/api/languages/_states'
 
 export interface LanguageWithCounts extends Language {
-  readonly gamesInProduction: number
-  readonly gamesInDevelopment: number
+  /** Its games: each game, or game and book, with a language pack. */
+  readonly games: number
 }
 
 // ── Content ──────────────────────────────────────────────────────────────────
@@ -188,11 +188,76 @@ export interface InventoryItem {
   readonly pinnedBy: readonly PinningManifest[]
 }
 
+/** Git Issue 58: a review state as it was at a Publish. */
+export type RecordedReview = Pick<CurrentReview, 'state' | 'changedSince'>
+
+/** Git Issue 58: one library item a published version's games used, as it was then. */
+export interface AssetProvenance {
+  readonly key: string
+  /** The audio it had, as in the snapshot; `null` without audio. */
+  readonly audioFingerprint: string | null
+  readonly review: RecordedReview
+  /** The recordings it served: one, or one per sound of a letter. */
+  readonly recordings: readonly (RecordedReview & {
+    readonly soundId: string | null
+    /** `null` when no version was kept of the recording. */
+    readonly version: number | null
+  })[]
+}
+
+/** Git Issue 58: a language a Publish sent the version in, and what the games that use it there were made from. */
+export interface PublishedProvenance {
+  readonly langCode: string
+  readonly apps: readonly string[]
+  /** `null`: not recorded. */
+  readonly record: {
+    /** `null` when these games used no library item. */
+    readonly snapshotId: string | null
+    readonly assetsTotal: number
+    readonly reviewStates: Readonly<Record<ReviewState, number>>
+    /** `null` when the answer has several languages: ask for one. */
+    readonly assets: readonly AssetProvenance[] | null
+  } | null
+}
+
+/** Git Issue 58 (R-66): where an uploaded version came from, and what the newest Publish that sent it was made from. */
+export interface VersionProvenance {
+  readonly origin: {
+    readonly uploadedAt: string
+    /** Ids and roles only, never a name or an email; `null` where it is not known. */
+    readonly uploadedBy: { readonly userId: string | null; readonly role: string | null } | null
+    /** SHA-256 of the ZIP; `null`: not recorded. */
+    readonly sha256: string | null
+  }
+  /** `null` when no Publish sent the version. */
+  readonly published: {
+    readonly revision: number
+    readonly publishedAt: string
+    readonly rollbackOf: number | null
+    readonly live: boolean
+    readonly languages: readonly PublishedProvenance[]
+  } | null
+}
+
 export interface PreviewInfo {
   readonly title: string
   readonly orientation: Orientation
   /** URL the preview iframe loads. */
   readonly entryUrl: string
+}
+
+/** A gameplay document a draft preview can play (Git Issue 57). */
+export interface DraftContent {
+  readonly id: string
+  readonly name: string
+}
+
+/** A language's game with the library as it is now, before Publish (Git Issue 57). */
+export interface DraftPreviewInfo extends PreviewInfo {
+  /** The gameplay document that plays. */
+  readonly content: DraftContent
+  /** Every one the game could play in the language, by name. */
+  readonly contents: readonly DraftContent[]
 }
 
 // ── Slugs and uploads ────────────────────────────────────────────────────────
@@ -1720,13 +1785,13 @@ export interface RevisionSummary {
 }
 
 /**
- * A warning stored on a revision: `CDN_PURGE_FAILED`, or `RESTORED_INACTIVE_LANGUAGE` with its `langCode` (a rollback put
+ * A warning stored on a revision: `CDN_PURGE_FAILED`, `PROVENANCE_NOT_RECORDED` (Git Issue 58), or `RESTORED_INACTIVE_LANGUAGE` with its `langCode` (a rollback put
  * back a language that isn't active in the CMS, spec 025); others are kept as text.
  */
 export interface RevisionWarning {
   readonly code: string
   readonly message: string
-  /** The restored language, for `RESTORED_INACTIVE_LANGUAGE`; `null` or absent otherwise. */
+  /** The restored language (`RESTORED_INACTIVE_LANGUAGE`) or the one not recorded (`PROVENANCE_NOT_RECORDED`); `null` or absent otherwise. */
   readonly langCode?: string | null
 }
 
@@ -2446,8 +2511,19 @@ export interface ReviewAssignmentItemDetail extends ReviewAssignmentItem {
   readonly imageUrl: string | null
   /** Names the content an answer is about; `null` for a deleted item. */
   readonly contentMarker: string | null
-  /** `label`: the phoneme of a letter's sound. `fileUrl`: `null` when the file is not on the API, so it isn't played. */
-  readonly recordings: readonly { readonly soundId: string | null; readonly label: string | null; readonly audioVersionId: string; readonly fileUrl: string | null }[]
+  /** Its content changed after its review status was set. */
+  readonly changedSince: boolean
+  /**
+   * `label`: the phoneme of a letter's sound. `changedSince`: as the item's, for the recording's own status. `fileUrl`: `null`
+   * when the file is not on the API, so it isn't played.
+   */
+  readonly recordings: readonly {
+    readonly soundId: string | null
+    readonly label: string | null
+    readonly audioVersionId: string
+    readonly changedSince: boolean
+    readonly fileUrl: string | null
+  }[]
 }
 
 export interface ReviewAssignmentQuery {
@@ -2461,8 +2537,8 @@ export interface ReviewAssignmentQuery {
 
 export interface ReviewAssignmentInput {
   readonly language: string
-  /** A range of the library's order, by text, both ends included, of the items in `review` when it is given. */
-  readonly selection: { readonly type: RecordedType; readonly review?: ReviewState; readonly from: number; readonly to: number }
+  /** A range of the library's order, by text, both ends included, of the items in `review` when it is given: a state, or `changed` since their review. */
+  readonly selection: { readonly type: RecordedType; readonly review?: ReviewState | 'changed'; readonly from: number; readonly to: number }
   readonly checklist: ReviewChecklist
   readonly reviewerId: string
   readonly dueOn: string
@@ -2546,6 +2622,11 @@ export interface AuditEntry {
   readonly change: AuditChange | null
   /** The part of the CMS it is about; open like `kind`, null when the API can't tell. */
   readonly recordType: string | null
+  /**
+   * The people among `change.records`, by user id, with their email as it is when the log is read (Git Issue 200);
+   * absent from an API from before it.
+   */
+  readonly people?: readonly { readonly userId: string; readonly email: string }[]
 }
 
 /** The kinds of record the API's `recordType` filter takes; it answers 400 for any other. */

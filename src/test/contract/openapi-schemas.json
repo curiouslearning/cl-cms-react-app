@@ -1,6 +1,6 @@
 {
   "version": "0.4.0",
-  "source": "cl-cms-express-api docs/openapi.yaml at b300bdbc",
+  "source": "cl-cms-express-api docs/openapi.yaml at e5bf555b",
   "schemas": {
     "DeveloperSpecIndex": {
       "type": "object",
@@ -3643,16 +3643,17 @@
           "type": "string",
           "enum": [
             "CDN_PURGE_FAILED",
-            "RESTORED_INACTIVE_LANGUAGE"
+            "RESTORED_INACTIVE_LANGUAGE",
+            "PROVENANCE_NOT_RECORDED"
           ],
-          "description": "`RESTORED_INACTIVE_LANGUAGE`: a rollback put back a language that is not active in the CMS now (spec 036)."
+          "description": "`RESTORED_INACTIVE_LANGUAGE`: a rollback put back a language that is not active in the CMS now (spec 036). `PROVENANCE_NOT_RECORDED`: the language was published, but what it, or one of its games, was made from could not be recorded (Git Issue #58)."
         },
         "message": {
           "type": "string"
         },
         "langCode": {
           "type": "string",
-          "description": "The restored language (`RESTORED_INACTIVE_LANGUAGE` only)."
+          "description": "The language it is about; not for `CDN_PURGE_FAILED`."
         }
       }
     },
@@ -3798,7 +3799,8 @@
         "manifests",
         "reason",
         "change",
-        "recordType"
+        "recordType",
+        "people"
       ],
       "properties": {
         "id": {
@@ -3914,6 +3916,25 @@
               "type": "null"
             }
           ]
+        },
+        "people": {
+          "type": "array",
+          "description": "The people among a change's records (#200), for showing their email to the admins who read the log; worked out at read time, never stored. Empty when it names none.",
+          "items": {
+            "type": "object",
+            "required": [
+              "userId",
+              "email"
+            ],
+            "properties": {
+              "userId": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              }
+            }
+          }
         },
         "recordType": {
           "description": "#171: the kind of record the entry is about, worked out from its kind and operation; null when none fits (a route or tool since removed).",
@@ -5319,13 +5340,6 @@
         "auto"
       ]
     },
-    "ManifestType": {
-      "type": "string",
-      "enum": [
-        "language",
-        "other"
-      ]
-    },
     "TokenPermission": {
       "type": "string",
       "enum": [
@@ -5338,15 +5352,6 @@
       "type": "string",
       "minLength": 1,
       "description": "Free text (the POC stores it unconstrained; default `child`). Known values: `child`, `parent`, `both`. Clients should treat any other value as unknown, not as an error."
-    },
-    "NullableUserType": {
-      "type": [
-        "string",
-        "null"
-      ],
-      "minLength": 1,
-      "default": null,
-      "description": "`UserType` or null. Known values: `child`, `parent`, `both`."
     },
     "ContentSlug": {
       "type": "string",
@@ -5967,6 +5972,7 @@
             "gloss",
             "imageUrl",
             "contentMarker",
+            "changedSince",
             "recordings"
           ],
           "properties": {
@@ -5989,6 +5995,10 @@
               ],
               "description": "Opaque: names the content an answer is about; null for a deleted asset."
             },
+            "changedSince": {
+              "type": "boolean",
+              "description": "Whether the content changed since the asset's last review, whoever made it (#40); an answer about the content now ends it. False for a deleted asset."
+            },
             "recordings": {
               "type": "array",
               "description": "What it serves now, a letter's in the order of its sounds.",
@@ -5998,7 +6008,8 @@
                   "soundId",
                   "label",
                   "audioVersionId",
-                  "fileUrl"
+                  "fileUrl",
+                  "changedSince"
                 ],
                 "properties": {
                   "soundId": {
@@ -6020,6 +6031,10 @@
                   },
                   "fileUrl": {
                     "type": "string"
+                  },
+                  "changedSince": {
+                    "type": "boolean",
+                    "description": "Whether the asset's content changed since this recording's own last review."
                   }
                 }
               }
@@ -7915,6 +7930,7 @@
         "languageInEnglishName",
         "description",
         "createdAt",
+        "games",
         "gamesInProduction",
         "gamesInDevelopment",
         "status",
@@ -7946,15 +7962,22 @@
         "createdAt": {
           "$ref": "#/components/schemas/DateTime"
         },
+        "games": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Its games: each game, or game and book, with a language pack. The sum of the two old counts below."
+        },
         "gamesInProduction": {
           "type": "integer",
           "minimum": 0,
-          "description": "Tiles with at least one production lang pack."
+          "deprecated": true,
+          "description": "Old publishing model, removed in a later release (use `games`): tiles with at least one production lang pack."
         },
         "gamesInDevelopment": {
           "type": "integer",
           "minimum": 0,
-          "description": "Tiles whose lang packs are all in development."
+          "deprecated": true,
+          "description": "Old publishing model, removed in a later release (use `games`): tiles whose lang packs are all in development."
         },
         "status": {
           "$ref": "#/components/schemas/LanguageStatus"
@@ -8219,47 +8242,273 @@
         }
       }
     },
-    "PromotionResult": {
+    "ContentItemProvenance": {
       "type": "object",
+      "description": "#58: where an uploaded version came from, and what the Publish that shipped it was made from.",
       "required": [
-        "item",
-        "replaced"
+        "itemId",
+        "origin",
+        "published"
       ],
       "properties": {
-        "item": {
-          "$ref": "#/components/schemas/ContentItem"
+        "itemId": {
+          "type": "string",
+          "format": "uuid"
         },
-        "replaced": {
-          "oneOf": [
-            {
-              "type": "null"
+        "origin": {
+          "type": "object",
+          "required": [
+            "kind",
+            "snapshotId",
+            "uploadedAt",
+            "uploadedBy",
+            "sha256"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "upload"
+              ]
             },
-            {
-              "$ref": "#/components/schemas/ContentItem"
+            "snapshotId": {
+              "type": "null",
+              "description": "An uploaded ZIP is not built from a snapshot."
+            },
+            "uploadedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "uploadedBy": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "description": "Null when the version has no uploader.",
+              "required": [
+                "userId",
+                "role"
+              ],
+              "properties": {
+                "userId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Null when the CMS has no such user."
+                },
+                "role": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The role the upload was made with (an `upload` token acts as a contributor). Null: not recorded, uploaded before #58."
+                }
+              }
+            },
+            "sha256": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[0-9a-f]{64}$",
+              "description": "SHA-256 of the uploaded ZIP. Null: not recorded, uploaded before #58."
             }
-          ]
+          }
+        },
+        "published": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Null when no Publish shipped the version.",
+          "required": [
+            "revision",
+            "publishedAt",
+            "rollbackOf",
+            "live",
+            "languages"
+          ],
+          "properties": {
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "publishedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "rollbackOf": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "The revision a rollback put back; its record is that revision's."
+            },
+            "live": {
+              "type": "boolean"
+            },
+            "languages": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/PublishedProvenance"
+              }
+            }
+          }
         }
       }
     },
-    "DemotionResult": {
+    "PublishedProvenance": {
       "type": "object",
       "required": [
-        "dryRun",
-        "item",
-        "cascaded"
+        "langCode",
+        "apps",
+        "record"
       ],
       "properties": {
-        "dryRun": {
-          "type": "boolean"
+        "langCode": {
+          "type": "string"
         },
-        "item": {
-          "$ref": "#/components/schemas/ContentItem"
-        },
-        "cascaded": {
+        "apps": {
           "type": "array",
           "items": {
-            "$ref": "#/components/schemas/ContentItem"
+            "type": "string"
+          },
+          "description": "The games that used the version there."
+        },
+        "record": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Null: not recorded (published before #58, or it could not be worked out then).",
+          "required": [
+            "snapshotId",
+            "assetsTotal",
+            "reviewStates",
+            "assets"
+          ],
+          "properties": {
+            "snapshotId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The library snapshot; null when these games used no library asset."
+            },
+            "assetsTotal": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reviewStates": {
+              "type": "object",
+              "description": "How many of the assets were in each state.",
+              "required": [
+                "notReviewed",
+                "aiChecked",
+                "nativeReviewed",
+                "problemFound"
+              ],
+              "properties": {
+                "notReviewed": {
+                  "type": "integer"
+                },
+                "aiChecked": {
+                  "type": "integer"
+                },
+                "nativeReviewed": {
+                  "type": "integer"
+                },
+                "problemFound": {
+                  "type": "integer"
+                }
+              }
+            },
+            "assets": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "By key. Null when the version shipped in several languages: name one with `langCode`.",
+              "items": {
+                "$ref": "#/components/schemas/AssetProvenance"
+              }
+            }
           }
+        }
+      }
+    },
+    "AssetProvenance": {
+      "type": "object",
+      "required": [
+        "key",
+        "audioFingerprint",
+        "review",
+        "recordings"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "audioFingerprint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The audio the asset had, as in the snapshot; null without audio."
+        },
+        "review": {
+          "$ref": "#/components/schemas/RecordedReview"
+        },
+        "recordings": {
+          "type": "array",
+          "description": "The recordings it served: one, or one per sound of a letter.",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecordedReview"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "soundId",
+                  "version"
+                ],
+                "properties": {
+                  "soundId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "version": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Null when no version was kept of the recording."
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "RecordedReview": {
+      "type": "object",
+      "description": "#58: a review state as it was at the Publish.",
+      "required": [
+        "state",
+        "changedSince"
+      ],
+      "properties": {
+        "state": {
+          "$ref": "#/components/schemas/ReviewState"
+        },
+        "changedSince": {
+          "type": "boolean",
+          "description": "The asset had changed since that review."
         }
       }
     },
@@ -8282,906 +8531,6 @@
           "items": {
             "$ref": "#/components/schemas/ContentItem"
           }
-        }
-      }
-    },
-    "ManifestEntryInput": {
-      "type": "object",
-      "required": [
-        "engineSlug",
-        "langCode"
-      ],
-      "properties": {
-        "engineSlug": {
-          "type": "string",
-          "minLength": 1
-        },
-        "bookSlug": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null,
-          "description": "`\"\"` or null for two-tier engines."
-        },
-        "langCode": {
-          "type": "string",
-          "minLength": 1
-        },
-        "channel": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/Channel"
-            }
-          ],
-          "default": "production"
-        },
-        "pinnedVersion": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 1,
-          "default": null
-        },
-        "title": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "default": null
-        },
-        "userType": {
-          "$ref": "#/components/schemas/NullableUserType"
-        },
-        "cacheable": {
-          "type": "boolean",
-          "default": true
-        }
-      }
-    },
-    "ManifestEntry": {
-      "type": "object",
-      "required": [
-        "engineSlug",
-        "bookSlug",
-        "langCode",
-        "channel",
-        "pinnedVersion",
-        "title",
-        "userType",
-        "cacheable"
-      ],
-      "properties": {
-        "engineSlug": {
-          "type": "string"
-        },
-        "bookSlug": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "langCode": {
-          "type": "string"
-        },
-        "channel": {
-          "$ref": "#/components/schemas/Channel"
-        },
-        "pinnedVersion": {
-          "type": [
-            "integer",
-            "null"
-          ]
-        },
-        "title": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "userType": {
-          "$ref": "#/components/schemas/NullableUserType"
-        },
-        "cacheable": {
-          "type": "boolean"
-        }
-      }
-    },
-    "ResolvedPack": {
-      "type": "object",
-      "required": [
-        "name",
-        "itemId",
-        "version",
-        "size",
-        "status"
-      ],
-      "properties": {
-        "name": {
-          "type": "string",
-          "description": "\"core\", \"book-<slug>\" or \"lang-<code>\""
-        },
-        "itemId": {
-          "type": "string"
-        },
-        "version": {
-          "type": "integer"
-        },
-        "size": {
-          "type": "integer"
-        },
-        "status": {
-          "$ref": "#/components/schemas/Channel"
-        }
-      }
-    },
-    "ResolvedEntry": {
-      "type": "object",
-      "required": [
-        "entry",
-        "valid",
-        "development",
-        "problems",
-        "title",
-        "packs"
-      ],
-      "properties": {
-        "entry": {
-          "$ref": "#/components/schemas/ManifestEntry"
-        },
-        "valid": {
-          "type": "boolean"
-        },
-        "development": {
-          "type": "boolean",
-          "description": "Targets development or any resolved pack is in development."
-        },
-        "problems": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "title": {
-          "type": "string"
-        },
-        "packs": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/ResolvedPack"
-          }
-        }
-      }
-    },
-    "ManifestSummary": {
-      "type": "object",
-      "required": [
-        "id",
-        "type",
-        "name",
-        "langCode",
-        "displayName",
-        "displayNameNative",
-        "description",
-        "enabled",
-        "devOnly",
-        "protected",
-        "entryCount",
-        "devEntryCount",
-        "brokenEntryCount",
-        "publicUrl",
-        "updatedBy",
-        "updatedAt",
-        "createdAt"
-      ],
-      "properties": {
-        "id": {
-          "type": "string",
-          "format": "uuid"
-        },
-        "type": {
-          "$ref": "#/components/schemas/ManifestType"
-        },
-        "name": {
-          "type": "string"
-        },
-        "langCode": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "null for `other` manifests."
-        },
-        "displayName": {
-          "type": "string"
-        },
-        "displayNameNative": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "enabled": {
-          "type": "boolean"
-        },
-        "devOnly": {
-          "type": "boolean"
-        },
-        "protected": {
-          "type": "boolean",
-          "description": "True only for the all-development manifest."
-        },
-        "entryCount": {
-          "type": "integer"
-        },
-        "devEntryCount": {
-          "type": "integer"
-        },
-        "brokenEntryCount": {
-          "type": "integer"
-        },
-        "publicUrl": {
-          "type": "string",
-          "description": "`<publicBaseUrl>/static/manifests/<id>.json`"
-        },
-        "updatedBy": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "updatedAt": {
-          "$ref": "#/components/schemas/DateTime"
-        },
-        "createdAt": {
-          "$ref": "#/components/schemas/DateTime"
-        }
-      }
-    },
-    "Manifest": {
-      "allOf": [
-        {
-          "$ref": "#/components/schemas/ManifestSummary"
-        },
-        {
-          "type": "object",
-          "required": [
-            "entries",
-            "resolved"
-          ],
-          "properties": {
-            "entries": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/ManifestEntry"
-              }
-            },
-            "resolved": {
-              "type": "array",
-              "description": "Index-aligned with `entries`.",
-              "items": {
-                "$ref": "#/components/schemas/ResolvedEntry"
-              }
-            }
-          }
-        }
-      ]
-    },
-    "ManifestCreate": {
-      "type": "object",
-      "required": [
-        "name"
-      ],
-      "description": "`type: language` requires a `langCode`, and its entries must all be in that language.",
-      "properties": {
-        "type": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/ManifestType"
-            }
-          ],
-          "default": "language"
-        },
-        "name": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "langCode": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "maxLength": 64
-        },
-        "displayName": {
-          "type": "string",
-          "maxLength": 200,
-          "default": ""
-        },
-        "displayNameNative": {
-          "type": "string",
-          "maxLength": 200,
-          "default": ""
-        },
-        "description": {
-          "type": "string",
-          "maxLength": 2000,
-          "default": ""
-        },
-        "enabled": {
-          "type": "boolean",
-          "default": true
-        },
-        "entries": {
-          "type": "array",
-          "maxItems": 500,
-          "default": [],
-          "items": {
-            "$ref": "#/components/schemas/ManifestEntryInput"
-          }
-        }
-      }
-    },
-    "ManifestUpdate": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "type": {
-          "$ref": "#/components/schemas/ManifestType"
-        },
-        "name": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "langCode": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "maxLength": 64
-        },
-        "displayName": {
-          "type": "string",
-          "maxLength": 200
-        },
-        "displayNameNative": {
-          "type": "string",
-          "maxLength": 200
-        },
-        "description": {
-          "type": "string",
-          "maxLength": 2000
-        },
-        "enabled": {
-          "type": "boolean"
-        },
-        "entries": {
-          "type": "array",
-          "maxItems": 500,
-          "items": {
-            "$ref": "#/components/schemas/ManifestEntryInput"
-          }
-        }
-      }
-    },
-    "ManifestValidation": {
-      "type": "object",
-      "required": [
-        "resolved",
-        "brokenCount",
-        "devCount"
-      ],
-      "properties": {
-        "resolved": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/ResolvedEntry"
-          }
-        },
-        "brokenCount": {
-          "type": "integer"
-        },
-        "devCount": {
-          "type": "integer"
-        }
-      }
-    },
-    "BucketInfo": {
-      "type": "object",
-      "required": [
-        "backend",
-        "artifacts"
-      ],
-      "properties": {
-        "backend": {
-          "type": "string",
-          "description": "\"mock\" until real buckets exist."
-        },
-        "artifacts": {
-          "type": "integer"
-        }
-      }
-    },
-    "RebuildSummary": {
-      "type": "object",
-      "required": [
-        "ok",
-        "written",
-        "skipped",
-        "deleted",
-        "total",
-        "ms",
-        "errors"
-      ],
-      "properties": {
-        "ok": {
-          "type": "boolean"
-        },
-        "written": {
-          "type": "integer"
-        },
-        "skipped": {
-          "type": "integer"
-        },
-        "deleted": {
-          "type": "integer"
-        },
-        "total": {
-          "type": "integer"
-        },
-        "ms": {
-          "type": "integer"
-        },
-        "errors": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      }
-    },
-    "PublishSummary": {
-      "type": "object",
-      "required": [
-        "ok",
-        "copied",
-        "upToDate",
-        "deleted",
-        "total",
-        "ms",
-        "error",
-        "cdnInvalidated",
-        "cdnError"
-      ],
-      "properties": {
-        "ok": {
-          "type": "boolean"
-        },
-        "copied": {
-          "type": "integer"
-        },
-        "upToDate": {
-          "type": "integer"
-        },
-        "deleted": {
-          "type": "integer"
-        },
-        "total": {
-          "type": "integer"
-        },
-        "ms": {
-          "type": "integer"
-        },
-        "error": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "cdnInvalidated": {
-          "type": [
-            "integer",
-            "null"
-          ]
-        },
-        "cdnError": {
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      }
-    },
-    "RebuildState": {
-      "type": "object",
-      "required": [
-        "state",
-        "running",
-        "scheduled",
-        "mode",
-        "phase",
-        "currentItem",
-        "pendingReasons",
-        "requestId",
-        "completionId",
-        "startedAt",
-        "finishedAt",
-        "error",
-        "lastResult"
-      ],
-      "properties": {
-        "state": {
-          "type": "string",
-          "enum": [
-            "idle",
-            "current",
-            "queued",
-            "running",
-            "failed"
-          ]
-        },
-        "running": {
-          "type": "boolean"
-        },
-        "scheduled": {
-          "type": "boolean",
-          "description": "Another rebuild is queued behind the running one."
-        },
-        "mode": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "enum": [
-            "full",
-            "targeted",
-            null
-          ]
-        },
-        "phase": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "currentItem": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "pendingReasons": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "requestId": {
-          "type": "integer",
-          "description": "Latest requested revision."
-        },
-        "completionId": {
-          "type": "integer",
-          "description": "Revision the CMS bucket represents."
-        },
-        "startedAt": {
-          "$ref": "#/components/schemas/NullableDateTime"
-        },
-        "finishedAt": {
-          "$ref": "#/components/schemas/NullableDateTime"
-        },
-        "error": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "lastResult": {
-          "oneOf": [
-            {
-              "type": "null"
-            },
-            {
-              "$ref": "#/components/schemas/RebuildSummary"
-            }
-          ]
-        }
-      }
-    },
-    "PublishState": {
-      "type": "object",
-      "required": [
-        "state",
-        "running",
-        "intendedRevision",
-        "representedRevision",
-        "runningRevision",
-        "startedAt",
-        "finishedAt",
-        "failedAt",
-        "error",
-        "lastResult"
-      ],
-      "properties": {
-        "state": {
-          "type": "string",
-          "enum": [
-            "idle",
-            "pending",
-            "running",
-            "succeeded",
-            "failed"
-          ],
-          "description": "`pending` = the CMS revision is ahead of the published one (unpublished changes)."
-        },
-        "running": {
-          "type": "boolean"
-        },
-        "intendedRevision": {
-          "type": "integer"
-        },
-        "representedRevision": {
-          "type": "integer",
-          "description": "Revision the PUBLIC bucket represents."
-        },
-        "runningRevision": {
-          "type": [
-            "integer",
-            "null"
-          ]
-        },
-        "startedAt": {
-          "$ref": "#/components/schemas/NullableDateTime"
-        },
-        "finishedAt": {
-          "$ref": "#/components/schemas/NullableDateTime"
-        },
-        "failedAt": {
-          "$ref": "#/components/schemas/NullableDateTime"
-        },
-        "error": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "lastResult": {
-          "oneOf": [
-            {
-              "type": "null"
-            },
-            {
-              "$ref": "#/components/schemas/PublishSummary"
-            }
-          ]
-        }
-      }
-    },
-    "DeliveryStatus": {
-      "type": "object",
-      "required": [
-        "cms",
-        "public",
-        "baseUrl",
-        "publicBaseUrl",
-        "cdnEnabled",
-        "lastPublishAt",
-        "daysSincePublish",
-        "rebuild",
-        "publish"
-      ],
-      "properties": {
-        "cms": {
-          "$ref": "#/components/schemas/BucketInfo"
-        },
-        "public": {
-          "$ref": "#/components/schemas/BucketInfo"
-        },
-        "baseUrl": {
-          "type": "string",
-          "description": "Base URL of the CMS bucket."
-        },
-        "publicBaseUrl": {
-          "type": "string",
-          "description": "Base URL of the PUBLIC bucket."
-        },
-        "cdnEnabled": {
-          "type": "boolean"
-        },
-        "lastPublishAt": {
-          "$ref": "#/components/schemas/NullableDateTime"
-        },
-        "daysSincePublish": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 0
-        },
-        "rebuild": {
-          "$ref": "#/components/schemas/RebuildState"
-        },
-        "publish": {
-          "$ref": "#/components/schemas/PublishState"
-        }
-      }
-    },
-    "ChangeReport": {
-      "type": "object",
-      "required": [
-        "since",
-        "changes"
-      ],
-      "properties": {
-        "since": {
-          "$ref": "#/components/schemas/NullableDateTime"
-        },
-        "changes": {
-          "oneOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "object",
-              "required": [
-                "uploaded",
-                "promoted",
-                "demoted",
-                "manifests",
-                "languages"
-              ],
-              "properties": {
-                "uploaded": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "required": [
-                      "label",
-                      "by",
-                      "at",
-                      "status"
-                    ],
-                    "properties": {
-                      "label": {
-                        "type": "string"
-                      },
-                      "by": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      },
-                      "at": {
-                        "$ref": "#/components/schemas/DateTime"
-                      },
-                      "status": {
-                        "$ref": "#/components/schemas/Channel"
-                      }
-                    }
-                  }
-                },
-                "promoted": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "required": [
-                      "label",
-                      "by",
-                      "at",
-                      "currentStatus"
-                    ],
-                    "properties": {
-                      "label": {
-                        "type": "string"
-                      },
-                      "by": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      },
-                      "at": {
-                        "$ref": "#/components/schemas/DateTime"
-                      },
-                      "currentStatus": {
-                        "$ref": "#/components/schemas/Channel"
-                      }
-                    }
-                  }
-                },
-                "demoted": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "required": [
-                      "label",
-                      "by",
-                      "at"
-                    ],
-                    "properties": {
-                      "label": {
-                        "type": "string"
-                      },
-                      "by": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      },
-                      "at": {
-                        "$ref": "#/components/schemas/DateTime"
-                      }
-                    }
-                  }
-                },
-                "manifests": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "required": [
-                      "id",
-                      "name",
-                      "type",
-                      "langCode",
-                      "updatedAt",
-                      "updatedBy"
-                    ],
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "name": {
-                        "type": "string"
-                      },
-                      "type": {
-                        "$ref": "#/components/schemas/ManifestType"
-                      },
-                      "langCode": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      },
-                      "updatedAt": {
-                        "$ref": "#/components/schemas/DateTime"
-                      },
-                      "updatedBy": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      }
-                    }
-                  }
-                },
-                "languages": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "required": [
-                      "code",
-                      "displayName",
-                      "createdAt"
-                    ],
-                    "properties": {
-                      "code": {
-                        "type": "string"
-                      },
-                      "displayName": {
-                        "type": "string"
-                      },
-                      "createdAt": {
-                        "$ref": "#/components/schemas/DateTime"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          ]
         }
       }
     },
@@ -9251,19 +8600,11 @@
       "type": "object",
       "required": [
         "item",
-        "autoAddedTo",
         "deduped"
       ],
       "properties": {
         "item": {
           "$ref": "#/components/schemas/ContentItem"
-        },
-        "autoAddedTo": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Always null since spec 028 (uploads no longer auto-add to a manifest); kept for compatibility."
         },
         "deduped": {
           "type": "boolean",
@@ -9391,6 +8732,104 @@
         }
       }
     },
+    "DraftPreview": {
+      "type": "object",
+      "description": "A game of a language with the library as it is now (Git Issue #57): a `Preview` without a channel.",
+      "required": [
+        "token",
+        "title",
+        "engineTitle",
+        "bookSlug",
+        "langCode",
+        "orientation",
+        "entryQuery",
+        "entryUrl",
+        "expiresAt",
+        "zips",
+        "content",
+        "contents"
+      ],
+      "properties": {
+        "token": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "engineTitle": {
+          "type": "string"
+        },
+        "bookSlug": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "langCode": {
+          "type": "string"
+        },
+        "orientation": {
+          "$ref": "#/components/schemas/Orientation"
+        },
+        "entryQuery": {
+          "type": "string",
+          "description": "Query string from the engine's urlTemplate, with `content` naming the gameplay document inside the preview."
+        },
+        "entryUrl": {
+          "type": "string",
+          "description": "`/api/previews/{token}/` + `entryQuery`; load it in an iframe."
+        },
+        "expiresAt": {
+          "$ref": "#/components/schemas/DateTime"
+        },
+        "zips": {
+          "type": "array",
+          "description": "Ordered ZIP set (engine, optional book, language).",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "size"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "size": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "content": {
+          "$ref": "#/components/schemas/DraftPreviewContent"
+        },
+        "contents": {
+          "type": "array",
+          "description": "Every gameplay document the game can play in the language, by name.",
+          "items": {
+            "$ref": "#/components/schemas/DraftPreviewContent"
+          }
+        }
+      }
+    },
+    "DraftPreviewContent": {
+      "type": "object",
+      "description": "A gameplay document of the game.",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
     "McpToken": {
       "type": "object",
       "required": [
@@ -9462,7 +8901,6 @@
         "role",
         "note",
         "addedBy",
-        "autoAddManifest",
         "reviewLanguages",
         "createdAt",
         "status",
@@ -9493,13 +8931,6 @@
             "null"
           ],
           "description": "Email of the admin who added (or added again) this user."
-        },
-        "autoAddManifest": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Manifest that receives this user's language uploads."
         },
         "reviewLanguages": {
           "type": "array",

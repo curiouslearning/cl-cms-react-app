@@ -1,12 +1,12 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.38 (Git Issue #62) · **Last updated:** 2026-12-30
-**Trace targets:** DEVSPEC v0.53 · UISPEC v0.45 · TESTSPEC v0.54
+**Status:** v0.43 (Git Issue #45) · **Last updated:** 2026-12-31
+**Trace targets:** DEVSPEC v0.58 · UISPEC v0.50 · TESTSPEC v0.60
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
 and what it must do. This document does not repeat that text. It says what the web app's part of the product is and
-which requirement ids (R-01 to R-63) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
+which requirement ids (R-01 to R-66) the web app delivers, so this repo's DEVSPEC, UISPEC and TESTSPEC can cite them.
 
 Written from the API repo's PRD v0.1 and from reading the code at `4614e2f`; not checked by running the app.
 
@@ -64,7 +64,7 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-18 | Upload ZIP packs as versions and extract them to the content store (editors and admins signed in, and any token on the API; a contributor signed in no longer, Git Issue #83) | `upload` |
 | R-19 | Content versions inventory: notes, delete a version, superseded clean-up | `inventory`; `activity-library` (read only) |
 | R-21 | Activity library: engines, books and language tiers as one tree, with per-engine and per-language detail | `activity-library` |
-| R-20 | Pack preview through a capability URL | `preview`, `inventory` |
+| R-20 | Pack preview through a capability URL; a language's game played with the library as it is now, before Publish (Git Issue #57, the library half) | `preview`, `inventory`, `languages` |
 | R-22 | Schema apps linked to an engine | `apps` |
 | R-23 | Schema builder (references to graphemes, words, sounds, syllables and sentences), versions, import and activation | `apps` |
 | R-24 | Gameplay documents with validated content versions and resolved references (syllables and sentences picked like words) | `apps` |
@@ -96,13 +96,17 @@ The full wording of each requirement is in the API repo's PRD (section 6). "Web 
 | R-62 | Anyone signed in (contributors included) tries a gameplay document in its game from the app page ("Launch"), disabled with a reason when the app would get nothing | `apps` |
 | R-63 | Recording worklist: what still needs a recording in a language, what a game needs first, with what each game still needs and what is still to be created for it, which editors add there; editors upload a recording, or record it in the browser, straight onto the item | `worklist` (reached from `library`) |
 | R-64 | Groups: a pilot, a study or one arm of it gets its own manifest in a language, everything else is the normal content; editors create, describe, give, take away, close and reopen; nothing reaches phones yet | `groups`; `manifests` (a manifest a group lists is not deleted) |
-| R-65 | Review assignments: an editor asks one admin or editor to check a range of a language's letters, syllables, words or sentences by a date, with one of three checklists; that person answers item by item, which sets the review states of R-61; staff see who has what and how far it is. **Off for everyone until the server's `REVIEWERS_ENABLED` is on** (off by default): no menu item and no page | `review-assignments` |
+| R-65 | Review assignments: an editor asks one admin or editor to check a range of a language's letters, syllables, words or sentences by a date, with one of three checklists; that person answers item by item, which sets the review states of R-61, can leave an item half answered and finish it later, and sees what changed since its last review; a finished assignment is not cancelled; staff see who has what and how far it is. **Off for everyone until the server's `REVIEWERS_ENABLED` is on** (off by default): no menu item and no page | `review-assignments` |
+| R-66 | Build provenance: a content version's page says who uploaded it (user id and role, never a name or an email), when and with which checksum, and what the newest Publish that sent it was made from: per language the library snapshot, the review states and each item's audio fingerprint, as they were then. What was not recorded reads "Not recorded" | `inventory`; `library` (the snapshot) |
 
 Notes on what is partly built in the web app, as found while writing these specs:
 
 - R-19: the web app has no screen for removing superseded versions, by decision (#78, 2026-12-28).
-- R-14: the client can list and read library snapshots, but no screen uses those calls until after cutover, by
-  decision (#78, 2026-12-28).
+- R-14: the client can list and read library snapshots, but no screen lists them until after cutover, by
+  decision (#78, 2026-12-28). One snapshot has a read-only page, which R-66 links to (Git Issue #58).
+- R-66: the first part of Git Issue #58 (roadmap F21): versions uploaded as a ZIP, and publishes. A version built from
+  a snapshot waits for one-step build (#56), and the developer route for #59. Nothing is filled in for older uploads and
+  publishes. The API's part releases first.
 - R-26, R-27: the activity library shows the requirements lists in force and the library check; the trial "Asset
   requirements" check page is retired into it (Git Issue #75). R-27 is fully met for every role: the activity library keeps
   a check path (decided by George Dzavashvili on 2026-12-15), and a game's or a book's details check any pickable
@@ -119,9 +123,9 @@ Notes on what is partly built in the web app, as found while writing these specs
   the lock on a study's manifest, links or QR codes for joining (slice 2, which Stephanie and Creesen confirm first) and
   random splits (#66). A group holds nobody's name, phone number or device id (R-43): the dialogs ask not to write them,
   and nothing checks the text. The API's part releases first.
-- R-65: the Review assignments pages (Git Issue #62, roadmap F17) are slice 1: letters, syllables, words and sentences,
-  assigned to admins and editors. No email is sent: overdue work is marked and listed first. Not built: games (slice 2),
-  asking for a new recording (slice 3), outside reviewers (slice 4), UI text, and a first pass by AI (#42). The API's part
+- R-65: the Review assignments pages (Git Issue #62, roadmap F17) are the first part: letters, syllables, words and sentences,
+  assigned to admins and editors. No email is sent: overdue work is marked and listed first. Not built: games,
+  asking for a new recording, outside reviewers, UI text, and a first pass by AI (#42). The API's part
   releases first.
 - R-55: the Manifests page (Git Issue #122) shows each manifest's state, and editors promote a manifest from
   Development to QA and move it back, behind confirmations, with the API's refusals in words (the cross-check lists the
@@ -132,7 +136,9 @@ Notes on what is partly built in the web app, as found while writing these specs
 - R-54: the Audit log page (Git Issue #171) reads the API's log, for admins only and read only. An entry names the records
   a change touched, not their values before and after, as the API keeps none, except one: an entry of a change to a
   person's role or review languages, or of their being added or removed, shows the role and languages they had and have
-  (Git Issue #178; it works with an API without that part, whose entries hold none). Not built: a record's history on its own
+  (Git Issue #178; it works with an API without that part, whose entries hold none). An entry that names a person also
+  shows their email in its panel, in a "Person" fact ("People" when there are several), while the id stays under
+  "Records" (Git Issue #200). Not built: a record's history on its own
   page (the API's `record` filter), and export; how long entries are kept is open. Also not built: an address of one
   entry. No route reads one entry, so a link to an entry names its page of the log too, and stops finding the entry once
   new entries have moved it to a later page; the page then says so. The API's part releases first.
@@ -197,8 +203,8 @@ Notes on what is partly built in the web app, as found while writing these specs
 
 R-35 to R-37 belong to the old publishing model, which Manifest v2 (spec 023) replaced. The web app delivered them
 until spec 044 removed their code: the channel button, the Manifests pages, the delivery banner and the client calls
-behind them. `/manifests` is now the Manifests page of R-52 and R-53 (Git Issue #123). Their API side is removed by the API's own
-change (Git Issue #45).
+behind them. `/manifests` is now the Manifests page of R-52 and R-53 (Git Issue #123). The API removed their routes too
+(Git Issue #45).
 
 ## 6. Measures of success
 
@@ -212,9 +218,6 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 
 - Stack: React 19, Vite, React Router 7, MUI, strict TypeScript; versions are in the DEVSPEC.
 - The start-up JavaScript must stay within the size budget checked by `npm run size`.
-- Risk: old-model wording. Spec 044 removed the old publishing model's code; the Languages list still has "In
-  production" and "In development" columns, fed by counts the API may stop sending. Replacing them is an open product
-  decision.
 - Risk: the web app's API fixtures are written by hand. A test checks each one against a committed snapshot of the
   API contract's schemas, but the snapshot is refreshed by hand and no check compares it with the API repo.
 
@@ -265,3 +268,9 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-30 — George Dzavashvili — R-63: the recording worklist shows what is still to be created for the games, and an editor adds it from there (Git Issue #41, slice 3, `specs/191-worklist-placeholders`).
 - 2026-12-30 — George Dzavashvili — R-65 (review assignments and checklists, Git Issue #62, slice 1) delivered by the new `review-assignments` feature, with what is not built yet named.
 - 2026-12-30 — George Dzavashvili — R-65 is off for everyone until the server's `REVIEWERS_ENABLED` is on (Git Issue #62, `specs/196-review-assignments-gate`): no menu item and no page.
+- 2026-12-30 — George Dzavashvili — R-66, build provenance: a content version's page says where it came from and what its newest Publish was made from; R-14 gains a page for one snapshot (Git Issue #58).
+- 2026-12-30 — George Dzavashvili — R-54's note says an entry that names a person shows their email, and the requirement range reads R-01 to R-65 (Git Issue #200).
+- 2026-12-30 — George Dzavashvili — R-65 after the product owner's decisions of 30 Dec 2026 (Git Issue #62, `specs/197-review-assignments-slice2`): a finished assignment is not cancelled, what changed since its review can be assigned and says so, and an item can be left half answered.
+- 2026-12-30 — George Dzavashvili — Merge of `develop` (Git Issues #200 and #62, slice 2) into build provenance (Git Issue #58): the requirement range reads R-01 to R-66.
+- 2026-12-31 — George Dzavashvili — R-20 also covers playing a language's game with the library as it is now, before Publish (Git Issue #57, the library half).
+- 2026-12-31 — George Dzavashvili — The old publishing model's last wording is gone from the web app (Git Issue #45, part 1): the risk on the two count columns of Languages is removed, and R-35 to R-37 say that the API removed their routes.

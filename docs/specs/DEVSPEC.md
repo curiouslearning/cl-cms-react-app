@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.53 (Git Issue #62) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.38 (R-01…R-51) · UISPEC v0.45 · TESTSPEC v0.54
+**Status:** v0.59 (Git Issue #45) · **Last updated:** 2026-12-31
+**Trace targets:** PRD v0.43 (R-01…R-66) · UISPEC v0.50 · TESTSPEC v0.61
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -86,7 +86,7 @@ From the constitution (Principle II) and `AGENTS.md` §3:
 
 Cross-feature imports present at this sha (all through index files): most features use `auth` (roles, current user);
 `graphemes`, `languages`, `library`, `requirements` and `words` use `current-language`; `library` uses `graphemes`
-and `words` (their forms); `inventory` uses `preview`.
+and `words` (their forms); `inventory` and `languages` use `preview`.
 
 ### 3.3 Other structural tests
 
@@ -261,10 +261,12 @@ own start (`/review` or `/`). "All" means any staff role.
 | `/words/:id` | `LibraryRedirect` → `/library?tab=words&asset=:id` (replace) | session |
 | `/library` | `LibraryPage` (library) | All |
 | `/library/worklist` | `WorklistPage` (worklist; `?type=&neededBy=&page=`), linked from the library, not in the menu | All |
+| `/library/snapshots/:id` | `SnapshotPage` (library), section 13; linked from `/inventory/versions/:id`, not in the menu | All |
 | `/ui-text` | `UiTextPage` (ui-text; `?tab=audit`, `?show=`) | All |
 | `/review-assignments` | `AssignmentsPage` (review-assignments; `?assigned=everyone&state=&language=&page=`), section 13.3 | All, with `canUseReviewAssignments`; else not found |
 | `/review-assignments/:id` | `AssignmentPage` (review-assignments), section 13.3 | As the row above (changes for editors, answers for the reviewer) |
 | `/inventory` | `InventoryPage` (inventory) | All |
+| `/inventory/versions/:id` | `VersionPage` (inventory), section 17; linked from `/inventory`, not in the menu | All |
 | `/activity-library` | `ActivityLibraryPage` (activity-library; `?engine=`, `&book=`, `&language=`) | All |
 | `/inventory/requirements` | `RequirementsRedirect` (replace): the Asset requirements page is retired (Git Issue #75). With `engine`, → `/activity-library` keeping `engine`, `book`, `language` (so a language lands on its check); with `language` and no `engine`, → `/inventory/requirements/language-assets?language=` | session |
 | `/inventory/requirements/language-assets` | `LanguageAssetsPage` (requirements) | All |
@@ -481,7 +483,9 @@ branch `41-recording-worklist` with `develop` merged in, at `71ddfb97`, which ad
 and for Git Issue #65 from the API's branch `65-group-access-slice1` at `183fe800`, which adds the group schemas and the
 audit log's kind `group`; and for Git Issue #62 from the API's branch `62-review-assignments` at `2f781370`, which adds the
 review assignments' schemas and the kind `review-assignment`; then from its branch `62-review-assignments-gate` at
-`b300bdbc`, which adds the session's `canUseReviewAssignments`). Its
+`b300bdbc`, which adds the session's `canUseReviewAssignments`, and from `62-review-assignments-slice2` at `a3e71494`, which
+adds an assigned item's and its recordings' `changedSince`; and for Git Issue #58 from the API's branch `58-build-provenance`
+at `8995890f`, with `develop` merged, which adds `ContentItemProvenance`). Its
 `GameManifestEntry` problem items declare only `code`, so the fixture carries no `pinned-version-missing` problem
 (whose `kind` and `itemId` the API sends); the HTTP client's own spec reads one. The check derives its list from the fixture module's exports through a name-to-schema map,
 fails on an export the map does not name, and refuses properties a schema does not declare.
@@ -555,7 +559,7 @@ Server behaviour of each endpoint: API DEVSPEC. `:code` is a language code; `sco
 | `uiTexts` | `GET /api/ui-texts?language=`; `POST /api/ui-texts`; `PATCH/DELETE /api/ui-texts/:id`; `PUT/DELETE …/:id/audio`; `POST /api/ui-texts/import/preview` and `POST /api/ui-texts/import` with `{ strings }`; `POST …/:id/approval` (no body); `GET /api/ui-texts/audit`; `GET /api/ui-texts/export?language=` (text) |
 | `slugs` | `GET/POST /api/engine-slugs`; `GET/POST /api/core-slugs` |
 | `uploads` | `POST /api/content-items` (multipart, `Idempotency-Key`) |
-| `content` | `GET /api/content-items`; `GET /api/engines`; `PATCH /api/engines/:slug` (`orientation` or `cacheable`); `PATCH /api/content-items/:id` (`versionNotes`); `DELETE /api/content-items/:id[?force=true]`; `POST …/:id/previews` |
+| `content` | `GET /api/content-items`; `GET /api/content-items/:id`; `GET …/:id/provenance[?revision=&langCode=]` (Git Issue #58); `GET /api/engines`; `PATCH /api/engines/:slug` (`orientation` or `cacheable`); `PATCH /api/content-items/:id` (`versionNotes`); `DELETE /api/content-items/:id[?force=true]`; `POST …/:id/previews`; `POST /api/languages/:code/apps/:appKey/previews` with `{ contentId? }` (Git Issue #57) |
 | `gameManifests` | `GET /api/game-manifests`; `GET /api/game-manifests/:id?include=checks`; `POST …/:id/entries` with `{ appKey, expectedVersion }`; `DELETE …/:id/entries/:appKey?expectedVersion=`; `PUT …/:id/entries/:appKey/pins/:kind` with `{ itemId, expectedVersion }`; `POST /api/game-manifests` with `{ purpose, langCode, name, description? }`; `PATCH /api/game-manifests/:id` with `{ name?, description?, expectedVersion }`; `DELETE /api/game-manifests/:id?expectedVersion=` (204); `PATCH …/:id/entries/:appKey` with `{ enabled?, title?, expectedVersion }`; `PUT …/:id/order` with `{ appKeys, expectedVersion }` (Git Issue #116); `POST …/:id/promotion` and `POST …/:id/demotion` with `{ expectedVersion }` (Git Issue #122; `state` is decoded on every summary) (each write but the delete answers the manifest; packs become `parts`, an unknown problem code is kept as `other`) |
 | `home` | `GET /api/home/summary` (one read; an unknown app problem code is kept as `other`) |
 | `activityLibrary` | `GET /api/activity-library`; `GET /api/activity-library/:engine`; `GET /api/activity-library/:engine/languages/:code[?book=]` (reads only; an unknown app problem code is kept as `other`) |
@@ -595,6 +599,9 @@ contents and users include only the fields being changed.
   page reload is shown until dismissed.
 - **Form dialogs** (`src/shared/ui/form-dialog.tsx`): a dialog around a form that nothing closes while it saves; Groups,
   Manifests and Review assignments use it.
+- **Pages of a list** (`src/shared/ui/pager-button.tsx`): "Previous" and "Next" are one `PagerButton`, focusable at the ends
+  (`aria-disabled`), in the library, the audit log, the recording worklist, Review assignments, a content version's
+  library items and the outside reviewer's page.
 - **Titled panels** (`src/shared/ui/titled-panel.tsx`): the panel of one record on those pages, a region named by its `h2`,
   which a page can focus (`headingRef`), with its chips, details and actions.
 - **One action at a time.** Buttons that start a write keep focus while busy (`aria-disabled`, not `disabled`; the "Can be played offline" switch uses `disabled` while busy) and a
@@ -677,10 +684,12 @@ contents and users include only the fields being changed.
 
 ### 12.3 Delete (R-09)
 
-- Delete is disabled in the browser when the row's `gamesInProduction + gamesInDevelopment` is above zero (the API's
-  only game counts until #45); the reason gives the total alone: "Cannot delete: this language has <n> game(s). Remove
-  its content first." Otherwise a confirmation, then `DELETE /api/languages/:code`. The API's own
+- Delete is disabled in the browser when the row's `games` is above zero; the reason gives the number:
+  "Cannot delete: this language has <n> game(s). Remove its content first." Otherwise
+  a confirmation, then `DELETE /api/languages/:code`. The API's own
   refusal (409, content still present) is shown as an error toast.
+- When the answer has no `games` (an API from before part 1 of Git Issue #45), the client's decoder (`languageWithCounts`
+  in `dto.ts`) takes the sum of `gamesInProduction` and `gamesInDevelopment`. Part 2 removes this fallback.
 
 ### 12.4 Language page and Apps tab (R-29, R-30)
 
@@ -708,6 +717,8 @@ contents and users include only the fields being changed.
   any unknown code) are turned into sentences by `model/problemText.ts`. Changes go live only at the next Publish.
 - A row's "Goes live: <packs>" is `goesLiveText` (`model/appRows.ts`): the pack versions for an app that is on,
   published or not, and nothing for one that is off or removed (Git Issue #150).
+- "Play draft" on each row that is not removed opens `DraftPreviewDialog` (section 18, Git Issue #57), for every staff role
+  and also while the manifest is in QA: it changes nothing.
 
 ## 13. Library (R-10, R-11, R-12, R-13, R-14)
 
@@ -754,14 +765,16 @@ contents and users include only the fields being changed.
   the item is created; if the upload fails the item stays and the dialog says so. A form awaits `onCreated` and reports
   `onBusy`, so the dialog stays shut to closing, and the form to a second create, until the upload ends.
 - **Edit** (`EditAssetDialog`) loads the item from its own endpoint (phonemes from the language's phoneme list) and
-  saves with `PATCH`.
+  saves with `PATCH`. Each form reports `onBusy`, which the dialog passes to `AssetDialog` as `busy`, so it does not close
+  while a save runs (Git Issue #200).
 - **Delete** (`AssetActions`): a confirmation saying what is removed with it, then `DELETE`. A 409 `REFERENCED`
   answer shows how many contents use the asset, with a "Show where" button that moves focus to the "Used by"
   section (R-12). Focus does not move on its own.
 - **Snapshot** (`SnapshotAction`): `POST /api/library/snapshots { languageCode }`; the answer's `unchanged` flag
   decides "Snapshot <id> created" or "No changes since <id>". The summary reloads after it. Listing or reading older
-  snapshots exists in the client (`library.snapshots`, `snapshot`, `latestSnapshot`) but no screen calls them until
-after cutover, by decision (#78, 2026-12-28).
+  snapshots exists in the client (`library.snapshots`, `latestSnapshot`) but no screen calls them until
+  after cutover, by decision (#78, 2026-12-28). One snapshot has a read-only page, `SnapshotPage`
+  (`/library/snapshots/:id`, `library.snapshot`), reached from a version's provenance (section 17, Git Issue #58).
 - **Client checks** (`model/assetRules.ts`, plus the graphemes and words rules): phoneme label and IPA, syllable text
   (100), sentence text and gloss (500), grapheme text (100), word text (100), gloss (500), at most 20 tags of 40
   characters each. Media files (`src/shared/lib/media.ts`): images PNG, JPEG, WebP; audio MPEG, WAV, OGG, WebM (and
@@ -812,7 +825,9 @@ works in the current language (section 11) and carries the picker in its header,
   `uploadAudio(id, file, note?)` of words, syllables and sentences, or `graphemes.uploadSoundAudio(id, soundId, file,
   note?)`. After it the page goes to page 1, or reads page 1 again, and moves focus to its heading: a page is of the list
   as it is when read. A recording saved onto the answer on screen has no upload until the next answer. A dialog closed
-  after a failed attempt (`onClose(attempted)`) reads the same page again.
+  after a failed attempt (`onClose(attempted)`) reads the same page again. Every way of closing it asks first (`useConfirm`)
+  while the recorder holds a take or is recording (Git Issue #200); a chosen file is still on the person's disk, so it
+  is not asked about.
 - **To be created** (Git Issue #41, slice 3, `specs/191-worklist-placeholders`): `WorklistTable` shows the answer's `toCreate`
   before the items, on page 1 only, as the lines are not paged (an answer without `toCreate`, from an API rolled back, reads as none); `model/toCreate.ts` words them. "Add" opens the library's
   `AddAssetDialog`, which `features/library/index.ts` exports, through `lazy(() => import('@/features/library'))`: a static import
@@ -833,7 +848,7 @@ works in the current language (section 11) and carries the picker in its header,
 
 ### 13.3 Review assignments (R-65)
 
-`src/features/review-assignments` (Git Issue #62, `specs/062-review-assignments`, slice 1), one lazy chunk with two pages
+`src/features/review-assignments` (Git Issue #62, `specs/062-review-assignments` and `specs/197-review-assignments-slice2`), one lazy chunk with two pages
 (`loadReviewAssignments`, prefetch key `/review-assignments`), every staff role. The rules are the API's (its DEVSPEC
 section 44); this app decides none of them again except to say early what a form lacks.
 
@@ -861,6 +876,19 @@ permission counts as off. The audit log's type filter still offers "Review assig
   equals the stored answer. A check `verdictsFor` leaves no answer for is shown read only, and is
   neither asked for nor sent. Any other refusal
   reads the assignment again without `useAsync`'s `reload`, whose error would take the page's place.
+- **An item answered in part**: `ItemPanel` sends the checks `isChanged` says were written on and asks for what an answer
+  lacks only on those; with none written on it asks on the open ones. `isOpen` (`model/assignmentWords.ts`) is an item with an open
+  check, "To do" or "Part done": the first of them opens with the page, and `nextOpenItem` goes from one to the next.
+- **Changed since its review**: `changedSince`, on the item and on each recording, is false when an API from before it
+  leaves it out. `ItemPanel` clears the one a stored Yes or Problem was about. A check answered before the change shows no
+  choice, and what is chosen is a draft with `again`, so an equal answer is sent too; it counts as unanswered when the item is
+  saved. "New assignment" with "Audio only" reads the range from the library, 200 at a time, until an item has `changedSince`.
+- **A draft names what it is about** (`about`: the content marker, and the recording's version). When the item is read again
+  and is something else, its verdict is cleared and its comment stays, as after a 409 `REVIEW_CONTENT_CHANGED`. Nothing stays when
+  the comment is the stored one and the check is asked again anyway.
+- **At the end** (`finished` in `AssignmentPage`) the library's `review=changed` list, 200 at a time, says how many of the
+  assignment's items are marked changed. That is an item's own mark; one on a recording alone is not counted.
+- **Cancelling** is offered until the assignment is done. The API decides: after its 409 the assignment is read again.
 - **The item list** (`ItemList`) can hold 500 rows: they are memoised with plain values, so a keystroke renders one row at
   most, and only one is a tab stop (roving `tabIndex`).
 - **Focus**: the list hands `{ justMade: true }` over in the router's state, so only an assignment just made focuses its title
@@ -949,6 +977,14 @@ cards and a note.
   manifests from `details.manifests` and saying to move their pins on Manifests first (Git Issue #123). The deleted
   line is dropped in place.
 - Language pack lines show the pack icon and open the preview dialog (section 18).
+- **Provenance** (R-66, Git Issue #58): each version's number links to `/inventory/versions/:id` (`VersionPage`), every
+  role, read only. It reads `content.item(id)` and `content.provenance(id)` together; a 404 or a 400 reads as "doesn't
+  exist". People are ids and roles, as the API sends no name or email. `published` is the newest Publish that sent the
+  version, with its languages: snapshot (a link to `/library/snapshots/:id`), review-state counts and `record: null` for
+  "not recorded". The API lists the items only for one language, so a version sent in several reads them with `langCode`
+  and `revision` when "Show the <n> library items" is pressed. That answer holds them all; the table shows 50 at a time with
+  the shared `PagerButton` (`src/shared/ui/pager-button.tsx`), asking for nothing more. The Publish page shows the warning
+  `PROVENANCE_NOT_RECORDED` in the API's words, as it shows any other.
 - No link leads to the requirements screens from here; they are reached from the activity library (section 17.1).
 - Not built in the web app, by decision (#78, 2026-12-28): removing superseded versions after a preview (part of R-19).
 - `InventoryItem` has no channel: the decoder ignores the `status` the API still sends (spec 044).
@@ -1004,6 +1040,12 @@ cards and a note.
   "running"; with no such line after 25 s (`WATCHDOG_MS`) the boot is reported as hung.
 - The dialog title is the item's title. `PreviewInfo` has no channel; the decoder ignores the one the API still sends
   (spec 044).
+- **Draft preview** (Git Issue #57). `DraftPreviewDialog`, opened from a language's Apps tab, plays a game with the library
+  as it is now: `content.draftPreviewInfo` posts to `/api/languages/:code/apps/:appKey/previews` and checks the entry
+  the same way. It shares the frame, sandbox, console and watchdog (`PreviewBody` takes how to create its preview). A
+  note above says it is a draft. With several gameplay documents (`contents`) a select chooses one: that makes a new
+  preview with its `contentId`, and the select stays, with focus. The mock answers from its app list and the contents of
+  the schema app linked to the engine (its seed links none, so mock mode answers the API's 409).
 
 ## 19. Requirements and language assets (R-26, R-27, R-28)
 
@@ -1267,8 +1309,8 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   focus that was lost with "Change languages" to the row's action button. `ReviewLanguagesDialog` calls `onClose` or shows an
   error only while it is mounted, and otherwise shows a toast. `languagesOf` is a copy of the row's user made at each
   opening, so a save left over from an earlier opening never changes the dialog open now.
-- `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the decoder ignores the field the API still
-  sends until #45.
+- `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the API dropped the field too (Git Issue
+  #45).
 
 ### 23.1 Audit log (R-54)
 
@@ -1293,6 +1335,9 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   `record` filter). One about a person must ask by their id without `recordType=user`: a language's delete that took the
   language from them is an entry of type `language` with their id among its `records`.
 - The API has no route for one entry, and the list sends whole entries, so the panel shows the one on the page.
+- `AuditEntry.people` (Git Issue #200) is `{ userId, email }` for the records that are people, looked up by the API as it
+  reads; the HTTP decoder gives none for an API from before it, and the mock works it out from its users, removed ones
+  included. The panel shows the emails; `records` keeps the ids.
 - `AuditLogPage` keeps what a person has just opened (`OpenRequest`): the panel moves focus to the heading after a
   keyboard pick and scrolls it into view when the panel is stacked under the list, and then uses the pick up
   (`onShown`), so an entry the address opens, Back and Forward included, does neither. While a page loads, an entry not
@@ -1322,7 +1367,7 @@ the Manifests pages of R-52 and R-53 (section 7.4).
 | Making content live | Channels (`development`, `production`), promote and demote: removed | The versions each language manifest pins go live at the next Publish (API #121): Manifests moves a pin, Content versions names the manifests that pin each version, an upload changes no manifest (Git Issue #148) |
 | What a language shows | Curated manifests: removed (section 25) | Language app lists with overrides (section 12.4) |
 | Publishing | Delivery status banner and rebuild or publish requests: removed (section 24) | Publish page with preview, revisions, history and rollback (`/api/revisions`, section 21) |
-| Leftover terms | Language counts `gamesInProduction`/`gamesInDevelopment`, summed for the delete rule (section 12.3), and shown as the Languages table's two count columns, until the API offers another count (#45) | |
+| Leftover terms | None on screen. The API still answers a language's `gamesInProduction` and `gamesInDevelopment` until part 2 of Git Issue #45; the web reads them only when an older API sends no `games` (section 12.3), a fallback that part 2 removes | |
 
 ## 27. Mock data layer (development and tests)
 
@@ -1361,6 +1406,10 @@ Monster (revision 1's definition at 2.2.0); `schemas.proposal` checks it against
 answers null without one, or when the app's engine is not the proposal's (unlinked or re-linked), or for an unknown app (as the HTTP client reads the API's 404); `dismissProposal` is for
 admins, 404 when none, and 409 `SCHEMA_PROPOSAL_REPLACED` (`details.contentItemId`) when the upload named is not the
 stored proposal's, as the API answers.
+Provenance (Git Issue #58, R-66): a Publish takes or reuses each sent language's snapshot (`provenanceOf` in
+`mock/library.ts`) and keeps its items' fingerprints and review states in `db.revisions.provenance`, a rollback copies its
+target's, and an upload keeps the uploader's role and a stand-in checksum. The seed's versions and revisions have none
+("not recorded"). The mock counts every library item as used; the API only those the language's games use.
 Game manifests (`mock/gameManifests.ts`, Git Issue #123) are made on first read, one language manifest per language
 from its language apps (by `system`, version 1); `list`, `get`, `addEntry`, `removeEntry` and `pin` follow the API
 DEVSPEC section 39 (`MANIFEST_CHANGED`, `ENTRY_EXISTS`, `UNKNOWN_VERSION`, `PIN_WRONG_SLOT`, `NO_LANGUAGE_PACK`).
@@ -1582,7 +1631,7 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
   rate limits. See the API repo's `docs/specs/DEVSPEC.md`.
 - Screens, states and wording: `UISPEC.md`. Test inventory and pass counts: `TESTSPEC.md`.
 - Not built in the web app at this sha: bulk library import (R-15, MCP only), removing superseded versions (part of
-  R-19, by decision (#78, 2026-12-28)), browsing past library snapshots (part of R-14, until after cutover, by
+  R-19, by decision (#78, 2026-12-28)), listing past library snapshots (part of R-14, until after cutover, by
   decision (#78, 2026-12-28)), the MCP OAuth connector (R-39) and the developer spec (R-40).
 - No offline support, service worker, internationalisation of the UI, analytics or telemetry. The UI is English only.
 - No learner data (R-43).
@@ -1676,3 +1725,11 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-30 — George Dzavashvili — Review assignments (Git Issue #62, slice 1): new section 13.3 for the `review-assignments` feature, its two routes, menu item and `reviewAssignments` namespace, `invalidFieldOf`, and the review status words moved to `shared/lib/reviewLabels.ts`.
 - 2026-12-30 — George Dzavashvili — Section 13.3 after the review of Git Issue #62: saving keeps the item and its fields, checks that take no answer, the item list's memoised rows and tab stop, where the focus goes, recordings that can't be played and `answeredBy`; section 9 names the shared form dialog and titled panel.
 - 2026-12-30 — George Dzavashvili — Review assignments only with the session's `canUseReviewAssignments` (Git Issue #62, `specs/196-review-assignments-gate`): the permission (section 10), the menu, breadcrumb and routes (sections 7 and 7.1), what the off state shows (13.3), the mock's switch (27), and the contract snapshot from the API's `62-review-assignments-gate`.
+- 2026-12-30 — George Dzavashvili — Sections 7, 8, 13, 17 and 27: the version page with its provenance and the page of one library snapshot, their client calls and the mock's record (Git Issue #58, `specs/058-build-provenance`).
+- 2026-12-30 — George Dzavashvili — Section 17: the version page's library items come 50 to a page, with the shared `PagerButton` (Git Issue #58, after the review).
+- 2026-12-30 — George Dzavashvili — `EditAssetDialog` passes the forms' busy state on, `UploadRecordingDialog` asks before discarding a recording, `AuditEntry.people` and the mock's version of it, and the requirement range reads R-01 to R-65 (Git Issue #200).
+- 2026-12-30 — George Dzavashvili — Section 13.3 (Git Issue #62, `specs/197-review-assignments-slice2`): an item answered in part, `changedSince` on an assigned item and its recordings, drafts that name what they are about, and no cancelling of a done assignment; section 8.1, the contract snapshot; and the shared `PagerButton`.
+- 2026-12-30 — George Dzavashvili — Merge of `develop` (Git Issues #200 and #62, slice 2) into build provenance (Git Issue #58): the contract snapshot is taken from the merged API, and the version page is on the shared `PagerButton`'s list.
+- 2026-12-31 — George Dzavashvili — The draft preview (Git Issue #57): `DraftPreviewDialog` and `content.draftPreviewInfo` (sections 11 and 18), and "Play draft" on the Apps tab (12.4); `languages` now uses `preview` (3.2).
+- 2026-12-31 — George Dzavashvili — Languages reads the API's `games` for its table and its delete rule instead of the two old counts, and the API no longer answers a user's `autoAddManifest` or an upload's `autoAddedTo` (Git Issue #45, part 1).
+- 2026-12-31 — George Dzavashvili — Without `games` in the API's answer, a language's number of games is the sum of its two old counts, so an older API never makes Languages offer Delete for a language with games; part 2 of Git Issue #45 removes the fallback.

@@ -27,14 +27,31 @@ import { questionOf, VERDICT_LABELS } from '../model/assignmentWords'
 import { CheckForm } from './CheckForm'
 
 const CHANGED = 'This item changed after you opened it. It was loaded again: look at it and answer again.'
+const CHANGED_SINCE_ANSWERED = 'This item changed after you answered it, so your answer was cleared: look at it and answer again.'
 const CHANGED_NOT_LOADED = "This item changed after you opened it, but it couldn't be loaded again. Try again in a moment."
 
 type Recording = ReviewAssignmentItemDetail['recordings'][number]
 
 const recordingIn = ({ recordings }: ReviewAssignmentItemDetail, { soundId }: ReviewCheck): Recording | null => recordings.find((r) => r.soundId === soundId) ?? null
 
+/** What the check is about changed after its review status was set. */
+const changedIn = (item: ReviewAssignmentItemDetail, check: ReviewCheck) => (check.subject === 'text' ? item.changedSince : recordingIn(item, check)?.changedSince === true)
+
+/** Names what an answer to the check is about, as the API does: the content, and the recording's version. */
+const aboutOf = (item: ReviewAssignmentItemDetail, check: ReviewCheck) => `${item.contentMarker ?? ''}/${check.subject === 'text' ? '' : (recordingIn(item, check)?.audioVersionId ?? '')}`
+
 /** The answers a check takes on the item as it is; none for one that was answered and whose subject is gone. */
 const verdictsIn = (item: ReviewAssignmentItemDetail, check: ReviewCheck) => verdictsFor(check, !item.deleted && (check.subject === 'text' || recordingIn(item, check) !== null))
+
+/** Its answer set a status for content that changed since: it is asked again, and the same answer counts. */
+const askedAgainIn = (item: ReviewAssignmentItemDetail, check: ReviewCheck) => (check.verdict === 'ok' || check.verdict === 'problem') && changedIn(item, check)
+
+/** What stays of an answer once its item changed: the comment, to be answered again. Nothing when the comment is the stored one and the check is closed, or asked again anyway. */
+const clearedFor = (now: ReviewAssignmentItemDetail, check: ReviewCheck, { comment }: AnswerDraft): AnswerDraft | null =>
+  comment.trim() === (check.comment ?? '') && (verdictsIn(now, check).length === 0 || askedAgainIn(now, check)) ? null : { verdict: null, comment, again: true }
+
+/** It says "Your comment is kept" for a comment that is still to be saved, on a check that can be answered. */
+const isKept = (now: ReviewAssignmentItemDetail, check: ReviewCheck, cleared: AnswerDraft | null) => cleared !== null && cleared.comment.trim() !== '' && verdictsIn(now, check).length > 0
 
 export interface ItemPanelProps {
   readonly assignmentId: string
@@ -56,8 +73,8 @@ export interface ItemPanelProps {
   readonly onReloaded: (item: ReviewAssignmentItem) => void
   /** One answer is stored: the assignment as it is now, and the check. */
   readonly onAnswered: (saved: ReviewAssignment, check: ReviewCheck) => void
-  /** Every answer of the item is stored. */
-  readonly onDone: () => void
+  /** Every answer given is stored; `complete`: none of the item's checks is left to answer. */
+  readonly onDone: (complete: boolean) => void
   /** Reads the assignment again; false when it couldn't be read. */
   readonly reload: () => Promise<boolean>
 }
@@ -90,7 +107,18 @@ export function ItemPanel(props: ItemPanelProps) {
           {...props}
           detail={detail.data}
           onLoaded={(now) => detail.setData(() => now)}
-          onCheck={(check) => detail.setData((now) => ({ ...now, checks: now.checks.map((c) => (c.id === check.id ? check : c)) }))}
+          onCheck={(check) =>
+            detail.setData((now) => {
+              // Yes and Problem review what the check is about as it is now; a skip reviews nothing.
+              const reviewed = check.verdict !== 'skipped'
+              return {
+                ...now,
+                checks: now.checks.map((c) => (c.id === check.id ? check : c)),
+                changedSince: now.changedSince && !(reviewed && check.subject === 'text'),
+                recordings: now.recordings.map((r) => (reviewed && check.subject === 'recording' && r.soundId === check.soundId ? { ...r, changedSince: false } : r)),
+              }
+            })
+          }
         />
       )}
     </Box>
@@ -129,6 +157,25 @@ function Checks({
 
   const recordingOf = (check: ReviewCheck) => recordingIn(detail, check)
   const verdictsOf = (check: ReviewCheck) => verdictsIn(detail, check)
+  const isAskedAgain = (check: ReviewCheck) => askedAgainIn(detail, check)
+
+  /** What the form shows for a check; one that is asked again starts without a choice. */
+  const shownAnswer = (check: ReviewCheck): AnswerDraft => (isAskedAgain(check) && drafts[check.id] === undefined ? { ...answerOf(check, drafts), verdict: null } : answerOf(check, drafts))
+
+  // The item was read again and is not what an answer not saved yet was about: the answer goes, what was written stays.
+  useEffect(() => {
+    if (!answering || running.current) return
+    const stale = detail.checks.flatMap((check) => {
+      const draft = drafts[check.id]
+      return draft === undefined || draft.verdict === null || draft.about === aboutOf(detail, check) ? [] : [{ check, cleared: clearedFor(detail, check, draft) }]
+    })
+    if (stale.length === 0) return
+    for (const { check, cleared } of stale) onDraft(check.id, cleared)
+    onReloaded(detail)
+    setRefused(`${CHANGED_SINCE_ANSWERED}${stale.some(({ check, cleared }) => isKept(detail, check, cleared)) ? ' Your comment is kept.' : ''}`)
+    // Only when an item is read: what is typed later is about the item on the screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detail])
 
   /** Sends one answer; it stays written until it is stored. */
   const send = async (check: ReviewCheck) => {
@@ -155,9 +202,12 @@ function Checks({
     setRefused(null)
     // One that takes no answer any more is neither asked for nor sent, so it doesn't hold up the others.
     const open = detail.checks.filter((check) => verdictsOf(check).length > 0)
+    const left = open.filter((check) => isChanged(check, drafts))
+    const unanswered = (check: ReviewCheck) => check.verdict === null || isAskedAgain(check)
+    // The rest can wait for another day; with nothing answered at all, the ones without an answer say so.
     const wrong = Object.fromEntries(
-      open.flatMap((check) => {
-        const problem = answerProblem(answerOf(check, drafts))
+      (left.length > 0 ? left : open.filter(unanswered)).flatMap((check) => {
+        const problem = answerProblem(shownAnswer(check))
         return problem === null ? [] : [[check.id, problem] as const]
       }),
     )
@@ -165,14 +215,13 @@ function Checks({
     if (Object.keys(wrong).length > 0) return
     running.current = true
     onSaving(true)
-    const left = open.filter((check) => isChanged(check, drafts))
     let sent = 0
     try {
       for (const check of left) {
         await send(check)
         sent += 1
       }
-      onDone()
+      onDone(detail.checks.every((check) => left.includes(check) || !unanswered(check)))
     } catch (error) {
       if (isReviewedContentChanged(error)) {
         const now = await api.reviewAssignments.item(assignmentId, detail.assetId).catch(() => null)
@@ -182,11 +231,10 @@ function Checks({
           onReloaded(now)
           let kept = false
           for (const check of left.slice(sent)) {
-            const { comment } = answerOf(check, drafts)
-            const written = comment.trim() !== (check.comment ?? '')
-            const closed = now.checks.some((c) => c.id === check.id && verdictsIn(now, c).length === 0)
-            onDraft(check.id, closed && !written ? null : { verdict: null, comment, again: true })
-            kept ||= comment.trim() !== '' && !closed
+            const read = now.checks.find((c) => c.id === check.id) ?? check
+            const cleared = clearedFor(now, read, answerOf(check, drafts))
+            onDraft(check.id, cleared)
+            kept ||= isKept(now, read, cleared)
           }
           setRefused(`${CHANGED}${kept ? ' Your comment is kept.' : ''}`)
         } else {
@@ -206,6 +254,11 @@ function Checks({
   const shown = (
     <>
       {detail.deleted ? <Typography variant="body2">This item was deleted from the library.</Typography> : null}
+      {detail.checks.some((check) => changedIn(detail, check)) ? (
+        <Typography variant="body2">This item changed since its last review. Check it as it is now.</Typography>
+      ) : detail.changedSince || detail.recordings.some((recording) => recording.changedSince) ? (
+        <Typography variant="body2">This item changed since its last review in a way this checklist does not ask about. It stays marked as changed for a review that does.</Typography>
+      ) : null}
       {detail.gloss ? (
         <Box sx={{ typography: 'body2' }}>
           Meaning: <ContentText lang={lang}>{detail.gloss}</ContentText>
@@ -263,14 +316,17 @@ function Checks({
         <CheckForm
           key={check.id}
           question={questionOf(check, detail)}
-          answer={answerOf(check, drafts)}
+          answer={shownAnswer(check)}
           saving={saving}
           verdicts={verdictsOf(check)}
           problem={problems[check.id] ?? null}
           onChange={(answer) => {
             const { [check.id]: _solved, ...others } = problems
             setProblems(others)
-            onDraft(check.id, answer)
+            const about = aboutOf(detail, check)
+            // With no choice and the comment it had, nothing is written on one that is asked again.
+            if (isAskedAgain(check)) onDraft(check.id, answer.verdict === null && answer.comment === (check.comment ?? '') ? null : { ...answer, about, again: true })
+            else onDraft(check.id, { ...answer, about })
           }}
         >
           {player(check)}

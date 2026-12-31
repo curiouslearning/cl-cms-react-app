@@ -667,3 +667,27 @@ describe('LanguageAppsTab: drag and drop edge cases (spec 024, T014)', () => {
     expect(await row('The Lost Kite')).toHaveAttribute('draggable', 'true')
   })
 })
+
+describe('LanguageAppsTab: play a draft (Git Issue 57)', () => {
+  it('gives every staff role "Play draft" on each game that is not removed, in QA too, and opens the game', async () => {
+    const seed = withOverride('en', 'word-garden:the-fox', { state: 'removed' })
+    const [app] = seed.apps
+    if (!app) throw new Error('the seed has no schema app')
+    app.engineSlug = 'feed-the-monster'
+    const { api, controls } = createMockApi({ signedInAs: 'contributor', seed })
+    await api.languageApps.list('en')
+    const manifest = languageManifest(controls.db)
+    if (!manifest) throw new Error('no language manifest')
+    manifest.state = 'qa'
+    renderAppWithApi(api, { url: '/languages/en' })
+    const list = await appsList()
+    expect(within(list).getAllByRole('button', { name: /^Play draft of / })).toHaveLength(appItems(list).length)
+    expect(within(await screen.findByRole('list', { name: 'Removed apps' })).queryByRole('button')).not.toBeInTheDocument()
+    await userEvent.click(within(list).getByRole('button', { name: 'Play draft of Feed The Monster' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    expect(await dialog.findByTitle('Preview: Feed The Monster — English')).toBeInTheDocument()
+    await userEvent.click(dialog.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(within(list).getByRole('button', { name: 'Play draft of Feed The Monster' })).toHaveFocus()
+  })
+})

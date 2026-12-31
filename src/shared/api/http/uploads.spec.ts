@@ -8,7 +8,7 @@ import { httpUploads } from './uploads'
 
 const zip = (name = 'pack.zip') => new File([new Uint8Array(16)], name, { type: 'application/zip' })
 const engineItem = { ...fx.contentItemJson, kind: 'engine', langCode: null, languageDisplayName: null, hasIcon: false }
-const result = (item: object, deduped = false) => ({ item, autoAddedTo: null, deduped })
+const result = (item: object, deduped = false) => ({ item, deduped })
 
 function setup(routes: Parameters<typeof fakeFetch>[0]) {
   const fake = fakeFetch(routes)
@@ -243,7 +243,7 @@ describe('HTTP uploads: language packs (US4 scenario 1)', () => {
 
   it('uploads a language pack with its icon, and no book slug for a two-tier engine', async () => {
     const { fake, uploads } = setup({
-      'POST /api/content-items': { status: 201, json: { item: fx.contentItemJson, autoAddedTo: 'mf-sw', deduped: false } },
+      'POST /api/content-items': { status: 201, json: { item: fx.contentItemJson, deduped: false } },
     })
     await expect(
       uploads.uploadLanguagePack({ engineSlug: 'wordgarden', langCode: 'sw', bookSlug: null, versionNotes: 'v3', file: zip(), icon: png() }),

@@ -2,6 +2,7 @@ import Box from '@mui/material/Box'
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import { canEdit, useCurrentUser } from '@/features/auth'
+import { DraftPreviewDialog, type DraftGame } from '@/features/preview'
 import { ApiError, errorMessage, useApi, type AppState, type GameManifestState, type Language, type LanguageApp, type LanguageAppList } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { useConfirm } from '@/shared/ui/confirm-context'
@@ -238,8 +239,10 @@ function AppLists({
   readonly actions: AppRowActions | null
 }) {
   const { listed, removed } = splitApps(list.apps)
+  const [playing, setPlaying] = useState<DraftGame | null>(null)
   return (
     <>
+      <DraftPreviewDialog game={playing} onClose={() => setPlaying(null)} />
       {list.visibleCount === 0 ? (
         <Box sx={{ mb: 2 }}>
           <Notice tone="error" role="note">
@@ -262,7 +265,7 @@ function AppLists({
             }}
           >
             {listed.map((app, index) => (
-              <LanguageAppRow key={app.appKey} app={app} actions={actions} place={{ index, count: listed.length }} />
+              <LanguageAppRow key={app.appKey} app={app} actions={actions} onPlay={() => setPlaying({ langCode: language.code, appKey: app.appKey })} place={{ index, count: listed.length }} />
             ))}
           </Box>
         )}

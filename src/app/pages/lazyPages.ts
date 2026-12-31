@@ -30,12 +30,15 @@ export const LanguageForm = lazy(() => loadLanguages().then((m) => ({ default: m
 // Spec 024 (CLT-214): a language's page, in the languages chunk.
 export const LanguagePage = lazy(() => loadLanguages().then((m) => ({ default: m.LanguagePage })))
 export const LibraryPage = lazy(() => loadLibrary().then((m) => ({ default: m.LibraryPage })))
+// Git Issue 58: one library snapshot, and where one content version came from.
+export const SnapshotPage = lazy(() => loadLibrary().then((m) => ({ default: m.SnapshotPage })))
 export const WorklistPage = lazy(() => loadWorklist().then((m) => ({ default: m.WorklistPage })))
 export const UiTextPage = lazy(() => loadUiText().then((m) => ({ default: m.UiTextPage })))
 // Git Issue 62: the review assignments and one of them (`/review-assignments` and `/review-assignments/:id`).
 export const AssignmentsPage = lazy(() => loadReviewAssignments().then((m) => ({ default: m.AssignmentsPage })))
 export const AssignmentPage = lazy(() => loadReviewAssignments().then((m) => ({ default: m.AssignmentPage })))
 export const InventoryPage = lazy(() => loadInventory().then((m) => ({ default: m.InventoryPage })))
+export const VersionPage = lazy(() => loadInventory().then((m) => ({ default: m.VersionPage })))
 export const UploadPage = lazy(() => loadUpload().then((m) => ({ default: m.UploadPage })))
 export const TokensPage = lazy(() => loadTokens().then((m) => ({ default: m.TokensPage })))
 export const UsersPage = lazy(() => loadUsers().then((m) => ({ default: m.UsersPage })))

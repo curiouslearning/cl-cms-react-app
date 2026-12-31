@@ -71,6 +71,7 @@ import type {
   Syllable,
   SyllableInput,
   SyllablePatch,
+  DraftPreviewInfo,
   PreviewInfo,
   ReservedCore,
   ReservedEngine,
@@ -133,6 +134,7 @@ import type {
   ReviewAssignmentItemDetail,
   ReviewAssignmentQuery,
   ReviewAssignmentWithItems,
+  VersionProvenance,
 } from './types'
 
 /**
@@ -213,6 +215,10 @@ export interface StateMachinesApi {
 
 export interface ContentApi {
   inventory(): Promise<InventoryItem[]>
+  /** One version; 404 when there is none. */
+  item(itemId: string): Promise<InventoryItem>
+  /** Git Issue 58: where a version came from and what its newest Publish was made from; `langCode` narrows it to one language, with its items. */
+  provenance(itemId: string, options?: { readonly revision?: number; readonly langCode?: string }): Promise<VersionProvenance>
   engines(): Promise<Engine[]>
   setOrientation(engineSlug: string, orientation: Orientation): Promise<Orientation>
   /** Spec 023: sets "Can be played offline"; resolves to the saved value. */
@@ -228,6 +234,8 @@ export interface ContentApi {
   /** URL of a language pack's icon. */
   iconUrl(itemId: string): string
   previewInfo(itemId: string): Promise<PreviewInfo>
+  /** Git Issue 57: a new preview of a language's game with the library as it is now; without `contentId` the API picks the document. */
+  draftPreviewInfo(langCode: string, appKey: string, contentId?: string): Promise<DraftPreviewInfo>
 }
 
 export interface SlugsApi {

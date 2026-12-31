@@ -7,8 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **One "Games" number on Languages** ([spec](specs/045-remove-old-model/spec.md), Git Issue #45, part 1): the Languages
+  table has one "Games" column in place of "In production" and "In development", and "Delete" is off when that number is
+  not zero. The API removes the old publishing model's routes in the same release and is released first.
+- **Small fixes from the 30 December release review** (Git Issue #200): closing "Upload a recording" asks before it
+  discards a recording made there and not uploaded; a library item's edit dialog does not close while it saves; the audit
+  log's entry detail shows the email of a person the entry names in a "Person" fact (needs the API's part, released first).
+
 ### Added
 
+- **Play a game before publishing** ([spec](specs/057-library-preview/spec.md), Git Issue #57, F11, the library half): every
+  game on a language's Apps tab has "Play draft". It opens the game in the preview dialog with the letters, words and
+  recordings as they are now, changes that are not published included. The dialog says it is a draft that also
+  plays what is not yet reviewed; nothing in it reaches the apps, and it ends after 30 minutes. Playing gameplay data
+  that is still being edited comes later. Needs the API's part, which is released first.
+- **Where a content version came from** ([spec](specs/058-build-provenance/spec.md), Git Issue #58, F21): a version's
+  number on Content versions opens its page. It shows who uploaded the ZIP (user id and role, no name or email), when and
+  its checksum, and, per language, what the newest Publish that sent it was made from: the library snapshot, how many
+  items were in each review state, and each item's recordings and audio fingerprint as they were then. The snapshot has a
+  read-only page of its own. Long lists of items come 50 to a page. A language that
+  has snapshots, which a Publish takes, can only be retired, and the reason it can't be deleted says so. Older uploads and
+  publishes read "Not recorded". Needs the API's part, which is released
+  first.
 - **Review assignments** ([spec](specs/062-review-assignments/spec.md), Git Issue #62, F17): a new page in "Language
   library" where an editor asks an admin or editor to check a range of a language's letters, syllables, words or
   sentences by a date: the text, the recordings, or both. That person goes through them one by one and answers "Yes",
@@ -17,6 +39,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   one is. Editors change the title, the due date and the reviewer, or cancel. No emails are sent. Needs the API's part,
   which is released first. **Off for everyone** ([spec](specs/196-review-assignments-gate/spec.md)) until the server's
   `REVIEWERS_ENABLED` is switched on: until then the menu has no such item and its addresses are not found.
+- **Review assignments: finish an item later, and check again what changed**
+  ([spec](specs/197-review-assignments-slice2/spec.md), Git Issue #62, F17): "Save and next" saves what is answered of an item
+  and leaves the rest for another day ("Part done"); "New assignment" can take only what changed since its review, and such
+  an item says so; an assignment that is done can no longer be cancelled. Needs the API's part, which is released first.
 - **Items still to be created on the recording worklist** ([spec](specs/191-worklist-placeholders/spec.md), Git Issue #41,
   F5): the list starts with what the games ask for and the library does not have, such as "Up to 7 words tagged “ftm”",
   marked "To be created", with the games. Editors press "Add" to create the item without leaving the page; it is then listed to

@@ -1,4 +1,5 @@
 import type {
+  AssetProvenance,
   AllowedUser,
   AppState,
   AssetReview,
@@ -64,6 +65,16 @@ export interface ItemRecord {
   versionNotes: string
   readonly createdAt: string
   readonly uploadedBy: string | null
+  /** Git Issue 58: the uploader's role and the ZIP's checksum; absent on the seed's versions, uploaded before they were kept. */
+  readonly uploadedRole?: string
+  readonly sha256?: string
+}
+
+/** Git Issue 58: what a published language was made from. */
+export interface MockProvenance {
+  readonly langCode: string
+  readonly snapshotId: string
+  readonly assets: readonly AssetProvenance[]
 }
 
 /** What the mock stores of a language; `allowedTransitions` and `counts` are derived on every read. */
@@ -324,6 +335,8 @@ export interface RevisionsRecord {
    * target's versions live again (the API checks a version against the live revision's files).
    */
   itemIds: Record<string, readonly string[]>
+  /** Git Issue 58: what each published revision was made from, by number; the seed's revisions are from before it. */
+  provenance: Record<string, readonly MockProvenance[]>
   /** Spec 025: answered by `preview()` instead of the computed preview, while set. */
   preview: RevisionPreview | null
   /** Spec 025: the next `preview()` or `list()` read fails with this message (500). */
@@ -574,19 +587,18 @@ export function groupsListing(db: MockDb, manifestId: string): Pick<GroupRecord,
   return db.groups.filter((g) => g.manifests.some((m) => m.manifestId === manifestId)).map(({ id, code, name }) => ({ id, code, name }))
 }
 
-/** The language as the API returns it: derived transitions and live library counts, plus the games counts. */
+/** A language's distinct games (or games and books) with a language pack: in one channel, or in any. */
+export function countGames(db: MockDb, code: string, status?: Channel): number {
+  return new Set(
+    db.items
+      .filter((i) => i.kind === 'lang' && i.langCode === code && (status === undefined || i.status === status))
+      .map((i) => `${i.engineSlug}|${i.bookSlug ?? ''}`),
+  ).size
+}
+
+/** The language as the API returns it: derived transitions and live library counts, plus the number of games. */
 export function withCounts(db: MockDb, language: LanguageRecord): LanguageWithCounts {
-  const games = (status: Channel) =>
-    new Set(
-      db.items
-        .filter((i) => i.kind === 'lang' && i.langCode === language.code && i.status === status)
-        .map((i) => `${i.engineSlug}|${i.bookSlug ?? ''}`),
-    ).size
-  return {
-    ...toLanguage(db, language),
-    gamesInProduction: games('production'),
-    gamesInDevelopment: games('development'),
-  }
+  return { ...toLanguage(db, language), games: countGames(db, language.code) }
 }
 
 /** The `Language` resource: the record plus `allowedTransitions` and `counts` from the mock's own library data. */

@@ -1,10 +1,11 @@
 import type { ContentApi, LanguagesApi, SessionApi, SlugsApi, UploadsApi } from '../CmsApi'
 import { ApiError } from '../errors'
 import { signInWithGoogle } from '../googleSignIn'
-import type { DeleteVersionResult, InventoryItem, ItemKind, Orientation, RequirementsUploadNotice, SchemaUploadNotice, SignInMethod } from '../types'
+import type { DeleteVersionResult, InventoryItem, ItemKind, Orientation, RequirementsUploadNotice, SchemaUploadNotice, SignInMethod, VersionProvenance } from '../types'
 import type { LanguageDirection, LanguageScript } from '../types'
 import { LANGUAGE_DIRECTIONS, LANGUAGE_SCRIPTS, LANGUAGE_STATUSES, ORIENTATIONS } from '../types'
 import {
+  countGames,
   findCore,
   findEngine,
   findLanguage,
@@ -22,6 +23,9 @@ import { allowedTransitionsOf } from './languageStatus'
 import { appContentUsage } from './apps'
 import { MOCK_FIREBASE_CONFIG, type FakeGoogle } from './fakeGoogle'
 import { ensureLanguageManifests } from './gameManifests'
+import { buildLanguageApps } from './languageApps'
+import { fingerprint } from './library'
+import { shippedVersion } from './revisions'
 import { lexiconUsage } from './lexicon'
 import { badRequest, notFound, SLUG_PATTERN, type MockRuntime } from './runtime'
 
@@ -192,10 +196,12 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
       rt.call('editor', () => {
         const language = findLanguage(rt.db, code)
         if (!language) throw badRequest(`Language "${code}" not found`)
-        const counts = withCounts(rt.db, language)
-        if (counts.gamesInProduction + counts.gamesInDevelopment > 0) {
+        const games = countGames(rt.db, code)
+        if (games > 0) {
+          // The API still words its refusal with the old channels (its part 2 of #45 changes it).
+          const production = countGames(rt.db, code, 'production')
           throw badRequest(
-            `Language "${code}" has content (${counts.gamesInProduction} production, ${counts.gamesInDevelopment} development) and cannot be deleted; retire it instead`,
+            `Language "${code}" has content (${production} production, ${games - production} development) and cannot be deleted; retire it instead`,
           )
         }
         // Contract v1 (spec 007) extends the server's guard: a language with graphemes, phonemes or words → 409.
@@ -209,6 +215,13 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
         // Git Issue 39: recordings are never deleted, so neither is their language.
         if (rt.db.audioVersions.some((v) => v.languageCode === code)) {
           throw new ApiError('This language has recordings that are kept; it cannot be deleted; retire it instead', 409)
+        }
+        // Git Issue 58: neither are library snapshots.
+        if (rt.db.snapshots.some((s) => s.languageCode === code)) {
+          throw new ApiError(
+            `Language "${code}" has library snapshots, which are never deleted (a Publish takes one), so it can only be retired, not deleted; retire it instead`,
+            409,
+          )
         }
         rt.db.languages = rt.db.languages.filter((l) => l.code !== code)
         // Git Issue 61: it leaves every reviewer's list with it, so a later language of the same code is nobody's.
@@ -247,6 +260,17 @@ export function mockContent(rt: MockRuntime): ContentApi {
         // Git Issue 148: each version names the manifests that pin it; the API's start-up step has made them by then.
         ensureLanguageManifests(rt.db, rt.nowIso())
         return [...rt.db.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((i) => toInventoryItem(rt.db, i))
+      }),
+    item: (itemId) => rt.call('signed-in', () => toInventoryItem(rt.db, findItem(rt.db, itemId))),
+    // Git Issue 58: people are ids and roles only.
+    provenance: (itemId, options = {}) =>
+      rt.call('signed-in', (): VersionProvenance => {
+        const { id, createdAt, uploadedBy, uploadedRole, sha256 } = findItem(rt.db, itemId)
+        const userId = [...rt.db.users, ...rt.db.removedUsers].find((u) => u.email === uploadedBy)?.id ?? null
+        return {
+          origin: { uploadedAt: createdAt, uploadedBy: uploadedBy === null ? null : { userId, role: uploadedRole ?? null }, sha256: sha256 ?? null },
+          published: shippedVersion(rt.db, id, options),
+        }
       }),
     engines: () => rt.call('signed-in', () => [...rt.db.engines].sort((a, b) => a.slug.localeCompare(b.slug))),
     setOrientation: (engineSlug, orientation) =>
@@ -316,6 +340,27 @@ export function mockContent(rt: MockRuntime): ContentApi {
           entryUrl: `${rt.options.assetBase}mock-preview.html?${query.toString()}`,
         }
       }),
+    draftPreviewInfo: (langCode, appKey, contentId) =>
+      rt.call('signed-in', () => {
+        const language = findLanguage(rt.db, langCode)
+        const app = language && buildLanguageApps(rt.db, langCode, rt.nowIso()).apps.find((a) => a.appKey === appKey)
+        if (!language || !app) throw notFound(`Language ${langCode} has no app ${appKey}`)
+        const engine = findEngine(rt.db, app.engineSlug)
+        if (!engine || !app.packs.some((p) => p.kind === 'engine')) throw new ApiError(`${app.title} cannot be played: its engine pack is missing`, 409, { code: 'CONFLICT' })
+        const schemaApp = rt.db.apps.find((a) => a.engineSlug === app.engineSlug)
+        const contents = rt.db.appContents
+          .filter((c) => c.appId === schemaApp?.id && c.langCode === langCode)
+          .map(({ id, name }) => ({ id, name }))
+          .sort((a, b) => a.name.localeCompare(b.name))
+        const content = contentId === undefined ? contents[0] : contents.find((c) => c.id === contentId)
+        if (contents.length === 0) {
+          throw new ApiError(`${app.title} has no gameplay data in the CMS for ${language.displayName}, so nothing from the library would show in it`, 409, { code: 'CONFLICT' })
+        }
+        if (!content) throw notFound(`${app.title} has no gameplay document ${contentId ?? ''} in ${language.displayName}`)
+        const title = `${app.title} — ${language.displayName}`
+        const query = new URLSearchParams({ title, orientation: engine.orientation })
+        return { title, orientation: engine.orientation, entryUrl: `${rt.options.assetBase}mock-preview.html?${query.toString()}`, content, contents }
+      }),
   }
 }
 
@@ -375,6 +420,9 @@ function addItem(
     versionNotes: versionNotes.trim(),
     createdAt: rt.nowIso(),
     uploadedBy: rt.actor(),
+    ...(rt.user ? { uploadedRole: rt.user.role } : {}),
+    // A stand-in with a checksum's shape: the mock never reads the ZIP.
+    sha256: fingerprint(`${file.name}:${String(file.size)}`),
   }
   rt.db.items.push(record)
   return toInventoryItem(rt.db, record)

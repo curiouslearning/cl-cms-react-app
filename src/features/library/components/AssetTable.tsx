@@ -1,5 +1,4 @@
 import Box from '@mui/material/Box'
-import MuiButton from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useId, type Ref } from 'react'
@@ -11,6 +10,7 @@ import { ContentText } from '@/shared/ui/content-text'
 import { Muted } from '@/shared/ui/layout'
 import { LoadFailure } from '@/shared/ui/load-failure'
 import { LoadState } from '@/shared/ui/page'
+import { PagerButton } from '@/shared/ui/pager-button'
 import { SectionCard } from '@/shared/ui/section-card'
 import { StatusChip } from '@/shared/ui/status-chip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
@@ -190,27 +190,10 @@ function Rows(props: AssetTableProps & { readonly result: Page<LibraryAssetSumma
         ) : null}
       </Typography>
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'flex-end', gap: 1, py: 1 }}>
-        <Pager label="Previous" disabled={page <= 1} onClick={() => onPage(page - 1)} />
+        <PagerButton label="Previous" disabled={page <= 1} onClick={() => onPage(page - 1)} />
         <Typography variant="body2" color="textSecondary" component="span">{`Page ${String(page)} of ${String(pages)}`}</Typography>
-        <Pager label="Next" disabled={page >= pages} onClick={() => onPage(page + 1)} />
+        <PagerButton label="Next" disabled={page >= pages} onClick={() => onPage(page + 1)} />
       </Stack>
     </>
-  )
-}
-
-/** Stays focusable at the ends (`aria-disabled`), so focus is not lost when the last page is reached. */
-function Pager({ label, disabled, onClick }: { readonly label: string; readonly disabled: boolean; readonly onClick: () => void }) {
-  return (
-    <MuiButton
-      size="small"
-      variant="outlined"
-      aria-disabled={disabled || undefined}
-      onClick={() => {
-        if (!disabled) onClick()
-      }}
-      sx={{ '&[aria-disabled="true"]': { opacity: 0.5, cursor: 'default' } }}
-    >
-      {label}
-    </MuiButton>
   )
 }

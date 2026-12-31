@@ -36,7 +36,7 @@ import { integer } from './schemaDto'
 const optionalString = nullable(string)
 const assetType: Decoder<AssetType> = oneOf(ASSET_TYPES)
 
-const reviewState: Decoder<ReviewState> = oneOf(REVIEW_STATES)
+export const reviewState: Decoder<ReviewState> = oneOf(REVIEW_STATES)
 const NOT_REVIEWED: CurrentReview = { state: 'notReviewed', reviewedAt: null, changedSince: false }
 /** Git Issue 40, an item's or a recording's: Not reviewed from an API without review states, and for a UI text, which has none. */
 const currentReview: Decoder<CurrentReview> = (value, path) =>

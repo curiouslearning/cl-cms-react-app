@@ -99,6 +99,11 @@ function Entry({ entry, opened, onShown, onClose }: EntryProps) {
             <Items items={manifests.map((m) => `${m.langCode} · version ${String(m.version)} · ${m.manifestId}`)} />
           </Fact>
         )}
+        {entry.people?.length ? (
+          <Fact name={entry.people.length === 1 ? 'Person' : 'People'}>
+            <Items items={entry.people.map((person) => person.email)} />
+          </Fact>
+        ) : null}
         {change ? <ChangeFacts change={change} /> : null}
       </Box>
       {change ? (

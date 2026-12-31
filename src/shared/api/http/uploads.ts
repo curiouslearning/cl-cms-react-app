@@ -48,8 +48,8 @@ const schemaNotice: Decoder<SchemaUploadNotice> = (value, path) => {
 }
 
 /**
- * `UploadResult` → its item and what became of the ZIP's requirements and schema files (`autoAddedTo` and `deduped`
- * have no place in `CmsApi`; http-mapping.md, mismatch 10). A server without those features sends none.
+ * `UploadResult` → its item and what became of the ZIP's requirements and schema files (`deduped` has no
+ * place in `CmsApi`; http-mapping.md, mismatch 10). A server without those features sends none.
  */
 const uploadResult = object({
   item: inventoryItem,

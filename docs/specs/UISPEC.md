@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.45 (Git Issue #62) · **Last updated:** 2026-12-30
-**Trace targets:** PRD v0.38 (R-01 to R-51) · DEVSPEC v0.53 · TESTSPEC v0.54
+**Status:** v0.50 (Git Issue #45) · **Last updated:** 2026-12-31
+**Trace targets:** PRD v0.43 (R-01 to R-66) · DEVSPEC v0.58 · TESTSPEC v0.60
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -346,20 +346,22 @@ activity."
   (`/api/languages/_states`), for example "In setup", "Active", "Retired" (DEVSPEC, Languages).
 - **Table columns:** "Language" (display name linking to `/languages/<code>`, native name when different, then
   `<code> · <script>`), "Status" (chip with the status name as text), "Letters", "Phonemes", "Words", "Sentences",
-  "In production", "In development", and an unlabelled actions column for editors.
+  "Games" (each game, or game and book, with a language pack), and an unlabelled actions column for editors.
 - **Row actions** (`LanguageRowActions.tsx`): "Edit"; one button per allowed status move, named by the API's
   transition label; "Seed from template" while the language is in its initial status (tooltip "Copy the English words
   and sentences into this language (safe to repeat)"); "Delete" (destructive). Delete is disabled with the tooltip
-  "Cannot delete: this language has <n> game(s). Remove its content first." when its game counts are not zero.
+  "Cannot delete: this language has <n> game(s). Remove its content first; once it has library snapshots (a Publish takes
+  one), it can only be retired." when its "Games" number is not zero.
 - **Confirmations:** a status move whose transition carries a confirm text asks "<Label> language "<code>"
   (<name>)?" with that text and a destructive "<Label>" button. Delete asks "Delete language "<code>" (<name>)?" with
   "It will disappear from the upload dropdowns, and new content can no longer target this code until it is re-added." and
   a destructive "Delete" (the button's tooltip is "Delete this language"). Neither says the language is empty: the page
-  knows its games only, and the API refuses one with letters, words or kept recordings (Git Issue #181).
+  knows its games only, and the API refuses one with letters, words, kept recordings or library snapshots (Git Issues #181, #58).
 - **Toasts:** "Language "<code>" is now <status>", "Language "<code>": Seeded <n> words and <m> sentences from the
   English template", "Language "<code>" deleted", or the API's message as an error toast ("This language has recordings that
   are kept; it cannot be deleted; retire it instead" for one that was recorded, even after its items are deleted, Git
-  Issue #39).
+  Issue #39; "Language "<code>" has library snapshots, which are never deleted (a Publish takes one), so it can only be
+  retired, not deleted; retire it instead" for one whose snapshots are the only reason, Git Issue #58).
 - **Focus:** after a change or a delete, if the row left the filtered list (a deleted row always has), focus moves to
   the filter group, or to "Add language" when the last language was deleted and the filter went with the table;
   otherwise, if focus was lost, to the row's "Edit" link (Git Issue #150).
@@ -428,9 +430,9 @@ Header: eyebrow "Language", h1 the display name, the code (mono) below, and the 
 | Apps, every app removed | "Every app of this language is removed." in "Apps" |
 | No app visible | Error notice "No app is visible: <name> will not be published until at least one app is visible." |
 | Draft or retired language | Info note "This language is a draft: it is not published while it is in that status. You can still set up its apps." (or "…is retired…") |
-| Language manifest in QA (Git Issue #124) | Info note "This language's manifest is in QA, so its apps can't be changed here. Move it back to Development on the Manifests page first."; the lists without any controls, for every role |
+| Language manifest in QA (Git Issue #124) | Info note "This language's manifest is in QA, so its apps can't be changed here. Move it back to Development on the Manifests page first."; the lists with "Play draft" and no other control, for every role |
 | Save failed | "Couldn't save the change, so it was undone: <message>" in red |
-| Contributor | The same lists without any controls |
+| Contributor | The same lists with "Play draft" and no other control |
 | Details tab | Card "Details": Name, Native name (or "—"), Code, Script, Direction ("Left to right" or "Right to left"), Status chip, then the description; editors get "Edit language" (goes to `/languages/<code>/edit`, S8, which returns here) |
 
 Always above the list: "Changes here go live for app users only after the next Publish." with "Go to Publish". Git
@@ -444,6 +446,9 @@ app that is on, published or not: an app that is off or removed doesn't go live;
 "Problems of <title>" (wording in `src/features/languages/model/problemText.ts`, for example "Missing game runtime:
 upload the <engine> engine ZIP", "Missing book: upload the "<book>" book ZIP", "Missing icon: upload language pack
 v<n> again with an icon").
+
+"Play draft" ("Play draft of <title>", tooltip "Play this game with the library as it is now, before it is published") is on
+every row that is not removed, for every role, and opens the draft preview (S21, Git Issue #57).
 
 Editor controls per row: a "Show" switch, move up and move down icon buttons ("Move <title> up/down"), "Edit title"
 (opens an inline field: Enter saves, Escape cancels, focus returns to "Edit title"), "Reset" when the app is off or
@@ -464,8 +469,8 @@ of <n>."
 - AC3. Given every app hidden, when the tab shows, then the "No app is visible" notice is shown.
 - AC4. Given a contributor on the Details tab, when it shows, then there is no "Edit language" link.
 - AC5. Given a language with no lang packs, when the Apps tab shows, then it links to the Upload page.
-- AC6. Given a language whose manifest is in QA, when an editor opens the Apps tab, then it has no controls and says
-  why (Git Issue #124).
+- AC6. Given a language whose manifest is in QA, when an editor opens the Apps tab, then it has no controls but "Play
+  draft" and says why (Git Issue #124).
 
 ### S10. Library (`src/features/library/components/LibraryPage.tsx` and siblings)
 
@@ -556,8 +561,8 @@ shows "This draft is no longer waiting for review: someone reviewed it, or a new
 The state is said in words and a border, never by colour alone; long emails wrap.
 
 **Snapshot:** "Take snapshot" ("Taking snapshot…" while running), then a polite line "Snapshot <id> created" or "No
-changes since <id>", or the error in red. Listing and reading snapshots (R-14) has no screen until after cutover; until
-then they are read through MCP or the REST API (decided 2026-12-28, #78).
+changes since <id>", or the error in red. Listing snapshots (R-14) has no screen until after cutover; until then they are
+listed through MCP or the REST API (decided 2026-12-28, #78). One snapshot has a page, S45 (Git Issue #58).
 
 **Dialogs.** S11 and S12 below.
 
@@ -598,7 +603,8 @@ A modal titled "Edit <noun>", loaded fresh: "Loading…", "This <noun> no longer
 "Image removed") and its sounds (`SoundsSection.tsx`: add an existing phoneme, or create one with "New phoneme label"
 and "IPA (optional)"; each sound takes a note with its recording, "Note about the audio of c (/k/) (optional)", and removing
 the recording says "The apps stop getting it. The recording is kept.", Git Issue #39;
-removing a sound asks for confirmation with "Its recordings are kept. The phoneme stays in the language."); the letter dialog stays open after saving. Other types close once saved. A word's segment builder
+removing a sound asks for confirmation with "Its recordings are kept. The phoneme stays in the language."); the letter dialog stays open after saving. Other types close once saved. While the form saves, "Cancel" does nothing,
+Escape leaves the dialog open and the close button is not there (Git Issue #200). A word's segment builder
 says "Type the word first, then auto-fill its segments." when empty and "No segments yet." with no segments.
 
 ### S40. Recording worklist (`src/features/worklist/components/WorklistPage.tsx` and siblings)
@@ -645,7 +651,9 @@ for that line.
 Editors have "Upload" beside each missing recording, named "Upload the recording of the word kitabu" or "Upload the
 recording of the letter c, sound /k/"; contributors have none.
 
-**Upload a recording** (a dialog): the item (and the sound) in words, "Audio file" ("MP3, WAV, OGG or WebM, up to 5 MB."),
+**Upload a recording** (a dialog). "Cancel", the close button and Escape close it. While a recording made here is not
+uploaded, or one is being recorded, they first ask "Discard the recording?" ("It was not uploaded.", "Cancel", "Discard");
+with no such recording, a chosen file included, they ask nothing (Git Issue #200). The dialog shows: the item (and the sound) in words, "Audio file" ("MP3, WAV, OGG or WebM, up to 5 MB."),
 "Or record it with the microphone" (below), "Note about the recording (optional)", "Cancel" and "Upload recording". No file, a file of another type or one over 5 MB
 is explained at the field and nothing is sent. While it uploads a polite status, there from the start, says "Uploading…",
 the file field is disabled, "Record again" does nothing, the note is read-only and the dialog cannot be closed. A failed upload keeps the dialog open with the reason above its
@@ -726,12 +734,14 @@ the language and, for editors, the reviewer's email, with "Can no longer review"
 
 **New assignment** (a dialog): "The items are fixed when you assign them: one added to the library later does not
 join." Fields: "Language" (the languages that can be picked), "Kind of item" (Letters, Syllables, Words, Sentences),
-"Review status" ("Any status" or one of S10's four), "What to check" ("Text and audio", "Audio only", "Text only"),
+"Review status" ("Any status", one of S10's four, or "Changed since its review", as in the library's filter), "What to check" ("Text and audio", "Audio only", "Text only"),
 "From number" (1) and "To number" (the number of items there are, at most 500, until it is typed in), then a polite line "There
 are 214 words to choose from, in the library's order, by text. One assignment holds at most 500." (or that there are
 none, or that they couldn't be counted, which stops nothing), "Reviewer" (active admins and editors, with "The CMS sends
 no message, so tell them."), "Due date" (from today, UTC) and "Title (optional)" ("Left empty, it is made from the
-language, the kind and the numbers.").
+language, the kind and the numbers."). When "Audio only" is chosen and the range has an item that changed since its review,
+a second polite line says "Some of these items changed since their last review. "Audio only" does not clear that: choose
+"Text and audio" or "Text only"."
 
 - "Assign" waits for the count while "To number" follows it. It checks what is missing or out of order first, and says it under the field, which takes the focus. What the
   API refuses is said the same way when it names a field of the form, else "Couldn't assign the review: <message>" above
@@ -761,8 +771,8 @@ you" or, for editors, "Assigned to <email>"; the progress, a polite status; when
 can't answer reads "Only the person it is assigned to can answer.", and on a cancelled one "It was cancelled, so it takes
 no more answers. The review statuses already set stay."
 
-**Items** (a navigation "Items", scrolling by itself): each item a button with its text and "To do", "Problem", "Done",
-or "Not saved" while it has answers not sent; the shown one has `aria-current`, and the list scrolls to it. The list is one
+**Items** (a navigation "Items", scrolling by itself): each item a button with its text and "To do", "Part done" (some of its questions
+are answered), "Problem", "Done", or "Not saved" while it has answers not sent; the shown one has `aria-current`, and the list scrolls to it. The list is one
 tab stop, the shown item, however long it is: the up and down arrows, Home and End move in it, and Enter opens the item.
 The page opens on the first item with work left. No other item opens while answers are being saved. Below `md` the list stands above the item.
 
@@ -771,10 +781,20 @@ each check: "Is the word right?" ("Are the word, its meaning and its picture rig
 recording there was when it was assigned, "Is the recording right?" with a player (a letter's names its sound). Under each
 question the reviewer chooses "Yes", "Problem" or "I can't check this" and may write a comment (at most 500 characters).
 
-- "Save and next" needs an answer to every question ("Choose an answer") and a comment for "Problem" ("Say what the
-  problem is") and "I can't check this" ("Say why you can't check it"); the first field with a problem takes the focus.
-  It sends the answers that changed, one after the other, then opens the next item with work left, round to the start,
-  and its heading takes the focus; with none left the toast says "Saved. No item is left to check." While it saves
+- An item whose content, or a recording it asks about, changed after its review status was set says "This item changed
+  since its last review. Check it as it is now." above the questions, until "Yes" or "Problem" is saved for what changed. A
+  question answered before the change stands without a choice, its comment kept, so the same answer can be given again;
+  "Save and next" with nothing written asks for it ("Choose an answer"), and with only other questions answered saves those. When no question of the checklist is about what
+  changed ("Audio only" and a changed text, "Text only" and a recording's status), the line is "This item changed since its last review
+  in a way this checklist does not ask about. It stays marked as changed for a review that does."
+- "Save and next" saves the questions that were answered; the others can wait for another day. A question that was written
+  on needs an answer ("Choose an answer"), and a comment for "Problem" ("Say what the problem is") and "I can't check
+  this" ("Say why you can't check it"); then nothing is sent, and the first field with a problem takes the focus. With
+  nothing written on, the open questions say "Choose an answer".
+  It sends the answers that changed, one after the other, then opens the next item with work left, an item answered in
+  part too, round to the start, and its heading takes the focus; with none left the toast says "Saved. No item is left to
+  check." (or "Saved. 3 items changed since their review." when the library still marks some of the assignment's items as changed, and only
+  "Saved." when that can't be read), or "Saved. The rest of this item is still to answer." when only the shown item has questions left. While it saves
   ("Saving…") the answers and comments can't be changed; the fields stay, so the focus does too.
 - "Yes" sets Native reviewed and "Problem" sets Problem found with the comment, on the item or on the recording (S10).
   "I can't check this" sets nothing. An answer can be changed, but after "Yes" or "Problem" the check is no longer
@@ -791,14 +811,19 @@ question the reviewer chooses "Yes", "Problem" or "I can't check this" and may w
   the answer given before. Any other refusal loads the assignment again and says "Couldn't save the answer: <message>". When
   it was cancelled or given to someone else meanwhile, the page becomes read only, the assignment's title takes the
   focus, and what was written shows as "Not saved: <answer>. <comment>".
-- What is written stays while another item is opened; leaving the page asks first (§7.3).
+- An answer not saved whose item changed while another one was open is cleared when the item is opened again, which says
+  "This item changed after you answered it, so your answer was cleared: look at it and answer again.", with "Your comment is
+  kept." when there was one.
+- What is written stays while another item is opened, but for that; leaving the page asks first (§7.3).
 - For everyone else the answers show in words with their comment and time, or "Not answered yet".
 
 **Change** (editors, not on a cancelled one): a dialog with "Title", "Due date" and "Reviewer"; the answers so far stay.
 It sends only what changed, keeps what was typed when refused, and closes on success with the toast "Assignment
 changed". A reviewer who can no longer review is listed as "<email> (can no longer review)" until another is chosen.
 **Cancel assignment** asks "Cancel <title>?" (§7.3, red, "Cancel the assignment" or "Keep it"); then "Assignment
-cancelled", and the assignment's title takes the focus, as the button is gone.
+cancelled", and the assignment's title takes the focus, as the button is gone. A Done one has no "Cancel assignment",
+only "Change". One that became Done while it was open here is refused: the toast says "Couldn't cancel the assignment:
+This review assignment is done, so it cannot be cancelled", the page shows it as Done, and the title takes the focus.
 
 - AC1. Given the reviewer, when they answer every question of an item, then the review status shows in the library and
   the next item with work left opens.
@@ -806,6 +831,10 @@ cancelled", and the assignment's title takes the focus, as the button is gone.
 - AC3. Given a recording replaced while the item was open, then nothing is saved for it and the comment stays.
 - AC4. Given anyone but the reviewer, then no answer can be given.
 - AC5. Given an editor, when they cancel, then the answers so far stay and no more are taken.
+- AC6. Given a Done assignment, then it can be changed and not cancelled.
+- AC7. Given an item with two questions, when one is answered and saved, then the item says "Part done", is not counted as
+  done, and opens again with that answer when it is its turn or the page is opened another day.
+- AC8. Given an item that changed since its last review, then the page says so until what changed is answered.
 
 ### S31. UI text (`src/features/ui-text/components/UiTextPage.tsx`, `UiTextAuditPanel.tsx`)
 
@@ -1183,7 +1212,7 @@ h1 "Content versions", no header buttons. The requirements screens are reached f
 | Loading / error | "Loading…" / the error as an alert with "Try again" (named "Try again loading the content versions") |
 | Empty | "No content yet." |
 | Populated | One outlined disclosure per engine, open by default: title, "<slug> · <count>" ("<n> core", or "<n> lang" with each language counted once, however many versions it has; Git Issue #150), controls, then engine runtimes ("Engine runtime"), one nested disclosure per core ("core · <n> lang", languages counted the same way; "Empty" when it has nothing) with "Core pack" lines and language-pack lines, then the engine's language packs. An engine with nothing says "No content yet." |
-| Version line | Label, "v<n>", size, a grey badge "Pinned by <names>" on a version manifests pin (the first three names, then "and <n> more"; tooltip "The manifests that pin this version: <every name>", which a badge that leaves names out also shows on keyboard focus and gives as its description), none on a version no manifest pins (Git Issue #148: Publish ships the language manifests' pins, so no version is marked as going live), version notes with an edit control, or "add notes" |
+| Version line | Label, "v<n>" (a link to S44, named "v<n>, <label> of <game>: where it came from"; Git Issue #58), size, a grey badge "Pinned by <names>" on a version manifests pin (the first three names, then "and <n> more"; tooltip "The manifests that pin this version: <every name>", which a badge that leaves names out also shows on keyboard focus and gives as its description), none on a version no manifest pins (Git Issue #148: Publish ships the language manifests' pins, so no version is marked as going live), version notes with an edit control, or "add notes" |
 | Language pack line | A thumbnail button "Preview game" (named "Preview <label> v<n> of <game>") that opens S21 |
 | Editor | Per engine: "Screen orientation for <engine>" select and the switch "Can be played offline for <engine>"; per version: "Delete this version", "add notes" / "edit", named "Delete this version, <label> v<n> of <game>", "Add version notes for …" and "Edit version notes for …" |
 | Contributor | Badges with the orientation value and "Can be played offline" or "Online only"; no version actions |
@@ -1220,6 +1249,43 @@ h1 "Content versions", no header buttons. The requirements screens are reached f
 - AC4. Given an editor toggles "Can be played offline" and the save fails, when it answers, then the old value stays
   and a toast says why.
 
+### S44. Content version (`src/features/inventory/components/VersionPage.tsx`)
+
+**Route:** `/inventory/versions/:id`, from a version's number on S20. **Who:** all roles, read only. **Serves:** R-66 (Git
+Issue #58).
+
+Header: h1 "Content version" with the link "All content versions". An address of no version says "This version doesn't
+exist. It may have been deleted: choose one from the list."; a failed load says "Couldn't load the version: <message>"
+with "Try again".
+
+- **The version** (a panel, h2 for example "Language pack — <game> / <language> (v<n>)"): "Came from" ("A ZIP that
+  was uploaded, not built from a snapshot"), "Uploaded" (the time), "Uploaded by (user id)", "Role then" and "ZIP
+  checksum (SHA-256)". What was not kept reads "Not recorded". No name and no email shows, for any role.
+- **Published in revision <n>** (a panel; "Live" as a chip when it is): "The newest Publish that sent this version,
+  <time>", and for a rollback "A rollback: it put revision <n> back, and this is that revision's record". Then one part
+  per language: "Games", "Library snapshot" (a link to S45; "None: these games used no library item"), "Review states
+  then" (a chip per state with its number; "No items"), or "Not recorded" for both. "Show the <n> library items" / "Hide
+  …" opens a table: the item's key, its review state then (", changed since" when it had changed after the review), each
+  recording's version and state, and the audio fingerprint ("No audio"). It shows 50 items at a time, with "Previous", "Next"
+  and "<first> to <last> of <n>" under it when there are more.
+- Never sent: h2 "Not published", "No Publish has sent this version yet."
+
+- AC1. Given an uploaded version, then the page shows the uploader's id and role, the time and the checksum.
+- AC2. Given a version a Publish sent, then each language leads to its snapshot and shows its review states then.
+- AC3. Given a version or a Publish from before this was recorded, then it says "Not recorded".
+
+### S45. Library snapshot (`src/features/library/components/SnapshotPage.tsx`)
+
+**Route:** `/library/snapshots/:id`, from S44. **Who:** all roles, read only. **Serves:** R-14, R-66 (Git Issue #58).
+
+Header: h1 "Library snapshot" with the link "Language library". A panel, h2 the snapshot's id: the language, when it was
+taken and, for editors, by whom; the number of items of each type; "The library as it was then. A snapshot never
+changes."; and a table of its items (text, type, key, audio fingerprint or "No audio"), or "The library was empty." An
+address of no snapshot says "This snapshot doesn't exist. Check the address."; a failed load says "Couldn't load the
+snapshot: <message>" with "Try again".
+
+- AC1. Given the link on S44, then the snapshot's items show as they were when it was taken.
+
 ### S21. Game preview dialog (`src/features/preview/components/PreviewDialog.tsx`)
 
 **Opened by:** the preview thumbnail on S20. **Who:** all roles. **Serves:** R-20.
@@ -1230,6 +1296,14 @@ engine orientation) holding a sandboxed iframe named "Preview: <title>", and a r
 log. Errors show in red as an alert; if the game loads nothing within 25 seconds: "The game loaded no content within 25
 seconds. It may be hung (bad engine URL template, missing assets, or a blocked resource). See the console panel for
 details." The frame stays in case a slow game still boots.
+
+**Draft preview** (Git Issue #57), opened by "Play draft" on S9 for all roles: the same dialog under a note, "**Draft.** This
+plays the library as it is now, changes that are not published included. Recordings and assets that are not yet reviewed
+play too. Nothing here reaches the apps, and the preview ends after 30 minutes. Before you publish, also check the game on
+a real phone." The review state is not looked at, so the note says so. The check on a phone is done by hand.
+When the game has several gameplay documents, the note has a select "Gameplay data"; another choice starts the game again
+and keeps focus. A game that cannot be played shows the API's reason, for example "<title> has no gameplay data in the
+CMS for <language>, so nothing from the library would show in it".
 
 ### S22. Asset requirements (removed)
 
@@ -1848,7 +1922,8 @@ languages, "Asset reviewer: English (en), Swahili (sw)", in the order of their c
 there is none. A language that is gone from the CMS shows by its code, as all do until their names have loaded or when
 they can't be; a role this version does not know shows by the API's name. Such an entry ends with "The log keeps the role
 and languages shown here, and no other values from before or after this change." The person is named by their user id under
-"Records". An entry about a user without these facts altered neither, or is from before the log kept them. A language's
+"Records", and by their email, as it is now, in a fact "Person" ("People" when there are several) that every entry whose
+records name a person has, a language's delete included (Git Issue #200; an API from before it sends none). An entry about a user without these facts altered neither, or is from before the log kept them. A language's
 delete has none either: its "Records" name the reviewers it was taken from.
 
 "Close" beside the heading, or Escape in the list or the panel, closes the entry and
@@ -1915,6 +1990,8 @@ back to the browser tab, so changes made elsewhere appear or drop then; moving b
 | S9 Language page | `/languages/:code` | Language name link on S7 |
 | S8 Language form | `/languages/new`, `/languages/:code/edit` | "Add language", "Edit", "Edit language" |
 | S40 Recording worklist | `/library/worklist` (`?type=&neededBy=&page=`) | "Recording worklist" on S10 (the menu item "Library" stays current) |
+| S45 Library snapshot | `/library/snapshots/:id` | A language's snapshot on S44 (the menu item "Library" stays current) |
+| S44 Content version | `/inventory/versions/:id` | A version's number on S20 (the menu item "Content versions" stays current) |
 | S14 to S19 | `/apps/...` | From S13 (the menu item "Game library" stays current) |
 | S34 Activity library (detail) | `/activity-library?engine=&book=&language=` | A node of the S34 tree (the menu item "Activity library" stays current) |
 | S23 Requirement versions | `/inventory/requirements/:engine/versions` | "Requirement versions" on an S34 engine or book, S24, upload result link |
@@ -2100,6 +2177,8 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 | S19 Content form (new) | Yes | Yes | S6 | No |
 | S19 Content form (existing) | Yes | Yes | View | No |
 | S20 Content versions (+ S21) | Yes | Yes | View (preview Yes) | No |
+| S44 Content version | View | View | View | No |
+| S45 Library snapshot | View | View | View (not who took it) | No |
 | S22 Asset requirements | Removed (redirects to S34) | | | |
 | S23 Requirement versions | Yes | View | View | No |
 | S24 Edit requirements | Yes | S6 | S6 | No |
@@ -2121,6 +2200,7 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 | Add, edit language | S7, S8, S9 | Yes | Yes | No |
 | Change language status, seed, delete | S7 | Yes | Yes | No |
 | Show, hide, reorder, retitle, reset, remove, re-add an app | S9 | Yes | Yes | No |
+| Play a game with the library as it is now | S9 | Yes | Yes | Yes |
 | Add, edit, delete a library item; audio; image; sounds | S10 to S12 | Yes | Yes | No |
 | Upload a missing recording from the worklist | S40 | Yes | Yes | No |
 | Assign a review; change or cancel an assignment | S42, S43 | Yes | Yes | No |
@@ -2235,3 +2315,11 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-30 — George Dzavashvili — Review assignments (Git Issue #62, slice 1): new screens S42, the list with "New assignment", and S43, one assignment with its checklist, its change and its cancelling; the menu item in "Language library", the audit log's kind of record, the confirmation, the wording table and the visibility matrix follow.
 - 2026-12-30 — George Dzavashvili — S42 and S43 after the review (Git Issue #62): the way back asks before it discards answers, nothing changes and no other item opens while answers are saved, a check that takes no answer any more doesn't stop the others and what is not saved of it can be discarded, an answer given again after a change is always sent, the item list is one tab stop that follows the item shown, where the focus goes, and what "Not saved" shows; nothing closes a manifest's dialog while it saves (S36, S37).
 - 2026-12-30 — George Dzavashvili — S42, S43 and their menu item exist only where the server's review flow is on; elsewhere their addresses are not found (Git Issue #62, `specs/196-review-assignments-gate`).
+- 2026-12-30 — George Dzavashvili — New screens S44 (a content version: where it came from and what its newest Publish was made from) and S45 (one library snapshot), and S20's version numbers link to S44 (Git Issue #58).
+- 2026-12-30 — George Dzavashvili — S7's Delete tooltip and refusal name library snapshots, and S44 shows a language's library items 50 at a time (Git Issue #58, after the review).
+- 2026-12-30 — George Dzavashvili — S12 does not close while its form saves, S40's upload dialog asks before it discards a recording that was not uploaded, S38's panel names a person by email, and the requirement range reads R-01 to R-65 (Git Issue #200).
+- 2026-12-30 — George Dzavashvili — S42 offers "Changed since its review"; S43 has no "Cancel assignment" on a done one, says when an item changed since its last review, saves an item answered in part ("Part done"), and clears an unsaved answer whose item changed; both say what a checklist cannot clear (Git Issue #62, `specs/197-review-assignments-slice2`).
+- 2026-12-30 — George Dzavashvili — Merge of `develop` (Git Issues #200 and #62, slice 2) into build provenance (Git Issue #58): both sides kept.
+- 2026-12-31 — George Dzavashvili — "Play draft" on S9 for every role and the draft preview on S21, with its note and its choice of gameplay data (Git Issue #57).
+- 2026-12-31 — George Dzavashvili — S21: the draft preview's note says that recordings and assets that are not yet reviewed play too (Git Issue #57, after the security review).
+- 2026-12-31 — George Dzavashvili — The Languages table has one "Games" column in place of "In production" and "In development", and Delete is off when that number is not zero (Git Issue #45).

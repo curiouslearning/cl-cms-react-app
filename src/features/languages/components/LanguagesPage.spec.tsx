@@ -31,8 +31,7 @@ describe('LanguagesPage (US2)', () => {
       'Phonemes',
       'Words',
       'Sentences',
-      'In production',
-      'In development',
+      'Games',
       'Actions',
     ])
     const hindi = row('hi').getAllByRole('cell')
@@ -45,7 +44,8 @@ describe('LanguagesPage (US2)', () => {
     const counts = cells.slice(2, 6).map((c) => c.textContent)
     expect(counts.every((c) => /^\d+$/.test(c ?? ''))).toBe(true)
     expect(Number(counts[2])).toBeGreaterThan(0)
-    expect(cells.slice(6, 8).map((c) => c.textContent)).toEqual(['3', '3'])
+    // Feed the Monster has a pack in both channels and counts once.
+    expect(cells[6]).toHaveTextContent(/^5$/)
   })
 
   it('shows the status as text from the API config, not by colour alone', async () => {
@@ -240,7 +240,7 @@ describe('LanguagesPage (US2)', () => {
     expect(button).toBeDisabled()
     expect(button).toHaveAttribute(
       'title',
-      'Cannot delete: this language has 2 games. Remove its content first.',
+      'Cannot delete: this language has 2 games. Remove its content first; once it has library snapshots (a Publish takes one), it can only be retired.',
     )
   })
 

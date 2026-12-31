@@ -36,13 +36,8 @@ export function validateLanguage(values: LanguageFormValues, isNew: boolean): st
   return null
 }
 
-export function totalGames(language: Pick<LanguageWithCounts, 'gamesInProduction' | 'gamesInDevelopment'>): number {
-  return language.gamesInProduction + language.gamesInDevelopment
-}
-
-/** Why a language can't be deleted, or `null` when it can. */
+/** Why a language can't be deleted, or `null` when its games don't stop it: the page knows no other count, and the API refuses the rest. */
 export function deleteBlockReason(language: LanguageWithCounts): string | null {
-  const total = totalGames(language)
-  if (total === 0) return null
-  return `Cannot delete: this language has ${total} game${total === 1 ? '' : 's'}. Remove its content first.`
+  if (language.games === 0) return null
+  return `Cannot delete: this language has ${count(language.games, 'game')}. Remove its content first; once it has library snapshots (a Publish takes one), it can only be retired.`
 }
