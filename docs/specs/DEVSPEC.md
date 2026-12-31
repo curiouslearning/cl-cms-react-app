@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.57 (Git Issue #57) · **Last updated:** 2026-12-31
-**Trace targets:** PRD v0.42 (R-01…R-66) · UISPEC v0.49 · TESTSPEC v0.59
+**Status:** v0.59 (Git Issue #45) · **Last updated:** 2026-12-31
+**Trace targets:** PRD v0.43 (R-01…R-66) · UISPEC v0.50 · TESTSPEC v0.61
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -684,10 +684,12 @@ contents and users include only the fields being changed.
 
 ### 12.3 Delete (R-09)
 
-- Delete is disabled in the browser when the row's `gamesInProduction + gamesInDevelopment` is above zero (the API's
-  only game counts until #45); the reason gives the total alone: "Cannot delete: this language has <n> game(s). Remove
-  its content first." Otherwise a confirmation, then `DELETE /api/languages/:code`. The API's own
+- Delete is disabled in the browser when the row's `games` is above zero; the reason gives the number:
+  "Cannot delete: this language has <n> game(s). Remove its content first." Otherwise
+  a confirmation, then `DELETE /api/languages/:code`. The API's own
   refusal (409, content still present) is shown as an error toast.
+- When the answer has no `games` (an API from before part 1 of Git Issue #45), the client's decoder (`languageWithCounts`
+  in `dto.ts`) takes the sum of `gamesInProduction` and `gamesInDevelopment`. Part 2 removes this fallback.
 
 ### 12.4 Language page and Apps tab (R-29, R-30)
 
@@ -1307,8 +1309,8 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   focus that was lost with "Change languages" to the row's action button. `ReviewLanguagesDialog` calls `onClose` or shows an
   error only while it is mounted, and otherwise shows a toast. `languagesOf` is a copy of the row's user made at each
   opening, so a save left over from an earlier opening never changes the dialog open now.
-- `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the decoder ignores the field the API still
-  sends until #45.
+- `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the API dropped the field too (Git Issue
+  #45).
 
 ### 23.1 Audit log (R-54)
 
@@ -1365,7 +1367,7 @@ the Manifests pages of R-52 and R-53 (section 7.4).
 | Making content live | Channels (`development`, `production`), promote and demote: removed | The versions each language manifest pins go live at the next Publish (API #121): Manifests moves a pin, Content versions names the manifests that pin each version, an upload changes no manifest (Git Issue #148) |
 | What a language shows | Curated manifests: removed (section 25) | Language app lists with overrides (section 12.4) |
 | Publishing | Delivery status banner and rebuild or publish requests: removed (section 24) | Publish page with preview, revisions, history and rollback (`/api/revisions`, section 21) |
-| Leftover terms | Language counts `gamesInProduction`/`gamesInDevelopment`, summed for the delete rule (section 12.3), and shown as the Languages table's two count columns, until the API offers another count (#45) | |
+| Leftover terms | None on screen. The API still answers a language's `gamesInProduction` and `gamesInDevelopment` until part 2 of Git Issue #45; the web reads them only when an older API sends no `games` (section 12.3), a fallback that part 2 removes | |
 
 ## 27. Mock data layer (development and tests)
 
@@ -1729,3 +1731,5 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-30 — George Dzavashvili — Section 13.3 (Git Issue #62, `specs/197-review-assignments-slice2`): an item answered in part, `changedSince` on an assigned item and its recordings, drafts that name what they are about, and no cancelling of a done assignment; section 8.1, the contract snapshot; and the shared `PagerButton`.
 - 2026-12-30 — George Dzavashvili — Merge of `develop` (Git Issues #200 and #62, slice 2) into build provenance (Git Issue #58): the contract snapshot is taken from the merged API, and the version page is on the shared `PagerButton`'s list.
 - 2026-12-31 — George Dzavashvili — The draft preview (Git Issue #57): `DraftPreviewDialog` and `content.draftPreviewInfo` (sections 11 and 18), and "Play draft" on the Apps tab (12.4); `languages` now uses `preview` (3.2).
+- 2026-12-31 — George Dzavashvili — Languages reads the API's `games` for its table and its delete rule instead of the two old counts, and the API no longer answers a user's `autoAddManifest` or an upload's `autoAddedTo` (Git Issue #45, part 1).
+- 2026-12-31 — George Dzavashvili — Without `games` in the API's answer, a language's number of games is the sum of its two old counts, so an older API never makes Languages offer Delete for a language with games; part 2 of Git Issue #45 removes the fallback.

@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.49 (Git Issue #57) · **Last updated:** 2026-12-31
-**Trace targets:** PRD v0.42 (R-01 to R-66) · DEVSPEC v0.57 · TESTSPEC v0.59
+**Status:** v0.50 (Git Issue #45) · **Last updated:** 2026-12-31
+**Trace targets:** PRD v0.43 (R-01 to R-66) · DEVSPEC v0.58 · TESTSPEC v0.60
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -346,12 +346,12 @@ activity."
   (`/api/languages/_states`), for example "In setup", "Active", "Retired" (DEVSPEC, Languages).
 - **Table columns:** "Language" (display name linking to `/languages/<code>`, native name when different, then
   `<code> · <script>`), "Status" (chip with the status name as text), "Letters", "Phonemes", "Words", "Sentences",
-  "In production", "In development", and an unlabelled actions column for editors.
+  "Games" (each game, or game and book, with a language pack), and an unlabelled actions column for editors.
 - **Row actions** (`LanguageRowActions.tsx`): "Edit"; one button per allowed status move, named by the API's
   transition label; "Seed from template" while the language is in its initial status (tooltip "Copy the English words
   and sentences into this language (safe to repeat)"); "Delete" (destructive). Delete is disabled with the tooltip
   "Cannot delete: this language has <n> game(s). Remove its content first; once it has library snapshots (a Publish takes
-  one), it can only be retired." when its game counts are not zero.
+  one), it can only be retired." when its "Games" number is not zero.
 - **Confirmations:** a status move whose transition carries a confirm text asks "<Label> language "<code>"
   (<name>)?" with that text and a destructive "<Label>" button. Delete asks "Delete language "<code>" (<name>)?" with
   "It will disappear from the upload dropdowns, and new content can no longer target this code until it is re-added." and
@@ -2322,3 +2322,4 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-30 — George Dzavashvili — Merge of `develop` (Git Issues #200 and #62, slice 2) into build provenance (Git Issue #58): both sides kept.
 - 2026-12-31 — George Dzavashvili — "Play draft" on S9 for every role and the draft preview on S21, with its note and its choice of gameplay data (Git Issue #57).
 - 2026-12-31 — George Dzavashvili — S21: the draft preview's note says that recordings and assets that are not yet reviewed play too (Git Issue #57, after the security review).
+- 2026-12-31 — George Dzavashvili — The Languages table has one "Games" column in place of "In production" and "In development", and Delete is off when that number is not zero (Git Issue #45).

@@ -5,6 +5,7 @@ import type { DeleteVersionResult, InventoryItem, ItemKind, Orientation, Require
 import type { LanguageDirection, LanguageScript } from '../types'
 import { LANGUAGE_DIRECTIONS, LANGUAGE_SCRIPTS, LANGUAGE_STATUSES, ORIENTATIONS } from '../types'
 import {
+  countGames,
   findCore,
   findEngine,
   findLanguage,
@@ -195,10 +196,12 @@ export function mockLanguages(rt: MockRuntime): LanguagesApi {
       rt.call('editor', () => {
         const language = findLanguage(rt.db, code)
         if (!language) throw badRequest(`Language "${code}" not found`)
-        const counts = withCounts(rt.db, language)
-        if (counts.gamesInProduction + counts.gamesInDevelopment > 0) {
+        const games = countGames(rt.db, code)
+        if (games > 0) {
+          // The API still words its refusal with the old channels (its part 2 of #45 changes it).
+          const production = countGames(rt.db, code, 'production')
           throw badRequest(
-            `Language "${code}" has content (${counts.gamesInProduction} production, ${counts.gamesInDevelopment} development) and cannot be deleted; retire it instead`,
+            `Language "${code}" has content (${production} production, ${games - production} development) and cannot be deleted; retire it instead`,
           )
         }
         // Contract v1 (spec 007) extends the server's guard: a language with graphemes, phonemes or words → 409.

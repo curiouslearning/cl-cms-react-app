@@ -131,7 +131,7 @@ describe('mock API: languages', () => {
     const { api } = createMockApi({ signedInAs: 'user' })
     const langs = await api.languages.listWithCounts()
     expect(langs.map((l) => l.code)).toEqual(['bn', 'en', 'haitian-creole', 'hi', 'sw', 'zu'])
-    expect(langs.find((l) => l.code === 'zu')).toMatchObject({ gamesInProduction: 0, gamesInDevelopment: 0 })
+    expect(langs.find((l) => l.code === 'zu')).toMatchObject({ games: 0 })
   })
 
   it('filters by status, refuses an unknown one, and derives transitions and counts', async () => {

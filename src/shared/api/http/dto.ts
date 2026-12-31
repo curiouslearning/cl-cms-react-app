@@ -148,7 +148,7 @@ const languageCounts: Decoder<LanguageCounts> = object({
   sentences: withDefault(number, 0),
 })
 
-export const languageWithCounts: Decoder<LanguageWithCounts> = object({
+const languageAnswer = object({
   code: string,
   displayName: string,
   displayNameNative: string,
@@ -158,11 +158,21 @@ export const languageWithCounts: Decoder<LanguageWithCounts> = object({
   script: oneOf(LANGUAGE_SCRIPTS),
   direction: oneOf(LANGUAGE_DIRECTIONS),
   counts: languageCounts,
+  games: withDefault(nullable(number), null),
   gamesInProduction: withDefault(number, 0),
   gamesInDevelopment: withDefault(number, 0),
 })
 
-export const language: Decoder<Language> = map(languageWithCounts, ({ gamesInProduction: _p, gamesInDevelopment: _d, ...l }) => l)
+/**
+ * An API from before part 1 of Git Issue #45 sends no `games`: the number is then the sum of its two old counts, so that a
+ * language with games never reads 0 and offers Delete. Part 2 of #45, which removes the two counts, removes this fallback.
+ */
+export const languageWithCounts: Decoder<LanguageWithCounts> = map(
+  languageAnswer,
+  ({ games, gamesInProduction, gamesInDevelopment, ...l }) => ({ ...l, games: games ?? gamesInProduction + gamesInDevelopment }),
+)
+
+export const language: Decoder<Language> = map(languageWithCounts, ({ games: _games, ...l }) => l)
 
 export const stateMachine: Decoder<StateMachineConfig> = object({
   initial: string,

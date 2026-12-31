@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.59 (Git Issue #57) · **Last updated:** 2026-12-31
-**Trace targets:** PRD v0.42 · DEVSPEC v0.57 · UISPEC v0.49
+**Status:** v0.61 (Git Issue #45) · **Last updated:** 2026-12-31
+**Trace targets:** PRD v0.43 · DEVSPEC v0.59 · UISPEC v0.50
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -108,14 +108,14 @@ are still written by hand.
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 102 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 33 | 372 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 33 | 373 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
 | Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 34 | 457 |
 | Shared UI building blocks | `src/shared/ui/` | 27 | 140 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 10 | 44 |
 | Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **320** | **3298** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 219 |
+| **Total** | | **320** | **3299** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 220 |
 
 Checks outside Jest:
 
@@ -527,7 +527,7 @@ and Git Issue #121's game manifest schemas. `GameManifestEntry`'s problem items 
 | `errors.spec.ts`, `revisionErrors.spec.ts`, `schemaErrors.spec.ts` | 8, 16, 10 | R-41, R-32, R-34, R-23 (`proposalReplacedOf`, Git Issue #119), R-22 (`engineLinkedOf`) |
 | `createApi.spec.ts`, `ApiProvider.spec.tsx`, `launchUrl.spec.ts`, `schemaUrl.spec.ts` | 12, 4, 5, 3 | mock or HTTP mode selection; R-20, R-22, R-62 |
 | `googleSignIn.spec.ts`, `firebase/firebaseGoogleSignIn.spec.ts` | 10, 15 | R-01 |
-| `http/transport.spec.ts`, `http/decode.spec.ts`, `http/dto.spec.ts`, `http/createHttpApi.spec.ts` | 28, 6, 31, 3 | R-41 (error envelope, network errors, 401, request ids); R-53 (`dto.spec.ts`: a content version's `pinnedBy` in order, absent read as none, a malformed one refused; Git Issue #148); R-56 (`dto`: a content's drafts and a version's draft status, defaulted for an older API); R-57 (`dto`: a language version's result, a missing item's kind and every kind's count checked; `createHttpApi`: the new call among the members) |
+| `http/transport.spec.ts`, `http/decode.spec.ts`, `http/dto.spec.ts`, `http/createHttpApi.spec.ts` | 28, 6, 30, 3 | R-41 (error envelope, network errors, 401, request ids); R-53 (`dto.spec.ts`: a content version's `pinnedBy` in order, absent read as none, a malformed one refused; Git Issue #148); R-56 (`dto`: a content's drafts and a version's draft status, defaulted for an older API); R-57 (`dto`: a language version's result, a missing item's kind and every kind's count checked; `createHttpApi`: the new call among the members) |
 | `http/session.spec.ts` | 17 | R-01 |
 | `http/users.spec.ts`, `http/tokens.spec.ts` | 6, 4 | R-03, R-04; R-59 (`users`: a reviewer's languages sent and read, the role the page showed sent with every change (Git Issue #183), and the languages) |
 | `http/review.spec.ts` | 3 | R-59 (the languages, a page of assets and the games, field for field) |
@@ -1055,3 +1055,5 @@ of these checks has a matching R-id.
 - 2026-12-30 — George Dzavashvili — Section 31.7 (Git Issue #62, `specs/197-review-assignments-slice2`): 21 blocks added and none removed in `AssignmentPage.spec.tsx`, `AssignmentsPage.spec.tsx`, `assignmentWords.spec.ts`, the client's and the mock's `reviewAssignments.spec.ts` and the new `pager-button.spec.tsx`; sections 13 and 15 follow.
 - 2026-12-30 — George Dzavashvili — Merge of `develop` (Git Issues #200 and #62, slice 2) into build provenance (Git Issue #58): the blocks recounted on the merged tree.
 - 2026-12-31 — George Dzavashvili — The draft preview's tests (Git Issue #57): 6 blocks added (`DraftPreviewDialog.spec.tsx` 3, `LanguageAppsTab.spec.tsx` 1, `http/content.spec.ts` 1, mock `createMockApi.spec.ts` 1), none removed.
+- 2026-12-31 — George Dzavashvili — One "Games" number on Languages (Git Issue #45, part 1): no test block is added or removed; the blocks of `LanguagesPage.spec.tsx`, `languageRules.spec.ts`, mock `db.spec.ts` and `createMockApi.spec.ts`, `http/languages.spec.ts` and `dto.spec.ts` check `games`, and the contract snapshot and fixtures are the API's without the old model.
+- 2026-12-31 — George Dzavashvili — One block added to `http/dto.spec.ts` (three cases): a language's number of games against an API that sends no `games` (Git Issue #45).

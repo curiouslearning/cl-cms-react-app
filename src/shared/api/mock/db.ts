@@ -587,19 +587,18 @@ export function groupsListing(db: MockDb, manifestId: string): Pick<GroupRecord,
   return db.groups.filter((g) => g.manifests.some((m) => m.manifestId === manifestId)).map(({ id, code, name }) => ({ id, code, name }))
 }
 
-/** The language as the API returns it: derived transitions and live library counts, plus the games counts. */
+/** A language's distinct games (or games and books) with a language pack: in one channel, or in any. */
+export function countGames(db: MockDb, code: string, status?: Channel): number {
+  return new Set(
+    db.items
+      .filter((i) => i.kind === 'lang' && i.langCode === code && (status === undefined || i.status === status))
+      .map((i) => `${i.engineSlug}|${i.bookSlug ?? ''}`),
+  ).size
+}
+
+/** The language as the API returns it: derived transitions and live library counts, plus the number of games. */
 export function withCounts(db: MockDb, language: LanguageRecord): LanguageWithCounts {
-  const games = (status: Channel) =>
-    new Set(
-      db.items
-        .filter((i) => i.kind === 'lang' && i.langCode === language.code && i.status === status)
-        .map((i) => `${i.engineSlug}|${i.bookSlug ?? ''}`),
-    ).size
-  return {
-    ...toLanguage(db, language),
-    gamesInProduction: games('production'),
-    gamesInDevelopment: games('development'),
-  }
+  return { ...toLanguage(db, language), games: countGames(db, language.code) }
 }
 
 /** The `Language` resource: the record plus `allowedTransitions` and `counts` from the mock's own library data. */

@@ -137,8 +137,8 @@ export interface StateMachineConfig {
 export const LANGUAGE_STATES_PATH = '/api/languages/_states'
 
 export interface LanguageWithCounts extends Language {
-  readonly gamesInProduction: number
-  readonly gamesInDevelopment: number
+  /** Its games: each game, or game and book, with a language pack. */
+  readonly games: number
 }
 
 // ── Content ──────────────────────────────────────────────────────────────────

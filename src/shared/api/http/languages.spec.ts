@@ -26,7 +26,7 @@ describe('HTTP languages (US2)', () => {
       }),
     ])
     await expect(languages.listWithCounts()).resolves.toEqual([
-      expect.objectContaining({ code: 'sw', gamesInProduction: 2, gamesInDevelopment: 1 }),
+      expect.objectContaining({ code: 'sw', games: 3 }),
     ])
     expect(fake.calls.map((c) => `${c.method} ${c.path}`)).toEqual(['GET /api/languages', 'GET /api/languages'])
   })

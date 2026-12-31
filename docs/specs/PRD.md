@@ -1,7 +1,7 @@
 # PRD — Curious Learning CMS (web)
 
-**Status:** v0.42 (Git Issue #57) · **Last updated:** 2026-12-31
-**Trace targets:** DEVSPEC v0.57 · UISPEC v0.49 · TESTSPEC v0.59
+**Status:** v0.43 (Git Issue #45) · **Last updated:** 2026-12-31
+**Trace targets:** DEVSPEC v0.58 · UISPEC v0.50 · TESTSPEC v0.60
 
 The Curious Learning CMS is one product in two repositories. Its product requirements are written once, in
 `docs/specs/PRD.md` of `cl-cms-express-api`, which is the source of truth for why the product exists, who uses it
@@ -203,8 +203,8 @@ Notes on what is partly built in the web app, as found while writing these specs
 
 R-35 to R-37 belong to the old publishing model, which Manifest v2 (spec 023) replaced. The web app delivered them
 until spec 044 removed their code: the channel button, the Manifests pages, the delivery banner and the client calls
-behind them. `/manifests` is now the Manifests page of R-52 and R-53 (Git Issue #123). Their API side is removed by the API's own
-change (Git Issue #45).
+behind them. `/manifests` is now the Manifests page of R-52 and R-53 (Git Issue #123). The API removed their routes too
+(Git Issue #45).
 
 ## 6. Measures of success
 
@@ -218,9 +218,6 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 
 - Stack: React 19, Vite, React Router 7, MUI, strict TypeScript; versions are in the DEVSPEC.
 - The start-up JavaScript must stay within the size budget checked by `npm run size`.
-- Risk: old-model wording. Spec 044 removed the old publishing model's code; the Languages list still has "In
-  production" and "In development" columns, fed by counts the API may stop sending. Replacing them is an open product
-  decision.
 - Risk: the web app's API fixtures are written by hand. A test checks each one against a committed snapshot of the
   API contract's schemas, but the snapshot is refreshed by hand and no check compares it with the API repo.
 
@@ -276,3 +273,4 @@ Product constraints and risks are in the API repo's PRD (sections 8 and 9). Spec
 - 2026-12-30 — George Dzavashvili — R-65 after the product owner's decisions of 30 Dec 2026 (Git Issue #62, `specs/197-review-assignments-slice2`): a finished assignment is not cancelled, what changed since its review can be assigned and says so, and an item can be left half answered.
 - 2026-12-30 — George Dzavashvili — Merge of `develop` (Git Issues #200 and #62, slice 2) into build provenance (Git Issue #58): the requirement range reads R-01 to R-66.
 - 2026-12-31 — George Dzavashvili — R-20 also covers playing a language's game with the library as it is now, before Publish (Git Issue #57, the library half).
+- 2026-12-31 — George Dzavashvili — The old publishing model's last wording is gone from the web app (Git Issue #45, part 1): the risk on the two count columns of Languages is removed, and R-35 to R-37 say that the API removed their routes.

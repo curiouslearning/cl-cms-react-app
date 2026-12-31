@@ -58,18 +58,17 @@ describe('mock database', () => {
 
   it('leaves at least one language without content so it can be deleted', () => {
     const db = createDb(defaultSeed())
-    const empty = db.languages.map((l) => withCounts(db, l)).filter((l) => l.gamesInProduction + l.gamesInDevelopment === 0)
+    const empty = db.languages.map((l) => withCounts(db, l)).filter((l) => l.games === 0)
     expect(empty.map((l) => l.code)).toEqual(['zu', 'bn'])
   })
 
-  it('counts distinct games per language and channel', () => {
+  it('counts the distinct games of a language, whatever their channel', () => {
     const db = createDb(defaultSeed())
     const en = findLanguage(db, 'en')
     expect(en).toBeDefined()
     if (!en) return
-    // Production: feed-the-monster, word-garden/the-fox, story-reader/lost-kite.
-    // Development: feed-the-monster v2, word-garden/big-tree, sight-words.
-    expect(withCounts(db, en)).toMatchObject({ gamesInProduction: 3, gamesInDevelopment: 3 })
+    // feed-the-monster (a version in each channel), word-garden/the-fox and /big-tree, story-reader/lost-kite, sight-words.
+    expect(withCounts(db, en).games).toBe(5)
   })
 
   it('projects items to inventory rows with titles and language names', () => {
