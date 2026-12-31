@@ -1,0 +1,1 @@
+- George Dzavashvili — The Languages table has one "Games" column in place of "In production" and "In development", and Delete is off when that number is not zero (Git Issue #45).

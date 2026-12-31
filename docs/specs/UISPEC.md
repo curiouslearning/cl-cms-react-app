@@ -346,12 +346,12 @@ activity."
   (`/api/languages/_states`), for example "In setup", "Active", "Retired" (DEVSPEC, Languages).
 - **Table columns:** "Language" (display name linking to `/languages/<code>`, native name when different, then
   `<code> · <script>`), "Status" (chip with the status name as text), "Letters", "Phonemes", "Words", "Sentences",
-  "In production", "In development", and an unlabelled actions column for editors.
+  "Games" (each game, or game and book, with a language pack), and an unlabelled actions column for editors.
 - **Row actions** (`LanguageRowActions.tsx`): "Edit"; one button per allowed status move, named by the API's
   transition label; "Seed from template" while the language is in its initial status (tooltip "Copy the English words
   and sentences into this language (safe to repeat)"); "Delete" (destructive). Delete is disabled with the tooltip
   "Cannot delete: this language has <n> game(s). Remove its content first; once it has library snapshots (a Publish takes
-  one), it can only be retired." when its game counts are not zero.
+  one), it can only be retired." when its "Games" number is not zero.
 - **Confirmations:** a status move whose transition carries a confirm text asks "<Label> language "<code>"
   (<name>)?" with that text and a destructive "<Label>" button. Delete asks "Delete language "<code>" (<name>)?" with
   "It will disappear from the upload dropdowns, and new content can no longer target this code until it is re-added." and
