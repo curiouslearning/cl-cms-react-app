@@ -1,7 +1,7 @@
 # DEVSPEC — Curious Learning CMS (web)
 
-**Status:** v0.58 (Git Issue #45) · **Last updated:** 2026-12-31
-**Trace targets:** PRD v0.43 (R-01…R-66) · UISPEC v0.50 · TESTSPEC v0.60
+**Status:** v0.59 (Git Issue #45) · **Last updated:** 2026-12-31
+**Trace targets:** PRD v0.43 (R-01…R-66) · UISPEC v0.50 · TESTSPEC v0.61
 
 This document is the source of truth for how the CMS web app (`cl-cms-react-app`, package `cl-cms-app`) behaves: its
 start-up, routing, data client, client-side rules and storage, and how it is built and shipped. Screens, states and
@@ -1732,3 +1732,4 @@ scenario tables) with this repository's settings in `src/build/specDocsConfig.ts
 - 2026-12-30 — George Dzavashvili — Merge of `develop` (Git Issues #200 and #62, slice 2) into build provenance (Git Issue #58): the contract snapshot is taken from the merged API, and the version page is on the shared `PagerButton`'s list.
 - 2026-12-31 — George Dzavashvili — The draft preview (Git Issue #57): `DraftPreviewDialog` and `content.draftPreviewInfo` (sections 11 and 18), and "Play draft" on the Apps tab (12.4); `languages` now uses `preview` (3.2).
 - 2026-12-31 — George Dzavashvili — Languages reads the API's `games` for its table and its delete rule instead of the two old counts, and the API no longer answers a user's `autoAddManifest` or an upload's `autoAddedTo` (Git Issue #45, part 1).
+- 2026-12-31 — George Dzavashvili — Without `games` in the API's answer, a language's number of games is the sum of its two old counts, so an older API never makes Languages offer Delete for a language with games; part 2 of Git Issue #45 removes the fallback.

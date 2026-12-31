@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.60 (Git Issue #45) · **Last updated:** 2026-12-31
-**Trace targets:** PRD v0.43 · DEVSPEC v0.58 · UISPEC v0.50
+**Status:** v0.61 (Git Issue #45) · **Last updated:** 2026-12-31
+**Trace targets:** PRD v0.43 · DEVSPEC v0.59 · UISPEC v0.50
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -108,14 +108,14 @@ are still written by hand.
 | App shell layout and error pages | `src/app/layout/`, `src/app/pages/` | 13 | 102 |
 | Build output analysis and the spec documents' numbers (chunk graph, prefetch manifest, inline rule, `specs:stamp` and `specs:check`) | `src/build/` | 6 | 71 |
 | API client: entry, errors, mode selection | `src/shared/api/*.spec.ts(x)` | 8 | 68 |
-| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 33 | 372 |
+| API client: HTTP implementation and DTO decoders | `src/shared/api/http/` | 33 | 373 |
 | API client: Firebase Google sign-in | `src/shared/api/firebase/` | 1 | 15 |
 | Mock API (the test backend) | `src/shared/api/mock/` (incl. `schema/`, 9 files, 67) | 34 | 457 |
 | Shared UI building blocks | `src/shared/ui/` | 27 | 140 |
 | Shared hooks and helpers | `src/shared/hooks/`, `src/shared/lib/` | 10 | 44 |
 | Test environment and contract fixtures | `src/test/` | 2 | 11 |
-| **Total** | | **320** | **3298** |
-| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 219 |
+| **Total** | | **320** | **3299** |
+| Of these, `it.each` and `test.each` blocks (each expands at run time) | | | 220 |
 
 Checks outside Jest:
 
@@ -1056,3 +1056,4 @@ of these checks has a matching R-id.
 - 2026-12-30 — George Dzavashvili — Merge of `develop` (Git Issues #200 and #62, slice 2) into build provenance (Git Issue #58): the blocks recounted on the merged tree.
 - 2026-12-31 — George Dzavashvili — The draft preview's tests (Git Issue #57): 6 blocks added (`DraftPreviewDialog.spec.tsx` 3, `LanguageAppsTab.spec.tsx` 1, `http/content.spec.ts` 1, mock `createMockApi.spec.ts` 1), none removed.
 - 2026-12-31 — George Dzavashvili — One "Games" number on Languages (Git Issue #45, part 1): no test block is added or removed; the blocks of `LanguagesPage.spec.tsx`, `languageRules.spec.ts`, mock `db.spec.ts` and `createMockApi.spec.ts`, `http/languages.spec.ts` and `dto.spec.ts` check `games`, and the contract snapshot and fixtures are the API's without the old model.
+- 2026-12-31 — George Dzavashvili — One block added to `http/dto.spec.ts` (three cases): a language's number of games against an API that sends no `games` (Git Issue #45).
