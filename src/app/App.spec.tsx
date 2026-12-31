@@ -403,7 +403,7 @@ describe('Against the CMS API over HTTP (spec 003, US2)', () => {
       url: '/languages',
       routes: {
         ...server,
-        'GET /api/languages': { json: [{ ...fx.languageJson, code: 'zu', gamesInProduction: 0, gamesInDevelopment: 0 }] },
+        'GET /api/languages': { json: [{ ...fx.languageJson, code: 'zu', games: 0 }] },
         'GET /api/languages/_states': { json: fx.languageStatesJson },
         'DELETE /api/languages/zu': { status: 409, json: fx.errorJson('CONFLICT', 'Language "zu" is still in use') },
       },
@@ -418,7 +418,7 @@ describe('Against the CMS API over HTTP (spec 003, US2)', () => {
       url: '/languages',
       routes: {
         ...server,
-        'GET /api/languages': { json: [{ ...fx.languageJson, code: 'zu', gamesInProduction: 0, gamesInDevelopment: 0 }] },
+        'GET /api/languages': { json: [{ ...fx.languageJson, code: 'zu', games: 0 }] },
         'GET /api/languages/_states': { json: fx.languageStatesJson },
         'DELETE /api/languages/zu': {
           status: 409,

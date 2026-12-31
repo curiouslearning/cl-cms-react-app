@@ -131,8 +131,7 @@ export function LanguagesPage() {
                       <TableHead>Phonemes</TableHead>
                       <TableHead>Words</TableHead>
                       <TableHead>Sentences</TableHead>
-                      <TableHead>In production</TableHead>
-                      <TableHead>In development</TableHead>
+                      <TableHead>Games</TableHead>
                       {staff ? (
                         <TableHead>
                           <VisuallyHidden>Actions</VisuallyHidden>
@@ -165,8 +164,7 @@ export function LanguagesPage() {
                           <TableCell>{language.counts.phonemes}</TableCell>
                           <TableCell>{language.counts.words}</TableCell>
                           <TableCell>{language.counts.sentences}</TableCell>
-                          <TableCell>{language.gamesInProduction}</TableCell>
-                          <TableCell>{language.gamesInDevelopment}</TableCell>
+                          <TableCell>{language.games}</TableCell>
                           {staff ? (
                             <TableCell>
                               <LanguageRowActions

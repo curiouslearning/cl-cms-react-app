@@ -16,6 +16,6 @@ export function aLanguage(code: string, overrides: Partial<Language> = {}): Lang
   }
 }
 
-export function aLanguageWithCounts(code: string, games: { production?: number; development?: number } = {}): LanguageWithCounts {
-  return { ...aLanguage(code), gamesInProduction: games.production ?? 0, gamesInDevelopment: games.development ?? 0 }
+export function aLanguageWithCounts(code: string, games = 0): LanguageWithCounts {
+  return { ...aLanguage(code), games }
 }

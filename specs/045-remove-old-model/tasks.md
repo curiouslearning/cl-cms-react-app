@@ -12,7 +12,7 @@ description: "Tasks for Git Issue 45, part 1 (web): one Games number on Language
 
 - [X] T001 The contract snapshot of the API's part 1, and the fixtures and stubs without `autoAddManifest` and `autoAddedTo`
   (FR-003, FR-004). Tests: `contractFixtures.spec.ts`, `uploads.spec.ts`, `App.spec.tsx`.
-- [ ] T002 [US1] `games` in the client, the mock, the table and the delete rule; the two old counts go (FR-001, FR-002,
+- [X] T002 [US1] `games` in the client, the mock, the table and the delete rule; the two old counts go (FR-001, FR-002,
   FR-003). Tests: `LanguagesPage.spec.tsx`, `languageRules.spec.ts`, `mock/db.spec.ts`, `http/languages.spec.ts`, `dto.spec.ts`.
 - [ ] T003 PRD: what is left of the old model; fragment `45-prd.md`.
 - [ ] T004 UISPEC: the Languages table; fragment `45-uispec.md`.

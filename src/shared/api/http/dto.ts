@@ -158,11 +158,10 @@ export const languageWithCounts: Decoder<LanguageWithCounts> = object({
   script: oneOf(LANGUAGE_SCRIPTS),
   direction: oneOf(LANGUAGE_DIRECTIONS),
   counts: languageCounts,
-  gamesInProduction: withDefault(number, 0),
-  gamesInDevelopment: withDefault(number, 0),
+  games: withDefault(number, 0),
 })
 
-export const language: Decoder<Language> = map(languageWithCounts, ({ gamesInProduction: _p, gamesInDevelopment: _d, ...l }) => l)
+export const language: Decoder<Language> = map(languageWithCounts, ({ games: _games, ...l }) => l)
 
 export const stateMachine: Decoder<StateMachineConfig> = object({
   initial: string,

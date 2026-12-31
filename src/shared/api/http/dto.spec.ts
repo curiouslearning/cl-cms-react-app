@@ -89,7 +89,7 @@ describe('contract DTO decoders', () => {
       direction: 'ltr',
       counts: { graphemes: 30, phonemes: 28, words: 512, sentences: 12 },
     }
-    expect(decode(dto.languageWithCounts, fx.languageJson)).toEqual({ ...language, gamesInProduction: 2, gamesInDevelopment: 1 })
+    expect(decode(dto.languageWithCounts, fx.languageJson)).toEqual({ ...language, games: 3 })
     expect(decode(dto.language, fx.languageJson)).toEqual(language)
   })
 
