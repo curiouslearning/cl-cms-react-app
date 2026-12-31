@@ -10,7 +10,7 @@ description: "Tasks for Git Issue 45, part 1 (web): one Games number on Language
 `<type>(045-remove-old-model): <TaskID> <summary>`, body `Spec: specs/045-remove-old-model/tasks.md#<TaskID>` and
 `Gates (fast mode): …`.
 
-- [ ] T001 The contract snapshot of the API's part 1, and the fixtures and stubs without `autoAddManifest` and `autoAddedTo`
+- [X] T001 The contract snapshot of the API's part 1, and the fixtures and stubs without `autoAddManifest` and `autoAddedTo`
   (FR-003, FR-004). Tests: `contractFixtures.spec.ts`, `uploads.spec.ts`, `App.spec.tsx`.
 - [ ] T002 [US1] `games` in the client, the mock, the table and the delete rule; the two old counts go (FR-001, FR-002,
   FR-003). Tests: `LanguagesPage.spec.tsx`, `languageRules.spec.ts`, `mock/db.spec.ts`, `http/languages.spec.ts`, `dto.spec.ts`.

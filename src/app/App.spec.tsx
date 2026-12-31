@@ -476,7 +476,7 @@ describe('Against the CMS API over HTTP (spec 003, US4)', () => {
     'GET /api/engines': { json: [fx.engineJson] },
     'GET /api/engine-slugs': { json: [fx.reservedEngineJson] },
     'GET /api/core-slugs': { json: [] },
-    'POST /api/content-items': { status: 201, json: { item: fx.contentItemJson, autoAddedTo: null, deduped: false } },
+    'POST /api/content-items': { status: 201, json: { item: fx.contentItemJson, deduped: false } },
     [`POST /api/content-items/${fx.contentItemJson.id}/previews`]: { status: 201, json: previewJson },
     [`GET /api/previews/${token}/`]: { text: '<!doctype html><title>game</title>' },
   }
@@ -538,7 +538,7 @@ describe('Against the CMS API over HTTP: engine and core uploads, resubmission a
     'GET /api/engine-slugs': { json: [fx.reservedEngineJson, storybook] },
     'GET /api/core-slugs': { json: [fx.coreSlugJson] },
   }
-  const created = (kind: string) => ({ status: 201, json: { item: { ...fx.contentItemJson, kind }, autoAddedTo: null, deduped: false } })
+  const created = (kind: string) => ({ status: 201, json: { item: { ...fx.contentItemJson, kind }, deduped: false } })
   const zip = () => new File([new Uint8Array(3000)], 'pack.zip', { type: 'application/zip' })
   const card = async (name: string) => within(await screen.findByRole('region', { name }))
 
@@ -576,7 +576,7 @@ describe('Against the CMS API over HTTP: engine and core uploads, resubmission a
         ...base,
         'POST /api/content-items': [
           { reject: new TypeError('Failed to fetch') },
-          { status: 200, json: { item: { ...fx.contentItemJson, kind: 'engine' }, autoAddedTo: null, deduped: true } },
+          { status: 200, json: { item: { ...fx.contentItemJson, kind: 'engine' }, deduped: true } },
         ],
       },
     })

@@ -57,6 +57,8 @@ export const languageJson = {
   direction: 'ltr',
   counts: { graphemes: 30, phonemes: 28, words: 512, sentences: 12 },
   createdAt: T,
+  games: 3,
+  // The old split of `games`, still answered until the API's part 2 of #45; the client does not read it.
   gamesInProduction: 2,
   gamesInDevelopment: 1,
 }
@@ -169,8 +171,6 @@ export const userJson = {
   role: 'contributor',
   note: null,
   addedBy: 'admin@curiouslearning.org',
-  // The API still sends the old auto-add manifest until #45; the client does not read it (spec 044).
-  autoAddManifest: '7a2b3c40-0000-4000-8000-000000000002',
   createdAt: T,
   status: 'active',
   deactivatedAt: null,
