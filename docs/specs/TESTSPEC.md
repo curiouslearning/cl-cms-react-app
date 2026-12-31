@@ -1,7 +1,7 @@
 # TESTSPEC — Curious Learning CMS (web)
 
-**Status:** v0.59 (Git Issue #57) · **Last updated:** 2026-12-31
-**Trace targets:** PRD v0.42 · DEVSPEC v0.57 · UISPEC v0.49
+**Status:** v0.60 (Git Issue #45) · **Last updated:** 2026-12-31
+**Trace targets:** PRD v0.43 · DEVSPEC v0.58 · UISPEC v0.50
 
 This document is the source of truth for how the web app (`cl-cms-react-app`) is checked: which test files exist,
 what each group covers, how to run them, which checks are done by hand, and what counts as passing. It introduces no
@@ -1055,3 +1055,4 @@ of these checks has a matching R-id.
 - 2026-12-30 — George Dzavashvili — Section 31.7 (Git Issue #62, `specs/197-review-assignments-slice2`): 21 blocks added and none removed in `AssignmentPage.spec.tsx`, `AssignmentsPage.spec.tsx`, `assignmentWords.spec.ts`, the client's and the mock's `reviewAssignments.spec.ts` and the new `pager-button.spec.tsx`; sections 13 and 15 follow.
 - 2026-12-30 — George Dzavashvili — Merge of `develop` (Git Issues #200 and #62, slice 2) into build provenance (Git Issue #58): the blocks recounted on the merged tree.
 - 2026-12-31 — George Dzavashvili — The draft preview's tests (Git Issue #57): 6 blocks added (`DraftPreviewDialog.spec.tsx` 3, `LanguageAppsTab.spec.tsx` 1, `http/content.spec.ts` 1, mock `createMockApi.spec.ts` 1), none removed.
+- 2026-12-31 — George Dzavashvili — One "Games" number on Languages (Git Issue #45, part 1): no test block is added or removed; the blocks of `LanguagesPage.spec.tsx`, `languageRules.spec.ts`, mock `db.spec.ts` and `createMockApi.spec.ts`, `http/languages.spec.ts` and `dto.spec.ts` check `games`, and the contract snapshot and fixtures are the API's without the old model.

@@ -1,1 +1,0 @@
-- George Dzavashvili — One "Games" number on Languages (Git Issue #45, part 1): no test block is added or removed; the blocks of `LanguagesPage.spec.tsx`, `languageRules.spec.ts`, mock `db.spec.ts` and `createMockApi.spec.ts`, `http/languages.spec.ts` and `dto.spec.ts` check `games`, and the contract snapshot and fixtures are the API's without the old model.

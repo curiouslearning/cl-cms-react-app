@@ -1,7 +1,7 @@
 # UISPEC — Curious Learning CMS (web)
 
-**Status:** v0.49 (Git Issue #57) · **Last updated:** 2026-12-31
-**Trace targets:** PRD v0.42 (R-01 to R-66) · DEVSPEC v0.57 · TESTSPEC v0.59
+**Status:** v0.50 (Git Issue #45) · **Last updated:** 2026-12-31
+**Trace targets:** PRD v0.43 (R-01 to R-66) · DEVSPEC v0.58 · TESTSPEC v0.60
 
 This document is the source of truth for what a person sees in the CMS web app: every screen, its states, its
 wording, and what each role may see and do. It does not define behaviour. Data loading, validation and business rules
@@ -2322,3 +2322,4 @@ or game) is not a column: they see S39 and, when the check fails, S2; every othe
 - 2026-12-30 — George Dzavashvili — Merge of `develop` (Git Issues #200 and #62, slice 2) into build provenance (Git Issue #58): both sides kept.
 - 2026-12-31 — George Dzavashvili — "Play draft" on S9 for every role and the draft preview on S21, with its note and its choice of gameplay data (Git Issue #57).
 - 2026-12-31 — George Dzavashvili — S21: the draft preview's note says that recordings and assets that are not yet reviewed play too (Git Issue #57, after the security review).
+- 2026-12-31 — George Dzavashvili — The Languages table has one "Games" column in place of "In production" and "In development", and Delete is off when that number is not zero (Git Issue #45).
