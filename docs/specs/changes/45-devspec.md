@@ -1,0 +1,1 @@
+- George Dzavashvili — Languages reads the API's `games` for its table and its delete rule instead of the two old counts, and the API no longer answers a user's `autoAddManifest` or an upload's `autoAddedTo` (Git Issue #45, part 1).

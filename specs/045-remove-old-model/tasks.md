@@ -16,7 +16,7 @@ description: "Tasks for Git Issue 45, part 1 (web): one Games number on Language
   FR-003). Tests: `LanguagesPage.spec.tsx`, `languageRules.spec.ts`, `mock/db.spec.ts`, `http/languages.spec.ts`, `dto.spec.ts`.
 - [X] T003 PRD: what is left of the old model; fragment `45-prd.md`.
 - [X] T004 UISPEC: the Languages table; fragment `45-uispec.md`.
-- [ ] T005 DEVSPEC: 12.3, 22, 26; fragment `45-devspec.md`.
+- [X] T005 DEVSPEC: 12.3, 22, 26; fragment `45-devspec.md`.
 - [ ] T006 `CHANGELOG.md`, `test-plan.md`, and the TESTSPEC's fragment `45-testspec.md`.
 
 T001 → T002 → T003 to T006. No two tasks run in parallel.

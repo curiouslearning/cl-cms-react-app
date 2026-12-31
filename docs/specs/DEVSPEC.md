@@ -684,9 +684,8 @@ contents and users include only the fields being changed.
 
 ### 12.3 Delete (R-09)
 
-- Delete is disabled in the browser when the row's `gamesInProduction + gamesInDevelopment` is above zero (the API's
-  only game counts until #45); the reason gives the total alone: "Cannot delete: this language has <n> game(s). Remove
-  its content first." Otherwise a confirmation, then `DELETE /api/languages/:code`. The API's own
+- Delete is disabled in the browser when the row's `games` is above zero; the reason gives the number:
+  "Cannot delete: this language has <n> game(s). Remove its content first." Otherwise a confirmation, then `DELETE /api/languages/:code`. The API's own
   refusal (409, content still present) is shown as an error toast.
 
 ### 12.4 Language page and Apps tab (R-29, R-30)
@@ -1307,8 +1306,8 @@ activity library (decided by George Dzavashvili on 2026-12-15), which settles Gi
   focus that was lost with "Change languages" to the row's action button. `ReviewLanguagesDialog` calls `onClose` or shows an
   error only while it is mounted, and otherwise shows a toast. `languagesOf` is a copy of the row's user made at each
   opening, so a save left over from an earlier opening never changes the dialog open now.
-- `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the decoder ignores the field the API still
-  sends until #45.
+- `AllowedUser` and `users.update` have no `autoAddManifest` (spec 044); the API dropped the field too (Git Issue
+  #45).
 
 ### 23.1 Audit log (R-54)
 
@@ -1365,7 +1364,7 @@ the Manifests pages of R-52 and R-53 (section 7.4).
 | Making content live | Channels (`development`, `production`), promote and demote: removed | The versions each language manifest pins go live at the next Publish (API #121): Manifests moves a pin, Content versions names the manifests that pin each version, an upload changes no manifest (Git Issue #148) |
 | What a language shows | Curated manifests: removed (section 25) | Language app lists with overrides (section 12.4) |
 | Publishing | Delivery status banner and rebuild or publish requests: removed (section 24) | Publish page with preview, revisions, history and rollback (`/api/revisions`, section 21) |
-| Leftover terms | Language counts `gamesInProduction`/`gamesInDevelopment`, summed for the delete rule (section 12.3), and shown as the Languages table's two count columns, until the API offers another count (#45) | |
+| Leftover terms | None in the web app. The API still answers a language's `gamesInProduction` and `gamesInDevelopment` until part 2 of Git Issue #45; the web reads `games` (0 when an older API sends none) | |
 
 ## 27. Mock data layer (development and tests)
 
