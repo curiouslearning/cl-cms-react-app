@@ -1,0 +1,1 @@
+- George Dzavashvili — Without `games` in the API's answer, a language's number of games is the sum of its two old counts, so an older API never makes Languages offer Delete for a language with games; part 2 of Git Issue #45 removes the fallback.

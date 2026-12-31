@@ -58,7 +58,7 @@ export const languageJson = {
   counts: { graphemes: 30, phonemes: 28, words: 512, sentences: 12 },
   createdAt: T,
   games: 3,
-  // The old split of `games`, still answered until the API's part 2 of #45; the client does not read it.
+  // The old split of `games`, still answered until the API's part 2 of #45; the client reads it only without `games`.
   gamesInProduction: 2,
   gamesInDevelopment: 1,
 }

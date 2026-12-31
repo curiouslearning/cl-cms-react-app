@@ -23,7 +23,7 @@
 | Case | Covered by | Status |
 | --- | --- | --- |
 | A game with a version in each channel counts once | mock `db.spec.ts` "counts the distinct games of a language…" | Pass |
-| An older API without `games` | Not tested: the decoder's default, as for the old counts | n/a |
+| An older API without `games` | `dto.spec.ts` "reads as the number of games…" (three cases) | Pass |
 
 ## 4. Manual & Exploratory Checklist
 

@@ -29,26 +29,28 @@ Staff see on Languages how many games a language has, in one column, without the
 
 ### Edge Cases
 
-- An API without `games` (a release before part 1): the number reads 0 and "Delete" is offered; the API still refuses the
-  delete of a language with content. The API is released first.
-- The API still answers `gamesInProduction`, `gamesInDevelopment` until part 2: the web ignores them.
+- An API without `games` (the web released first, or only the API rolled back): the number is the sum of the two old counts,
+  so a language with games never reads 0 and never offers "Delete".
+- The API still answers `gamesInProduction`, `gamesInDevelopment` until part 2: the web ignores them when `games` is there.
 
 ## Requirements *(mandatory)*
 
 - **FR-001**: The Languages table MUST show one "Games" column, the API's `games`, in place of the two old columns.
 - **FR-002**: The delete rule and its reason MUST use the same number.
 - **FR-003**: Nothing in the web app MUST read the two old counts, `autoAddManifest` or `autoAddedTo`, so that the API can
-  stop sending them.
+  stop sending them. **One exception, until part 2**: the client's decoder (`dto.ts`, `languageWithCounts`) reads the two
+  counts when the answer has no `games`. Part 2, which removes the counts from the API, removes this fallback.
 - **FR-004**: The contract snapshot MUST be the API's after part 1.
 
 ## Success Criteria *(mandatory)*
 
-- **SC-001**: The two old names appear nowhere in the source but in the contract snapshot and the fixture it checks.
+- **SC-001**: The two old names appear nowhere in the source but in the contract snapshot, the fixture it checks, and
+  the decoder's fallback with its test (FR-003).
 
 ## Clarifications
 
 ### Session 2026-12-31 (the agent's answers)
 
 - Q: Where does the column go? → A: Where the two were, after "Sentences".
-- Q: What if `games` is missing? → A: 0, as the two old counts read; see Edge Cases.
+- Q: What if `games` is missing? → A: The sum of the two old counts (the review of part 1; it was 0); see Edge Cases.
 - Q: The mock's refusal to delete a language with games? → A: It keeps the API's words, which still give both numbers.

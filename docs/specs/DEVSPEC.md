@@ -685,8 +685,11 @@ contents and users include only the fields being changed.
 ### 12.3 Delete (R-09)
 
 - Delete is disabled in the browser when the row's `games` is above zero; the reason gives the number:
-  "Cannot delete: this language has <n> game(s). Remove its content first." Otherwise a confirmation, then `DELETE /api/languages/:code`. The API's own
+  "Cannot delete: this language has <n> game(s). Remove its content first." Otherwise
+  a confirmation, then `DELETE /api/languages/:code`. The API's own
   refusal (409, content still present) is shown as an error toast.
+- When the answer has no `games` (an API from before part 1 of Git Issue #45), the client's decoder (`languageWithCounts`
+  in `dto.ts`) takes the sum of `gamesInProduction` and `gamesInDevelopment`. Part 2 removes this fallback.
 
 ### 12.4 Language page and Apps tab (R-29, R-30)
 
@@ -1364,7 +1367,7 @@ the Manifests pages of R-52 and R-53 (section 7.4).
 | Making content live | Channels (`development`, `production`), promote and demote: removed | The versions each language manifest pins go live at the next Publish (API #121): Manifests moves a pin, Content versions names the manifests that pin each version, an upload changes no manifest (Git Issue #148) |
 | What a language shows | Curated manifests: removed (section 25) | Language app lists with overrides (section 12.4) |
 | Publishing | Delivery status banner and rebuild or publish requests: removed (section 24) | Publish page with preview, revisions, history and rollback (`/api/revisions`, section 21) |
-| Leftover terms | None in the web app. The API still answers a language's `gamesInProduction` and `gamesInDevelopment` until part 2 of Git Issue #45; the web reads `games` (0 when an older API sends none) | |
+| Leftover terms | None on screen. The API still answers a language's `gamesInProduction` and `gamesInDevelopment` until part 2 of Git Issue #45; the web reads them only when an older API sends no `games` (section 12.3), a fallback that part 2 removes | |
 
 ## 27. Mock data layer (development and tests)
 

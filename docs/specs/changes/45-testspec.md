@@ -1,0 +1,1 @@
+- George Dzavashvili — One block added to `http/dto.spec.ts` (three cases): a language's number of games against an API that sends no `games` (Git Issue #45).

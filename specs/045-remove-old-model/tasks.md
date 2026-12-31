@@ -22,7 +22,7 @@ description: "Tasks for Git Issue 45, part 1 (web): one Games number on Language
 ## The review of part 1 (one commit each)
 
 - [X] T007 The contract snapshot of the API's T014.
-- [ ] T008 Without `games`, the number is the sum of the two old counts, until part 2 (FR-003's exception; DEVSPEC 12.3 and
+- [X] T008 Without `games`, the number is the sum of the two old counts, until part 2 (FR-003's exception; DEVSPEC 12.3 and
   26; fragments `45-devspec.md`, `45-testspec.md`). Tests: `dto.spec.ts`.
 
 T001 → T002 → T003 to T006 → T007 → T008. No two tasks run in parallel.

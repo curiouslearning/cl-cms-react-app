@@ -93,6 +93,15 @@ describe('contract DTO decoders', () => {
     expect(decode(dto.language, fx.languageJson)).toEqual(language)
   })
 
+  it.each([
+    ['the sum of the two old counts when an older API sends no `games`', {}, 3],
+    ['0 when it sends none of them', { gamesInProduction: undefined, gamesInDevelopment: undefined }, 0],
+    ['its own `games` when it sends one, 0 included', { games: 0 }, 0],
+  ])('reads as the number of games %s (Git Issue #45)', (_, sent, games) => {
+    const { games: _games, ...older } = fx.languageJson
+    expect(decode(dto.languageWithCounts, { ...older, ...sent }).games).toBe(games)
+  })
+
   it('defaults missing completeness counts to 0 and rejects an unknown status, script or direction', () => {
     expect(decode(dto.language, { ...fx.languageJson, counts: { words: 4 } }).counts).toEqual({
       graphemes: 0,
