@@ -1,0 +1,1 @@
+- George Dzavashvili — The old publishing model's last wording is gone from the web app (Git Issue #45, part 1): the risk on the two count columns of Languages is removed, and R-35 to R-37 say that the API removed their routes.
