@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **One "Games" number on Languages** ([spec](specs/045-remove-old-model/spec.md), Git Issue #45, part 1): the Languages
+  table has one "Games" column in place of "In production" and "In development", and "Delete" is off when that number is
+  not zero. The API removes the old publishing model's routes in the same release and is released first.
 - **Small fixes from the 30 December release review** (Git Issue #200): closing "Upload a recording" asks before it
   discards a recording made there and not uploaded; a library item's edit dialog does not close while it saves; the audit
   log's entry detail shows the email of a person the entry names in a "Person" fact (needs the API's part, released first).
